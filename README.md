@@ -22,6 +22,11 @@ npm run dev
 - **Lampe warten** stellt alle sechs Sekunden bis zu 20 Prozentpunkte wieder her und endet bei 100 %. Die Wartung kostet nichts und funktioniert auch bei erloschenem Licht.
 - Unter **Ausbau** kaufst du mit einem Klick die nächste von fünf Stufen. Die Axt bringt zwei zusätzliche Holz pro Runde, der Steg zwei Fisch und die Linse zwei Münzen pro Auszahlung. Der Steg wird beim ersten Kauf länger. Mit jeder Linsenstufe wird der Lichtkegel breiter.
 - Der Lautsprecher schaltet den Ton ein oder aus. Das Zahnrad öffnet die Spielhilfe und die Einstellungen. Musik und Effekte starten erst nach einer Interaktion.
+- Ein Klick auf die Versionsnummer neben **Alone** öffnet das Insellogbuch. Dort erzählt der Leuchtturmwärter, was sich auf der Insel getan hat.
+
+## Neue Spielversion
+
+Aktualisiere die Versionsnummer mit `npm version patch --no-git-tag-version` (je nach Umfang auch `minor` oder `major`). Setze den neuen Eintrag in [src/releases.js](src/releases.js) an die erste Stelle. Verwende die Nummer ohne `v`, eine kurze Überschrift und ein paar Sätze aus Sicht des Leuchtturmwärters. `npm test` prüft, ob die angezeigte Version mit `package.json` übereinstimmt.
 
 ## Speichern und Offline-Zeit
 

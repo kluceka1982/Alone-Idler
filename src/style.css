@@ -71,7 +71,21 @@ header {
   gap: clamp(14px,2vw,36px);
 }
 .brand { margin-right: auto; text-shadow: 0 3px #0b1133 }
+.game-title { display: flex; align-items: center; gap: 10px }
 h1 { font: 400 clamp(36px,3.45vw,55px)/0.94 var(--display); white-space: nowrap }
+#version {
+  gap: 5px;
+  padding: 0 7px;
+  min-height: 28px;
+  background: #141d3b;
+  border: 1px solid var(--edge);
+  border-radius: 5px;
+  color: #e2e7fb;
+  font-size: 13px;
+  font-weight: 800;
+}
+#version svg, #version:hover, .close:hover { color: var(--gold) }
+#version:hover { border-color: var(--gold) }
 #clock { margin: 9px 0 0 2px; gap: 10px; font-size: 16px; color: #e2e7fb; font-variant-numeric: tabular-nums }
 #clock svg { color: var(--gold); width: 20px; height: 20px }
 #clock i { width: 4px; height: 4px; background: #9faed9 }
@@ -186,7 +200,7 @@ small { color: var(--muted); font: 800 12px 'Nunito Variable', sans-serif; margi
 
 dialog { width: min(460px,92vw); color: inherit; padding: 28px; line-height: 1.45 }
 dialog::backdrop { background: #060e26ad }
-#close { position: absolute; right: 20px; top: 20px; width: 32px; height: 32px }
+.close { position: absolute; right: 20px; top: 20px; width: 32px; height: 32px }
 h2,h3,.done { font: 400 34px var(--display); color: var(--gold) }
 h3,.done { font-size: 25px; margin-top: 16px }
 p { font-size: 15px; margin-top: 8px; color: #e0e6f9 }
@@ -194,6 +208,11 @@ label { gap: 8px; cursor: pointer; margin-top: 6px }
 input { accent-color: var(--gold); width: 18px; height: 18px }
 #storage { font-size: 14px; color: var(--muted) }
 .done { padding: 8px; width: 100%; background: #354369; border: 2px solid var(--edge); color: #fff3da }
+#logbook-title, #entries h3 { display: flex; align-items: center; gap: 10px }
+#entries article { margin: 18px 0; border-top: 2px solid #313d62 }
+#entries h3 { justify-content: space-between; color: #fff3da }
+#entries h3 span { color: var(--gold); font-size: 21px }
+#entries p { line-height: 1.6 }
 
 @media (max-width: 980px) {
   #panel { padding: 0 14px 18px }

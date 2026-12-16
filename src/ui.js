@@ -1,4 +1,5 @@
 import { glyph, icon } from './art/icons.js'
+import { releases } from './releases.js'
 import { tasks, upgrades, cost, canBuy, clock, income, reward, MAX_LEVEL } from './game/rules.js'
 
 const labels = { wood: 'Holz', fish: 'Fisch', coins: 'Münzen' }
@@ -10,13 +11,21 @@ export function createUI(state, actions) {
   let tab = 'tasks'
   let lastTime, lastInventory, lastMeter, timer
   const cards = $('#cards')
-  const dialog = $('dialog')
   const resources = Object.keys(labels)
   $('.wallet').innerHTML = resources.map(key =>
     `<span id="${key}">${icon(key)}<b></b></span>`).join('')
   $('#settings').innerHTML = glyph('settings')
   $('#sun').innerHTML = glyph('sun')
-  $('#close').innerHTML = glyph('close')
+  for (const button of document.querySelectorAll('dialog .close')) button.innerHTML = glyph('close')
+  const version = 'v' + releases[0].version
+  $('#version').innerHTML = glyph('book') + version
+  $('#version').setAttribute('aria-label', version + ' – Versionshistorie im Insellogbuch öffnen')
+  $('#logbook-title').insertAdjacentHTML('afterbegin', icon('lantern'))
+  $('#entries').innerHTML = releases.map(entry =>
+    `<article>
+      <h3>${entry.title} <span>v${entry.version}</span></h3>
+      <p>${entry.story}</p>
+    </article>`).join('')
   $('#tasks').innerHTML = glyph('tasks') + 'Aufgaben'
   $('#upgrades').innerHTML = glyph('hammer') + 'Ausbau'
 
@@ -131,7 +140,7 @@ export function createUI(state, actions) {
       'Automatisch in diesem Browser gespeichert. Bis zu 30 Minuten Fortschritt pro Abwesenheit.' :
       'Lokales Speichern ist in diesem Browser gesperrt.'
     $('#motion').checked = state.motion
-    dialog.showModal()
+    $('#guide').showModal()
   }
 
   $('#tasks').onclick = () => showTab('tasks')
@@ -144,6 +153,7 @@ export function createUI(state, actions) {
     update()
   }
   $('#settings').onclick = $('.status').onclick = openGuide
+  $('#version').onclick = () => $('#logbook').showModal()
   $('#sound').onclick = $('#audio').onchange = async () => {
     if (!await actions.toggleAudio()) showMessage('Ton ist in diesem Browser nicht verfügbar.')
     audioButton()
