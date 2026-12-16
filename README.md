@@ -1,4 +1,4 @@
-# Licht über der See
+# Alone
 
 [Jetzt im Browser spielen](https://kluceka1982.github.io/licht-ueber-der-see/)
 
