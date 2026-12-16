@@ -1,3 +1,4 @@
+import { MAX_STORE, oilSlots, plots, supplies } from './game/supplies.js'
 import { exportProgress, importProgress } from './game/state.js'
 import { clock, upgrades, MAX_LEVEL } from './game/rules.js'
 
@@ -13,7 +14,13 @@ export function setupMenu(state, actions) {
     $('#game-stats').append(label, value)
     return { key, value }
   })
+  $('#game-stats').insertAdjacentHTML('beforeend',
+    '<dt>Vorratslager</dt><dd id="store-level"></dd><dt>Ölkannen</dt><dd id="oil-stock"></dd><dt>Garten</dt><dd id="plot-name"></dd>')
   function updateStats() {
+    $('#store-level').textContent = 'Stufe ' + state.store + ' / ' + MAX_STORE
+    $('#oil-stock').textContent = state.oil + ' / ' + oilSlots[state.plot]
+    $('#plot-name').textContent = state.readyAt !== null ? 'Im Bau' :
+      state.plot ? supplies[plots[state.plot-1]].name : 'Unbebaut'
     const { lastSuccess, failed } = actions.storage
     const age = Math.max(0, Math.floor((Date.now() - lastSuccess) / 1000))
     const relative = age === 0 ? 'gerade eben' : age < 60 ? 'vor ' + age + ' s' : 'vor ' + Math.floor(age / 60) + ' min'

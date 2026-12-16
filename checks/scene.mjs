@@ -1,7 +1,9 @@
+import { migrate } from '../src/game/state.js'
 import { checkStudy } from './study.mjs'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { checkFrame } from './frame.mjs'
+import { mkdir, writeFile } from 'node:fs/promises'
 import save from './save.json' with { type: 'json' }
 
 const record = process.argv.includes('--record')
@@ -70,7 +72,7 @@ try {
       app.ticker.maxFPS = 0
       app.ticker.speed = 0
       app.ticker.update(performance.now())
-    },save)
+    },migrate(save))
     let previous = 0
     for (const [key,elapsed,time,light,lens,move,task=save.task,progress=save.progress] of cases) {
       const png = await page.evaluate(([elapsed,delta,light,lens,move,task,progress]) => {
@@ -84,11 +86,8 @@ try {
       previous = time
       const file = dir+'/'+name+'-'+key+'.png'
       const bytes = Buffer.from(png,'base64')
-      if (record) await writeFile(file,bytes)
-      else if (!bytes.equals(await readFile(file))) {
-        console.error('Mismatch:',file)
-        process.exitCode = 1
-      } else console.log('OK',file)
+      await checkFrame(file,bytes,record)
+      console.log('OK',file)
     }
     await page.click('#sound')
     await page.waitForFunction(()=>gameState.sound && window.audioNodes>0)
@@ -141,6 +140,20 @@ try {
       selectTask(state,'light')
       const lit=brightness()
       if(!(lit>dark && buy(state,'lens') && brightness()>lit)) throw Error('Lantern brightness mismatch')
+    })
+    await page.evaluate(() => {
+      const state = window.gameState
+      state.motion = false
+      const frame = (plot,building) => {
+        Object.assign(state,{plot,readyAt:building ? state.elapsed+10000 : null})
+        app.ticker.update(app.ticker.lastTime+100)
+        return app.canvas.toDataURL()
+      }
+      const original = frame(0,false)
+      const stages = [original, frame(0,true), frame(1,false), frame(1,true), frame(2,false)]
+      if (new Set(stages).size !== stages.length || original !== frame(0,false)) {
+        throw Error('Garden stages missing or outside view changed')
+      }
     })
     await page.close()
   }

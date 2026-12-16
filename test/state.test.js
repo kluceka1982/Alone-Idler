@@ -71,3 +71,19 @@ test('unavailable browser storage leaves the game playable', t => {
   assert.equal(save(state),false)
   assert.equal(advance(state,10000).coins,2)
 })
+
+test('unversioned local and exported saves migrate before validation without losing timers or preferences', t => {
+  const legacy = {
+    savedAt:10000, elapsed:90000, cycle:2700, task:'fish', progress:7999,
+    levels:{axe:2, pier:1, lens:4}, wood:35, fish:40, coins:65, light:51,
+    motion:false, sound:true, volumes:{music:0.25}, journal:{map:0,inside:true},
+  }
+  storage(t,JSON.stringify(legacy))
+  const migrated = load(10000)
+  assert.deepEqual(migrated,{...newGame(10000),...legacy})
+  const imported = importProgress(exportProgress(legacy,false),false)
+  assert.deepEqual(replacement(migrated,10000,false,imported),migrated)
+  assert.equal(advance(migrated,10001).fish,4)
+  assert.ok(save(migrated))
+  assert.deepEqual(load(10001),migrated)
+})

@@ -1,3 +1,4 @@
+import { capacity, finishPlot, HOUR, limits } from './supplies.js'
 import { checkTide, record } from './watch.js'
 
 export const tasks = {
@@ -13,19 +14,19 @@ export const upgrades = {
 }
 
 export const MAX_LEVEL = 5
-export const limits = { wood: 500, fish: 250, coins: 1000, light: 100 }
+export { limits }
 
 export function isFull(state, key) {
-  return state[key] >= limits[key]
+  return state[key] >= capacity(state, key)
 }
 
 function collect(state, key, amount) {
   if (isFull(state, key)) return 0
-  const added = Math.min(amount, limits[key] - state[key])
+  const added = Math.min(amount, capacity(state, key) - state[key])
   state[key] += added
   return added
 }
-export const OFFLINE_LIMIT = 30 * 60 * 1000
+export const OFFLINE_LIMIT = 8 * HOUR
 
 export function reward(state, key) {
   if (key === 'wood') return 3 + 2 * state.levels.axe
@@ -60,36 +61,78 @@ export function selectTask(state, key) {
   state.progress = 0
 }
 
-// Spring directly between payouts and completions, including after a suspended tab.
-// At a shared boundary the old light earns its payout before maintenance finishes.
-export function advance(state, now) {
-  let remaining = Math.min(OFFLINE_LIMIT, Math.max(0, now - state.savedAt))
-  state.savedAt = now
+// A can is used at the instant a burning lamp would go out. A dark lamp
+// still needs manual maintenance. A full purse never pauses consumption.
+function burn(state, ms, gains, report) {
+  const ticks = Math.floor((state.cycle + ms) / 10000)
+  const fuel = state.light ? state.light + state.oil * 100 : 0
+  const paid = Math.min(ticks, fuel)
+  if (paid === fuel) {
+    report.dark += ms - Math.max(0, paid * 10000 - state.cycle)
+  }
+  state.cycle = (state.cycle + ms) % 10000
+  if (!paid) return
+  const used = Math.min(state.oil, 1 + Math.floor((paid - state.light) / 100))
+  state.oil -= used
+  report.used += used
+  state.light += used * 100 - paid
+  const earnings = paid * income(state)
+  const added = collect(state, 'coins', earnings)
+  gains.coins += added
+  report.lostCoins += earnings - added
+}
+
+export function advance(state, now, report = {}) {
+  const away = Math.max(0, now - state.savedAt)
+  let remaining = Math.min(OFFLINE_LIMIT, away)
+  state.savedAt = Math.max(now, state.savedAt)
   const gains = { wood: 0, fish: 0, light: 0, coins: 0 }
-  while (remaining > 0) {
-    const key = state.task
-    const duration = key ? tasks[key].seconds * 1000 : Infinity
-    const step = Math.min(remaining, duration - state.progress, 10000 - state.cycle)
+  Object.assign(report, {
+    duration: remaining, capped: away > remaining, idle: 0, dark: 0,
+    used: 0, lostCoins: 0, filled: null,
+  })
+
+  // Only manual maintenance interleaves with payouts (at most six rounds).
+  // At a shared boundary the old light earns its payout first.
+  while (remaining && state.task === 'light') {
+    const duration = tasks.light.seconds * 1000
+    const step = Math.min(remaining, duration - state.progress)
+    burn(state, step, gains, report)
     remaining -= step
     state.elapsed += step
-    state.cycle += step
-    if (key) state.progress += step
-    if (state.cycle >= 10000) {
-      state.cycle = 0
-      if (state.light > 0) {
-        state.light--
-        gains.coins += collect(state, 'coins', income(state))
-      }
-    }
-    if (state.progress >= duration) {
+    state.progress += step
+    if (state.progress === duration) {
       state.progress = 0
-      const amount = collect(state, key, reward(state, key))
-      gains[key] += amount
-      if(amount) record(state,key)
-      if (isFull(state, key)) state.task = null
+      const amount = collect(state, 'light', reward(state, 'light'))
+      gains.light += amount
+      if (amount) record(state, 'light')
+      if (isFull(state, 'light')) state.task = null
     }
   }
-  checkTide(state)
+
+  if (remaining) {
+    burn(state, remaining, gains, report)
+    const key = state.task
+    if (!key) report.idle = remaining
+    else {
+      const duration = tasks[key].seconds * 1000
+      const total = state.progress + remaining
+      const rounds = Math.floor(total / duration)
+      const perRound = reward(state, key)
+      gains[key] = collect(state, key, rounds * perRound)
+      if (gains[key]) record(state, key, state.elapsed + duration - state.progress)
+      if (isFull(state, key)) {
+        report.filled = key
+        const working = Math.max(0, Math.ceil(gains[key] / perRound) * duration - state.progress)
+        report.idle = remaining - working
+        state.task = null
+        state.progress = 0
+      } else state.progress = total % duration
+    }
+    state.elapsed += remaining
+  }
+  report.finished = finishPlot(state)
+  report.tide = checkTide(state)
   return gains
 }
 

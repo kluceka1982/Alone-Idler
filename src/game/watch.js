@@ -1,5 +1,5 @@
 const order=['map','three','tide','glass','shore','cat','return','cup']
-export const everyday=['wood','fish','light','axe','pier','lens']
+export const everyday=['wood','fish','light','axe','pier','lens','garden','greenhouse']
 
 export function nextClue(state) {
   return order.find(key=>state.journal?.[key]===undefined)

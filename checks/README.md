@@ -26,7 +26,7 @@ Nach `npm ci` mit installiertem Google Chrome startet `npm run check:scene` eine
 | Pause | 22:00 | 30,75 s | 80 % | 1 |
 | Parallaxe | 10:30 | 31 s, Maus links oben | 100 % | 5 |
 
-Die ursprünglichen Aufnahmen aus Version 0.1.4 bleiben im Ordner [reference](reference) erhalten. Die Nahansicht aus 0.2.0 liegt in [coast](coast). Der aktuelle Vergleich verwendet [evening](evening). Der Vergleich prüft die PNG-Dateien bytegenau. Andere Chrome-Versionen oder Grafiksysteme können abweichend zeichnen oder kodieren. Nur zum bewussten Ersetzen der Nahansichten dient `npm run check:scene -- --record`.
+Die ursprünglichen Aufnahmen aus Version 0.1.4 bleiben im Ordner [reference](reference) erhalten. Die Nahansicht aus 0.2.0 liegt in [coast](coast). Die Aufnahmen in [evening](evening) und [study](study) stammen aus der Zeit vor dem Entfernen des Segelboots in 0.5.4. Für die 30 betroffenen Bilder enthält [scene-hashes.json](scene-hashes.json) die SHA-256-Prüfsummen der PNG-Dateien aus dem unveränderten Stand 0.6.1 (47dee95, Chrome 159.0.8154.58). Die übrigen Bilder werden direkt bytegenau verglichen. Eine bewusste Neuaufnahme ersetzt die jeweilige Prüfsumme durch die neue PNG-Datei. Zusätzlich prüft der Test, dass sich alle vier Bau- und Gartenansichten unterscheiden und die ursprüngliche Ansicht wiederhergestellt werden kann. Andere Chrome-Versionen oder Grafiksysteme können abweichend zeichnen oder kodieren. Nur zum bewussten Ersetzen der Nahansichten dient `npm run check:scene -- --record`.
 
 ## Wärterstube
 

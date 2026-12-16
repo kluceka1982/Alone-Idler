@@ -357,3 +357,26 @@ input { accent-color: var(--gold); width: 18px; height: 18px }
 .danger:hover { border-color: #ffb6a8 }
 #confirm-save .danger { margin-top: 10px }
 #save-error, #confirm-error { color: #ffb6a8 }
+
+.sections { display: flex; gap: 4px; background: #0c1521; padding: 3px; border-radius: 6px }
+.sections button { flex: 1; min-height: 36px; border-radius: 4px; color: var(--muted); font-size: 14px }
+.sections button[aria-pressed=true] { color: var(--gold); background: #304158; box-shadow: inset 0 0 0 1px #6d7482 }
+.sections button:hover { color: var(--gold) }
+.sections ~ .card .details { gap: 8px; font-size: 13px }
+.sections ~ .card .details span { gap: 3px }
+.sections ~ .card .benefit { font-size: 12px }
+#toast strong, #toast small { flex-basis: 100%; margin: 0 }
+#toast small { font-size: 14px }
+@media (max-width: 370px) {
+  .sections ~ .card { padding-inline: 8px }
+  .sections ~ .card .large { width: 36px }
+  .sections ~ .card .details { gap: 6px }
+  .sections ~ .card .details img { width: 17px; height: 17px }
+}
+
+@media (max-width: 390px) {
+  #clock { gap: 3px; white-space: nowrap; font-size: 12px }
+  .wallet { font-size: 17px; padding-inline: 2px }
+  .wallet span { gap: 2px; padding-inline: 2px }
+  .wallet img { width: 17px; height: 17px }
+}

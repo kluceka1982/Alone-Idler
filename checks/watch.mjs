@@ -14,7 +14,9 @@ try {
     page.on('pageerror',error=>errors.push(error.message))
     page.setDefaultTimeout(5000)
     await page.addInitScript(()=>{
-      Date.now=()=>1750000000000+Number(sessionStorage.getItem('away'))
+      // Apply the jump on the next load, never during the current page's final tick.
+      const now=1750000000000+Number(sessionStorage.getItem('away'))
+      Date.now=()=>now
       window.bells=0
       const start=OscillatorNode.prototype.start
       OscillatorNode.prototype.start=function(...args) {
@@ -51,6 +53,7 @@ try {
     assert.match(await page.textContent('#records'),/Mitte/)
     await page.evaluate(()=>sessionStorage.setItem('away','800000'))
     await reload()
+    assert.match(await page.textContent('#toast'),/Neue Spur im Tagebuch/)
     assert.equal((await save()).journal.tide,150000)
     assert.equal((await save()).journal.fish,8000)
     assert.equal((await save()).motion,false)
@@ -106,6 +109,17 @@ try {
     await click('#trial')
     await page.waitForSelector('#trial',{state:'hidden'})
     assert.deepEqual(await save(),before)
+    await page.evaluate(()=>sessionStorage.setItem('away','44000000'))
+    await reload()
+    assert.match(await page.textContent('#toast'),/8 h angerechnet/)
+    assert.doesNotMatch(await page.textContent('#toast'),/Neue Spur/)
+    const capped = await save()
+    assert.equal(capped.elapsed,before.elapsed + 28800000)
+    assert.equal(capped.coins,before.coins)
+    assert.equal(capped.fish,250)
+    await reload()
+    assert.deepEqual(await save(),capped)
+    assert.ok(await page.isHidden('#toast'))
     assert.deepEqual(errors,[])
     console.log('OK',width,height,'watch, offline tide, reloads, archive, trial isolation')
     await page.close()

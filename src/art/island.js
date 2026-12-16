@@ -1,3 +1,4 @@
+import { garden } from './garden.js'
 import { random, surface } from './pixels.js'
 import { tower, gallery, cottage, lantern } from './buildings.js'
 
@@ -181,7 +182,7 @@ function woodlot(p,{x,y}) {
 }
 
 // Each cached plane shares the same local origin, including the reflection source.
-export function island(layout,lit,pier) {
+export function island(layout,lit,pier,plot,building) {
   const {width,height,originX,originY,waterline}=layout
   const right=width-originX, bottom=height-originY
   const rand=random(759)
@@ -201,6 +202,10 @@ export function island(layout,lit,pier) {
   house.ctx.save()
   if(layout.compact) house.ctx.scale(0.78,1)
   cottage(house)
+  if (plot || building) {
+    house.ctx.translate(-154,-16)
+    garden(house,plot,building)
+  }
   house.ctx.restore()
   tower(house)
   gallery(glass,lit)

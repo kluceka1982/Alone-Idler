@@ -1,5 +1,5 @@
-import assert from 'node:assert/strict'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { checkFrame } from './frame.mjs'
+import { mkdir } from 'node:fs/promises'
 
 // The scene check supplies a real Pixi stage, a stopped ticker and an isolated save.
 export async function checkStudy(page,name) {
@@ -79,8 +79,7 @@ export async function checkStudy(page,name) {
   for(const [key,png] of Object.entries(frames)) {
     const file=dir+'/'+name+'-'+key+'.png'
     const bytes=Buffer.from(png,'base64')
-    if(record) await writeFile(file,bytes)
-    else assert.ok(bytes.equals(await readFile(file)),'Room mismatch '+file)
+    await checkFrame(file,bytes,record)
   }
   console.log('OK',name,'20 round trips, task, weather, camera, textures, audio, reduced motion')
 }

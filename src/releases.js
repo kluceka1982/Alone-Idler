@@ -1,6 +1,11 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.7.0',
+    title: 'Öl für die Nacht',
+    story: 'Ich habe die Ölkannen in einer Reihe auf die unterste Stufe gestellt. Als ich im Morgengrauen die ersten Blätter unter dem Glasdach zähle, streicht das Licht vom Turm noch immer über die See.',
+  },
+  {
     version: '0.6.1',
     title: 'Am Rand der Seite',
     story: 'Neben der Dauer meiner Wache halte ich fest, wie weit ich mit Axt, Steg und Linse gekommen bin. An der Uhrzeit am Blattrand sehe ich, wann ich zuletzt alles zu Papier gebracht habe.',

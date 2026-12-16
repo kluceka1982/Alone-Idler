@@ -20,7 +20,10 @@ npm run dev
 - Wähle **Holz sammeln** oder **Fischen**. Die Aufgabe wiederholt sich automatisch. Ein zweiter Klick stoppt sie. Beim Wechsel verfällt nur die angefangene Runde.
 - Solange das Feuer brennt, gibt es alle zehn Sekunden zunächst zwei Münzen. Die Leuchtkraft sinkt dabei um einen Prozentpunkt.
 - **Lampe warten** stellt alle sechs Sekunden bis zu 20 Prozentpunkte wieder her und endet bei 100 %. Die Wartung kostet nichts und funktioniert auch bei erloschenem Licht.
-- Unter **Ausbau** kaufst du mit einem Klick die nächste von fünf Stufen. Die Axt bringt zwei zusätzliche Holz pro Runde, der Steg zwei Fisch und die Linse zwei Münzen pro Auszahlung. Der Steg wird beim ersten Kauf länger. Mit jeder Linsenstufe wird der Lichtkegel breiter.
+- Unter **Ausbau → Ausrüstung** kaufst du mit einem Klick die nächste von fünf Stufen. Die Axt bringt zwei zusätzliche Holz pro Runde, der Steg zwei Fisch und die Linse zwei Münzen pro Auszahlung. Der Steg wird beim ersten Kauf länger. Mit jeder Linsenstufe wird der Lichtkegel breiter.
+- Unter **Ausbau → Insel & Vorräte** verdreifacht jede der fünf Lagerstufen den Platz für Holz, Fisch und Münzen. Volle Lager stoppen die jeweilige Aufgabe. Starte sie nach dem Verbrauch erneut.
+- Mit einem Klick auf **Lampenöl** bereitest du so viele Kannen wie möglich vor. Jede kostet 10 Holz und 5 Fisch und füllt die noch brennende Lampe beim letzten Lichtpunkt automatisch auf. Eine Kanne reicht für 16 Minuten und 40 Sekunden. Eine erloschene Lampe musst du selbst warten.
+- Mit Lagerstufe 2 kannst du das **Gartenbeet** anlegen. Nach zehn angerechneten Stunden hast du Platz für zwölf statt drei Kannen und kannst bis Lagerstufe 4 ausbauen. Dann kannst du das **Gewächshaus** errichten. Nach weiteren 40 Baustunden sind 29 Kannen und die letzte Lagerstufe möglich. Während der Bauzeit läuft deine Aufgabe weiter.
 - Der Lautsprecher schaltet den Ton ein oder aus. Das Zahnrad öffnet die Spielhilfe und die Einstellungen. Musik und Effekte starten erst nach einer Interaktion.
 - Ein Klick auf die Versionsnummer neben **Alone** öffnet das Insellogbuch. Dort erzählt der Leuchtturmwärter, was sich auf der Insel getan hat.
 
@@ -30,7 +33,7 @@ Aktualisiere die Versionsnummer mit `npm version patch --no-git-tag-version` (je
 
 ## Speichern und Offline-Zeit
 
-Der Spielstand liegt im `localStorage` des jeweiligen Browsers unter `licht-ueber-der-see:v1`. Das Spiel speichert alle fünf Sekunden, bei Aktionen und beim Verlassen der Seite. Aktive Aufgaben, Einnahmen und Lichtverbrauch laufen für höchstens 30 Minuten pro Abwesenheit weiter. Ein ausgeblendeter Tab zählt als Abwesenheit.
+Der Spielstand liegt im `localStorage` des jeweiligen Browsers unter `licht-ueber-der-see:v1`. Das Spiel speichert alle fünf Sekunden, bei Aktionen und beim Verlassen der Seite. Aktive Aufgaben, Bauprojekte, Einnahmen und Lichtverbrauch laufen für höchstens acht Stunden pro Abwesenheit weiter. Holz und Fisch sammeln sich auch bei erloschenem Licht an. Münzen gibt es nur bei brennender Lampe und freiem Platz im Geldbeutel. Bei deiner Rückkehr siehst du die angerechnete Zeit, die Erträge und gegebenenfalls eine neue Spur. Ältere Spielstände und exportierte Sicherungen werden beim Einlesen um die neuen Felder ergänzt. Ein ausgeblendeter Tab zählt als Abwesenheit.
 
 Verwende für denselben Spielstand immer dieselbe Adresse einschließlich Port und nur einen aktiven Spieltab. Entwicklungsserver und Build-Vorschau haben standardmäßig getrennte Spielstände. Ohne verfügbaren Browserspeicher bleibt das Spiel bis zum Schließen der Seite spielbar.
 
@@ -38,11 +41,12 @@ Verwende für denselben Spielstand immer dieselbe Adresse einschließlich Port u
 
 ```sh
 npm test
+npm run check:economy
 npm run build
 npm run preview
 ```
 
-Die Tests laufen mit dem eingebauten Test-Runner von Node.js. Vite erzeugt in `dist/` eine statische Website mit relativen Pfaden. `npm run preview` stellt sie zum Prüfen über HTTP bereit.
+Die [Wirtschaftssimulation](checks/economy.md) vergleicht drei Spielweisen über bis zu 2.500 Stunden. Die Tests laufen mit dem eingebauten Test-Runner von Node.js. Vite erzeugt in `dist/` eine statische Website mit relativen Pfaden. `npm run preview` stellt sie zum Prüfen über HTTP bereit.
 
 ## Veröffentlichung auf GitHub Pages
 

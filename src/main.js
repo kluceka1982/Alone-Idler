@@ -2,6 +2,7 @@ import './style.css'
 import { setupView } from './view.js'
 import { load, save as persist, replacement } from './game/state.js'
 import { advance, buy, selectTask } from './game/rules.js'
+import { provision, supplies } from './game/supplies.js'
 import { createUI } from './ui.js'
 import { createScene } from './scene.js'
 import { createAudio } from './audio.js'
@@ -25,16 +26,20 @@ function save(state) {
 if(trial) document.getElementById('trial').hidden=false
 state.motion ??= !matchMedia('(prefers-reduced-motion: reduce)').matches
 const away = now - state.savedAt
-const initialGains = advance(state, now)
+const initialReport = {}
+const initialGains = advance(state, now, initialReport)
 const audio = createAudio()
 
 function tick() {
   const now = Date.now()
   const offline = now - state.savedAt > 15000
   const wasLit = state.light > 0
-  const gains = advance(state, now)
+  const report = {}
+  const gains = advance(state, now, report)
   ui.update()
-  ui.showGains(gains, offline)
+  ui.showGains(gains, offline ? report : null)
+  if (offline || report.finished || report.tide) save(state)
+  if (!offline && report.finished) ui.showMessage(supplies[report.finished].name + ' fertig', 5000)
   if (wasLit && !state.light && !offline) ui.showMessage('Licht aus! Warte die Lampe für weitere Münzen.',5000)
   if (gains.light || gains.fish || gains.wood) audio.effect('collect')
 }
@@ -75,7 +80,8 @@ const ui = createUI(state, {
   },
   purchase(key) {
     tick()
-    if (!buy(state,key)) return false
+    const purchase = Object.hasOwn(supplies,key) ? provision : buy
+    if (!purchase(state,key)) return false
     audio.effect('buy')
     save(state)
     return true
@@ -90,12 +96,13 @@ if (state.sound) {
     ui.audioButton()
   }, { once: true, capture: true })
 }
-if (away > 15000) ui.showGains(initialGains,true)
+if (away > 15000) ui.showGains(initialGains,initialReport)
 if (!save(state)) ui.showMessage('Lokales Speichern nicht verfügbar.',5000)
 
 let interval
 function resume() {
   clearInterval(interval)
+  if (document.hidden) return
   tick()
   interval = setInterval(tick,100)
 }

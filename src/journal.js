@@ -3,6 +3,8 @@ import { everyday, highWater, nextClue, observe, signals } from './game/watch.js
 import { rainIntensity } from './art/particles.js'
 
 const entries={
+  garden:['Die erste Furche','Im Windschatten der Hütte habe ich ein Beet angelegt. Heute früh standen zwei grüne Spitzen in der schwarzen Erde.'],
+  greenhouse:['Hinter Glas','Ich habe die letzte Scheibe ins Dach gesetzt. Draußen legt sich das Gras im Wind, drinnen rührt sich kein Blatt.'],
   arrival:['Die erste Nacht','Die Kisten stehen noch im Gang. Vom Steg aus sehe ich im Westen einen Bogen aus schwarzem Stein. An der Wand in der Stube hängt eine alte Seekarte.'],
   wood:['Winterholz','Ich habe die ersten Scheite unter die Kiefern gelegt. An den Händen rieche ich noch das Harz.'],
   fish:['Der erste Fang','Als der Korken unterging, habe ich einen silbernen Fisch aus dem Wasser gezogen. Eine Schuppe klebt noch an meinem Ärmel.','Fische','Fischersteg','Silberner Fisch'],

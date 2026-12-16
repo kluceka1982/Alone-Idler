@@ -60,7 +60,7 @@ export async function createScene(canvas, state, controls, ambience) {
     ray = layer('farBeam',beam())
     ray.anchor.set(0,0.5)
     const { layout } = view
-    const base = island(layout,state.light>0,state.levels.pier)
+    const base = island(layout,state.light>0,state.levels.pier,state.plot,state.readyAt !== null)
     shore = surface(layout.width,layout.height)
     mirror = surface(layout.width,layout.height)
     updateShadows = islandShadows(base.land.canvas,shore,layout)
@@ -86,7 +86,8 @@ export async function createScene(canvas, state, controls, ambience) {
     lastAppearance = appearance()
   }
 
-  const appearance = () => Number(state.light>0) + 2 * Number(state.levels.pier>0)
+  const appearance = () => Number(state.light>0) + 2 * Number(state.levels.pier>0) +
+    4 * state.plot + 16 * Number(state.readyAt !== null)
   const resize = new ResizeObserver(rebuild)
   resize.observe(canvas)
 

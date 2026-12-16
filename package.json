@@ -2,12 +2,13 @@
   "name": "alone",
   "private": true,
   "type": "module",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "scripts": {
     "dev": "vite",
     "build": "vite build --base=./",
     "preview": "vite preview",
     "test": "node --test",
+    "check:economy": "node checks/economy.mjs",
     "check:scene": "node checks/scene.mjs",
     "check:controls": "node checks/controls.mjs",
     "check:watch": "node checks/watch.mjs"

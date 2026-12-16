@@ -1,3 +1,4 @@
+import { garden as drawGarden } from './garden.js'
 import { surface } from './pixels.js'
 
 const ink = '#0c1027'
@@ -140,6 +141,21 @@ function lens(p) {
 const painters = {
   wood(p) { log(p,5,13); log(p,12,14); log(p,8,8) },
   coins(p) { coin(p,12,8); coin(p,7,11) },
+  store(p) {
+    p.rect(ink,2,7,28,23)
+    for (const y of [9,14,19,24]) {
+      p.rect(brown,4,y,24,4)
+      p.rect(amber,4,y,24)
+    }
+    for (const x of [4,25]) p.rect('#dd8e44',x,8,3,20)
+    p.line(ink,6,26,26,10,3)
+    p.line(yellow,6,25,25,10,2)
+    p.rect(ink,0,4,32,6)
+    p.rect(amber,2,6,28,2)
+    p.rect(cream,3,5,26)
+  },
+  garden(p) { p.ctx.scale(0.59,0.72); drawGarden(p,1) },
+  greenhouse(p) { p.ctx.translate(0,3); p.ctx.scale(0.59,0.67); drawGarden(p,2) },
   fish, axe, lantern, catch: catchFish, pier, lens,
 }
 

@@ -34,7 +34,13 @@ try {
     assert.deepEqual(await bounds(),initial)
     assert.ok(await page.isHidden('#cards'))
     await press('#upgrades')
-    assert.equal(await page.locator('#cards button').count(),3)
+    assert.equal(await page.locator('#cards .card').count(),3)
+    await press('[data-section=supplies]')
+    assert.equal(await page.locator('#cards .card').count(),4)
+    await press('[data-key=oil]')
+    assert.match(await page.textContent('[data-key=oil] small'),/1 \/ 3/)
+    assert.equal(await page.textContent('#work'),'Fischen')
+    await press('[data-section=gear]')
     await page.keyboard.press('Escape')
     await press('#door')
     assert.ok(await page.isVisible('#entry'))
@@ -80,7 +86,7 @@ try {
     assert.match(await page.textContent('#last-save'),/\d\d:\d\d:\d\d Uhr/)
     assert.equal(await page.textContent('#island-day'),'1')
     assert.deepEqual(await page.locator('#game-stats dd').allTextContents().then(values=>values.slice(2)),
-      Array(3).fill('Stufe 0 / 5'))
+      [...Array(4).fill('Stufe 0 / 5'), '1 / 3', 'Unbebaut'])
     if(width===900) {
       await page.evaluate(()=>{
         window.restoreStorage = Storage.prototype.setItem
