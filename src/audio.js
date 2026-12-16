@@ -56,7 +56,22 @@ export function createAudio() {
   function setLevels(levels={}) {
     for(const [key,bus] of Object.entries(buses)) {
       const value=Number(levels[key])
-      bus.gain.setTargetAtTime(Number.isFinite(value)?Math.min(1,Math.max(0,value)):1,context.currentTime,0.07)
+      const position=Number.isFinite(value)?Math.min(1,Math.max(0,value)):1
+      const now=context.currentTime
+      const gain=bus.gain
+      // Start at the saved level, then smooth dragging and reach exact silence.
+      if (!loop) {
+        gain.cancelScheduledValues(now)
+        gain.setValueAtTime(position**2,now)
+      } else {
+        if (gain.cancelAndHoldAtTime) gain.cancelAndHoldAtTime(now)
+        else {
+          const current=gain.value
+          gain.cancelScheduledValues(now)
+          gain.setValueAtTime(current,now)
+        }
+        gain.linearRampToValueAtTime(position**2,now+0.025)
+      }
     }
   }
 

@@ -91,8 +91,7 @@ try {
     assert.doesNotMatch(await page.textContent('#records'),/Für wen\?|Die erste Nacht/)
     assert.ok(await page.isHidden('.lead'))
     await page.keyboard.press('Escape')
-    await click('#settings')
-    await click('#trial-start a')
+    await page.goto(server.resolvedUrls.local[0]+'?wache=flut&start')
     await page.waitForSelector('#trial')
     if(!mobile) {
       await click('#sound')

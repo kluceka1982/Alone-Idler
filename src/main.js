@@ -1,6 +1,6 @@
 import './style.css'
 import { setupView } from './view.js'
-import { load, save as persist } from './game/state.js'
+import { load, save as persist, replacement } from './game/state.js'
 import { advance, buy, selectTask } from './game/rules.js'
 import { createUI } from './ui.js'
 import { createScene } from './scene.js'
@@ -12,11 +12,17 @@ const trial=query.get('wache')==='flut'
 const restart=trial && query.has('start')
 const state = load(now,trial,restart)
 if(restart) history.replaceState(null,'','?wache=flut')
-const save = state => persist(state,trial)
-if(trial) {
-  document.getElementById('trial').hidden=false
-  document.getElementById('trial-start').hidden=true
+// During reload, pagehide and pending callbacks must not write the old game back.
+let replacing = false
+// state.savedAt advances on every tick, independently of browser storage.
+const storage = { lastSuccess: null, failed: false }
+function save(state) {
+  if (replacing) return false
+  storage.failed = !persist(state,trial)
+  if (!storage.failed) storage.lastSuccess = Date.now()
+  return !storage.failed
 }
+if(trial) document.getElementById('trial').hidden=false
 state.motion ??= !matchMedia('(prefers-reduced-motion: reduce)').matches
 const away = now - state.savedAt
 const initialGains = advance(state, now)
@@ -48,9 +54,18 @@ async function setAudio(on) {
 const view=setupView(state.journal?.inside===true)
 const ui = createUI(state, {
   view,
+  storage,
+  trial,
+  replace(imported) {
+    if (!save(replacement(state, Date.now(), trial, imported))) return false
+    replacing = true
+    location.reload()
+    return true
+  },
   bell: ()=>audio.effect('bell'),
   save: () => save(state),
   setLevels: audio.setLevels,
+  previewFeedback: () => audio.effect('select'),
   toggleAudio: () => setAudio(!state.sound),
   select(key) {
     tick()

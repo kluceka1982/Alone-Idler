@@ -19,7 +19,37 @@ function valid(data) {
     && ['axe', 'pier', 'lens'].every(k => integer(data.levels?.[k]) && data.levels[k] <= MAX_LEVEL)
     && typeof data.sound === 'boolean'
     && (data.task === null ? data.progress === 0 :
-      Object.hasOwn(tasks, data.task) && data.progress < tasks[data.task].seconds * 1000)
+      typeof data.task === 'string' && Object.hasOwn(tasks, data.task) && data.progress < tasks[data.task].seconds * 1000)
+}
+
+export function exportProgress(state, trial) {
+  const { sound, motion, volumes, ...progress } = state
+  return JSON.stringify({ format: 'alone-v1', trial, progress })
+}
+
+export function importProgress(text, trial) {
+  const file = JSON.parse(text)
+  if (file?.format !== 'alone-v1' || file.trial !== trial) return null
+  const data = file.progress
+  if (!valid({...data, sound:false})) return null
+  const progress = newGame(data.savedAt)
+  for (const key of Object.keys(progress)) {
+    if (key !== 'sound' && key !== 'levels') progress[key] = data[key]
+  }
+  for (const key of Object.keys(progress.levels)) progress.levels[key] = data.levels[key]
+  if (data.journal !== undefined) {
+    if (!data.journal || typeof data.journal !== 'object' || Array.isArray(data.journal)) return null
+    progress.journal = data.journal
+    restoreJournal(progress)
+    if (Object.keys(data.journal).some(key => progress.journal[key] !== data.journal[key])) return null
+  }
+  return progress
+}
+
+export function replacement(state, now, trial, imported) {
+  const fresh = imported ?? (trial ? trialWatch(newGame(now)) : newGame(now))
+  const { sound, motion, volumes } = state
+  return { ...fresh, savedAt: now, sound, motion, volumes }
 }
 
 export function load(now,trial=false,restart=false) {

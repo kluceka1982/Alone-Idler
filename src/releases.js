@@ -1,6 +1,21 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.6.1',
+    title: 'Am Rand der Seite',
+    story: 'Neben der Dauer meiner Wache halte ich fest, wie weit ich mit Axt, Steg und Linse gekommen bin. An der Uhrzeit am Blattrand sehe ich, wann ich zuletzt alles zu Papier gebracht habe.',
+  },
+  {
+    version: '0.6.0',
+    title: 'Ein Blatt in Reserve',
+    story: 'Ich habe meine Aufzeichnungen mit drei Reitern geordnet. Bevor ich eine neue Wache beginne, kann ich eine Abschrift in die Schublade legen und später dort weiterlesen, wo ich aufgehört habe.',
+  },
+  {
+    version: '0.5.5',
+    title: 'Ein leiser Ton',
+    story: 'Heute Abend habe ich die Musik so weit heruntergedreht, dass ich jede Welle am Steg hören konnte. Ein kurzer Ton verrät mir nun beim Einstellen, wie laut die kleinen Zeichen meiner Arbeit klingen.',
+  },
+  {
     version: '0.5.4',
     title: 'Freie See',
     story: 'Heute Morgen habe ich vom Steg aus noch einmal nach dem kleinen Segelboot Ausschau gehalten. Wo es sonst auf den Wellen schaukelte, sah ich nur die weißen Schaumkronen.',

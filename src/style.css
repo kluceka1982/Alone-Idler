@@ -200,7 +200,20 @@ h3,.done { font-size: 25px; margin-top: 16px }
 p { font-size: 15px; margin-top: 8px; color: #e0e6f9 }
 label { gap: 8px; cursor: pointer; margin-top: 6px }
 input { accent-color: var(--gold); width: 18px; height: 18px }
-#storage { font-size: 14px; color: var(--muted) }
+#storage, .offline-note { font-size: 14px; color: var(--muted); margin-top: 4px }
+#storage.failed { color: #ffb6a8 }
+#last-save { display: inline-block; color: var(--gold); font-variant-numeric: tabular-nums }
+#game-stats {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 10px;
+  padding: 10px 12px;
+  margin: 4px 0 8px;
+  background: #080f2659;
+  border-left: 3px solid var(--edge);
+  font-size: 15px;
+}
+#game-stats dd { margin: 0; text-align: right; color: var(--gold); font-variant-numeric: tabular-nums }
 .done { padding: 8px; width: 100%; background: #354369; border: 2px solid var(--edge); color: #fff3da }
 #logbook-title, #entries h3 { display: flex; align-items: center; gap: 10px }
 #entries article { margin: 18px 0; border-top: 2px solid #313d62 }
@@ -276,8 +289,10 @@ input { accent-color: var(--gold); width: 18px; height: 18px }
 }
 
 .volumes { margin: 10px 0 14px; padding-left: 26px; font-size: 14px }
-.volumes label { justify-content: space-between }
-.volumes input { width: 50%; min-width: 72px }
+.volumes label { display: grid; grid-template-columns: 1fr auto }
+.volumes input { grid-column: 1 / -1; grid-row: 2; width: 100%; margin: 0; height: 24px; cursor: pointer; touch-action: pan-y }
+.volumes span { color: var(--gold); font-variant-numeric: tabular-nums }
+#muted-hint { font-size: 14px; color: var(--muted) }
 
 /* The keeper's notebook */
 #logbook { width: min(94vw,560px); max-height: 89dvh; padding: 21px 24px; scrollbar-color: #796447 #101826 }
@@ -306,7 +321,7 @@ input { accent-color: var(--gold); width: 18px; height: 18px }
 #arch:is(:hover,:focus-visible)::after { left: 0 }
 #map:is(:hover,:focus-visible)::after, #cup:is(:hover,:focus-visible)::after { right: 0 }
 #trial { position: absolute; top: 14%; right: 2%; padding: 6px 10px; background: #101927ed; font-size: 13px; z-index: 1 }
-#trial, #trial-start a { color: #ffd48a }
+#trial { color: #ffd48a }
 @media (max-width: 450px) {
   #logbook { padding: 18px 12px }
   .book-tabs button { font-size: 19px }
@@ -317,3 +332,28 @@ input { accent-color: var(--gold); width: 18px; height: 18px }
 .comparison summary { color: #e7bf80; cursor: pointer; margin-bottom: 8px; font-size: 14px }
 .comparison:has(details[open]) { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; align-items: end }
 .comparison details[open] summary { font-size: 12px }
+
+#guide, #confirm-save { padding: clamp(14px, 4vw, 26px) }
+#guide [role=tablist] { display: flex; margin: 10px 0 16px; border-bottom: 2px solid var(--edge) }
+#guide [role=tab] {
+  flex: auto;
+  font: 400 clamp(18px, 5.6vw, 24px) var(--display);
+  min-height: 42px;
+  margin-bottom: -2px;
+  border-bottom: 3px solid transparent;
+  color: var(--muted);
+}
+#guide [role=tab]:hover, #guide [role=tab][aria-selected=true] { color: var(--gold); background: #ffd1770d }
+#guide [role=tab][aria-selected=true] { border-color: var(--gold) }
+#guide summary { color: var(--gold); padding: 9px 0; cursor: pointer }
+#guide details { border-bottom: 1px solid var(--edge) }
+#guide details[open] { padding-bottom: 12px }
+#guide details p:first-of-type { margin-top: 0 }
+.backup-actions { display: flex; gap: 8px; margin-top: 6px }
+.backup-actions button, .danger { padding: 9px 4px; min-height: 44px; border: 2px solid var(--edge); font-size: 15px }
+.backup-actions button { background: #25344d; flex: 1 }
+.backup-actions button:hover { border-color: var(--gold) }
+.danger { width: 100%; margin-top: 20px; color: #ffb6a8; background: #40272e; border-color: #884d50 }
+.danger:hover { border-color: #ffb6a8 }
+#confirm-save .danger { margin-top: 10px }
+#save-error, #confirm-error { color: #ffb6a8 }

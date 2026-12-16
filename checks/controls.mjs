@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 
@@ -13,6 +14,15 @@ try {
     const errors=[]
     page.on('pageerror',error=>errors.push(error.message))
     page.setDefaultTimeout(3500)
+    if(width===900) await page.addInitScript(()=>{
+      const connect=AudioNode.prototype.connect
+      window.channels=[]
+      AudioNode.prototype.connect=function(destination,...args) {
+        if(destination instanceof AudioDestinationNode) window.master=this
+        if(destination===window.master) window.channels.push(this.gain)
+        return connect.call(this,destination,...args)
+      }
+    })
     await page.goto(server.resolvedUrls.local[0])
     await page.waitForFunction(()=>document.querySelector('#door').style.left)
     const press=selector=>mobile?page.tap(selector):page.click(selector)
@@ -62,7 +72,72 @@ try {
     assert.ok(await page.isVisible('#logbook'))
     await page.keyboard.press('Escape')
     await press('#settings')
-    assert.ok(await page.isVisible('#guide'))
+    assert.ok(await page.isVisible('#preferences'))
+    await press('#help-tab')
+    assert.ok(await page.isVisible('#income'))
+    await press('#save-tab')
+    assert.ok(await page.locator('#guide').evaluate(e=>e.scrollWidth<=e.clientWidth))
+    assert.match(await page.textContent('#last-save'),/\d\d:\d\d:\d\d Uhr/)
+    assert.equal(await page.textContent('#island-day'),'1')
+    assert.deepEqual(await page.locator('#game-stats dd').allTextContents().then(values=>values.slice(2)),
+      Array(3).fill('Stufe 0 / 5'))
+    if(width===900) {
+      await page.evaluate(()=>{
+        window.restoreStorage = Storage.prototype.setItem
+        Storage.prototype.setItem = () => { throw new Error('Storage disabled') }
+      })
+      const last = (await page.textContent('#last-save')).split(' Uhr')[0]
+      const elapsed = await page.textContent('#play-time')
+      await press('#preferences-tab')
+      await press('#motion')
+      await press('#save-tab')
+      assert.match(await page.textContent('#storage'),/fehlgeschlagen/)
+      await page.waitForFunction(old=>document.querySelector('#play-time').textContent!==old,elapsed)
+      assert.ok((await page.textContent('#last-save')).startsWith(last))
+      await page.evaluate(()=>{ Storage.prototype.setItem = window.restoreStorage })
+      await page.waitForFunction(old=>!document.querySelector('#last-save').textContent.startsWith(old),last,{timeout:7500})
+      assert.match(await page.textContent('#storage'),/Automatisch/)
+    }
+    await press('#reset-save')
+    await press('#cancel-save')
+    assert.equal(await page.textContent('#work'),'Fischen')
+    if(width===320) {
+      const download = page.waitForEvent('download')
+      await press('#export-save')
+      const buffer = await readFile(await (await download).path())
+      const upload = buffer => page.setInputFiles('#save-file',{name:'test.json',mimeType:'application/json',buffer})
+      await upload(Buffer.from('invalid'))
+      await page.waitForSelector('#save-error:not(:empty)')
+      assert.ok(await page.isHidden('#confirm-save'))
+      await press('#reset-save')
+      await Promise.all([page.waitForEvent('load'), press('#replace-save')])
+      assert.equal(await page.textContent('#work'),'Keine Aufgabe')
+      await press('#settings')
+      await press('#save-tab')
+      await upload(buffer)
+      await Promise.all([page.waitForEvent('load'), press('#replace-save')])
+      assert.equal(await page.textContent('#work'),'Fischen')
+      await press('#settings')
+    }
+    await press('#preferences-tab')
+    if(width===900) {
+      assert.ok(await page.isVisible('#muted-hint'))
+      await press('#audio')
+      await page.waitForSelector('#muted-hint',{state:'hidden'})
+      const levels=[1,1,1]
+      for(const [i,name] of ['music','environment','feedback'].entries()) {
+        const slider=page.locator('[data-volume='+name+']')
+        await slider.press('Home')
+        levels[i]=0
+        await page.waitForFunction(expected=>expected.every((v,j)=>channels[j]?.value===v),levels)
+        await slider.click()
+        levels[i]=0.25
+        await page.waitForFunction(expected=>expected.every((v,j)=>channels[j]?.value===v),levels)
+        assert.equal(await slider.getAttribute('aria-valuetext'),'50 %')
+      }
+      await press('#audio')
+      await page.waitForSelector('#muted-hint')
+    }
     await page.keyboard.press('Escape')
     assert.ok(await page.locator('.toolbar').evaluate(e=>e.scrollWidth<=e.clientWidth))
     if(!mobile) {

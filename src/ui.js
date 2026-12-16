@@ -1,4 +1,5 @@
 import { createJournal } from './journal.js'
+import { setupMenu } from './menu.js'
 import { glyph, icon } from './art/icons.js'
 import { releases } from './releases.js'
 import { tasks, upgrades, cost, canBuy, clock, income, reward, MAX_LEVEL, limits, isFull } from './game/rules.js'
@@ -150,15 +151,13 @@ export function createUI(state, actions) {
     $('#sound').title = state.sound ? 'Ton ausschalten' : 'Ton einschalten'
     $('#sound').setAttribute('aria-label',$('#sound').title)
     $('#audio').checked = state.sound
+    $('#muted-hint').hidden = state.sound
   }
 
-  function openGuide() {
+  const openMenu = setupMenu(state, actions)
+  function openGuide(event) {
     $('#income').textContent = `Du kannst ${limits.wood} Holz, ${limits.fish} Fisch und ${limits.coins} Münzen lagern. Alle 10 Sekunden verliert die Lampe einen Prozentpunkt Leuchtkraft und bringt dir bis zu ${income(state)} Münzen, solange Platz im Geldbeutel ist. „Lampe warten“ endet bei 100 %.`
-    $('#storage').textContent = actions.save() ?
-      'Automatisch in diesem Browser gespeichert. Bis zu 30 Minuten Fortschritt pro Abwesenheit.' :
-      'Lokales Speichern ist in diesem Browser gesperrt.'
-    $('#motion').checked = state.motion
-    $('#guide').showModal()
+    openMenu(event.currentTarget.matches('.status'))
   }
 
   function closeMenu() {
@@ -195,11 +194,23 @@ export function createUI(state, actions) {
   }
   for (const slider of document.querySelectorAll('[data-volume]')) {
     const key=slider.dataset.volume
+    const percent=document.createElement('span')
+    percent.setAttribute('aria-hidden','true')
+    slider.after(percent)
+    function displayLevel() {
+      percent.textContent=slider.value+' %'
+      slider.setAttribute('aria-valuetext',percent.textContent)
+    }
     slider.value=100*(state.volumes?.[key] ?? 1)
+    displayLevel()
     slider.oninput=()=>{
+      displayLevel()
       state.volumes={...state.volumes,[key]:Number(slider.value)/100}
       actions.setLevels(state.volumes)
       actions.save()
+    }
+    if (key==='feedback') slider.onchange=()=>{
+      if (state.sound && slider.valueAsNumber>0) actions.previewFeedback()
     }
   }
   audioButton()

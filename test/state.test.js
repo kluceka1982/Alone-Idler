@@ -1,7 +1,25 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { load, save, newGame } from '../src/game/state.js'
+import { load, save, newGame, replacement, exportProgress, importProgress } from '../src/game/state.js'
 import { selectTask, advance } from '../src/game/rules.js'
+
+test('reset and import retain preferences and start timing at confirmation', () => {
+  const preferences = {sound:true, motion:false, volumes:{music:0.25}}
+  const state = {...newGame(0), ...preferences, elapsed:3000, journal:{map:10,inside:true}, wood:68}
+  const backup = exportProgress(state,false)
+  assert.deepEqual(replacement(state,5000,false), {...newGame(5000), ...preferences})
+  const imported = importProgress(backup,false)
+  const current = {...state,sound:false}
+  assert.deepEqual(replacement(current,9000,false,imported), {...current,savedAt:9000})
+  assert.equal(importProgress(backup,true),null)
+  assert.equal(replacement(state,5000,true).journal.tide,150000)
+})
+
+test('broken timers, tasks and diary entries cannot replace progress', () => {
+  for (const invalid of [{cycle:10000}, {task:['fish']}, {journal:{map:200}}]) {
+    assert.equal(importProgress(exportProgress({...newGame(0), ...invalid},false),false),null)
+  }
+})
 
 // Use an isolated in-memory save slot so tests never touch browser data.
 function storage(t, existing) {
