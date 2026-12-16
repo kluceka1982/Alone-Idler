@@ -42,8 +42,7 @@ export function landscape(width, height, horizon, day = false) {
   const sky = day ? [
     [0,'#1b406c'],[0.4,'#5089bc'],[0.7,'#89c7de'],[1,'#ffe1ac'],
   ] : [
-    [0,'#111937'],[0.24,'#253771'],[0.47,'#55569e'],[0.65,'#996db1'],
-    [0.8,'#e486a2'],[0.93,'#ffb386'],[1,'#ffce94'],
+    [0,'#111e31'],[0.35,'#253852'],[0.7,'#506581'],[0.91,'#b58680'],[1,'#efae76'],
   ]
   rect(p.gradient(0,horizon,sky), 0, 0, width, horizon)
   for (let i = 0; i < width * horizon / 430; i++) {
@@ -65,7 +64,7 @@ export function landscape(width, height, horizon, day = false) {
   rect(p.gradient(horizon, height, day ? [
     [0,'#8bc2cd'],[0.08,'#5795b0'],[0.32,'#29567a'],[1,'#142d54'],
   ] : [
-    [0,'#cc829e'],[0.05,'#77639d'],[0.15,'#39568a'],[0.36,'#213d71'],
+    [0,'#9f7775'],[0.05,'#566078'],[0.15,'#354861'],[0.36,'#1b3851'],
     [0.65,'#142d54'],[1,'#0c1936'],
   ]), 0,horizon,width,height-horizon)
   for (let y = 0; y < height-horizon; y++) {
@@ -82,6 +81,17 @@ export function landscape(width, height, horizon, day = false) {
 export function headlands(width) {
   const p = surface(width,56)
   cliffs(p,width,50,random(725))
+  const rand = random(328)
+  const x = Math.round(width*(width<360?0.115:0.138))
+  for(let i=-49;i<=49;i++) {
+    const t=Math.abs(i)
+    const top=5+Math.floor(t*t/52)+rand(-2,2)
+    const bottom=t<19 ? 14+Math.floor(24*(1-Math.sqrt(1-(i/19)**2))) : 52
+    if(top>=bottom) continue
+    p.rect(t>32?'#354159':'#273650',x+i,top,1,bottom-top)
+    p.rect('#60657a',x+i,top,1,rand(1,5))
+    if(t>=19 && !rand(0,3)) p.rect('#192e49',x+i,top+6,1,rand(6,23))
+  }
   return p
 }
 
@@ -92,7 +102,7 @@ export function offshoreRocks(width) {
   for (let i = 0; i < 9; i++) {
     const x = rand(0, Math.floor(width * 0.20)) + (rand() ? Math.floor(width * 0.80) : 0)
     const y = rand(9,53)
-    if (Math.abs(x-width/2-139)<28 && y>18) continue
+    if (Math.abs(x-width*0.105)<24 && y>18) continue
     const size = rand(4, 10)
     oval('#17295788',x,y+1,size+5,1)
     const top = y-Math.floor(size*0.58)

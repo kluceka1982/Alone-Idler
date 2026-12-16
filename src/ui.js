@@ -8,14 +8,15 @@ const count = n => n < 10000 ? n : format.format(n)
 const $ = selector => document.querySelector(selector)
 
 export function createUI(state, actions) {
-  let tab = 'tasks'
+  let tab, lastTask
   let lastTime, lastInventory, lastMeter, timer
   const cards = $('#cards')
   const resources = Object.keys(labels)
   $('.wallet').innerHTML = resources.map(key =>
     `<span id="${key}">${icon(key)}<b></b></span>`).join('')
   $('#settings').innerHTML = glyph('settings')
-  $('#sun').innerHTML = glyph('sun')
+  $('#sun').innerHTML = icon('lantern')
+  $('#journal').insertAdjacentHTML('afterbegin',glyph('book'))
   for (const button of document.querySelectorAll('dialog .close')) button.innerHTML = glyph('close')
   const version = 'v' + releases[0].version
   $('#version').innerHTML = glyph('book') + version
@@ -50,9 +51,12 @@ export function createUI(state, actions) {
   }
 
   function showTab(next) {
-    tab = next
-    $('#tasks').setAttribute('aria-pressed', tab === 'tasks')
-    $('#upgrades').setAttribute('aria-pressed', tab === 'upgrades')
+    tab = tab === next ? null : next
+    cards.hidden = !tab
+    $('#tasks').setAttribute('aria-expanded', tab === 'tasks')
+    $('#upgrades').setAttribute('aria-expanded', tab === 'upgrades')
+    $('#current').setAttribute('aria-expanded',tab === 'tasks')
+    if (!tab) return
     const data = tab === 'tasks' ? tasks : upgrades
     cards.innerHTML = Object.entries(data).map(([key, item]) =>
       `<button class="card" data-key="${key}">
@@ -66,6 +70,7 @@ export function createUI(state, actions) {
       </button>`).join('')
     lastInventory = null
     update()
+    cards.querySelector('button:enabled')?.focus({preventScroll:true})
   }
 
   function taskCard(card,key) {
@@ -119,12 +124,19 @@ export function createUI(state, actions) {
     if (lastMeter !== meter) {
       lastMeter = meter
       $('#percent').textContent = state.light + '%'
-      $('.meter span').style.width = state.light + '%'
+      $('.status').setAttribute('aria-label','Leuchtkraft '+state.light+' %, Einnahmen erklären')
       $('.status').classList.toggle('low', state.light <= 20)
       $('.status').title = state.light ? '+' + income(state) + ' Münzen alle 10 s' : 'Lampe warten, um wieder Münzen zu verdienen'
     }
     if (tab === 'tasks') for (const card of cards.children) taskCard(card,card.dataset.key)
-    $('#tasks').classList.toggle('running',tab !== 'tasks' && !!state.task)
+    const task = tasks[state.task]
+    if (lastTask !== state.task) {
+      lastTask = state.task
+      $('#current').title = task?.name ?? 'Aufgabe wählen'
+      $('#current').classList.toggle('idle',!task)
+      $('#work').innerHTML = task ? icon(task.icon)+task.name : 'Keine Aufgabe'
+    }
+    $('.meter span').style.width = (task ? state.progress/(task.seconds*10) : 0)+'%'
   }
 
   function audioButton() {
@@ -143,7 +155,19 @@ export function createUI(state, actions) {
     $('#guide').showModal()
   }
 
-  $('#tasks').onclick = () => showTab('tasks')
+  function closeMenu() {
+    if (!tab) return
+    const trigger = $('#'+tab)
+    if (cards.contains(document.activeElement)) trigger.focus()
+    showTab(null)
+  }
+  document.addEventListener('click',e => {
+    if (!e.target.closest('#tasks,#upgrades,#current,#cards')) closeMenu()
+  })
+  document.addEventListener('keydown',e => {
+    if (e.key === 'Escape') closeMenu()
+  })
+  $('#current').onclick = $('#tasks').onclick = () => showTab('tasks')
   $('#upgrades').onclick = () => showTab('upgrades')
   cards.onclick = e => {
     const key = e.target.closest('button')?.dataset.key
@@ -153,7 +177,7 @@ export function createUI(state, actions) {
     update()
   }
   $('#settings').onclick = $('.status').onclick = openGuide
-  $('#version').onclick = () => $('#logbook').showModal()
+  $('#journal').onclick = $('#version').onclick = () => $('#logbook').showModal()
   $('#sound').onclick = $('#audio').onchange = async () => {
     if (!await actions.toggleAudio()) showMessage('Ton ist in diesem Browser nicht verfügbar.')
     audioButton()
@@ -163,6 +187,6 @@ export function createUI(state, actions) {
     actions.save()
   }
   audioButton()
-  showTab('tasks')
+  update()
   return { update, showGains, showMessage, audioButton }
 }

@@ -1,160 +1,211 @@
 import { random, surface } from './pixels.js'
-import { tower, cottage, LAMP_X } from './buildings.js'
+import { tower, gallery, cottage, lantern } from './buildings.js'
 
-const dark = '#111a36'
-const pines = [[-80,6,26],[-70,3,42],[-58,0,34],[-50,-5,52],[-36,-6,33],[64,-1,35],[74,4,25]]
+const ink = '#0c1624'
+const pines = [[38,9,65],[62,-4,90],[83,-9,80],[107,-22,105],[137,-33,82],[158,-35,105]]
 
-function pine(p, x, y, height, rand) {
-  p.rect(dark,x-1,y-height+3,3,height)
-  for (let i=0; i<5; i++) {
-    const top = y - height + Math.round(i*height*0.13)
-    const half = Math.floor(height*(0.09+i*0.025))
-    const base = top + Math.round(height*0.34)
-    p.poly('#102440',x,top,x-half-1,base,x+half+1,base)
-    p.poly('#1e4750',x,top,x-half,base-1,x+1,base-5)
-    for (let k=0;k<half;k++) {
-      p.rect('#337061',x-k,top+Math.floor(k*(base-top)/half),2,2)
-      p.rect('#102440',x+rand(-half,half),base-1,2,rand(1,4))
+function pine(p,x,y,h,rand) {
+  const {rect,poly,line} = p
+  line(ink,x,y,x-5,y-h+3,3)
+  line('#584239',x,y,x-4,y-h+28)
+  for(let i=0;i<h*0.68;i+=4) {
+    const top = y-h+i
+    for(const sign of [-1,1]) {
+      const w = sign*rand(4,8+Math.floor(i/3))
+      const left = x-5+Math.round(i/20)
+      poly(ink,left,top,left+w,top+12,left,top+8)
+      for(let j=0;j<Math.abs(w);j+=2) {
+        const yy = top+Math.round(j*10/Math.abs(w))+rand(-2,1)
+        rect('#122c33',left+sign*j,yy,4,rand(3,8))
+        rect(rand()?'#224339':'#344e43',left+sign*j,yy,3,2)
+      }
     }
   }
-}
-
-function boulder(p,x,y,w,h,rand) {
-  const top = y-h
-  const side = x+Math.floor(w*0.64)
-  const mid = top+Math.floor(h*0.4)
-  p.poly(dark,x,y,x+1,mid,x+3,top,side,top-1,x+w,mid,x+w+2,y)
-  p.poly(rand()?'#343658':'#292e50',x+1,y-1,x+2,mid,x+4,top,side,top,side-2,y-2)
-  p.poly('#1a2143',side,top+1,x+w-1,mid,x+w,y-2,side-4,y)
-  p.poly('#525070',x+2,mid,x+3,top,side,top-1,side+1,top+2)
-  p.line('#86718a',x+3,top,side-1,top-1)
-  p.line('#1d2345',x+4,mid+1,x+3,y-2)
 }
 
 function grass(p,x,y,w,rand) {
-  for (let i=0; i<w; i++) {
-    const top = y + rand(-1,1)
-    p.rect('#19394a',x+i,top,1,rand(4,8))
-    p.rect(rand()?'#237054':'#27604c',x+i,top,1,rand(2,5))
-    p.rect(rand()?'#7fa948':'#509a55',x+i,top,1,2)
-    if (!rand(0,4)) p.rect('#aed054',x+i,top-2,1,3)
-    if (!rand(0,8)) p.rect(rand()?'#ffbf57':'#ff8466',x+i,top-2,2)
+  for(let i=0;i<w;i++) {
+    const top=y+rand(-2,1)
+    p.rect('#1c3231',x+i,top,1,rand(3,8))
+    p.rect(rand()?'#4c623c':'#334c36',x+i,top,1,rand(2,5))
+    if(!rand(0,3)) p.rect(rand()?'#a89752':'#779349',x+i,top-1,2,2)
   }
 }
 
-function jetty(p, level) {
-  const end = level ? 121 : 107
-  for (let x=53; x<end; x+=13) {
-    p.rect(dark,x,21,4,19)
-    p.rect('#753e41',x,22,2,14)
-    p.rect('#d57d4c',x,21,4,2)
-    p.rect('#c6865a',x,25,4)
-  }
-  p.rect(dark,47,26,end-45,6)
-  p.rect('#8e4b40',47,27,end-45,2)
-  for (let x=48; x<end; x+=5) p.rect('#db8553',x,26,4)
-  for(const x of level ? [66,92,118] : [92]) {
-    p.rect(dark,x,11,2,15)
-    p.rect(dark,x-2,10,6,7)
-    p.rect('#ffb238',x-1,11,4,5)
-    p.rect('#fff591',x,11,2,4)
-    p.glow(x+1,13,11,'#ff952e96')
+function cliff(p,start,end,edge,bottom,rand) {
+  const {rect,poly,line} = p
+  for(let x=end;x>start;) {
+    const w=rand(7,17), y=Math.round(edge(x)), lean=rand(8,21)
+    poly(ink,x-w,y,x+2,y,x+2,bottom,x-w-lean,bottom,x-w-lean,y+38)
+    const face=rand()?'#30394a':'#273244'
+    poly(face,x-w,y,x,y,x-3,y+15,x-lean,bottom,x-w-lean,bottom,x-w-lean,y+35)
+    poly('#172235',x-3,y+6,x+1,y,x-lean+3,bottom,x-w-lean+2,bottom)
+    line('#586070',x-w,y+1,x-w-lean,y+36,2)
+    for(let i=0;i<20;i++) rect(rand()?'#101e3066':'#82909744',x-rand(0,w)-7,rand(y+3,bottom),2,rand(2,7))
+    grass(p,x-w,y,w+1,rand)
+    x-=w-2
   }
 }
 
-export function island(lit, pier) {
-  const p = surface(288,192)
-  const rand = random(759)
-  p.ctx.translate(144,134)
-  p.poly(dark,-98,40,-87,14,-68,6,-54,-9,59,-10,76,5,84,38,47,42,-40,44)
-  for (let x=-92;x<74;) {
-    const w=rand(12,21)
-    const edge = Math.max(0,Math.abs(x)-53)
-    boulder(p,x,41,w,rand(29,40)-Math.floor(edge*0.44),rand)
-    x+=w-2
-  }
-  for(let x=-104;x<80;) {
-    const w=rand(8,21)
-    boulder(p,x,rand(40,44),w,rand(7,22),rand)
-    x+=w-3
-  }
-  for(const [x,y,h] of pines) {
-    pine(p,x,y,h,rand)
-  }
-  p.rect('#213644',-53,-10,114,14)
-  grass(p,-55,-10,116,rand)
-  tower(p,lit)
-  cottage(p)
-  for(const [x,y,w] of [[-91,14,24],[-80,6,27],[-67,0,28],[-50,-6,30],[24,-9,43],[46,-4,30],[69,4,13]]) {
-    grass(p,x,y,w,rand)
-  }
-  // Winding, stone-edged path down to the landing.
-  p.poly('#a26558',-17,-10,20,-10,11,-6,-9,-6,-18,-1,-41,0,-33,-6,-20,-6)
-  grass(p,-9,-5,41,rand)
-  for (const x of [-4,5,14,17,28,40,52]) {
-    for (let k=0;k<rand(4,11);k++) {
-      p.rect('#204758',x,1+k,2,2)
-      p.rect(k%2?'#35705b':'#43825b',x+k%2,1+k)
+function path(p,points,width) {
+  const rand = random(92)
+  for(let i=1;i<points.length;i++) {
+    const [x,y]=points[i-1], [xx,yy]=points[i]
+    for(let j=0;j<=yy-y;j++) {
+      const left=Math.round(x+(xx-x)*j/(yy-y))-width/2
+      p.rect('#292631',left-2,y+j,width+5,4)
+      p.rect(j%3?'#947561':'#e0b17a',left,y+j,width,2)
+      p.rect('#69534a',left+rand(1,width-4),y+j,rand(2,5))
+      p.rect('#555260',left-4,y+j,4,3)
+      p.rect('#928779',left-4,y+j,4)
+      if(j%9===0) {
+        p.rect(ink,left+width,y+j-7,2,10)
+        p.rect('#ac8360',left+width,y+j-7,2,2)
+      }
     }
   }
-  for (let i=0;i<16;i++) {
-    const x = i<6 ? -39+i*5 : -11+(i-6)*6
-    const y = -5+i*2
-    p.rect(dark,x,y,15,4)
-    p.rect('#955a54',x,y,14,2)
-    p.rect('#e69a6a',x,y,13)
-    p.rect('#564158',x-1,y+1,2,3)
-    if(i%3===0) grass(p,x-7,y+1,6,rand)
-  }
-  for (const x of [-81,-73,-65,-57,-49,-41]) {
-    const y = -Math.floor((x+81)*0.35)+4
-    p.rect(dark,x,y-6,2,8)
-    p.rect('#cc7d53',x,y-6,2)
-    if(x<-41) p.line('#593747',x,y-4,x+8,y-7)
-  }
-  jetty(p,pier)
-  for (const [x,y,w,h] of [[-111,43,12,6],[-91,45,16,10],[-70,42,18,7],[-58,46,12,6],[-30,45,18,10],[9,43,16,7],[32,46,16,5],[50,44,12,7],[65,43,10,4]]) {
-    boulder(p,x,y,w,h,rand)
-    p.rect('#81a5c2',x-2,y,w+2)
-  }
-  return p
 }
 
-export function islandShadows(base, shore) {
-  const mask = surface(base.width,base.height)
-  mask.ctx.translate(144,134)
+function barrel(p,x,y) {
+  p.rect(ink,x-6,y-14,13,15)
+  for(let i=-5;i<6;i+=2) p.rect(i<0?'#97603c':'#613f31',x+i,y-13,2,13)
+  for(const i of [-11,-4]) p.rect('#262333',x-6,y+i,13,2)
+  p.oval('#38292a',x,y-14,6,2)
+  p.rect('#d19559',x-5,y-15,9)
+}
+
+function jetty(p,layout,pier) {
+  const {rect,line,poly}=p
+  const {end,waterline}=layout
+  const rand=random(176)
+  for(let x=end;x<-18;x+=18) {
+    rect(ink,x,86,6,waterline-85)
+    rect('#774c39',x+1,88,2,11)
+    line(ink,x,99,x+12,88,2)
+    rect('#9da6a1',x-2,waterline,7)
+  }
+  rect(ink,end,86,-end-14,7)
+  rect('#714638',end,88,-end-15,2)
+  for(let x=end;x<-17;x+=5) {
+    poly(rand()?'#b27950':'#986247',x,88,x+4,81,x+9,81,x+5,88)
+    rect('#e7ad6f',x,87,4)
+    rect('#673e32',x+2,rand(82,86),3)
+  }
+  for(let x=end;x<-34;x+=28) {
+    rect(ink,x,73,5,28)
+    rect('#865138',x+1,74,2,22)
+    rect('#dea465',x,73,5,2)
+    for(const y of [76,78]) rect('#302430',x,y,5)
+    if(x+28<-34) for(let j=0;j<28;j++) {
+      const top=77+Math.round(4*Math.sin(j*Math.PI/28))
+      rect('#352a29',x+j,top,1,2)
+      rect('#d19455',x+j,top)
+    }
+  }
+  const lamp=end+Math.round((-end-30)*0.4)
+  rect(ink,lamp,44,4,41)
+  rect('#9c683f',lamp+1,44,1,39)
+  line(ink,lamp-14,44,lamp+2,44,2)
+  line('#734832',lamp-10,46,lamp,55,2)
+  rect(ink,lamp-13,45,1,7)
+  lantern(p,lamp-13,54)
+  if(pier) lantern(p,end+3,68)
+  for(const x of [-55,-42]) barrel(p,x,82)
+  for(const x of [-88,-77]) {
+    rect(ink,x,72,13,11)
+    for(let j=0;j<12;j+=3) rect('#945b36',x+j,72,1,10)
+    for(let j=0;j<10;j+=3) rect('#c3854d',x,72+j,12)
+  }
+}
+
+// Each cached plane shares the same local origin, including the reflection source.
+export function island(layout,lit,pier) {
+  const {width,height,originX,originY,waterline}=layout
+  const right=width-originX, bottom=height-originY
+  const rand=random(759)
+  function plane() {
+    const p=surface(width,height)
+    p.ctx.translate(originX,originY)
+    return p
+  }
+  const land=plane(), house=plane(), glass=plane(), front=plane()
+  for(let x=45;x<right+20;x+=9) pine(land,x,-8,rand(36,87),rand)
+  for(const [x,y,h] of pines) pine(land,x,y,h,rand)
+  cliff(land,28,right,x=>10-Math.min(60,x*0.34),bottom,rand)
+  path(land,[[right+12,-39],[93,-23],[138,-6],[28,22]],13)
+  cliff(land,layout.compact?-122:-164,right,()=>21,waterline-7,rand)
+  cliff(land,-92,right,()=>42,waterline-4,rand)
+  cliff(land,-62,right,()=>64,waterline,rand)
+  house.ctx.save()
+  if(layout.compact) house.ctx.scale(0.78,1)
+  cottage(house)
+  house.ctx.restore()
+  tower(house)
+  gallery(glass,lit)
+  for(const [x,y,length] of [[-98,43,94],[-67,65,68],[48,30,94]]) {
+    for(let i=0;i<length;i+=8) {
+      const row=y-(x>0?Math.round(i/4):0)
+      for(let j=0;j<3;j++) {
+        const left=x+i+(j%2)*4
+        front.rect(ink,left,row+j*4,8,4)
+        front.rect(rand()?'#4b4c52':'#57555a',left,row+j*4,7,3)
+        front.rect(j?'#737076':'#b59a74',left,row+j*4,7)
+      }
+      if(!rand(0,2)) grass(front,x+i,row,7,rand)
+    }
+  }
+  path(front,[[-8,21],[14,38],[42,50],[-19,84]],24)
+  for(const [x,y] of [[61,13],[15,45],[-19,83]]) {
+    front.rect(ink,x-1,y-22,3,23)
+    front.rect('#a17043',x,y-22,1,20)
+    lantern(front,x,y-23)
+  }
+  jetty(front,layout,pier)
+  cliff(front,-109,right,x=>Math.max(33,91-x*0.32),bottom,rand)
+  // Sloping foreground ledges continue past the lower edge in portrait views.
+  for(let y=149;y<bottom;y+=rand(29,48)) {
+    const start=-100+Math.floor((y-128)*0.58)
+    cliff(front,start,right,x=>y-Math.floor((x-start)*0.23+7*Math.sin(x/17)),bottom,rand)
+  }
+  for(let y=121;y<bottom;y++) {
+    const left=-128+Math.floor((y-121)*0.58+6*Math.cos(y/8))
+    front.ctx.clearRect(-originX,y,originX+left,1)
+  }
+  for(let y=128;y<bottom+14;y+=7) {
+    const x=-126+Math.floor((y-128)*0.58)+rand(-15,8)
+    const size=rand(7,19)
+    front.poly(ink,x-size,y,x-5,y-size+4,x+4,y-size+1,x+size,y)
+    front.poly('#273548',x-size,y,x-5,y-size+4,x+4,y-size+1,x,y-3)
+    front.line('#586878',x-size,y,x-5,y-size+4)
+    for(let i=0;i<8;i++) front.rect('#a3b8c5',x-size+rand(-6,size),y+rand(0,3),rand(2,7))
+  }
+  return { land, house, glass, front }
+}
+
+export function islandShadows(base,shore,layout) {
+  const mask=surface(layout.width,layout.height)
   let lastMinute
   return (hour,sky) => {
-    const minute = Math.floor(hour*60)
-    if (minute === lastMinute) return false
-    lastMinute = minute
-    const ctx = shore.ctx
-    ctx.clearRect(0,0,base.width,base.height)
+    const minute=Math.floor(hour*60)
+    if(minute===lastMinute) return false
+    lastMinute=minute
+    const ctx=shore.ctx
+    ctx.clearRect(0,0,layout.width,layout.height)
     ctx.drawImage(base,0,0)
-    if (!sky.shadowAlpha) return true
-
-    // Project the silhouettes onto the ground from each object's foot.
-    // Use one opaque mask so overlapping shadows never darken twice.
-    mask.ctx.clearRect(-144,-134,base.width,base.height)
-    function cast(x,y,points) {
-      const shape = []
-      for (const [offset,height] of points) {
-        shape.push(Math.round(x+offset+height*sky.shadowX), Math.round(y+height*sky.shadowY))
-      }
-      mask.poly('#121d48',...shape)
+    if(!sky.shadowAlpha) return true
+    mask.ctx.clearRect(0,0,layout.width,layout.height)
+    function cast(x,y,w,h) {
+      const dx=Math.round(h*sky.shadowX), dy=Math.round(h*sky.shadowY)
+      x+=layout.originX
+      y+=layout.originY
+      mask.poly('#121d36',x-w,y,x+w,y,x+dx+w*0.6,y+dy,x+dx-w*0.6,y+dy)
     }
-    for (const [x,y,h] of pines) {
-      const r = h*0.2
-      cast(x,y,[[-1,0],[1,0],[r,h*0.1],[r*0.5,h*0.45],[r*0.7,h*0.45],
-        [0,h],[-r*0.7,h*0.45],[-r*0.5,h*0.45],[-r,h*0.1]])
-    }
-    cast(LAMP_X,-7,[[-16,0],[16,0],[10,73],[18,73],[18,78],[10,78],[10,94],
-      [0,105],[-10,94],[-10,78],[-18,78],[-18,73],[-10,73]])
-    cast(35,-7,[[-25,0],[25,0],[29,22],[16,39],[14,39],[14,47],[7,47],
-      [7,39],[-14,39],[-27,22]])
+    for(const [x,y,h] of pines) cast(x,y,7,h)
+    cast(0,17,28,150)
+    cast(-84,18,53,64)
     ctx.save()
-    ctx.globalCompositeOperation = 'source-atop'
-    ctx.globalAlpha = sky.shadowAlpha
+    ctx.globalCompositeOperation='source-atop'
+    ctx.globalAlpha=sky.shadowAlpha
     ctx.drawImage(mask.canvas,0,0)
     ctx.restore()
     return true

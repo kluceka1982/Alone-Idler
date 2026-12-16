@@ -57,12 +57,12 @@ export function drawRain(p,world,t,amount,index) {
 export function createFireflies() {
   const rand = random(428)
   const spark = surface(15,15)
-  spark.glow(7,7,7,'#adff3666')
-  spark.glow(7,7,3,'#daff64ae')
+  spark.glow(7,7,7,'#ffad3666')
+  spark.glow(7,7,3,'#ffdf64ae')
   spark.rect('#ffffb1',7,7)
   const flies = Array.from({ length: 16 }, (_,i) => ({
-    x: i<9 ? rand(-91,-38) : rand(51,85),
-    y: rand(-30,9),
+    x: i<9 ? rand(35,76) : rand(80,125),
+    y: rand(-49,-6),
     phase: rand(0,628)/100,
     speed: rand(65,118)/100,
   }))

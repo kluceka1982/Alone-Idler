@@ -9,7 +9,16 @@
   </head>
   <body>
     <main>
-      <canvas id="scene" aria-label="Leuchtturminsel mit Wärterhaus und Fischersteg"></canvas>
+      <div id="view">
+        <div id="world">
+          <canvas id="scene" tabindex="0" aria-label="Küste – bei Zoom mit Pfeiltasten oder Ziehen verschieben"></canvas>
+          <button id="door" title="Turm betreten" aria-label="Turm betreten"></button>
+        </div>
+        <div id="entry" hidden>
+          <canvas aria-hidden="true"></canvas>
+          <button id="exit" class="frame">Zurück zum Steg</button>
+        </div>
+      </div>
       <header>
         <div class="brand">
           <div class="game-title">
@@ -19,28 +28,32 @@
           <div id="clock"></div>
         </div>
         <div class="wallet frame" aria-label="Vorräte"></div>
-        <div class="options">
-          <button id="sound" class="frame"></button>
-          <button id="settings" class="frame" title="Einstellungen und Spielhilfe" aria-label="Einstellungen und Spielhilfe"></button>
-        </div>
       </header>
-
-      <section id="panel" class="frame">
+      <section id="panel" aria-label="Inselsteuerung">
         <div class="toolbar">
+          <div class="activity">
+            <button class="status" aria-label="Leuchtkraft und Einnahmen erklären">
+              <span id="sun"></span><strong id="percent"></strong>
+            </button>
+            <button id="current" aria-controls="cards"><span id="work"></span><span class="meter"><span></span></span></button>
+          </div>
           <nav aria-label="Spielbereich">
-            <button id="tasks" aria-pressed="true"></button>
-            <button id="upgrades" aria-pressed="false"></button>
+            <button id="tasks" aria-expanded="false" aria-controls="cards"></button>
+            <button id="upgrades" aria-expanded="false" aria-controls="cards"></button>
+            <button id="journal" aria-haspopup="dialog">Logbuch</button>
           </nav>
-          <button class="status" aria-label="Leuchtkraft und Einnahmen erklären">
-            <span id="sun"></span>Leuchtkraft
-            <span class="meter"><span></span></span>
-            <strong id="percent"></strong>
-          </button>
+          <div class="options">
+            <button id="minus" aria-label="Verkleinern">−</button>
+            <button id="zoom" title="Ausschnitt zurücksetzen" aria-label="Ausschnitt zurücksetzen">100 %</button>
+            <button id="plus" aria-label="Vergrößern">+</button>
+            <button id="enter" aria-label="Turm betreten" title="Turm betreten"></button>
+            <button id="sound"></button>
+            <button id="settings" title="Einstellungen und Spielhilfe" aria-label="Einstellungen und Spielhilfe"></button>
+          </div>
         </div>
-        <div id="cards"></div>
+        <div id="cards" class="frame" hidden></div>
         <div id="toast" class="frame" role="status" hidden></div>
       </section>
-
       <dialog id="guide" class="frame" aria-labelledby="dialog-title">
         <form method="dialog">
           <button class="close" aria-label="Schließen"></button>
@@ -49,6 +62,7 @@
           <h3>Das Leuchtfeuer</h3>
           <p id="income"></p>
           <p>Mit Holz, Fisch und Münzen kannst du unter „Ausbau“ deine Ausrüstung und die Insel verbessern.</p>
+          <p>Mit + und − zoomst du. Ziehe das vergrößerte Bild oder nutze dort die Pfeiltasten. Die Prozentzahl setzt die Ansicht zurück. Über das Türsymbol gelangst du in den Turm und zurück.</p>
           <h3>Einstellungen</h3>
           <label><input id="audio" type="checkbox"> Musik und Geräusche</label>
           <label><input id="motion" type="checkbox"> Animationen</label>

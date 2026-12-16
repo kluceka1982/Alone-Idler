@@ -1,119 +1,146 @@
+import { chimney, door, LAMP_Y } from './anchors.js'
 import { random } from './pixels.js'
 
-const ink = '#171a37'
-const gold = '#ffb452'
-const light = '#fff197'
-const slate = '#373555'
+const ink = '#111724'
+const brass = '#e39b53'
+const stone = ['#e1c49b','#c4ab90','#ac9886','#91857e','#706d71','#565968']
+const paint = ['#b46049','#a04a3a','#893f35','#72342f','#582d30','#432735']
 
 function windowLight(p,x,y,w,h) {
-  p.rect(ink,x-1,y-1,w+2,h+2)
-  p.rect('#ce5736',x,y,w,h)
-  p.rect(gold,x,y+1,w,h-1)
-  p.rect(light,x,y+1,w-1,h-2)
-  if (w >= 5) p.rect('#9c4735',x+2,y,1,h)
-  p.rect('#df9a6b',x-1,y+h,w+2)
-  p.glow(x+1,y+2,7,'#ffb2395e')
+  const {rect,oval,glow} = p
+  oval(ink,x+Math.floor(w/2),y,Math.floor(w/2)+2,4)
+  rect(ink,x-2,y,w+4,h+1)
+  rect('#c16a31',x,y-1,w,h+1)
+  rect('#ffbc4c',x+1,y,w-2,h)
+  rect('#ffe398',x+1,y+1,w-2,h-2)
+  rect('#542f29',x+Math.floor(w/2),y-1,1,h+1)
+  for(let i=2;i<h;i+=4) rect('#532f29',x,y+i,w)
+  rect(ink,x-3,y+h,w+6,2)
+  rect('#ad8965',x-2,y+h,w+3)
+  glow(x+w/2,y+h/2,h+6,'#ffb03d48')
 }
 
-export const LAMP_X = -12
-export const LAMP_Y = -94
+export function lantern(p,x,y) {
+  const {rect,glow,poly} = p
+  rect(ink,x-4,y-4,9,10)
+  poly(ink,x-6,y-4,x,y-9,x+7,y-4)
+  rect(brass,x-3,y-5,6)
+  rect('#ff932f',x-3,y-3,7,7)
+  rect('#fff4ab',x-2,y-2,5,6)
+  for(const i of [-2,2]) rect('#884427',x+i,y-3,1,7)
+  glow(x,y,21,'#ff932766')
+  glow(x,y,9,'#ffb5368c')
+}
 
-export function tower(p, lit) {
-  const { ctx, rect, poly, line, oval } = p
-  ctx.save()
-  ctx.translate(LAMP_X, 0)
+export function tower(p) {
+  const {rect,line,poly,glow} = p
   const rand = random(864)
-  const bricks = ['#e8c19c','#ffdfae','#dca993','#b2a1ab','#847799','#665f86']
-  const paint = ['#f57650','#f04e3e','#d53e3d','#ab3545','#802b49','#562444']
-  // Draw the taper and the curved lower edge of each painted stripe.
-  for (let y = -81; y < -7; y++) {
-    const radius = 10 + Math.floor((y+80)*0.084)
-    rect(ink,-radius-1,y,radius*2+3)
-    for (let x = -radius; x <= radius; x++) {
+  for (let y=-95;y<20;y++) {
+    const radius = 20+Math.floor((y+95)*0.092)
+    rect(ink,-radius-1,y,2*radius+3)
+    for (let x=-radius;x<=radius;x++) {
       const t = x/radius
-      const shade = t < -0.8 ? 0 : t < -0.36 ? 1 : t < 0.06 ? 2 : t < 0.36 ? 3 : t < 0.78 ? 4 : 5
-      const band = y + Math.round(2.4*t*t)
-      const palette = band < -55 && band >= -68 || band < -25 && band >= -39 ? paint : bricks
-      rect(palette[shade],x,y)
-      if (rand(0,86) === 0) rect('#51245140',x-1,y,2)
+      const shade = t < -0.91 ? 2 : t < -0.7 ? 1 : t < -0.29 ? 0 : t < 0.1 ? 1 : t < 0.46 ? 2 : t < 0.75 ? 3 : t < 0.92 ? 4 : 5
+      const row = y+Math.round(3*t*t)+100
+      const colors = row>=32 && row<58 ? paint : stone
+      rect(colors[shade],x,y)
+      if ((row%5===0 || (x+Math.floor(row/5)*7)%12===0) && rand(0,4)) rect('#201c293d',x,y)
+      else if(!rand(0,48)) rect(rand()?'#30293769':'#ffe6b860',x,y,rand(1,3))
     }
   }
-  rect('#35204477',-10,-81,21,5)
-  rect('#30213e55',-11,-76,23,2)
-  for (const y of [-73,-51,-31]) {
-    windowLight(p,-5,y,3,6)
-    rect(ink,-6,y+6,5)
-    rect('#463553',7,y+1,2,5)
-  }
-  rect(slate,-18,-12,37,5)
-  rect('#867282',-18,-12,37)
-  oval(ink,0,-18,5,5)
-  rect(ink,-5,-18,11,10)
-  rect('#883e36',-4,-18,8,10)
-  for (let x=-3;x<=3;x+=2) rect('#55283a',x,-17,1,9)
-  rect(gold,2,-14)
-  windowLight(p,-2,-20,4,3)
-  windowLight(p,-12,-19,3,4)
-  // Iron gallery, lantern room and copper cap.
-  poly(ink,-17,-84,18,-84,11,-78,-10,-78)
-  rect('#513955',-14,-82,28,2)
-  rect(ink,-18,-85,37,3)
-  rect('#9e6670',-17,-84,34)
-  rect(ink,-17,-90,35)
-  for (let x=-16;x<=16;x+=4) rect(ink,x,-90,1,6)
-  rect(ink,-11,-102,23,17)
-  rect(lit ? '#eb631e' : '#363356',-9,-100,19,12)
+  rect('#16182777',-20,-95,41,7)
+  for (const [x,y] of [[-12,-82],[7,-52],[14,-23]]) windowLight(p,x,y,5,9)
+  rect(ink,-29,16,60,5)
+  rect('#796967',-29,16,60)
+  const x = door.x
+  rect('#e2bd8c',x-9,-6,19,24)
+  rect(ink,x-7,-5,15,24)
+  rect('#632c27',x-6,-3,13,21)
+  for(let i=-5;i<7;i+=3) rect('#391f24',x+i,-3,1,20)
+  for(const y of [0,11]) rect('#281f25',x-6,y,13,2)
+  rect(brass,x+3,7,2,2)
+  rect('#e4bf87',x-10,18,21,2)
+  poly(ink,x-15,-6,x,-17,x+16,-6,x+15,-4,x-15,-4)
+  poly('#98765a',x-10,-6,x,-13,x+11,-6)
+  line('#ffe3a2',x-13,-7,x,-16)
+  lantern(p,9,-2)
+  glow(8,3,26,'#ff9b3044')
+}
+
+export function gallery(p,lit) {
+  const {rect,poly,oval,line} = p
+  p.ctx.save()
+  p.ctx.translate(0,LAMP_Y)
+  rect(ink,-18,-12,37,29)
+  rect(lit?'#bc5620':'#303547',-16,-10,33,23)
   if (lit) {
-    rect('#ffaf24',-8,-99,17,10)
-    rect('#ffde56',-6,-99,13,9)
-    rect('#fff4ab',-4,-99,9,10)
-    rect('#fffde4',-2,-98,5,8)
+    oval('#f49726',0,1,15,10)
+    oval('#ffd75d',0,1,10,9)
+    oval('#fff9ca',0,0,6,8)
   }
-  for (const x of [-10,-6,6,10]) rect('#542538',x,-101,1,14)
-  rect('#7e3a42',-9,-87,19)
-  rect(ink,-13,-103,27,3)
-  rect('#b75744',-11,-102,23)
-  poly(ink,-13,-102,-9,-107,0,-112,10,-107,14,-102)
-  poly('#d4453c',-11,-103,-6,-107,0,-110,9,-105,11,-103)
-  poly('#77223d',1,-110,10,-104,10,-103,4,-103)
-  line('#ff8c51',-8,-104,-1,-109)
-  rect(ink,-1,-114,3,4)
-  rect(ink,0,-121,1,8)
-  rect('#ffa951',-1,-121,3,2)
-  ctx.restore()
+  for(const x of [-16,-11,-5,5,11,16]) rect(ink,x,-11,1,25)
+  for(const y of [-7,6]) rect('#5b3325',-17,y,35)
+  poly(ink,-22,-12,-15,-20,-4,-25,4,-25,16,-20,23,-12)
+  poly('#9c5035',-19,-13,-13,-20,0,-24,14,-19,20,-13)
+  poly('#57303a',2,-24,13,-19,20,-13,7,-13)
+  for(const x of [-14,-7,0,7,14]) line(ink,x,-13,x*0.45,-22)
+  line('#ffba69',-18,-14,-9,-21)
+  rect(ink,-21,-13,43,3)
+  rect(brass,-19,-12,22)
+  rect(ink,-1,-38,3,15)
+  oval(ink,0,-29,4,2)
+  rect(brass,-3,-30,4)
+  for(let x=-26;x<=26;x+=4) rect(ink,x,7,1,10)
+  rect(ink,-27,6,55,2)
+  rect(ink,-27,11,55)
+  rect(ink,-28,15,57,4)
+  rect('#63606a',-26,16,48)
+  for(let x=-23;x<25;x+=6) poly(ink,x,18,x+5,18,x+2,24)
+  p.ctx.restore()
 }
 
 export function cottage(p) {
-  const { rect, poly, line } = p
-  rect(ink,11,-35,49,26)
-  rect('#ab7c81',12,-34,47,23)
-  for (let y=-30;y<-10;y+=3) rect('#795574',12,y,47)
-  rect(ink,42,-53,7,18)
-  rect('#a04b4c',43,-52,3,12)
-  rect(ink,41,-54,9,3)
-  rect('#ea8663',42,-54,7)
-  poly(ink,8,-29,20,-46,52,-46,64,-29)
-  poly('#922846',10,-31,21,-45,51,-45,61,-31)
-  for (let y=-44; y<-31; y+=3) {
-    const x = Math.floor((y+45)*0.72)
-    rect('#ca3e40',21-x,y,30+x*2,2)
-    for(let i=23-x;i<50+x;i+=5) rect('#9e2b45',i,y,1,2)
+  const {rect,poly,line} = p
+  const rand = random(67)
+  rect(ink,-136,-28,122,50)
+  rect('#a49281',-134,-24,114,43)
+  for(let y=-23;y<19;y+=4) {
+    for(let x=-133;x<-20;x+=9) {
+      rect(rand()?'#d1b894':'#bfa78f',x+(y%8),y,8,3)
+    }
   }
-  rect('#fb7950',20,-45,32)
-  rect(slate,10,-30,52,2)
-  for (const x of [15,39,50]) windowLight(p,x,-25,6,8)
-  poly(ink,8,-29,22,-47,37,-29,35,-29,35,-10,10,-10,10,-29)
-  poly('#f2b384',11,-29,22,-42,33,-29,33,-11,11,-11)
-  for (let y=-27;y<-11;y+=3) rect('#c28574',11,y,22)
-  line('#ea6040',9,-30,21,-45,2)
-  line('#76263a',22,-45,35,-30,2)
-  line('#ff9c54',9,-31,21,-46)
-  windowLight(p,20,-35,5,5)
-  rect(ink,14,-24,8,13)
-  rect('#75303b',15,-23,6,12)
-  windowLight(p,16,-22,4,5)
-  windowLight(p,25,-24,5,7)
-  rect(slate,9,-12,51,3)
-  rect('#f8ae68',14,-12,8)
-  rect('#aa5547',13,-11,10)
+  rect('#31263377',-134,-25,114,8)
+  poly(ink,-145,-21,-123,-47,-19,-50,-15,-21)
+  for(let i=0;i<6;i++) {
+    const y=-46+i*4
+    for(let x=-121-i*3;x<-21;x+=8) {
+      rect(rand()?'#364350':'#2a3646',x,y,8,3)
+      rect(rand()?'#64717a':'#505c69',x,y,7)
+      if(!rand(0,6)) rect('#bc946e',x,y,3)
+    }
+  }
+  line('#b47e57',-123,-47,-19,-48)
+  for(const x of [-111,chimney.x]) {
+    const y=x===chimney.x?chimney.y:-53
+    rect(ink,x-5,y,11,18)
+    for(let i=0;i<5;i++) rect('#887264',x-4,y+2+i*3,9,2)
+    rect(ink,x-6,y,13,3)
+    rect('#b58866',x-5,y+1,9)
+  }
+  for(const x of [-120,-91,-62]) {
+    for(const dx of [-8,13]) {
+      rect(ink,x+dx,-10,6,19)
+      rect('#793a33',x+dx+1,-9,4,17)
+    }
+    windowLight(p,x,-8,11,15)
+  }
+  for(const x of [-129,-43,-39,-34]) {
+    for(let i=0;i<66;i++) {
+      const y=rand(-15,18)
+      rect(rand()?'#243b37':'#47533c',x+rand(-4,4)+Math.floor(y/4),y,3,3)
+    }
+  }
+  rect(ink,-87,14,31,3)
+  for(const x of [-85,-60]) rect(ink,x,11,2,9)
+  for(const y of [9,12,14]) rect('#9e6843',-86,y,29,2)
 }

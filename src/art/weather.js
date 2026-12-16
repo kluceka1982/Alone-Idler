@@ -4,17 +4,17 @@ import { headlands, offshoreRocks } from './coast.js'
 const cloudBanks = [
   {
     altitude: 0.48, speed: 0.75,
-    dusk: ['#5d5496','#795a9c','#ad6aa4'], day: ['#a4cee2','#c0dced','#e3e1ee'],
+    dusk: ['#303c55','#485875','#677289'], day: ['#a4cee2','#c0dced','#e3e1ee'],
     shapes: [[0.04,3,0.15],[0.33,9,0.07],[0.73,0,0.19]],
   },
   {
     altitude: 0.68, speed: 1.65,
-    dusk: ['#9864a1','#c0709f','#f38c9a'], day: ['#ccdaea','#dfdfea','#fff3df'],
+    dusk: ['#485672','#716d82','#a58584'], day: ['#ccdaea','#dfdfea','#fff3df'],
     shapes: [[0.04,6,0.22],[0.46,-1,0.1],[0.74,5,0.2]],
   },
   {
     altitude: 0.82, speed: 2.8,
-    dusk: ['#d77b9b','#f99096','#ffb18e'], day: ['#f5d9c9','#ffdecc','#fff3df'],
+    dusk: ['#796d80','#aa8183','#e9a47e'], day: ['#f5d9c9','#ffdecc','#fff3df'],
     shapes: [[0.17,0,0.14],[0.66,4,0.16]],
   },
 ]

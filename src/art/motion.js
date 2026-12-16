@@ -1,3 +1,4 @@
+import { chimney, moonFraction } from './anchors.js'
 import { random, surface } from './pixels.js'
 import { reflectedLight, waveScale } from './perspective.js'
 
@@ -36,13 +37,13 @@ function boat(p,x,y,t,shine) {
   p.ctx.restore()
 }
 
-export function createWaves(w, depth) {
+export function createWaves(w, depth, centre) {
   const rand = random(253)
   return Array.from({ length: Math.ceil(w*depth/72) }, () => ({
     phase: rand(0,999)/1000,
     speed: rand(12,24)/100,
     start: rand(2,depth),
-    offset: rand(0,w) - Math.round(w/2),
+    offset: rand(0,w) - centre,
     size: rand(2,7),
   }))
 }
@@ -61,9 +62,9 @@ function waves(p, world, t, light, sky, shift) {
     const top = horizon+row+shift.y*parallax
     if (row >= depth) continue
     const shine = reflectedLight(light,offset,row)
-    const moon = Math.abs(x+offset-w*0.215)<12+row*0.13
+    const moon = Math.abs(x+offset-w*moonFraction)<12+row*0.13
     const sun = Math.abs(x+offset-reflection)<12+row*0.13
-    const warm = (moon && sky.moonAlpha>0) || (sun && sky.sunAlpha>0) || Math.abs(offset-93)<8
+    const warm = (moon && sky.moonAlpha>0) || (sun && sky.sunAlpha>0) || Math.abs(offset-world.layout.end)<8
     const width = Math.max(1, Math.round(crest.size * Math.min(3,waveScale(row)) * (1+shine)))
     const left = x + offset - width/2
     const fade = Math.sin(age*Math.PI) * (1-row/depth)
@@ -83,11 +84,13 @@ export function animate(p, world, shore, t, sky, light, shift) {
   ctx.clearRect(0,0,w,h)
   const rand = random(9821)
 
+  const { waterline: reflectionRow, originX, originY, boatX, boatY } = world.layout
   // Displace a mirrored slice of the actual island for each row of water.
-  for (let row=0; row<Math.min(h-y-40,102); row++) {
+  for (let row=0; row<Math.min(h-y-reflectionRow,102); row++) {
     const shift = Math.round(Math.sin(row*1.6+t*2)*2 + rand(-row,row)*0.12)
     ctx.globalAlpha = 0.62 * (1-row/103)
-    ctx.drawImage(shore, 0, 174-Math.floor(row*1.44),288,1,x-144+shift,y+40+row,288,1)
+    ctx.drawImage(shore, 0, originY+reflectionRow-Math.floor(row*1.44),shore.width,1,
+      x-originX+shift,y+reflectionRow+row,shore.width,1)
   }
   waves(p,world,t,light,sky,shift)
   const stars = random(3040)
@@ -100,14 +103,14 @@ export function animate(p, world, shore, t, sky, light, shift) {
   }
   ctx.globalAlpha = 1
 
-  const boatRow = 38 + Math.round(Math.sin(t*1.6))
-  boat(p,x+139,y+boatRow,t,reflectedLight(light,139,boatRow))
+  const boatRow = boatY + Math.round(Math.sin(t*1.6))
+  boat(p,x+boatX,y+boatRow,t,reflectedLight(light,boatX,boatRow))
   for (let i=0; i<5; i++) {
     const age = (i+t*0.45)%5
-    p.oval('#eecbce52',x+45+Math.round(age*age),y-56-Math.round(age*4),2+Math.floor(age),2)
+    p.oval('#eecbce52',x+Math.round(chimney.x*(world.layout.compact?0.78:1))+Math.round(age*age),y+chimney.y-Math.round(age*4),2+Math.floor(age),2)
   }
   for(const [dx,dy,i] of [[-0.18,-62,0],[-0.22,-68,1],[-0.25,-58,2]]) {
-    const left = Math.round(x-shift.x*0.5+dx*w+Math.sin(t*0.15+i*0.6)*11)
+    const left = Math.round(x-shift.x*0.5+(dx-0.1)*w+Math.sin(t*0.15+i*0.6)*11)
     const top = Math.round(y-shift.y*0.5+dy+Math.cos(t*0.5+i)*2)
     const wing = Math.round(Math.sin(t*2.7+i)*1.15)
     for (const sign of [-1,1]) {

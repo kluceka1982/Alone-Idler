@@ -1,4 +1,5 @@
 import './style.css'
+import { setupView } from './view.js'
 import { load, save } from './game/state.js'
 import { advance, buy, selectTask } from './game/rules.js'
 import { createUI } from './ui.js'
@@ -82,4 +83,4 @@ document.addEventListener('visibilitychange', () => document.hidden ? pause() : 
 window.addEventListener('pagehide', pause)
 window.addEventListener('pageshow', resume)
 
-createScene(document.querySelector('#scene'),document.querySelector('#panel'),state)
+createScene(document.querySelector('#scene'),state,setupView())

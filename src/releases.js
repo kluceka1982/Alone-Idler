@@ -1,6 +1,16 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.2.0',
+    title: 'Vom Steg zur Tür',
+    story: 'Vom Steg aus habe ich den Felsbogen im Nebel näher herangeholt. Dann bin ich die Stufen zum Turm hinaufgestiegen und habe durch das Fenster noch einmal aufs Wasser geschaut.',
+  },
+  {
+    version: '0.1.5',
+    title: 'Eine Runde im Regen',
+    story: 'Heute habe ich im Regen eine ganze Runde lang dem Licht nachgesehen. Als es wieder über das Segel strich, tanzte sein Widerschein noch immer zwischen den Pfählen des Stegs.',
+  },
+  {
     version: '0.1.4',
     title: 'Ein Schritt zur Seite',
     story: 'Heute bin ich am Fenster einen Schritt zur Seite getreten. Der Steg schob sich ein Stück vor die Felsen, während die ferne Küste still an ihrem Platz blieb.',

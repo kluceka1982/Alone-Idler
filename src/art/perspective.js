@@ -1,4 +1,4 @@
-import { LAMP_X } from './buildings.js'
+import { LAMP_X, towerDepth } from './anchors.js'
 
 export function createCamera() {
   let x = 0, y = 0, targetX = 0, targetY = 0
@@ -21,8 +21,8 @@ export function createCamera() {
       const follow = 1-Math.exp(-deltaMS/190)
       x += (targetX-x)*follow
       y += (targetY-y)*follow
-      // Reserve space on the right for the boat in narrow windows.
-      const travel = Math.min(7,Math.max(0,Math.floor(width/2)-152))
+      // Limit parallax near the edges of the narrowest view.
+      const travel = Math.min(7,Math.max(3,Math.floor(width/2)-152))
       return { x: Math.round(x*travel) || 0, y: Math.round(y*3) || 0 }
     },
   }
@@ -53,7 +53,7 @@ export function projectBeacon(time, width, light, lens) {
 // The waterline at the tower is 42 pixels below the horizon. At twice
 // that distance on screen every metre of sea projects to twice the width.
 export function waveScale(row) {
-  return row / 42
+  return row / towerDepth
 }
 
 export function reflectedLight(beam, offset, row) {

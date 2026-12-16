@@ -1,0 +1,6 @@
+{
+  "savedAt": 1750000000000, "elapsed": 90000, "cycle": 2900,
+  "wood": 37, "fish": 18, "coins": 94, "light": 100,
+  "levels": { "axe": 1, "pier": 1, "lens": 2 },
+  "task": "fish", "progress": 3400, "sound": false, "motion": true
+}

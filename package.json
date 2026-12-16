@@ -2,12 +2,14 @@
   "name": "alone",
   "private": true,
   "type": "module",
-  "version": "0.1.4",
+  "version": "0.2.0",
   "scripts": {
     "dev": "vite",
     "build": "vite build --base=./",
     "preview": "vite preview",
-    "test": "node --test"
+    "test": "node --test",
+    "check:scene": "node checks/scene.mjs",
+    "check:controls": "node checks/controls.mjs"
   },
   "dependencies": {
     "@fontsource-variable/nunito": "^5.3.1",
@@ -15,6 +17,7 @@
     "pixi.js": "^8.23.0"
   },
   "devDependencies": {
+    "playwright-core": "^1.66.0",
     "vite": "^7.3.8"
   }
 }
