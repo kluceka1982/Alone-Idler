@@ -8,6 +8,32 @@ import { newGame } from '../src/game/state.js'
 
 const view=viewport(1440,846)
 
+test('the woodcutter works above the path with space for the stump and chips',()=>{
+  const state={...newGame(0),motion:true,task:'wood'}
+  for(const [w,h] of [[320,472],[390,748],[900,600],[1440,846],[2560,1080]]) {
+    const {layout,w:width}=viewport(w,h)
+    const pose=keeperPose(state,layout,0)
+    assert.ok(pose.x-6>31 && pose.y<=-20)
+    assert.ok(layout.centre+pose.x+25<width)
+    assert.ok(pose.x<=110)
+  }
+})
+
+test('two axe impacts coincide with splitting the wood and stop in reduced motion',()=>{
+  const state={...newGame(0),motion:true,task:'wood'}
+  const hits=[]
+  let last=false
+  for(let progress=0;progress<5000;progress+=100) {
+    const pose=keeperPose({...state,progress},view.layout,0)
+    if(pose.impact && !last) hits.push(progress)
+    last=pose.impact
+  }
+  assert.deepEqual(hits,[1200,3700])
+  const still={...state,motion:false,progress:1200}
+  assert.equal(keeperPose(still,view.layout,0).impact,false)
+  assert.deepEqual(keeperPose(still,view.layout,0),keeperPose({...still,progress:4000},view.layout,0))
+})
+
 test('gusts build up smoothly and strengthen the surf, especially in rain',()=>{
   let min=1, max=0, previous=coastalWeather(0,0)
   for(let i=1;i<=720;i++) {

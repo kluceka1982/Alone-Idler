@@ -1,6 +1,11 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.4.2',
+    title: 'Oben bei den Kiefern',
+    story: 'Heute habe ich die Mütze tief ins Gesicht gezogen und bin mit der Axt zu den Kiefern hinaufgestiegen. Zwischen den Schlägen auf dem Hackklotz war die Insel so still, dass ich das Knarren des Stegs hören konnte.',
+  },
+  {
     version: '0.4.1',
     title: 'Der kleine Turm',
     story: 'Ich habe den Turm so klein gemalt, dass er auf eine Briefmarke passt. Den roten Streifen und den hellen Schein über dem Wasser erkenne ich noch auf Armeslänge.',

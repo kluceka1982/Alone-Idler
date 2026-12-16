@@ -66,14 +66,16 @@ export function createFireflies() {
     phase: rand(0,628)/100,
     speed: rand(65,118)/100,
   }))
-  return (p,world,t,brightness) => {
+  return (p,world,t,brightness,woodcutter) => {
     if (!brightness) return
     for (const fly of flies) {
       const a = t*fly.speed
       const pulse = (1+Math.sin(a*1.65+fly.phase))/2
       const x = fly.x + 5*Math.sin(a*0.62+fly.phase) + 2*Math.sin(a*1.3)
       const y = fly.y + 3*Math.cos(a*0.8+fly.phase) + 1.5*Math.sin(a*1.7)
-      p.ctx.globalAlpha = brightness*pulse*pulse
+      // Fade sparks behind the small silhouette as they cross the clearing.
+      const distance = woodcutter ? Math.hypot(x-woodcutter.x-3,y-woodcutter.y+13) : Infinity
+      p.ctx.globalAlpha = brightness*pulse*pulse*Math.min(1,Math.max(0,(distance-7)/9))
       p.ctx.drawImage(spark.canvas,world.x+Math.round(x)-7,world.y+Math.round(y)-7)
     }
     p.ctx.globalAlpha = 1

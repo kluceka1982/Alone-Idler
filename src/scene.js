@@ -7,7 +7,7 @@ import { landscape, disc } from './art/coast.js'
 import { island, islandShadows } from './art/island.js'
 import { atmosphere } from './art/weather.js'
 import { createFireflies, createRain, drawRain } from './art/particles.js'
-import { drawKeeper, keeperPose } from './art/keeper.js'
+import { drawKeeper, drawWoodcutter, keeperPose } from './art/keeper.js'
 import { beam, createWaves, animate, shoreline } from './art/motion.js'
 import { createSceneFrame, viewport } from './sceneFrame.js'
 import { createLayers } from './layers.js'
@@ -18,6 +18,7 @@ export async function createScene(canvas, state, controls, ambience) {
   app.ticker.maxFPS = 24
   let world, ray, glow, sea, shore, land, water, tint, daylight, lastAppearance
   let sun, moon, updateWeather, updateShadows
+  let cutter, cutting
   let forest, trees, front, particles, buildings, gallery, landing, mirror
   const fireflies = createFireflies()
   const frame = createSceneFrame()
@@ -64,6 +65,9 @@ export async function createScene(canvas, state, controls, ambience) {
     trees = base.trees
     forest = layer('forest',trees.pixels)
     land = layer('island',shore)
+    cutting = surface(40,36)
+    cutting.ctx.translate(12,32)
+    cutter = layer('woodcutter',cutting)
     buildings = layer('house',base.house)
     gallery = layer('gallery',base.glass)
     landing = layer('landing',base.front)
@@ -133,8 +137,16 @@ export async function createScene(canvas, state, controls, ambience) {
       const brightness = sky.moonAlpha*Math.max(0,1-rain*2)
       front.ctx.clearRect(0,0,world.w,world.h)
       shoreline(front,world,current)
-      drawKeeper(front,world,current,pose)
-      fireflies(front,world,time,brightness)
+      cutter.visible = pose.task==='wood'
+      if (cutter.visible) {
+        cutter.position.set(world.x+pose.x-12,world.y+pose.y-32)
+        cutting.ctx.clearRect(-12,-32,40,36)
+        drawWoodcutter(cutting,pose)
+        cutter.texture.source.update()
+      } else {
+        drawKeeper(front,world,current,pose)
+      }
+      fireflies(front,world,time,brightness,cutter.visible ? pose : null)
       drawRain(front,world,time,rain,2,current.wind)
       particles.texture.source.update()
     }

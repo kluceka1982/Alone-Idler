@@ -149,6 +149,37 @@ function jetty(p,layout,pier) {
   }
 }
 
+function woodlot(p,{x,y}) {
+  const {rect,poly,oval}=p
+  const rand=random(1898)
+  p.ctx.save()
+  p.ctx.translate(x,y)
+  // Extend the natural slope above the switchback, clear of the lantern.
+  const drop=Math.max(12,13-Math.round(x*0.34)-y)
+  poly('#172233',-14,0,23,0,23,drop-3,-14,drop+7,-21,drop+6)
+  for(let i=-13;i<22;i+=4) {
+    const h=drop-Math.round(i*0.31)
+    poly('#344052',i,0,i+4,0,i+1,h,i-5,h)
+    p.line('#525361',i,2,i-4,h-1)
+  }
+  grass(p,-14,0,38,rand)
+  oval('#544537',4,0,17,2)
+  for(const [a,b] of [[-11,-2],[-6,-2],[-9,-6]]) {
+    rect(ink,a-3,b-3,10,6)
+    rect('#764631',a,b-2,6,4)
+    rect('#ad7240',a,b-2,6)
+    oval('#c88a50',a,b,2)
+    rect('#6b402c',a,b)
+  }
+  // Stump with a cut face and a dark bark edge.
+  rect(ink,9,-5,11,7)
+  for(const a of [10,13,16]) rect('#804529',a,-4,2,5)
+  oval(ink,14,-5,6,2)
+  oval('#cc8847',14,-5,5,1)
+  rect('#ffe1a0',10,-6,7)
+  p.ctx.restore()
+}
+
 // Each cached plane shares the same local origin, including the reflection source.
 export function island(layout,lit,pier) {
   const {width,height,originX,originY,waterline}=layout
@@ -162,6 +193,7 @@ export function island(layout,lit,pier) {
   const land=plane(), house=plane(), glass=plane(), front=plane()
   const trees=forest(layout,rand)
   cliff(land,28,right,x=>10-Math.min(60,x*0.34),bottom,rand)
+  woodlot(land,layout.clearing)
   path(land,[[right+12,-39],[93,-23],[138,-6],[28,22]],13)
   cliff(land,layout.compact?-122:-164,right,()=>21,waterline-7,rand)
   cliff(land,-92,right,()=>42,waterline-4,rand)

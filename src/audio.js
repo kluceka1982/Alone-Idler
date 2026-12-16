@@ -89,7 +89,7 @@ export function createAudio() {
     let cue=null
     if(pose.task==='fish' && pose.phase>=0.16 && pose.phase<0.24) cue='cast'
     if(pose.task==='fish' && pose.phase>=0.8 && pose.phase<0.88) cue='reel'
-    if(pose.task==='wood' && Math.abs(pose.phase%0.5-0.25)<0.05) cue='wood'
+    if(pose.impact) cue='wood'
     if(cue && cue!==lastCue) {
       if(cue==='wood') note(45,now,0.21,0.085,0.006,'triangle',outside)
       else splash(now)

@@ -3,7 +3,7 @@ import { Container, Sprite, Texture } from 'pixi.js'
 // A beam changes planes without moving the island or its neighbours.
 export function createLayers(stage) {
   const planes = {}
-  for (const name of ['sky','weather','water','forest','island','house','farBeam','gallery','nearBeam','halo','landing','foreground','room']) {
+  for (const name of ['sky','weather','water','forest','island','woodcutter','house','farBeam','gallery','nearBeam','halo','landing','foreground','room']) {
     planes[name] = stage.addChild(new Container({ label: name }))
   }
 

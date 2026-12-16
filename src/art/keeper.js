@@ -2,8 +2,9 @@ import { tasks } from '../game/rules.js'
 import { LAMP_Y } from './anchors.js'
 
 const ink='#101626'
-const oilskin='#cf7225'
-const edge='#ffcb59'
+const coat='#263038'
+const seam='#59605a'
+const rim='#c58a51'
 
 export function keeperPose(state,layout,time) {
   const task=state.task
@@ -16,7 +17,10 @@ export function keeperPose(state,layout,time) {
     return { task,phase,breath,x:layout.end+18,y:85,cast,reel,reach }
   }
   if(task==='light') return { task,phase,breath,x:18,y:LAMP_Y+15 }
-  if(task==='wood') return { task,phase,breath,x:42,y:19 }
+  if(task==='wood') {
+    const cycle=phase*2%1
+    return { task,phase,breath,...layout.clearing,cycle,impact:cycle>=0.48 && cycle<0.58 }
+  }
   return { task,phase,breath,x:Math.round(-71*(layout.compact?0.78:1)),y:19 }
 }
 
@@ -54,26 +58,65 @@ function fishing(p,pose,{time,wind,swell}) {
   }
 }
 
+// A low cap, shaded eye and drooping grey whiskers in left profile.
+function portrait(p,x,y) {
+  const {ctx,rect,poly,line}=p
+  ctx.save()
+  ctx.translate(x,y)
+  poly(ink,-6,-3,5,-4,5,3,-2,8,-6,6)
+  rect('#805443',-5,-1,6,5)
+  rect('#ac7452',-5,1,3,2)
+  rect('#ce9065',-7,2,3,2)
+  rect('#eab273',-7,2,1)
+  rect('#4e3432',-5,0,4)
+  line('#c39875',-5,1,-2,0)
+  rect('#1a1720',-5,2,3)
+  rect('#a16a4a',0,1,2,2)
+  // Silver hair at the temple and a beard tapering below the collar.
+  rect('#626268',1,-1,3,2)
+  rect('#444652',2,1,2,3)
+  poly('#4b4d55',-6,4,-3,4,0,2,1,5,-3,8,-6,7)
+  line('#ada28b',-6,4,-3,3)
+  rect('#201e29',-5,5,2)
+  rect('#201e29',-3,6)
+  rect('#827c70',-6,6,2,2)
+  rect('#747371',-3,6,1,2)
+  rect('#c2ac8c',-6,6)
+  poly(ink,-7,-1,-5,-5,1,-7,5,-5,6,0)
+  poly('#28303a',-6,-2,-4,-5,2,-6,4,-4,4,-2)
+  line('#6c6559',-5,-4,1,-6)
+  rect(rim,-4,-5,3)
+  line('#0c111d',-9,0,4,-3,2)
+  line('#766047',-9,0,-2,-2)
+  rect('#da9652',-9,0,3)
+  ctx.restore()
+}
+
 export function drawKeeper(p,world,frame,pose) {
   const {rect,line,oval,poly,ctx}=p
   const {task,phase,breath}=pose
-  const seated=!task || task==='fish'
+  const seated=task!=='light'
   const head=(seated?-19:-24)+breath
   ctx.save()
   ctx.translate(world.x+pose.x,world.y+pose.y)
-  oval('#080d1a96',0,0,10,2)
+  oval('#080d1a96',0,0,11,2)
   if(task==='fish') {
     rect(ink,-3,-8,12,9)
-    rect('#965435',-2,-7,10,6)
-    rect('#e29952',-2,-7,10)
+    rect('#764333',-2,-7,10,6)
+    rect('#c28c52',-2,-7,10)
     rect('#4e3130',2,-6,2,6)
     fishing(p,pose,frame)
   }
   if(seated) {
-    rect(ink,-9,-10,14,5)
-    rect(ink,-9,-8,5,8)
-    rect(ink,-12,-2,7,3)
-    rect('#445168',-8,-9,10,2)
+    // One foot tucked back, the other planted beneath the bowed knee.
+    rect(ink,-4,-8,4,8)
+    rect(ink,-6,-2,6,3)
+    rect(ink,-10,-10,15,5)
+    rect(ink,-10,-8,5,8)
+    rect('#38404b',-9,-9,8,2)
+    rect('#272e3d',-9,-7,2,5)
+    rect(ink,-13,-2,8,3)
+    rect('#68534a',-13,-2,3)
   } else {
     for(const x of [-5,2]) {
       rect(ink,x,-11,5,11)
@@ -81,40 +124,108 @@ export function drawKeeper(p,world,frame,pose) {
       rect(ink,x-2,-2,6,2)
     }
   }
-  // Waxed coat, scarf, beard and sou'wester.
-  poly(ink,-5,head+3,4,head+2,8,-6,-6,-6)
-  poly(oilskin,-4,head+4,3,head+3,6,-8,-4,-8)
-  rect('#90402a',3,head+6,2,6)
-  rect(edge,0,head+4,4,2)
-  oval(ink,-1,head,5,5)
-  rect('#da9052',-6,head-1,5,4)
-  rect('#f6c580',-7,head+1,3,2)
-  rect(ink,-5,head,2)
-  rect('#dac4a4',-6,head+3,5,2)
-  rect('#8c7567',-3,head+2,3,2)
-  oval(ink,-1,head-4,5,3)
-  oval(oilskin,-1,head-4,4,2)
-  rect(edge,-4,head-6,5)
-  rect(ink,-9,head-3,16,3)
-  rect(edge,-8,head-3,14)
-  let handX=-9, handY=-12+breath
-  if(task==='wood') {
-    const swing=(1-Math.cos(phase*Math.PI*4))/2
-    rect(ink,-19,-7,11,8)
-    rect('#825039',-18,-6,9,6)
-    oval('#d1965a',-14,-7,5,2)
-    handY=Math.round(-24+swing*13)
-    const endY=Math.round(-33+swing*25)
-    line('#d59856',handX+3,handY,-15,endY,2)
-    rect(ink,-18,endY-2,7,5)
-    rect('#b1bdbe',-17,endY,5,2)
-  } else if(task==='light') {
-    handY=-15+Math.round(Math.sin(phase*Math.PI*8)*5)
-    rect('#fff1bd',handX-3,handY-3,5,6)
+  const neck=seated?-4:-1
+  // Curved back and raised collar, with a thin strip of lantern light.
+  poly('#0c1320',neck-2,head+2,1,head-1,6,head+3,9,-6,-5,-6)
+  poly(coat,neck,head+2,1,head,5,head+3,7,-8,-4,-8)
+  line(seam,1,head+1,5,head+4,2)
+  line(rim,2,head,6,head+4)
+  line('#846548',6,head+4,8,-8)
+  rect('#3b4142',4,head+7,2,4)
+  rect('#161e29',-3,-8,9)
+  poly('#652f2f',neck-1,head+4,4,head+1,3,head+5,neck,head+7)
+  line('#9a5340',0,head+3,4,head+1)
+  portrait(p,neck-(task?0:1),head+(task?0:1))
+
+  const handX=seated?-10:-14
+  const handY=seated ? (task?-12+breath:-8) : -15+Math.round(Math.sin(phase*Math.PI*8)*5)
+  const elbowY=seated?-11:Math.round((head+handY)/2)+7
+  const elbowX=seated?-3:-6
+  if(!seated) {
+    rect('#e7d4a9',handX-2,handY-3,5,6)
     p.glow(handX,handY,12,'#ffb73a80')
-  } else if(!task) handY=-9
-  line(ink,0,head+6,handX,handY,5)
-  line('#ee9635',0,head+6,handX+1,handY,3)
-  rect('#ffc382',handX,handY,2,3)
+  }
+  line(ink,0,head+5,elbowX,elbowY,5)
+  line(ink,elbowX,elbowY,handX,handY,4)
+  line('#414744',0,head+5,elbowX,elbowY,3)
+  line('#353b3d',elbowX,elbowY,handX+1,handY,3)
+  line('#8d7352',elbowX,elbowY,handX+1,handY)
+  rect('#976248',handX,handY,2,3)
+  rect('#d59c6d',handX-1,handY,2)
   ctx.restore()
+}
+
+function ease(t) {
+  const a=Math.max(0,Math.min(1,t))
+  return a*a*(3-2*a)
+}
+
+// A separate, smaller silhouette for the distant clearing. Two strokes per round.
+export function drawWoodcutter(p,{cycle}) {
+  const {rect,poly,oval,line}=p
+  const lift=ease(cycle/0.32)
+  const strike=ease((cycle-0.34)/0.14)
+  const reset=ease((cycle-0.61)/0.30)
+  const raised=lift-strike
+  const bent=strike-reset
+  const split=cycle<0.90 ? ease((cycle-0.48)/0.1) : 0
+  const fade=cycle<0.90 ? ease((cycle-0.77)/0.13) : 0
+  const lean=Math.round(3*bent-raised)
+  const shoulder=-13+Math.round(3*bent)
+  const top=shoulder-4
+  oval('#0a0c1999',0,0,8,1)
+  // The cut halves fall outwards, leaving the stump ready for the next log.
+  for(const s of [-1,1]) {
+    const x=14+s*Math.round(1+split*4)
+    const y=-11+Math.round(split*4)
+    p.ctx.globalAlpha=1-fade
+    line('#341e20',x-1,-6,x+s*split*2-1,y,3)
+    line('#b0743e',x,-6,x+s*split*2,y,2)
+    rect('#ffcf7e',x+s*split*2,y,2)
+  }
+  p.ctx.globalAlpha=1
+  for(const s of [-1,1]) {
+    line(ink,s,-7,s*4,-1,3)
+    rect(ink,s*4,-1,4,2)
+    line('#66615b',s+1,-7,s*4+1,-2)
+  }
+  poly(ink,lean-4,shoulder,lean+3,shoulder-1,5,-5,-5,-5)
+  poly('#475056',lean-3,shoulder,lean+2,shoulder,4,-6,-4,-6)
+  line(rim,lean-4,shoulder,-5,-6)
+  rect('#803d30',lean-2,shoulder,6,2)
+  rect(ink,lean-2,top-3,7,6)
+  rect('#ce9065',lean+3,top,2,2)
+  rect('#ffc483',lean+5,top+1)
+  rect('#b5a590',lean+3,top+2,3,2)
+  rect('#827769',lean+2,top+2,2,3)
+  rect('#6e7380',lean-1,top,2,3)
+  rect('#232b36',lean-1,top-4,5,2)
+  rect('#d2985b',lean-1,top-4,5)
+  rect('#96724b',lean-2,top-3,1,3)
+  line(ink,lean-2,top-3,lean+6,top-1,2)
+  rect('#d4a565',lean+5,top-1,3)
+
+  // Pivot the head around both hands, then leave it in the cut for a beat.
+  const hx=Math.round(7-raised), hy=Math.round(-11-10*raised)
+  const angle=-0.76-1.46*raised+0.76*bent
+  const dx=Math.cos(angle), dy=Math.sin(angle)
+  const ax=Math.round(hx+7*dx), ay=Math.round(hy+7*dy)
+  const elbow=shoulder+Math.round(1-raised*3+bent)
+  line(ink,lean-2,shoulder,4,elbow,3)
+  line(ink,4,elbow,hx-1,hy,3)
+  line('#6c695a',lean-2,shoulder,4,elbow,2)
+  line('#797867',4,elbow,hx-1,hy,2)
+  line('#ab8457',lean-2,shoulder,4,elbow)
+  line('#94613a',hx-3*dx,hy-3*dy,ax,ay,2)
+  line('#ecc180',hx-3*dx,hy-3*dy,ax,ay)
+  rect('#bd835b',hx,hy,2,2)
+  rect('#dea465',hx+2*dx,hy+2*dy,2,2)
+  poly('#87969d',ax-dx+dy,ay-dy-dx,ax+dx+dy,ay+dy-dx,ax+3*dx-3*dy,ay+3*dy+3*dx,ax-2*dx-3*dy,ay-2*dy+3*dx)
+  line('#f8ebce',ax+3*dx-3*dy,ay+3*dy+3*dx,ax-2*dx-3*dy,ay-2*dy+3*dx)
+  const t=(cycle-0.48)/0.19
+  if(t>0 && t<1) {
+    for(const [vx,h] of [[-6,5],[5,7],[9,4],[7,2]]) {
+      rect('#ffd482',14+vx*t,-9-4*h*t*(1-t)+5*t,2)
+    }
+  }
 }

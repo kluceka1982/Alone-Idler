@@ -11,7 +11,9 @@ Nach `npm ci` mit installiertem Google Chrome startet `npm run check:scene` eine
 | Aus | 00:00 | 28 s | 0 % | 2 |
 | Auswerfen | 20:45 | 29 s | 80 % | 1 |
 | Einholen | 20:55 | 30 s | 80 % | 1 |
-| Holz | 21:35 | 30,25 s | 80 % | 1 |
+| Ausholen | 21:35 | 30,125 s | 80 % | 1 |
+| Holz spalten | 21:35 | 30,25 s | 80 % | 1 |
+| Späne | 21:35 | 30,375 s | 80 % | 1 |
 | Wartung | 21:46 | 30,5 s | 20 % | 1 |
 | Pause | 22:00 | 30,75 s | 80 % | 1 |
 | Parallaxe | 10:30 | 31 s, Maus links oben | 100 % | 5 |
