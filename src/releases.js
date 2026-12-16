@@ -1,6 +1,11 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.5.1',
+    title: 'Das letzte Holzscheit',
+    story: 'Heute habe ich das letzte Holzscheit unter das Dach geschoben und die Axt an die Wand gelehnt. Als am Abend auch der Fischkorb voll war, habe ich die Leine eingeholt.',
+  },
+  {
     version: '0.5.0',
     title: 'Die weiße Stelle',
     story: 'Heute habe ich die alte Seekarte neben mein Tagebuch gelegt. Wo ich vom Steg aus den Felsbogen sehe, hat der Zeichner nur ein paar kleine Wellen ins Papier gesetzt.',

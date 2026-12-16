@@ -108,6 +108,7 @@ h1 { font: 400 clamp(36px,3.45vw,55px)/0.94 var(--display); white-space: nowrap 
 #scene:focus-visible { outline: 2px solid var(--gold); outline-offset: -3px }
 .wallet { height: 44px; padding: 0 4px; background: #101927c9; border: 0; border-radius: 4px; box-shadow: none; font: 400 28px var(--display); pointer-events: auto }
 .wallet b { font-weight: inherit }
+.wallet .full { color: var(--gold) }
 .wallet span { padding: 0 14px; gap: 8px; height: 24px }
 .wallet span+span { border-left: 1px solid #978462 }
 main { --bar: clamp(54px,6.2dvh,76px) }

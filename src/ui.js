@@ -1,7 +1,7 @@
 import { createJournal } from './journal.js'
 import { glyph, icon } from './art/icons.js'
 import { releases } from './releases.js'
-import { tasks, upgrades, cost, canBuy, clock, income, reward, MAX_LEVEL } from './game/rules.js'
+import { tasks, upgrades, cost, canBuy, clock, income, reward, MAX_LEVEL, limits, isFull } from './game/rules.js'
 
 const labels = { wood: 'Holz', fish: 'Fisch', coins: 'Münzen' }
 const format = new Intl.NumberFormat('de-DE', { notation: 'compact', maximumFractionDigits: 1 })
@@ -77,7 +77,8 @@ export function createUI(state, actions) {
 
   function taskCard(card,key) {
     const active = state.task === key
-    const full = key === 'light' && !active && state.light === 100
+    const full = isFull(state, key)
+    const fullText = key === 'light' ? 'Leuchtkraft voll' : 'Lager voll'
     const { seconds, unit, name } = tasks[key]
     const remaining = seconds - (active ? state.progress/1000 : 0)
     const secs = Math.ceil(remaining)
@@ -88,8 +89,8 @@ export function createUI(state, actions) {
     card.disabled = full
     card.classList.toggle('active',active)
     card.setAttribute('aria-pressed',active)
-    card.title = full ? 'Leuchtkraft ist voll' : active ? name+' stoppen' : name+' wiederholen'
-    card.querySelector('.details').innerHTML = full ? 'Leuchtkraft voll' :
+    card.title = full ? fullText : active ? name+' stoppen' : name+' wiederholen'
+    card.querySelector('.details').innerHTML = full ? fullText :
       `<span>+${reward(state,key)} ${unit}</span><span class="duration">${glyph('clock')} ${secs} s</span>`
   }
 
@@ -117,19 +118,21 @@ export function createUI(state, actions) {
       lastInventory = inventory
       for (const k of resources) {
         const node = $('#' + k)
-        node.title = state[k] + ' ' + labels[k]
+        node.title = `${state[k]} von ${limits[k]} ${labels[k]}`
+        node.classList.toggle('full', isFull(state, k))
         node.setAttribute('aria-label', node.title)
         node.querySelector('b').textContent = count(state[k])
       }
       if (tab === 'upgrades') for (const card of cards.children) upgradeCard(card,card.dataset.key)
     }
-    const meter = state.light + '-' + state.levels.lens
+    const meter = [state.light, state.levels.lens, isFull(state, 'coins')].join()
     if (lastMeter !== meter) {
       lastMeter = meter
       $('#percent').textContent = state.light + '%'
       $('.status').setAttribute('aria-label','Leuchtkraft '+state.light+' %, Einnahmen erklären')
       $('.status').classList.toggle('low', state.light <= 20)
-      $('.status').title = state.light ? '+' + income(state) + ' Münzen alle 10 s' : 'Lampe warten, um wieder Münzen zu verdienen'
+      $('.status').title = isFull(state, 'coins') ? 'Geldbeutel voll' :
+        state.light ? '+' + income(state) + ' Münzen alle 10 s' : 'Lampe warten, um wieder Münzen zu verdienen'
     }
     if (tab === 'tasks') for (const card of cards.children) taskCard(card,card.dataset.key)
     const task = tasks[state.task]
@@ -150,7 +153,7 @@ export function createUI(state, actions) {
   }
 
   function openGuide() {
-    $('#income').textContent = `Solange die Lampe leuchtet, erhältst du alle 10 Sekunden ${income(state)} Münzen. Dabei sinkt die Leuchtkraft um einen Prozentpunkt. „Lampe warten“ füllt sie wieder auf und endet bei 100 %.`
+    $('#income').textContent = `Du kannst ${limits.wood} Holz, ${limits.fish} Fisch und ${limits.coins} Münzen lagern. Alle 10 Sekunden verliert die Lampe einen Prozentpunkt Leuchtkraft und bringt dir bis zu ${income(state)} Münzen, solange Platz im Geldbeutel ist. „Lampe warten“ endet bei 100 %.`
     $('#storage').textContent = actions.save() ?
       'Automatisch in diesem Browser gespeichert. Bis zu 30 Minuten Fortschritt pro Abwesenheit.' :
       'Lokales Speichern ist in diesem Browser gesperrt.'

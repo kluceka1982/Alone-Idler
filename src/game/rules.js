@@ -13,6 +13,18 @@ export const upgrades = {
 }
 
 export const MAX_LEVEL = 5
+export const limits = { wood: 500, fish: 250, coins: 1000, light: 100 }
+
+export function isFull(state, key) {
+  return state[key] >= limits[key]
+}
+
+function collect(state, key, amount) {
+  if (isFull(state, key)) return 0
+  const added = Math.min(amount, limits[key] - state[key])
+  state[key] += added
+  return added
+}
 export const OFFLINE_LIMIT = 30 * 60 * 1000
 
 export function reward(state, key) {
@@ -43,7 +55,8 @@ export function buy(state, key) {
 }
 
 export function selectTask(state, key) {
-  state.task = state.task === key || (key === 'light' && state.light === 100) ? null : key
+  if (isFull(state, key)) return
+  state.task = state.task === key ? null : key
   state.progress = 0
 }
 
@@ -65,18 +78,15 @@ export function advance(state, now) {
       state.cycle = 0
       if (state.light > 0) {
         state.light--
-        const coins = income(state)
-        state.coins += coins
-        gains.coins += coins
+        gains.coins += collect(state, 'coins', income(state))
       }
     }
     if (state.progress >= duration) {
       state.progress = 0
-      const amount = Math.min(reward(state, key), key === 'light' ? 100 - state.light : Infinity)
-      state[key] += amount
+      const amount = collect(state, key, reward(state, key))
       gains[key] += amount
       if(amount) record(state,key)
-      if (key === 'light' && state.light === 100) state.task = null
+      if (isFull(state, key)) state.task = null
     }
   }
   checkTide(state)

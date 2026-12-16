@@ -31,6 +31,16 @@ test('reloading preserves the current round and counts elapsed time once', t => 
   assert.equal(advance(load(9000), 9000).fish, 0)
 })
 
+test('older saves keep surplus stock and stop work immediately', t => {
+  storage(t, JSON.stringify({ ...newGame(0), wood: 2000, coins: 3000, task: 'wood', progress: 4500 }))
+  const state = load(0)
+  assert.equal(state.task, null)
+  assert.equal(state.progress, 0)
+  assert.equal(advance(state, 10000).coins, 0)
+  assert.equal(state.wood, 2000)
+  assert.equal(state.coins, 3000)
+})
+
 test('invalid saved timers start a fresh game', t => {
   storage(t,JSON.stringify({ ...newGame(0), cycle: 15000 }))
   assert.deepEqual(load(700),newGame(700))
