@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#131b3b">
+    <link rel="icon" href="data:,">
+    <title>Licht über der See</title>
+  </head>
+  <body>
+    <main>
+      <canvas id="scene" aria-label="Leuchtturminsel mit Wärterhaus und Fischersteg"></canvas>
+      <header>
+        <div class="brand">
+          <h1>Licht über der See</h1>
+          <div id="clock"></div>
+        </div>
+        <div class="wallet frame" aria-label="Vorräte"></div>
+        <div class="options">
+          <button id="sound" class="frame"></button>
+          <button id="settings" class="frame" title="Einstellungen und Spielhilfe" aria-label="Einstellungen und Spielhilfe"></button>
+        </div>
+      </header>
+
+      <section id="panel" class="frame">
+        <div class="toolbar">
+          <nav aria-label="Spielbereich">
+            <button id="tasks" aria-pressed="true"></button>
+            <button id="upgrades" aria-pressed="false"></button>
+          </nav>
+          <button class="status" aria-label="Leuchtkraft und Einnahmen erklären">
+            <span id="sun"></span>Leuchtkraft
+            <span class="meter"><span></span></span>
+            <strong id="percent"></strong>
+          </button>
+        </div>
+        <div id="cards"></div>
+        <div id="toast" class="frame" role="status" hidden></div>
+      </section>
+
+      <dialog class="frame" aria-labelledby="dialog-title">
+        <form method="dialog">
+          <button id="close" aria-label="Schließen"></button>
+          <h2 id="dialog-title">Inselhandbuch</h2>
+          <p>Wähle eine Aufgabe. Sie wiederholt sich automatisch. Klicke erneut zum Stoppen oder wähle eine andere Aufgabe. Beim Wechsel verfällt die laufende Runde.</p>
+          <h3>Das Leuchtfeuer</h3>
+          <p id="income"></p>
+          <p>Mit Holz, Fisch und Münzen kannst du unter „Ausbau“ deine Ausrüstung und die Insel verbessern.</p>
+          <h3>Einstellungen</h3>
+          <label><input id="audio" type="checkbox"> Musik und Geräusche</label>
+          <label><input id="motion" type="checkbox"> Animationen</label>
+          <p id="storage"></p>
+          <button class="done">Zurück zur Insel</button>
+        </form>
+      </dialog>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

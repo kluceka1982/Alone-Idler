@@ -1,0 +1,158 @@
+import { glyph, icon } from './art/icons.js'
+import { tasks, upgrades, cost, canBuy, clock, income, reward, MAX_LEVEL } from './game/rules.js'
+
+const labels = { wood: 'Holz', fish: 'Fisch', coins: 'Münzen' }
+const format = new Intl.NumberFormat('de-DE', { notation: 'compact', maximumFractionDigits: 1 })
+const count = n => n < 10000 ? n : format.format(n)
+const $ = selector => document.querySelector(selector)
+
+export function createUI(state, actions) {
+  let tab = 'tasks'
+  let lastTime, lastInventory, lastMeter, timer
+  const cards = $('#cards')
+  const dialog = $('dialog')
+  const resources = Object.keys(labels)
+  $('.wallet').innerHTML = resources.map(key =>
+    `<span id="${key}">${icon(key)}<b></b></span>`).join('')
+  $('#settings').innerHTML = glyph('settings')
+  $('#sun').innerHTML = glyph('sun')
+  $('#close').innerHTML = glyph('close')
+  $('#tasks').innerHTML = glyph('tasks') + 'Aufgaben'
+  $('#upgrades').innerHTML = glyph('hammer') + 'Ausbau'
+
+  function showMessage(message, delay = 2800) {
+    clearTimeout(timer)
+    const toast = $('#toast')
+    toast.innerHTML = message
+    toast.hidden = false
+    timer = setTimeout(() => { toast.hidden = true }, delay)
+  }
+
+  function showGains(gains, offline) {
+    const items = Object.entries(gains).filter(([,n]) => n > 0)
+    if (!items.length) return
+    const list = items.map(([k,n]) =>
+      `<span>+${count(n)} ${k === 'light' ? '% ' + glyph('sun') : icon(k)}</span>`).join('')
+    if (offline) showMessage('In deiner Abwesenheit ' + list, 6000)
+    else if (items.some(([k]) => k !== 'coins')) showMessage(list, 1400)
+    for (const [k] of items) {
+      if (k !== 'light') $('#' + k).animate([{ color: '#ffcb65', transform: 'translateY(-3px)' }, {}], 600)
+    }
+  }
+
+  function showTab(next) {
+    tab = next
+    $('#tasks').setAttribute('aria-pressed', tab === 'tasks')
+    $('#upgrades').setAttribute('aria-pressed', tab === 'upgrades')
+    const data = tab === 'tasks' ? tasks : upgrades
+    cards.innerHTML = Object.entries(data).map(([key, item]) =>
+      `<button class="card" data-key="${key}">
+        ${icon(item.icon,'large')}
+        <span class="info">
+          <span class="name">${item.name}<small></small></span>
+          ${item.benefit ? '<span class="benefit">' + item.benefit + '</span>' : ''}
+          <span class="details"></span>
+        </span>
+        <span class="progress"></span>
+      </button>`).join('')
+    lastInventory = null
+    update()
+  }
+
+  function taskCard(card,key) {
+    const active = state.task === key
+    const full = key === 'light' && !active && state.light === 100
+    const { seconds, unit, name } = tasks[key]
+    const remaining = seconds - (active ? state.progress/1000 : 0)
+    const secs = Math.ceil(remaining)
+    const id = [active, full, secs, reward(state,key)].join()
+    card.style.setProperty('--progress', active ? (100-remaining/seconds*100)+'%' : '0%')
+    if (card.dataset.status === id) return
+    card.dataset.status = id
+    card.disabled = full
+    card.classList.toggle('active',active)
+    card.setAttribute('aria-pressed',active)
+    card.title = full ? 'Leuchtkraft ist voll' : active ? name+' stoppen' : name+' wiederholen'
+    card.querySelector('.details').innerHTML = full ? 'Leuchtkraft voll' :
+      `<span>+${reward(state,key)} ${unit}</span><span class="duration">${glyph('clock')} ${secs} s</span>`
+  }
+
+  function upgradeCard(card,key) {
+    const max = state.levels[key] >= MAX_LEVEL
+    card.disabled = !canBuy(state,key)
+    card.querySelector('small').textContent = 'St. ' + state.levels[key]
+    card.querySelector('.details').innerHTML = max ? 'Maximale Stufe' :
+      cost(state,key).map(([k,n]) =>
+        `<span class="${state[k]<n?'missing':''}" aria-label="${n} ${labels[k]}">${icon(k)} ${n}</span>`).join('')
+    card.title = max ? 'Vollständig ausgebaut' : 'Kosten: ' + cost(state,key)
+      .map(([k,n]) => n+' '+labels[k]).join(', ')
+  }
+
+  function update() {
+    const time = clock(state)
+    if (time.time !== lastTime) {
+      lastTime = time.time
+      $('#clock').innerHTML = glyph(time.hour >= 6 && time.hour < 19 ? 'sun' : 'moon') +
+        `Tag ${time.day} <i></i> ${time.time}`
+    }
+    const inventory = resources.map(k=>state[k]).join()
+    if (inventory !== lastInventory) {
+      lastInventory = inventory
+      for (const k of resources) {
+        const node = $('#' + k)
+        node.title = state[k] + ' ' + labels[k]
+        node.setAttribute('aria-label', node.title)
+        node.querySelector('b').textContent = count(state[k])
+      }
+      if (tab === 'upgrades') for (const card of cards.children) upgradeCard(card,card.dataset.key)
+    }
+    const meter = state.light + '-' + state.levels.lens
+    if (lastMeter !== meter) {
+      lastMeter = meter
+      $('#percent').textContent = state.light + '%'
+      $('.meter span').style.width = state.light + '%'
+      $('.status').classList.toggle('low', state.light <= 20)
+      $('.status').title = state.light ? '+' + income(state) + ' Münzen alle 10 s' : 'Lampe warten, um wieder Münzen zu verdienen'
+    }
+    if (tab === 'tasks') for (const card of cards.children) taskCard(card,card.dataset.key)
+    $('#tasks').classList.toggle('running',tab !== 'tasks' && !!state.task)
+  }
+
+  function audioButton() {
+    $('#sound').innerHTML = glyph(state.sound ? 'sound' : 'mute')
+    $('#sound').title = state.sound ? 'Ton ausschalten' : 'Ton einschalten'
+    $('#sound').setAttribute('aria-label',$('#sound').title)
+    $('#audio').checked = state.sound
+  }
+
+  function openGuide() {
+    $('#income').textContent = `Solange die Lampe leuchtet, erhältst du alle 10 Sekunden ${income(state)} Münzen. Dabei sinkt die Leuchtkraft um einen Prozentpunkt. „Lampe warten“ füllt sie wieder auf und endet bei 100 %.`
+    $('#storage').textContent = actions.save() ?
+      'Automatisch in diesem Browser gespeichert. Bis zu 30 Minuten Fortschritt pro Abwesenheit.' :
+      'Lokales Speichern ist in diesem Browser gesperrt.'
+    $('#motion').checked = state.motion
+    dialog.showModal()
+  }
+
+  $('#tasks').onclick = () => showTab('tasks')
+  $('#upgrades').onclick = () => showTab('upgrades')
+  cards.onclick = e => {
+    const key = e.target.closest('button')?.dataset.key
+    if (!key) return
+    if (tab === 'tasks') actions.select(key)
+    else if (actions.purchase(key)) showMessage(upgrades[key].name + ' · Stufe ' + state.levels[key])
+    update()
+  }
+  $('#settings').onclick = $('.status').onclick = openGuide
+  $('#sound').onclick = $('#audio').onchange = async () => {
+    if (!await actions.toggleAudio()) showMessage('Ton ist in diesem Browser nicht verfügbar.')
+    audioButton()
+  }
+  $('#motion').onchange = e => {
+    state.motion = e.target.checked
+    actions.save()
+  }
+  audioButton()
+  showTab('tasks')
+  return { update, showGains, showMessage, audioButton }
+}

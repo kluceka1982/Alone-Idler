@@ -1,0 +1,60 @@
+# Licht über der See
+
+[Jetzt im Browser spielen](https://kluceka1982.github.io/licht-ueber-der-see/)
+
+Ein ruhiges Idle-Spiel für den Browser. Du betreust den Leuchtturm, sammelst Holz und Fisch und baust die Insel aus. Ein Spieltag dauert 24 Minuten.
+
+## Installation und Start
+
+Vorausgesetzt werden Node.js 22.12 oder neuer und npm. Das Projekt wurde mit Node.js 26 getestet. Führe im Projektordner folgende Befehle aus.
+
+```sh
+npm ci
+npm run dev
+```
+
+Öffne die von Vite ausgegebene lokale Adresse im Browser. Standardmäßig ist das [localhost:5173](http://localhost:5173). Unter Windows kannst du bei gesperrten PowerShell-Skripten `npm.cmd` verwenden.
+
+## So spielst du
+
+- Wähle **Holz sammeln** oder **Fischen**. Die Aufgabe wiederholt sich automatisch. Ein zweiter Klick stoppt sie. Beim Wechsel verfällt nur die angefangene Runde.
+- Solange das Feuer brennt, gibt es alle zehn Sekunden zunächst zwei Münzen. Die Leuchtkraft sinkt dabei um einen Prozentpunkt.
+- **Lampe warten** stellt alle sechs Sekunden bis zu 20 Prozentpunkte wieder her und endet bei 100 %. Die Wartung kostet nichts und funktioniert auch bei erloschenem Licht.
+- Unter **Ausbau** kaufst du mit einem Klick die nächste von fünf Stufen. Die Axt bringt zwei zusätzliche Holz pro Runde, der Steg zwei Fisch und die Linse zwei Münzen pro Auszahlung. Der Steg wird beim ersten Kauf länger. Mit jeder Linsenstufe wird der Lichtkegel breiter.
+- Der Lautsprecher schaltet den Ton ein oder aus. Das Zahnrad öffnet die Spielhilfe und die Einstellungen. Musik und Effekte starten erst nach einer Interaktion.
+
+## Speichern und Offline-Zeit
+
+Der Spielstand liegt im `localStorage` des jeweiligen Browsers unter `licht-ueber-der-see:v1`. Das Spiel speichert alle fünf Sekunden, bei Aktionen und beim Verlassen der Seite. Aktive Aufgaben, Einnahmen und Lichtverbrauch laufen für höchstens 30 Minuten pro Abwesenheit weiter. Ein ausgeblendeter Tab zählt als Abwesenheit.
+
+Verwende für denselben Spielstand immer dieselbe Adresse einschließlich Port und nur einen aktiven Spieltab. Entwicklungsserver und Build-Vorschau haben standardmäßig getrennte Spielstände. Ohne verfügbaren Browserspeicher bleibt das Spiel bis zum Schließen der Seite spielbar.
+
+## Tests und Produktionsbuild
+
+```sh
+npm test
+npm run build
+npm run preview
+```
+
+Die Tests laufen mit dem eingebauten Test-Runner von Node.js. Vite erzeugt in `dist/` eine statische Website mit relativen Pfaden. `npm run preview` stellt sie zum Prüfen über HTTP bereit.
+
+## Veröffentlichung auf GitHub Pages
+
+Bei jedem Push auf `main` führt [GitHub Actions](https://github.com/kluceka1982/licht-ueber-der-see/actions/workflows/pages.yml) die Tests aus, baut das Spiel und veröffentlicht den Inhalt von `dist/` auf GitHub Pages. Wenn die Tests oder der Build fehlschlagen, bleibt die bisherige Version online.
+
+## Projektstruktur
+
+| Pfad | Inhalt |
+| --- | --- |
+| `index.html`, `src/style.css` | Responsive Oberfläche und Dialog |
+| `src/main.js` | Spielstart, Zeitsteuerung und Speichern beim Tabwechsel |
+| `src/game/state.js` | Startwerte, Validierung und lokaler Spielstand |
+| `src/game/rules.js` | Aufgaben, Ausbau, Zeit und Offline-Berechnung |
+| `src/scene.js` | PixiJS-Bühne, Texturen, Skalierung und Animationstakt |
+| `src/art/` | Pixel-Zeichenfunktionen, Landschaft, Gebäude, Bewegung und Symbole |
+| `src/ui.js` | Eingaben, Anzeigen und Rückmeldungen |
+| `src/audio.js` | Zur Laufzeit erzeugte Musik und Effekte über die Web Audio API |
+| `test/` | Automatisierte Tests für Spiellogik und Spielstände |
+
+Alle Grafiken entstehen lokal im Code. PixiJS setzt die Ebenen mit dem Canvas-Renderer zusammen. Vite bündelt die Schriften Jersey 10 und Nunito aus den Fontsource-Paketen. Das Spiel lädt keine Bilder, Schriften oder Audiodateien von externen Diensten.

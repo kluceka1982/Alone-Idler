@@ -1,0 +1,253 @@
+@import '@fontsource/jersey-10/latin.css';
+@font-face {
+  font-family: 'Nunito Variable';
+  src: url('@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2') format('woff2');
+  font-weight: 200 1000;
+  font-display: swap;
+}
+
+:root {
+  font: 700 16px 'Nunito Variable', sans-serif;
+  color: #fff3da;
+  background: #101935;
+  --display: 'Jersey 10', monospace;
+  --gold: #ffd177;
+  --muted: #b7c2e0;
+  --border: #080f26;
+  --edge: #54618c;
+}
+* { box-sizing: border-box }
+body,h1,h2,h3,p { margin: 0 }
+button {
+  background: none;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+button:disabled { cursor: default }
+button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px }
+button, .wallet, .wallet span, #clock, nav, .meter, .toolbar, .options, .details, .details span, label {
+  display: flex;
+  align-items: center;
+}
+button { justify-content: center }
+svg, img { display: block; flex-shrink: 0 }
+svg { width: 1.1em; height: 1.1em; shape-rendering: crispEdges }
+.icon { width: 32px; height: 32px; image-rendering: pixelated; object-fit: contain }
+main {
+  position: relative;
+  min-height: 610px;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  isolation: isolate;
+  user-select: none;
+}
+#scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  image-rendering: pixelated;
+}
+.frame {
+  background: #141d3bf7;
+  border: 3px solid var(--border);
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 2px var(--edge), inset 0 -5px #0e142f, 0 4px #070d2299;
+}
+header {
+  width: 100%;
+  padding: clamp(20px,3.8vh,44px) clamp(24px,3.5vw,72px);
+  display: flex;
+  align-items: flex-start;
+  gap: clamp(14px,2vw,36px);
+}
+.brand { margin-right: auto; text-shadow: 0 3px #0b1133 }
+h1 { font: 400 clamp(36px,3.45vw,55px)/0.94 var(--display); white-space: nowrap }
+#clock { margin: 9px 0 0 2px; gap: 10px; font-size: 16px; color: #e2e7fb; font-variant-numeric: tabular-nums }
+#clock svg { color: var(--gold); width: 20px; height: 20px }
+#clock i { width: 4px; height: 4px; background: #9faed9 }
+.wallet, .options button { height: 56px }
+.wallet { padding: 0 4px; font: 400 30px var(--display) }
+.wallet b { font-weight: inherit }
+.wallet span { justify-content: center; min-width: 101px; padding: 0 17px; gap: 10px; height: 27px }
+.wallet span+span { border-left: 2px solid #3a476b }
+.options { gap: 12px }
+.options button { width: 56px; color: #e1e7ff }
+.options svg { width: 26px; height: 26px }
+.options button:hover, .done:hover { color: var(--gold); --edge: #899acf }
+.options button:active, .card:active:not(:disabled) { transform: translateY(2px) }
+
+#panel {
+  position: relative;
+  width: min(94%, 1060px);
+  margin-bottom: clamp(22px,4.4vh,58px);
+  padding: 0 22px 24px;
+  box-shadow: inset 0 0 0 2px var(--edge), inset 0 -6px #0d1530, 0 6px #050b1e9e, 0 12px 30px #040a2044;
+}
+.toolbar {
+  justify-content: space-between;
+  height: 69px;
+  margin-bottom: 18px;
+  border-bottom: 2px solid #313d62;
+}
+nav { gap: 24px; height: 100% }
+nav button {
+  position: relative;
+  height: 100%;
+  padding: 0 8px;
+  font: 400 29px var(--display);
+  gap: 9px;
+  color: var(--muted);
+  text-shadow: 0 2px var(--border);
+}
+nav svg { width: 23px; height: 23px }
+nav button:hover { color: #fff3da }
+nav [aria-pressed=true], .status svg, #percent { color: var(--gold) }
+nav [aria-pressed=true]::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  width: 100%;
+  height: 4px;
+  background: var(--gold);
+}
+.running::before { content: ''; width: 7px; height: 7px; background: #73e5c4; position: absolute; right: -5px }
+.status { gap: 11px; font-size: 16px; color: #e4e6f4 }
+.status.low { --gold: #ff917a }
+#sun svg { width: 22px; height: 22px }
+.meter { position: relative; background: #333e62; border: 3px solid #080f24; width: clamp(110px,13vw,178px); height: 20px }
+.meter span { background: var(--gold); box-shadow: inset 0 3px #ffffff42,inset 0 -3px #c4743c; height: 100% }
+.meter::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px),#151c38 calc(10% - 2px) 10%) }
+#percent { font: 400 25px var(--display); min-width: 41px }
+#cards { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 15px }
+.card {
+  position: relative;
+  justify-content: flex-start;
+  gap: clamp(10px,1.3vw,20px);
+  padding: 10px clamp(12px,1.45vw,24px);
+  height: 104px;
+  text-align: left;
+  border-radius: 6px;
+  background: linear-gradient(#303e65,#273354);
+  border: 2px solid #0a1129;
+  box-shadow: inset 0 0 0 2px #4d5e88, inset 0 4px #62749a, inset 0 -6px #1e2848,0 3px #080f25;
+  overflow: hidden;
+  transition: transform 120ms;
+}
+.card:disabled { background: #252e4d; box-shadow: inset 0 0 0 2px #394568; color: var(--muted) }
+.card:not(:disabled):hover { background: #384b73; box-shadow: inset 0 0 0 2px #91a1c9,inset 0 -6px #273553,0 3px var(--border); transform: translateY(-2px) }
+.card.active, .card.active:hover { box-shadow: inset 0 0 0 2px var(--gold), 0 3px var(--border) }
+.progress { position: absolute; bottom: 2px; left: 2px; width: var(--progress,0%); height: 5px; background: var(--gold) }
+.large { width: clamp(46px,4.7vw,64px); height: auto; filter: drop-shadow(0 3px #0c143168) }
+.info { flex: 1; min-width: 0 }
+.name {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  font: 400 clamp(23px,2vw,30px)/1 var(--display);
+  text-shadow: 0 2px #121831;
+}
+.details { gap: 12px; margin-top: 8px; color: #85e2bc; font-size: 15px; font-weight: 800 }
+.details span { gap: 5px }
+.details .duration { color: var(--muted); font-size: 14px; margin-left: auto; white-space: nowrap }
+.details img { width: 21px; height: 21px }
+.benefit { display: block; margin-top: 3px; color: #d3ddff; font-size: 13px }
+.benefit+.details { margin-top: 3px; font-size: 14px; color: var(--gold) }
+small { color: var(--muted); font: 800 12px 'Nunito Variable', sans-serif; margin-left: auto }
+.missing { color: #ff9a94 }
+#toast:not([hidden]) {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  max-width: 100%;
+  text-align: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  color: var(--gold);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 15px);
+  transform: translateX(-50%);
+  gap: 12px;
+  padding: 10px 16px;
+  pointer-events: none;
+}
+#toast span { display: flex; align-items: center; gap: 5px }
+#toast img { width: 23px; height: 23px }
+
+dialog { width: min(460px,92vw); color: inherit; padding: 28px; line-height: 1.45 }
+dialog::backdrop { background: #060e26ad }
+#close { position: absolute; right: 20px; top: 20px; width: 32px; height: 32px }
+h2,h3,.done { font: 400 34px var(--display); color: var(--gold) }
+h3,.done { font-size: 25px; margin-top: 16px }
+p { font-size: 15px; margin-top: 8px; color: #e0e6f9 }
+label { gap: 8px; cursor: pointer; margin-top: 6px }
+input { accent-color: var(--gold); width: 18px; height: 18px }
+#storage { font-size: 14px; color: var(--muted) }
+.done { padding: 8px; width: 100%; background: #354369; border: 2px solid var(--edge); color: #fff3da }
+
+@media (max-width: 980px) {
+  #panel { padding: 0 14px 18px }
+  #cards, nav { gap: 8px }
+  .card { padding: 8px 11px; gap: 8px }
+  .details, .details .duration, .benefit { font-size: 12px }
+  .details { gap: 5px }
+  .large { width: 40px }
+  .wallet span { min-width: 75px; padding: 0 10px; gap: 6px }
+  .toolbar { height: 58px; margin-bottom: 12px }
+  .name { font-size: 22px }
+  .options, .status { gap: 7px }
+}
+@media (max-height: 760px) and (min-width: 761px) {
+  .toolbar { height: 53px; margin-bottom: 12px }
+  .card { height: 91px }
+  #panel { margin-bottom: 20px; padding-bottom: 17px }
+  header { padding-top: 18px }
+}
+@media (max-width: 760px) {
+  main { min-height: 668px }
+  header { display: grid; grid-template-columns: auto auto; padding: 16px; gap: 14px 4px }
+  .options { grid-row: 1; grid-column: 2; justify-self: end }
+  .options button, .wallet { height: 44px }
+  .options button { width: 44px }
+  .options svg { width: 21px; height: 21px }
+  h1 { font-size: clamp(27px,7vw,36px) }
+  #clock { font-size: 13px; margin-top: 5px; gap: 7px }
+  #clock svg { width: 16px; height: 16px }
+  .wallet { grid-column: span 2; width: 100%; justify-content: space-evenly; font-size: 24px }
+  .wallet span { flex: 1; padding: 0 5px }
+  .wallet img { width: 25px; height: 25px }
+  #panel { margin-bottom: 14px; padding: 0 12px 15px; max-width: 510px }
+  #cards { grid-template-columns: 1fr; gap: 6px }
+  .card { height: 67px; padding: 5px 13px; gap: 14px }
+  .large { width: 46px }
+  .details { margin-top: 3px; font-size: 13px }
+  .name { font-size: 23px }
+  .toolbar { height: auto; flex-direction: column-reverse; gap: 4px; margin-bottom: 9px; padding-top: 12px }
+  nav, .status { width: 100%; justify-content: center }
+  nav button { height: 40px; font-size: 24px; flex: 1 }
+  nav svg, #sun svg { width: 18px; height: 18px }
+  .meter { flex: 1; height: 17px }
+  .status { font-size: 14px }
+  #percent { font-size: 21px }
+  .info:has(.benefit) { display: grid; grid-template-columns: 1fr auto }
+  .benefit { grid-row: 2 }
+  .benefit+.details { grid-row: 1/3; grid-column: 2; flex-direction: column; font-size: 12px; gap: 1px; align-items: flex-start }
+  small { margin: 0 5px; font-size: 10px }
+  #toast:not([hidden]) { gap: 6px; font-size: 12px; padding: 8px }
+}
+@media (max-width: 380px) {
+  header { padding: 12px 9px }
+  .card { padding: 4px 8px; gap: 9px }
+  .name { font-size: 21px }
+  .large { width: 38px }
+}

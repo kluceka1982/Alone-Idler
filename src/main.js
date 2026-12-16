@@ -1,0 +1,85 @@
+import './style.css'
+import { load, save } from './game/state.js'
+import { advance, buy, selectTask } from './game/rules.js'
+import { createUI } from './ui.js'
+import { createScene } from './scene.js'
+import { createAudio } from './audio.js'
+
+const now = Date.now()
+const state = load(now)
+state.motion ??= !matchMedia('(prefers-reduced-motion: reduce)').matches
+const away = now - state.savedAt
+const initialGains = advance(state, now)
+const audio = createAudio()
+
+function tick() {
+  const now = Date.now()
+  const offline = now - state.savedAt > 15000
+  const wasLit = state.light > 0
+  const gains = advance(state, now)
+  ui.update()
+  ui.showGains(gains, offline)
+  if (wasLit && !state.light && !offline) ui.showMessage('Licht aus! Warte die Lampe für weitere Münzen.',5000)
+  if (gains.light || gains.fish || gains.wood) audio.effect('collect')
+}
+
+async function setAudio(on) {
+  try {
+    await audio.enable(on)
+    state.sound = on
+    save(state)
+    return true
+  } catch {
+    state.sound = false
+    return false
+  }
+}
+
+const ui = createUI(state, {
+  save: () => save(state),
+  toggleAudio: () => setAudio(!state.sound),
+  select(key) {
+    tick()
+    selectTask(state,key)
+    audio.effect('select')
+    save(state)
+  },
+  purchase(key) {
+    tick()
+    if (!buy(state,key)) return false
+    audio.effect('buy')
+    save(state)
+    return true
+  },
+})
+
+// Restore a previous audio preference only after the next user gesture.
+if (state.sound) {
+  document.addEventListener('click', async event => {
+    if (event.target.closest('#sound, #audio, label')) return
+    await setAudio(true)
+    ui.audioButton()
+  }, { once: true, capture: true })
+}
+if (away > 15000) ui.showGains(initialGains,true)
+if (!save(state)) ui.showMessage('Lokales Speichern nicht verfügbar.',5000)
+
+let interval
+function resume() {
+  clearInterval(interval)
+  tick()
+  interval = setInterval(tick,100)
+}
+
+function pause() {
+  clearInterval(interval)
+  save(state)
+}
+
+resume()
+setInterval(() => { if (!document.hidden) save(state) },5000)
+document.addEventListener('visibilitychange', () => document.hidden ? pause() : resume())
+window.addEventListener('pagehide', pause)
+window.addEventListener('pageshow', resume)
+
+createScene(document.querySelector('#scene'),document.querySelector('#panel'),state)
