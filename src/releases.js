@@ -1,6 +1,11 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.4.1',
+    title: 'Der kleine Turm',
+    story: 'Ich habe den Turm so klein gemalt, dass er auf eine Briefmarke passt. Den roten Streifen und den hellen Schein über dem Wasser erkenne ich noch auf Armeslänge.',
+  },
+  {
     version: '0.4.0',
     title: 'Am warmen Ofen',
     story: 'Ich habe den Tee ans Fenster gestellt und dem Regen am Glas zugehört. Als ich das Buch aufschlug, war die Katze schon vom Stuhl gesprungen und hatte sich vor dem Ofen zusammengerollt.',
