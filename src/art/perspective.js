@@ -18,12 +18,12 @@ export function createCamera() {
         x = y = 0
       }
       // Ease in continuous coordinates, then snap only the rendered offset.
-      const follow = 1-Math.exp(-deltaMS/190)
+      const follow = 1-Math.exp(-deltaMS/420)
       x += (targetX-x)*follow
       y += (targetY-y)*follow
       // Limit parallax near the edges of the narrowest view.
-      const travel = Math.min(7,Math.max(3,Math.floor(width/2)-152))
-      return { x: Math.round(x*travel) || 0, y: Math.round(y*3) || 0 }
+      const travel = width < 360 ? 1 : 2
+      return { x: Math.round(x*travel) || 0, y: Math.round(y) || 0 }
     },
   }
 }

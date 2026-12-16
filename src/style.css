@@ -94,10 +94,15 @@ h1 { font: 400 clamp(36px,3.45vw,55px)/0.94 var(--display); white-space: nowrap 
 
 [hidden] { display: none !important }
 #view { position: absolute; inset: 0 0 var(--bar); overflow: clip; z-index: -1 }
-#world, #entry, #entry canvas { position: absolute; inset: 0; width: 100%; height: 100% }
-#world[inert] { transform-origin: left 55%; transform: scale(2.85) !important }
-#entry canvas { image-rendering: pixelated }
-#exit { position: absolute; bottom: 4%; left: 50%; transform: translateX(-50%); padding: 10px 24px; white-space: nowrap }
+#world, #entry { position: absolute; inset: 0; width: 100%; height: 100% }
+#world[inert] { transform: none !important }
+#exit { position: absolute; bottom: 3%; right: 1.5%; padding: 8px 14px; white-space: nowrap; font: 400 21px var(--display) }
+.spot { position: absolute; transform: translate(-50%,-50%); min-width: 44px; min-height: 36px }
+.spot:hover, .spot:focus-visible { box-shadow: 0 0 12px #ffbd5b88, inset 0 0 8px #fabb5355; outline: 2px solid #ffc26b }
+.spot:is(:hover,:focus-visible)::after { content: attr(title); position: absolute; bottom: calc(100% + 6px); background: #101725e6; border: 1px solid #ae8157; font: 400 20px var(--display); padding: 4px 10px; white-space: nowrap }
+@media (max-width: 560px) {
+  #exit { font-size: 18px; padding: 8px }
+}
 #door { position: absolute; transform: translate(-50%,-50%); min-width: 32px; min-height: 36px }
 #door:hover, #door:focus-visible { box-shadow: 0 0 16px #ffae46, inset 0 0 14px #ffae4677; outline: 2px solid #ffc26b }
 #scene:focus-visible { outline: 2px solid var(--gold); outline-offset: -3px }
@@ -268,3 +273,7 @@ input { accent-color: var(--gold); width: 18px; height: 18px }
   .wallet img { width: 18px; height: 18px }
   .wallet span { padding: 0 4px; gap: 3px }
 }
+
+.volumes { margin: 10px 0 14px; padding-left: 26px; font-size: 14px }
+.volumes label { justify-content: space-between }
+.volumes input { width: 50%; min-width: 72px }

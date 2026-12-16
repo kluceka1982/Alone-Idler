@@ -172,8 +172,10 @@ export function createUI(state, actions) {
   cards.onclick = e => {
     const key = e.target.closest('button')?.dataset.key
     if (!key) return
-    if (tab === 'tasks') actions.select(key)
-    else if (actions.purchase(key)) showMessage(upgrades[key].name + ' · Stufe ' + state.levels[key])
+    if (tab === 'tasks') {
+      actions.select(key)
+      closeMenu()
+    } else if (actions.purchase(key)) showMessage(upgrades[key].name + ' · Stufe ' + state.levels[key])
     update()
   }
   $('#settings').onclick = $('.status').onclick = openGuide
@@ -185,6 +187,15 @@ export function createUI(state, actions) {
   $('#motion').onchange = e => {
     state.motion = e.target.checked
     actions.save()
+  }
+  for (const slider of document.querySelectorAll('[data-volume]')) {
+    const key=slider.dataset.volume
+    slider.value=100*(state.volumes?.[key] ?? 1)
+    slider.oninput=()=>{
+      state.volumes={...state.volumes,[key]:Number(slider.value)/100}
+      actions.setLevels(state.volumes)
+      actions.save()
+    }
   }
   audioButton()
   update()

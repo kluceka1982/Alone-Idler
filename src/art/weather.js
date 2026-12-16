@@ -68,6 +68,14 @@ function mist(width, near) {
   return repeat(p,width)
 }
 
+// One smooth gust drives the trees, sea, air and ambient sound together.
+export function coastalWeather(time,rain) {
+  const pulse = (1+Math.sin(time*0.52+0.74*Math.sin(time*0.26)))/2
+  const wind = 0.1+0.14*rain+(0.56+0.2*rain)*pulse**3
+  const swell = (1+Math.sin(time*1.52+0.38*Math.sin(time*0.57)))/2
+  return { wind, swell, surf: (0.32+0.68*wind)*swell }
+}
+
 export function sunlight(hour) {
   const progress = Math.max(0,Math.min(1,(hour-5)/14))
   const elevation = progress > 0 && progress < 1 ? Math.sin(progress*Math.PI) : 0
@@ -102,16 +110,16 @@ export function atmosphere(layer, width, horizon) {
   const far = layer(mist(width,false),0,horizon-26)
   const rocks = layer(offshoreRocks(width),0,horizon)
   const near = layer(mist(width,true),0,horizon-6)
-  return (time,sky,shift) => {
+  return (time,sky,shift,wind) => {
     for (const bank of banks) {
-      bank.day.x = bank.dusk.x = drift(time,bank.speed,width,shift.x*bank.speed*0.12)-width
+      bank.day.x = bank.dusk.x = drift(time,bank.speed,width,shift.x*bank.speed*0.12+wind*bank.speed)-width
       bank.day.alpha = sky.daylight
     }
     far.x = drift(time,1.1,width,shift.x*0.2)-width
     rocks.position.set(Math.round(shift.x*0.55),horizon+Math.round(shift.y*0.55))
-    near.x = drift(time,3.8,width,shift.x*0.7)-width
+    near.x = drift(time,3.8,width,shift.x*0.7+wind*5)-width
     near.y = horizon-6+Math.round(shift.y*0.7)
     far.alpha = sky.mist
-    near.alpha = sky.mist*0.85
+    near.alpha = Math.min(1,sky.mist*(0.85+wind*0.25))
   }
 }

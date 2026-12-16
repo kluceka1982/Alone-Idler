@@ -14,8 +14,9 @@
           <canvas id="scene" tabindex="0" aria-label="Küste – bei Zoom mit Pfeiltasten oder Ziehen verschieben"></canvas>
           <button id="door" title="Turm betreten" aria-label="Turm betreten"></button>
         </div>
-        <div id="entry" hidden>
-          <canvas aria-hidden="true"></canvas>
+        <div id="entry" role="group" aria-label="Wärterstube" hidden>
+          <button id="scope" class="spot" aria-label="Fernrohr – zum Felsbogen" title="Zum Felsbogen"></button>
+          <button id="desk" class="spot" aria-label="Schreibtisch – Insellogbuch öffnen" title="Insellogbuch" aria-haspopup="dialog"></button>
           <button id="exit" class="frame">Zurück zum Steg</button>
         </div>
       </div>
@@ -63,8 +64,14 @@
           <p id="income"></p>
           <p>Mit Holz, Fisch und Münzen kannst du unter „Ausbau“ deine Ausrüstung und die Insel verbessern.</p>
           <p>Mit + und − zoomst du. Ziehe das vergrößerte Bild oder nutze dort die Pfeiltasten. Die Prozentzahl setzt die Ansicht zurück. Über das Türsymbol gelangst du in den Turm und zurück.</p>
+          <p>In der Wärterstube öffnet das Buch auf dem Schreibtisch das Insellogbuch. Das Fernrohr zeigt dir den Felsbogen. Mit „Zurück zum Steg“ kehrst du zu deinem letzten Ausschnitt zurück.</p>
           <h3>Einstellungen</h3>
           <label><input id="audio" type="checkbox"> Musik und Geräusche</label>
+          <div class="volumes">
+            <label>Musik <input type="range" data-volume="music"></label>
+            <label>Umgebung <input type="range" data-volume="environment"></label>
+            <label>Rückmeldungen <input type="range" data-volume="feedback"></label>
+          </div>
           <label><input id="motion" type="checkbox"> Animationen</label>
           <p id="storage"></p>
           <button class="done">Zurück zur Insel</button>

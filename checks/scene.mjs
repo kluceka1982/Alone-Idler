@@ -1,10 +1,11 @@
+import { checkStudy } from './study.mjs'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import save from './save.json' with { type: 'json' }
 
 const record = process.argv.includes('--record')
-const dir = 'checks/coast'
+const dir = 'checks/evening'
 const cases = [
   // Name, elapsed seconds, sweep seconds, charge, lens, pointer
   ['sonne', 990, 0, 100, 0],
@@ -12,6 +13,11 @@ const cases = [
   ['nebel', 630, 14, 100, 5],
   ['nacht', 270, 21, 100, 2],
   ['aus', 270, 28, 0, 2],
+  ['auswerfen', 75, 29, 80, 1, false, 'fish', 600],
+  ['einholen', 85, 30, 80, 1, false, 'fish', 7400],
+  ['holz', 125, 30.25, 80, 1, false, 'wood', 1200],
+  ['wartung', 136, 30.5, 20, 1, false, 'light', 2600],
+  ['pause', 150, 30.75, 80, 1, false, null, 0],
   ['parallaxe', 900, 31, 100, 5, true],
 ]
 const server = await createServer({
@@ -42,6 +48,14 @@ try {
     const page = await browser.newPage({ viewport: {width,height}, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: mobile ? 3 : 1 })
     page.on('pageerror', console.error)
     await page.addInitScript(data => {
+      window.audioNodes=0
+      for(const method of ['createGain','createBiquadFilter','createBufferSource','createOscillator']) {
+        const original=AudioContext.prototype[method]
+        AudioContext.prototype[method]=function(...args) {
+          window.audioNodes++
+          return original.apply(this,args)
+        }
+      }
       Date.now = () => data.savedAt
       localStorage.setItem('licht-ueber-der-see:v1',JSON.stringify(data))
     },save)
@@ -56,15 +70,15 @@ try {
       app.ticker.update(performance.now())
     },save)
     let previous = 0
-    for (const [key,elapsed,time,light,lens,move] of cases) {
-      const png = await page.evaluate(([elapsed,delta,light,lens,move]) => {
-        Object.assign(gameState,{ elapsed: elapsed*1000, light })
+    for (const [key,elapsed,time,light,lens,move,task=save.task,progress=save.progress] of cases) {
+      const png = await page.evaluate(([elapsed,delta,light,lens,move,task,progress]) => {
+        Object.assign(gameState,{ elapsed: elapsed*1000, light, task, progress })
         gameState.levels.lens = lens
         if (move) app.canvas.dispatchEvent(new PointerEvent('pointermove',{pointerType:'mouse',bubbles:true}))
         app.ticker.speed = delta*10
         app.ticker.update(app.ticker.lastTime+100)
         return app.canvas.toDataURL().split(',')[1]
-      },[elapsed,time-previous,light,lens,move])
+      },[elapsed,time-previous,light,lens,move,task,progress])
       previous = time
       const file = dir+'/'+name+'-'+key+'.png'
       const bytes = Buffer.from(png,'base64')
@@ -74,6 +88,11 @@ try {
         process.exitCode = 1
       } else console.log('OK',file)
     }
+    await page.click('#sound')
+    await page.waitForFunction(()=>gameState.sound && window.audioNodes>0)
+    await checkStudy(page,name)
+    await page.click('#sound')
+    await page.waitForFunction(()=>!gameState.sound)
     results[name] = await page.evaluate(async () => {
       gameState.elapsed = 90000
       app.ticker.speed = 1
@@ -97,6 +116,29 @@ try {
         return { mean: times.reduce((a,b)=>a+b)/times.length, p95: times[Math.ceil(times.length*.95)-1] }
       }
       return { intervalMS: stats(0), renderMS: stats(1), heapBytes: [heap,performance.memory.usedJSHeapSize] }
+    })
+    // Measure the rendered lantern at a fixed angle, independent of the PNGs.
+    await page.evaluate(async () => {
+      const {advance,buy,selectTask}=await import('/src/game/rules.js')
+      const state=window.gameState
+      Object.assign(state,{light:0,coins:35,fish:10,motion:false,task:null,progress:0,cycle:0})
+      state.levels.lens=0
+      const ticker=app.ticker
+      ticker.maxFPS=0
+      function brightness() {
+        ticker.update(ticker.lastTime+100)
+        const halo=app.stage.children.find(group=>group.label==='halo').children[0]
+        const pixels=app.canvas.getContext('2d').getImageData(halo.x-20,halo.y-20,40,40).data
+        let sum=0
+        for(let i=0;i<pixels.length;i+=4) sum+=pixels[i]+pixels[i+1]
+        return sum
+      }
+      const dark=brightness()
+      selectTask(state,'light')
+      advance(state,state.savedAt+6000)
+      selectTask(state,'light')
+      const lit=brightness()
+      if(!(lit>dark && buy(state,'lens') && brightness()>lit)) throw Error('Lantern brightness mismatch')
     })
     await page.close()
   }

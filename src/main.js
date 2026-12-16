@@ -26,7 +26,7 @@ function tick() {
 
 async function setAudio(on) {
   try {
-    await audio.enable(on)
+    await audio.enable(on,state.volumes)
     state.sound = on
     save(state)
     return true
@@ -38,6 +38,7 @@ async function setAudio(on) {
 
 const ui = createUI(state, {
   save: () => save(state),
+  setLevels: audio.setLevels,
   toggleAudio: () => setAudio(!state.sound),
   select(key) {
     tick()
@@ -83,4 +84,4 @@ document.addEventListener('visibilitychange', () => document.hidden ? pause() : 
 window.addEventListener('pagehide', pause)
 window.addEventListener('pageshow', resume)
 
-createScene(document.querySelector('#scene'),state,setupView())
+createScene(document.querySelector('#scene'),state,setupView(),audio.ambience)

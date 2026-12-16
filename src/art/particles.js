@@ -32,10 +32,10 @@ export function createRain({ w,h,y }) {
   })
 }
 
-export function drawRain(p,world,t,amount,index) {
+export function drawRain(p,world,t,amount,index,breeze) {
   if (!amount) return
   const { length,alpha } = planes[index]
-  const wind = 0.22 + 0.05*Math.sin(t*0.6)
+  const wind = 0.12 + 0.32*breeze + 0.025*Math.sin(t*0.6)
   p.ctx.globalAlpha = alpha*amount
   for (const drop of world.rain[index]) {
     const fall = drop.end/drop.speed

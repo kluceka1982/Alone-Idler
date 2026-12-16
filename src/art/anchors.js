@@ -13,6 +13,6 @@ export function coastLayout(w,h,horizon,pier) {
   const end = -Math.min(203,Math.round(w*0.46)) - (pier ? 14 : 0)
   return {
     centre, compact:w<360, originX, originY, width: originX+w-centre+16, height: originY+h-horizon+10,
-    end, boatX: Math.round(w*(w<360?0.078:0.105))-centre, boatY: 38, waterline: 102,
+    end, lampPost:end+Math.round((-end-30)*0.4), boatX: Math.round(w*(w<360?0.078:0.105))-centre, boatY: 38, waterline: 102,
   }
 }

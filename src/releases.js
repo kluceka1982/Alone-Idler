@@ -1,6 +1,16 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.4.0',
+    title: 'Am warmen Ofen',
+    story: 'Ich habe den Tee ans Fenster gestellt und dem Regen am Glas zugehört. Als ich das Buch aufschlug, war die Katze schon vom Stuhl gesprungen und hatte sich vor dem Ofen zusammengerollt.',
+  },
+  {
+    version: '0.3.0',
+    title: 'Der Korken im Regen',
+    story: 'Heute Abend habe ich vom Steg aus geangelt. Eine Böe bog die Kiefern und trieb den Rauch übers Dach, und für einen Augenblick verlor ich den roten Korken im Schaum aus den Augen.',
+  },
+  {
     version: '0.2.0',
     title: 'Vom Steg zur Tür',
     story: 'Vom Steg aus habe ich den Felsbogen im Nebel näher herangeholt. Dann bin ich die Stufen zum Turm hinaufgestiegen und habe durch das Fenster noch einmal aufs Wasser geschaut.',

@@ -9,9 +9,18 @@ Nach `npm ci` mit installiertem Google Chrome startet `npm run check:scene` eine
 | Nebel | 06:00 | 14 s links | 100 % | 5 |
 | Nacht | 00:00 | 21 s hinten | 100 % | 2 |
 | Aus | 00:00 | 28 s | 0 % | 2 |
+| Auswerfen | 20:45 | 29 s | 80 % | 1 |
+| Einholen | 20:55 | 30 s | 80 % | 1 |
+| Holz | 21:35 | 30,25 s | 80 % | 1 |
+| Wartung | 21:46 | 30,5 s | 20 % | 1 |
+| Pause | 22:00 | 30,75 s | 80 % | 1 |
 | Parallaxe | 10:30 | 31 s, Maus links oben | 100 % | 5 |
 
-Die ursprünglichen Aufnahmen aus Version 0.1.4 bleiben im Ordner [reference](reference) erhalten. Seit Version 0.2.0 verwendet der Test die Nahansicht im Ordner [coast](coast). Der Vergleich prüft die PNG-Dateien bytegenau. Andere Chrome-Versionen oder Grafiksysteme können abweichend zeichnen oder kodieren. Nur zum bewussten Ersetzen der Nahansichten dient `npm run check:scene -- --record`.
+Die ursprünglichen Aufnahmen aus Version 0.1.4 bleiben im Ordner [reference](reference) erhalten. Die Nahansicht aus 0.2.0 liegt in [coast](coast). Der aktuelle Vergleich verwendet [evening](evening). Der Vergleich prüft die PNG-Dateien bytegenau. Andere Chrome-Versionen oder Grafiksysteme können abweichend zeichnen oder kodieren. Nur zum bewussten Ersetzen der Nahansichten dient `npm run check:scene -- --record`.
+
+## Wärterstube
+
+Nach den Außenbildern prüft derselbe Lauf je zwanzig Hin- und Rückwege mit eingeschaltetem Ton. Der Test vergleicht den Angelauftrag mit durchgehendem Fortschritt, prüft den Regen und die Rückkehr zum verschobenen Ausschnitt bei 150 % und zählt Texturen, Ticker-Listener und neu angelegte Audioknoten. Die Prüfung umfasst auch ein Standbild bei ausgeschalteten Animationen. Die Innenbilder in [study](study) lassen sich getrennt mit `npm run check:scene -- --record-room` erneuern. Die bisherigen Außenbilder bleiben dabei unverändert.
 
 ## Bedienung der Nahansicht
 

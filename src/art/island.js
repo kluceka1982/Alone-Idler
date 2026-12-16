@@ -23,6 +23,37 @@ function pine(p,x,y,h,rand) {
   }
 }
 
+// Paint each tree once. The trunk stays rooted while the upper boughs bend.
+function forest(layout,rand) {
+  const trees=[]
+  const right=layout.width-layout.originX
+  function plant(x,y,h) {
+    const tree=surface(96,h+12)
+    pine(tree,48,h+5,h,rand)
+    trees.push({x,y,h,tree})
+  }
+  for(let x=45;x<right+20;x+=9) plant(x,-8,rand(36,87))
+  for(const [x,y,h] of pines) plant(x,y,h)
+  const pixels=surface(right+48,layout.originY+20)
+  let last
+  function sway(wind) {
+    const bend=Math.round(8*wind)
+    if(last===bend) return false
+    last=bend
+    const ctx=pixels.ctx
+    ctx.clearRect(0,0,pixels.canvas.width,pixels.canvas.height)
+    for(const {tree,x,y,h} of trees) {
+      const top=layout.originY+y-h-5
+      for(let row=0;row<h+12;row+=4) {
+        const shift=Math.round(bend*(h/110)*Math.max(0,1-row/(h*0.8))**2)
+        ctx.drawImage(tree.canvas,0,row,96,4,x+shift,top+row,96,4)
+      }
+    }
+    return true
+  }
+  return {pixels,sway}
+}
+
 function grass(p,x,y,w,rand) {
   for(let i=0;i<w;i++) {
     const top=y+rand(-2,1)
@@ -102,7 +133,7 @@ function jetty(p,layout,pier) {
       rect('#d19455',x+j,top)
     }
   }
-  const lamp=end+Math.round((-end-30)*0.4)
+  const lamp=layout.lampPost
   rect(ink,lamp,44,4,41)
   rect('#9c683f',lamp+1,44,1,39)
   line(ink,lamp-14,44,lamp+2,44,2)
@@ -129,8 +160,7 @@ export function island(layout,lit,pier) {
     return p
   }
   const land=plane(), house=plane(), glass=plane(), front=plane()
-  for(let x=45;x<right+20;x+=9) pine(land,x,-8,rand(36,87),rand)
-  for(const [x,y,h] of pines) pine(land,x,y,h,rand)
+  const trees=forest(layout,rand)
   cliff(land,28,right,x=>10-Math.min(60,x*0.34),bottom,rand)
   path(land,[[right+12,-39],[93,-23],[138,-6],[28,22]],13)
   cliff(land,layout.compact?-122:-164,right,()=>21,waterline-7,rand)
@@ -179,7 +209,7 @@ export function island(layout,lit,pier) {
     front.line('#586878',x-size,y,x-5,y-size+4)
     for(let i=0;i<8;i++) front.rect('#a3b8c5',x-size+rand(-6,size),y+rand(0,3),rand(2,7))
   }
-  return { land, house, glass, front }
+  return { land, house, glass, front, trees }
 }
 
 export function islandShadows(base,shore,layout) {
