@@ -1,7 +1,8 @@
 import { random, surface } from './pixels.js'
-import { tower, cottage } from './buildings.js'
+import { tower, cottage, LAMP_X } from './buildings.js'
 
 const dark = '#111a36'
+const pines = [[-80,6,26],[-70,3,42],[-58,0,34],[-50,-5,52],[-36,-6,33],[64,-1,35],[74,4,25]]
 
 function pine(p, x, y, height, rand) {
   p.rect(dark,x-1,y-height+3,3,height)
@@ -77,7 +78,7 @@ export function island(lit, pier) {
     boulder(p,x,rand(40,44),w,rand(7,22),rand)
     x+=w-3
   }
-  for(const [x,y,h] of [[-80,6,26],[-70,3,42],[-58,0,34],[-50,-5,52],[-36,-6,33],[64,-1,35],[74,4,25]]) {
+  for(const [x,y,h] of pines) {
     pine(p,x,y,h,rand)
   }
   p.rect('#213644',-53,-10,114,14)
@@ -117,4 +118,45 @@ export function island(lit, pier) {
     p.rect('#81a5c2',x-2,y,w+2)
   }
   return p
+}
+
+export function islandShadows(base, shore) {
+  const mask = surface(base.width,base.height)
+  mask.ctx.translate(144,134)
+  let lastMinute
+  return (hour,sky) => {
+    const minute = Math.floor(hour*60)
+    if (minute === lastMinute) return false
+    lastMinute = minute
+    const ctx = shore.ctx
+    ctx.clearRect(0,0,base.width,base.height)
+    ctx.drawImage(base,0,0)
+    if (!sky.shadowAlpha) return true
+
+    // Project the silhouettes onto the ground from each object's foot.
+    // Use one opaque mask so overlapping shadows never darken twice.
+    mask.ctx.clearRect(-144,-134,base.width,base.height)
+    function cast(x,y,points) {
+      const shape = []
+      for (const [offset,height] of points) {
+        shape.push(Math.round(x+offset+height*sky.shadowX), Math.round(y+height*sky.shadowY))
+      }
+      mask.poly('#121d48',...shape)
+    }
+    for (const [x,y,h] of pines) {
+      const r = h*0.2
+      cast(x,y,[[-1,0],[1,0],[r,h*0.1],[r*0.5,h*0.45],[r*0.7,h*0.45],
+        [0,h],[-r*0.7,h*0.45],[-r*0.5,h*0.45],[-r,h*0.1]])
+    }
+    cast(LAMP_X,-7,[[-16,0],[16,0],[10,73],[18,73],[18,78],[10,78],[10,94],
+      [0,105],[-10,94],[-10,78],[-18,78],[-18,73],[-10,73]])
+    cast(35,-7,[[-25,0],[25,0],[29,22],[16,39],[14,39],[14,47],[7,47],
+      [7,39],[-14,39],[-27,22]])
+    ctx.save()
+    ctx.globalCompositeOperation = 'source-atop'
+    ctx.globalAlpha = sky.shadowAlpha
+    ctx.drawImage(mask.canvas,0,0)
+    ctx.restore()
+    return true
+  }
 }

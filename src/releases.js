@@ -1,6 +1,26 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.1.4',
+    title: 'Ein Schritt zur Seite',
+    story: 'Heute bin ich am Fenster einen Schritt zur Seite getreten. Der Steg schob sich ein Stück vor die Felsen, während die ferne Küste still an ihrem Platz blieb.',
+  },
+  {
+    version: '0.1.3',
+    title: 'Nach dem Schauer',
+    story: 'Vom Fenster aus habe ich zugesehen, wie der Regen kleine Ringe um die Pfähle des Stegs zog. Als ich später zu den Kiefern hinüberging, leuchteten zwischen den Zweigen schon wieder die Glühwürmchen.',
+  },
+  {
+    version: '0.1.2',
+    title: 'Frühnebel',
+    story: 'Heute früh sah ich nur die Spitzen der Klippen aus dem Seenebel ragen. Über mir zogen die tiefen Wolken an den hohen vorbei. Bis zum Mittag hatte sich der Schatten des Turms bis an die obersten Stufen zurückgezogen.',
+  },
+  {
+    version: '0.1.1',
+    title: 'Gold auf den Wellen',
+    story: 'Vom Steg aus habe ich zugesehen, wie das Licht um den Turm wandert. Für einen Augenblick leuchtet das kleine Segel auf, dann tragen die Wellen den goldenen Schein weiter.',
+  },
+  {
     version: '0.1.0',
     title: 'Die erste Wache',
     story: 'Das Holz für den Steg liegt bereit, der erste Fisch ist an Land. In der Dämmerung habe ich die Lampe entzündet. Jetzt streicht zum ersten Mal mein Licht über die See.',

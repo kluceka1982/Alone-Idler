@@ -1,0 +1,69 @@
+import { LAMP_X } from './buildings.js'
+
+export function createCamera() {
+  let x = 0, y = 0, targetX = 0, targetY = 0
+  function center() {
+    targetX = targetY = 0
+  }
+  return {
+    center,
+    point(u,v) {
+      // Move the scene opposite the viewing direction.
+      targetX = Math.max(-1,Math.min(1,1-2*u))
+      targetY = Math.max(-1,Math.min(1,1-2*v))
+    },
+    step(deltaMS,width,motion) {
+      if (!motion) {
+        center()
+        x = y = 0
+      }
+      // Ease in continuous coordinates, then snap only the rendered offset.
+      const follow = 1-Math.exp(-deltaMS/190)
+      x += (targetX-x)*follow
+      y += (targetY-y)*follow
+      // Reserve space on the right for the boat in narrow windows.
+      const travel = Math.min(7,Math.max(0,Math.floor(width/2)-152))
+      return { x: Math.round(x*travel) || 0, y: Math.round(y*3) || 0 }
+    },
+  }
+}
+
+// The lamp is the origin. Positive z points towards the viewer.
+export function projectBeacon(time, width, light, lens) {
+  const angle = time * Math.PI / 14
+  const dx = Math.cos(angle), dz = Math.sin(angle)
+  const reach = width * 0.59
+  const perspective = 1 / (1 - dz / 3.5)
+  // Looking slightly down onto the island, with the beam tilted towards the sea.
+  const dy = 0.055 + dz * 0.23
+  const spread = 0.15 + lens * 0.014
+  const power = light ? 0.38 + light * 0.005 + lens * 0.024 : 0
+  const facing = Math.max(0, dz) ** 16
+  return {
+    dx, dz, spread, power, facing,
+    // The light exits the glass at the rim of the lantern room.
+    startX: 11 * dx,
+    startY: 11 * dy,
+    rotation: Math.atan2(dy, dx),
+    length: (reach * perspective - 11) * Math.hypot(dx, dy),
+    diameter: 2 * reach * spread * perspective,
+  }
+}
+
+// The waterline at the tower is 42 pixels below the horizon. At twice
+// that distance on screen every metre of sea projects to twice the width.
+export function waveScale(row) {
+  return row / 42
+}
+
+export function reflectedLight(beam, offset, row) {
+  if (!beam.power) return 0
+  const scale = waveScale(row)
+  const x = offset - LAMP_X * scale
+  const z = (scale - 1) * 270
+  const along = x * beam.dx + z * beam.dz
+  if (along <= 0) return 0
+  const across = Math.abs(x * beam.dz - z * beam.dx)
+  const radius = 12 * scale + along * beam.spread
+  return beam.power * Math.max(0, 1 - across / radius)
+}

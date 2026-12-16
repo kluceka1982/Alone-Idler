@@ -1,19 +1,5 @@
 import { random, surface } from './pixels.js'
 
-function cloud(p, x, y, size, colors, rand) {
-  const [base, shade, rim] = colors
-  for (let i = 0; i < size; i += 3) {
-    const left = x + i
-    const h = Math.round(Math.sin(Math.PI * i / size) * size * 0.15)
-    const w = rand(6, 14)
-    const top = y - h + rand(-2, 1)
-    p.rect(base, left, top, w, y - top + 1)
-    p.rect(shade, left, Math.max(top, y - rand(0, 4)), w, rand(2, 3))
-    if (rand(0, 3)) p.rect(rim, left + rand(-4, 4), y + rand(0, 2), w)
-  }
-  for (let i = 0; i < 7; i++) p.rect(rim, x + rand(-10, size), y + rand(3, 7), rand(3, 16))
-}
-
 function cliffs(p, width, horizon, rand) {
   for (const side of [0, 1]) {
     const x = n => side ? width - 1 - n : n
@@ -36,9 +22,22 @@ function cliffs(p, width, horizon, rand) {
   }
 }
 
-export function landscape(width, height, horizon, skyY, day = false) {
+export function disc(crescent = false) {
+  const p = surface(68,68)
+  p.glow(34,34,33,'#ffdb9970')
+  for (let y=-12; y<=12; y++) {
+    for (let x=-12; x<=12; x++) {
+      if (x*x+y*y <= 135 && (!crescent || (x-5)**2+(y+4)**2 > 115)) {
+        p.rect(x*x+y*y > 107 ? '#ffda94' : '#fff3bb',34+x,34+y)
+      }
+    }
+  }
+  return p
+}
+
+export function landscape(width, height, horizon, day = false) {
   const p = surface(width, height)
-  const { rect, oval } = p
+  const { rect } = p
   const rand = random(2356)
   const sky = day ? [
     [0,'#1b406c'],[0.4,'#5089bc'],[0.7,'#89c7de'],[1,'#ffe1ac'],
@@ -58,25 +57,6 @@ export function landscape(width, height, horizon, skyY, day = false) {
     }
   }
   p.ctx.globalAlpha = 1
-  const mx = Math.round(width * 0.215), my = skyY
-  p.glow(mx, my, 33, '#ffdb9970')
-  for (let y = -12; y <= 12; y++) {
-    for (let x = -12; x <= 12; x++) {
-      if (x*x+y*y <= 135 && (day || (x-5)**2 + (y+4)**2 > 115)) {
-        rect(x*x+y*y > 107 ? '#ffda94' : '#fff3bb', mx+x, my+y)
-      }
-    }
-  }
-
-  const high = day ? ['#a4cee2','#c0dced','#e3e1ee'] : ['#5d5496','#795a9c','#ad6aa4']
-  const mid = day ? ['#ccdaea','#dfdfea','#fff3df'] : ['#9864a1','#c0709f','#f38c9a']
-  const low = day ? ['#f5d9c9','#ffdecc','#fff3df'] : ['#d77b9b','#f99096','#ffb18e']
-  for (const [position, altitude, size, palette] of [
-    [-0.05,0.52,0.18,high], [0.28,0.6,0.08,high],[0.8,0.46,0.23,high],
-    [0.61,0.68,0.1,mid],[-0.06,0.73,0.29,mid],[0.78,0.73,0.21,mid],
-    [0.19,0.82,0.14,low],[0.69,0.85,0.16,low],
-  ]) cloud(p, Math.round(position*width), Math.round(horizon*altitude), Math.round(size*width), palette, rand)
-
   for (let i = 0; i < width / 8; i++) {
     rect('#ffd69a77', rand(0,width), horizon-rand(1,17), rand(4,26))
   }
@@ -91,17 +71,28 @@ export function landscape(width, height, horizon, skyY, day = false) {
   for (let y = 0; y < height-horizon; y++) {
     for (let i = 0; i < width/7; i++) {
       const x = rand(-16, width)
-      const shine = Math.abs(x - width*0.68 + rand(-18,18)) < 22 || Math.abs(x - mx + rand(-18,18)) < 12
-      const color = y < 25 && shine ? '#ffba965e' : rand() ? '#95bbee21' : '#101f5424'
+      const shine = Math.abs(x - width*0.68 + rand(-18,18)) < 22 || Math.abs(x - width*0.215 + rand(-18,18)) < 12
+      const color = y < 25 && shine ? (day ? '#ccf6ff2e' : '#ffba965e') : rand() ? '#95bbee21' : '#101f5424'
       rect(color,x,horizon+y,rand(1, 4+Math.floor(y/8)),y>60 ? rand(1,2) : 1)
     }
   }
-  cliffs(p,width,horizon,rand)
-  // Low offshore rocks.
+  return p
+}
+
+export function headlands(width) {
+  const p = surface(width,56)
+  cliffs(p,width,50,random(725))
+  return p
+}
+
+export function offshoreRocks(width) {
+  const p = surface(width,56)
+  const { oval, rect } = p
+  const rand = random(615)
   for (let i = 0; i < 9; i++) {
     const x = rand(0, Math.floor(width * 0.20)) + (rand() ? Math.floor(width * 0.80) : 0)
-    const y = horizon+rand(9,53)
-    if (Math.abs(x-width/2-139)<28 && y>horizon+18) continue
+    const y = rand(9,53)
+    if (Math.abs(x-width/2-139)<28 && y>18) continue
     const size = rand(4, 10)
     oval('#17295788',x,y+1,size+5,1)
     const top = y-Math.floor(size*0.58)
