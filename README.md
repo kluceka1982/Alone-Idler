@@ -1,6 +1,6 @@
 # Alone
 
-[Jetzt im Browser spielen](https://kluceka1982.github.io/licht-ueber-der-see/)
+[Jetzt im Browser spielen](https://kluceka1982.github.io/Alone-Idler/)
 
 Ein ruhiges Idle-Spiel für den Browser. Du betreust den Leuchtturm, sammelst Holz und Fisch und baust die Insel aus. Ein Spieltag dauert 24 Minuten.
 
@@ -41,7 +41,7 @@ Die Tests laufen mit dem eingebauten Test-Runner von Node.js. Vite erzeugt in `d
 
 ## Veröffentlichung auf GitHub Pages
 
-Bei jedem Push auf `main` führt [GitHub Actions](https://github.com/kluceka1982/licht-ueber-der-see/actions/workflows/pages.yml) die Tests aus, baut das Spiel und veröffentlicht den Inhalt von `dist/` auf GitHub Pages. Wenn die Tests oder der Build fehlschlagen, bleibt die bisherige Version online.
+Bei jedem Push auf `main` führt [GitHub Actions](https://github.com/kluceka1982/Alone-Idler/actions/workflows/pages.yml) die Tests aus, baut das Spiel und veröffentlicht den Inhalt von `dist/` auf GitHub Pages. Wenn die Tests oder der Build fehlschlagen, bleibt die bisherige Version online.
 
 ## Projektstruktur
 
