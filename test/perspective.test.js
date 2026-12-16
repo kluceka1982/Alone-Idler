@@ -14,7 +14,7 @@ test('camera eases towards the pointer and returns to center on leave', () => {
   assert.deepEqual(camera.step(1500,600,true),{ x: 0, y: 0 })
 })
 
-test('camera keeps the boat in frame and clears movement when animations stop', () => {
+test('camera limits movement on narrow screens and clears movement when animations stop', () => {
   const camera = createCamera()
   camera.point(-1,2)
   assert.deepEqual(camera.step(1500,312,true),{ x: 1, y: -1 })

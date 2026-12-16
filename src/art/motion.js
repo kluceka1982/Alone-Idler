@@ -15,28 +15,6 @@ export function beam() {
   return p
 }
 
-function boat(p,x,y,t,shine) {
-  p.ctx.save()
-  p.ctx.translate(x,y)
-  const lean = Math.round(Math.cos(t*1.6))
-  p.line('#242241',-2+lean,-14,-2,0)
-  p.poly('#e69a72',-1+lean,-13,lean,-12,7,-4,-1,-4)
-  p.poly('#ffdd9b',-1+lean,-11,5,-5,-1,-5)
-  p.poly('#eee4b3',-4+lean,-10,-4,-4,-9,-4)
-  p.ctx.globalAlpha = shine
-  p.poly('#fffadc',-1+lean,-13,7,-4,-1,-4)
-  p.ctx.globalAlpha = 1
-  p.poly('#171c39',-12,-3,11,-3,7,1,-7,1)
-  p.rect('#d95c42',-9,-2,17)
-  p.rect('#ffc974',-5,2,6)
-  for (let row=0; row<9; row++) {
-    const shift = Math.round(2*Math.sin(row*1.6+t*2))
-    p.ctx.globalAlpha = 0.48 * (1-row/9)
-    p.ctx.drawImage(p.canvas,x-12,y-Math.floor(row*1.5),24,1,shift-12,3+row,24,1)
-  }
-  p.ctx.restore()
-}
-
 export function createWaves(w, depth, centre) {
   const rand = random(253)
   return Array.from({ length: Math.ceil(w*depth/72) }, () => ({
@@ -88,7 +66,7 @@ export function animate(p, world, shore, {time:t, sky, light, shift, wind}) {
   ctx.clearRect(0,0,w,h)
   const rand = random(9821)
 
-  const { waterline: reflectionRow, originX, originY, boatX, boatY } = world.layout
+  const { waterline: reflectionRow, originX, originY } = world.layout
   // Displace a mirrored slice of the actual island for each row of water.
   for (let row=0; row<Math.min(h-y-reflectionRow,102); row++) {
     const shift = Math.round(Math.sin(row*1.6+t*2)*(2+wind) + rand(-row,row)*0.12)
@@ -107,8 +85,6 @@ export function animate(p, world, shore, {time:t, sky, light, shift, wind}) {
   }
   ctx.globalAlpha = 1
 
-  const boatRow = boatY + Math.round(Math.sin(t*1.6)*(1+wind))
-  boat(p,x+boatX,y+boatRow,t,reflectedLight(light,boatX,boatRow))
   for (let i=0; i<8; i++) {
     const age = (i*0.625+t*0.66)%5
     const drift = age*age*(0.62+wind)+age*wind*4

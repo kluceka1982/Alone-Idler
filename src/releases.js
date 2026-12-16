@@ -1,6 +1,11 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.5.4',
+    title: 'Freie See',
+    story: 'Heute Morgen habe ich vom Steg aus noch einmal nach dem kleinen Segelboot Ausschau gehalten. Wo es sonst auf den Wellen schaukelte, sah ich nur die weißen Schaumkronen.',
+  },
+  {
     version: '0.5.3',
     title: 'Die neuen Bohlen',
     story: 'Heute habe ich die Notizen über die neuen Bohlen am Steg ins Logbuch übertragen. Im Tagebuch stehen die drei Lichter nun gleich unter der weißen Stelle auf der Seekarte.',
