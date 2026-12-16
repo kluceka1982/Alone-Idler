@@ -1,3 +1,4 @@
+import { windowScale } from './art/anchors.js'
 import { Container, Sprite, Texture } from 'pixi.js'
 
 // A beam changes planes without moving the island or its neighbours.
@@ -28,7 +29,7 @@ export function createLayers(stage) {
   // Reframe the existing sea and sky through the transparent opening in the wall.
   function showRoom(view,pane) {
     planes.room.visible=!!pane
-    const scale=pane ? Math.max(Math.min(pane.width/(view.w*0.26),pane.height*0.71/49),pane.height*0.72/view.horizon) : 1
+    const scale=pane ? windowScale(view,pane) : 1
     const dx=pane ? pane.x : 0
     const dy=pane ? Math.round(pane.y+pane.height*0.72-view.horizon*scale) : 0
     for(const [name,plane] of Object.entries(planes)) {

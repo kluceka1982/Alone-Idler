@@ -1,3 +1,5 @@
+import { checkTide, record } from './watch.js'
+
 export const tasks = {
   wood: { name: 'Holz sammeln', icon: 'axe', seconds: 5, unit: 'Holz' },
   fish: { name: 'Fischen', icon: 'catch', seconds: 8, unit: 'Fisch' },
@@ -36,6 +38,7 @@ export function buy(state, key) {
   if (!canBuy(state, key)) return false
   for (const [k, n] of cost(state, key)) state[k] -= n
   state.levels[key]++
+  record(state,key)
   return true
 }
 
@@ -72,9 +75,11 @@ export function advance(state, now) {
       const amount = Math.min(reward(state, key), key === 'light' ? 100 - state.light : Infinity)
       state[key] += amount
       gains[key] += amount
+      if(amount) record(state,key)
       if (key === 'light' && state.light === 100) state.task = null
     }
   }
+  checkTide(state)
   return gains
 }
 

@@ -1,3 +1,4 @@
+import { restoreJournal, trialWatch } from './watch.js'
 import { tasks, MAX_LEVEL } from './rules.js'
 
 const SAVE_KEY = 'licht-ueber-der-see:v1'
@@ -21,17 +22,21 @@ function valid(data) {
       Object.hasOwn(tasks, data.task) && data.progress < tasks[data.task].seconds * 1000)
 }
 
-export function load(now) {
+export function load(now,trial=false,restart=false) {
+  if(trial && restart) return trialWatch(newGame(now))
   try {
-    const data = JSON.parse(localStorage.getItem(SAVE_KEY))
-    if (valid(data)) return data
+    const data = JSON.parse(localStorage.getItem(trial ? SAVE_KEY+':trial' : SAVE_KEY))
+    if (valid(data)) {
+      restoreJournal(data)
+      return data
+    }
   } catch { /* Storage may be disabled or a previous save damaged. */ }
-  return newGame(now)
+  return trial ? trialWatch(newGame(now)) : newGame(now)
 }
 
-export function save(state) {
+export function save(state,trial=false) {
   try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(state))
+    localStorage.setItem(trial ? SAVE_KEY+':trial' : SAVE_KEY, JSON.stringify(state))
     return true
   } catch {
     return false

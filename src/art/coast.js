@@ -1,3 +1,4 @@
+import { archX } from './anchors.js'
 import { random, surface } from './pixels.js'
 
 function cliffs(p, width, horizon, rand) {
@@ -82,7 +83,7 @@ export function headlands(width) {
   const p = surface(width,56)
   cliffs(p,width,50,random(725))
   const rand = random(328)
-  const x = Math.round(width*(width<360?0.115:0.138))
+  const x = archX(width)
   for(let i=-49;i<=49;i++) {
     const t=Math.abs(i)
     const top=5+Math.floor(t*t/52)+rand(-2,2)

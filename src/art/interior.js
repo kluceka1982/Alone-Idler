@@ -114,10 +114,21 @@ export function createInterior(layout,layer) {
   const warmth=layer('room',front)
   return {
     layout,
-    draw(frame,cat) {
+    draw(frame,cat,second) {
       glass(window,pane,frame)
       drops.texture.source.update()
       light(front,layout,frame)
+      if(second) {
+        const {second:x,desk:y}=layout
+        front.oval('#0e1725',x+8,y-7,5)
+        front.oval('#9c6846',x+8,y-7,3)
+        front.rect('#101727',x-7,y-14,15,14)
+        front.rect('#243857',x-6,y-12,13,11)
+        front.rect('#7493a5',x-5,y-12,2,10)
+        front.oval('#ffe1a3',x,y-14,7,2)
+        front.oval('#632e1d',x,y-14,5,1)
+        steam(front,x,y-17,frame.time+0.7,0.82)
+      }
       drawCat(front,cat,frame.time)
       warmth.texture.source.update()
     },

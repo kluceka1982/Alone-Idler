@@ -144,7 +144,11 @@ export function createAudio() {
   }
 
   function effect(kind) {
-    if (!loop) return
+    if (!loop) return false
+    if(kind==='bell') {
+      for(const pitch of [74,86,93]) note(pitch,context.currentTime,4,0.038,0.012,'sine',buses.feedback)
+      return true
+    }
     const pitches = { select: [62], collect: [69,74], buy: [62,69,74,78] }[kind]
     pitches.forEach((pitch,i) => note(pitch,context.currentTime+i*0.12,1.1,0.065,0.025,'triangle',buses.feedback))
   }

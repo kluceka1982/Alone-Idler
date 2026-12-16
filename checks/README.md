@@ -1,5 +1,13 @@
 # Bildvergleich der Außenansicht
 
+## Erste Wache
+
+Mit `npm run check:watch` spielt Chrome die erste Geschichte auf dem Desktop und im emulierten Hochformat ohne Ton und mit reduzierter Bewegung durch. Der Test lädt nach den einzelnen Beobachtungen neu und überspringt die Flut durch simulierte Abwesenheit. Er prüft außerdem die Archivfächer, den einmaligen Glockenschlag bei aktiviertem Ton und den getrennten Speicherplatz der Probewache.
+
+Für einen manuellen Einstieg bei Hochwasser im Inselhandbuch „Probewache bei Flut neu starten“ wählen. „Zurück zum Spiel“ wechselt zum regulären Spielstand. Die reguläre Flut beginnt um 22 Uhr Spielzeit, frühestens eine Spielstunde nach der ersten Skizze. Die Spur bleibt über den Zeitpunkt hinaus verfügbar.
+
+## Außenansicht
+
 Nach `npm ci` mit installiertem Google Chrome startet `npm run check:scene` einen lokalen Vite-Server und zwei isolierte Browserkontexte. Der Test lädt den v1-Musterspielstand aus `save.json` über die reguläre Ladefunktion und prüft den geladenen Zustand. Die Systemzeit bleibt fest. Nur im Test steuert das Skript Pixis Ticker von Hand und stellt Spielzeit, Lampe und Linse ein. Die PNGs zeigen den Pixi-Canvas in Originalauflösung ohne Bedienleiste.
 
 | Bild | Spieluhr | Animation | Licht | Linse |

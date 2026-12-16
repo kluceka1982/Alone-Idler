@@ -14,11 +14,15 @@ export function roomLayout(w,h) {
     width:narrow?w-109:Math.round(w*0.42), bottom:desk-27,
   }
   pane.height=pane.bottom-pane.y
+  pane.cols=narrow?3:7
+  pane.rows=Math.max(3,Math.round(pane.height/53))
   const stove=narrow?36:Math.round(w*0.121)
   const book=chair+Math.min(49,Math.round((right-left)*0.26))
   const lamp=right-Math.min(87,Math.round((right-left)*0.2))
   const scope=pane.x+Math.round(pane.width*0.23)
-  return {w,h,narrow,pane,desk,floor,stove,chair,book,left,right,lamp,scope,tea:left+14}
+  const mapX=pane.x+pane.width+12
+  const chart={x:mapX,y:desk-104,w:Math.min(w<530?62:80,w-mapX-7),h:narrow?55:64}
+  return {w,h,narrow,pane,chart,second:right-11,desk,floor,stove,chair,book,left,right,lamp,scope,tea:left+14}
 }
 
 function local(p,x,y,draw) {
@@ -96,14 +100,14 @@ function walls(p,l,rand) {
   rect('#5b4035',x-4,y-4,width+8,height+8)
   rect('#271b22',x-2,y-2,width+4,height+4)
   p.ctx.clearRect(x,y,width,height)
-  const cols=l.narrow?3:7
+  const cols=pane.cols
   for(let i=1;i<cols;i++) {
     const a=x+Math.round(i*width/cols)
     rect(ink,a-2,y,i%3===0?5:3,height)
     rect('#986345',a-2,y,1,height)
     rect('#5d7186',a,y,1,height)
   }
-  const rows=Math.max(3,Math.round(height/53))
+  const rows=pane.rows
   for(let i=1;i<rows;i++) {
     const top=y+Math.round(i*height/rows)
     rect('#171923',x,top,width,3)
@@ -219,9 +223,7 @@ function stove(p,l) {
 
 function chart(p,l,rand) {
   const {rect,poly,line,oval}=p
-  const start=l.pane.x+l.pane.width+12
-  const w=Math.min(l.w<530?62:80,l.w-start-7), y=l.desk-104
-  const h=l.narrow?55:64
+  const {x:start,y,w,h}=l.chart
   local(p,start,y,()=>{
     rect(ink,-2,-2,w+5,h+6)
     rect('#ce9e69',0,0,w,h)

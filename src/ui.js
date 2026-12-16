@@ -1,3 +1,4 @@
+import { createJournal } from './journal.js'
 import { glyph, icon } from './art/icons.js'
 import { releases } from './releases.js'
 import { tasks, upgrades, cost, canBuy, clock, income, reward, MAX_LEVEL } from './game/rules.js'
@@ -27,6 +28,7 @@ export function createUI(state, actions) {
       <h3>${entry.title} <span>v${entry.version}</span></h3>
       <p>${entry.story}</p>
     </article>`).join('')
+  const refreshJournal=createJournal(state,actions)
   $('#tasks').innerHTML = glyph('tasks') + 'Aufgaben'
   $('#upgrades').innerHTML = glyph('hammer') + 'Ausbau'
 
@@ -103,6 +105,7 @@ export function createUI(state, actions) {
   }
 
   function update() {
+    refreshJournal()
     const time = clock(state)
     if (time.time !== lastTime) {
       lastTime = time.time
@@ -179,7 +182,6 @@ export function createUI(state, actions) {
     update()
   }
   $('#settings').onclick = $('.status').onclick = openGuide
-  $('#journal').onclick = $('#version').onclick = () => $('#logbook').showModal()
   $('#sound').onclick = $('#audio').onchange = async () => {
     if (!await actions.toggleAudio()) showMessage('Ton ist in diesem Browser nicht verfügbar.')
     audioButton()

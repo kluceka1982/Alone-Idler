@@ -1,13 +1,22 @@
 import './style.css'
 import { setupView } from './view.js'
-import { load, save } from './game/state.js'
+import { load, save as persist } from './game/state.js'
 import { advance, buy, selectTask } from './game/rules.js'
 import { createUI } from './ui.js'
 import { createScene } from './scene.js'
 import { createAudio } from './audio.js'
 
 const now = Date.now()
-const state = load(now)
+const query=new URLSearchParams(location.search)
+const trial=query.get('wache')==='flut'
+const restart=trial && query.has('start')
+const state = load(now,trial,restart)
+if(restart) history.replaceState(null,'','?wache=flut')
+const save = state => persist(state,trial)
+if(trial) {
+  document.getElementById('trial').hidden=false
+  document.getElementById('trial-start').hidden=true
+}
 state.motion ??= !matchMedia('(prefers-reduced-motion: reduce)').matches
 const away = now - state.savedAt
 const initialGains = advance(state, now)
@@ -36,7 +45,10 @@ async function setAudio(on) {
   }
 }
 
+const view=setupView(state.journal?.inside===true)
 const ui = createUI(state, {
+  view,
+  bell: ()=>audio.effect('bell'),
   save: () => save(state),
   setLevels: audio.setLevels,
   toggleAudio: () => setAudio(!state.sound),
@@ -84,4 +96,4 @@ document.addEventListener('visibilitychange', () => document.hidden ? pause() : 
 window.addEventListener('pagehide', pause)
 window.addEventListener('pageshow', resume)
 
-createScene(document.querySelector('#scene'),state,setupView(),audio.ambience)
+createScene(document.querySelector('#scene'),state,view,audio.ambience)

@@ -183,3 +183,20 @@ export function shoreline(p,world,{time,wind,surf,swell,sky,rain}) {
   }
   ctx.restore()
 }
+
+
+export function drawSignals(p,{horizon},{x,rows},count,time) {
+  for(const [index,row] of rows.entries()) {
+    if(index===1 && count===2) continue
+    const y=horizon-row
+    p.glow(x,y,8,'#26ff9c9b')
+    p.oval('#63ffaf',x,y,1)
+    p.rect('#edfff0',x,y)
+  }
+  for(let i=0;i<18;i++) {
+    const dx=Math.round(Math.sin(time*1.6+i*2.7)*(1+i/6))
+    p.ctx.globalAlpha=(1-i/18)*0.75
+    p.rect('#55fda7',x+dx-2,horizon+i+1,3+i%4)
+  }
+  p.ctx.globalAlpha=1
+}

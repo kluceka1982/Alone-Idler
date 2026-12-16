@@ -1,6 +1,11 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.5.0',
+    title: 'Die weiße Stelle',
+    story: 'Heute habe ich die alte Seekarte neben mein Tagebuch gelegt. Wo ich vom Steg aus den Felsbogen sehe, hat der Zeichner nur ein paar kleine Wellen ins Papier gesetzt.',
+  },
+  {
     version: '0.4.2',
     title: 'Oben bei den Kiefern',
     story: 'Heute habe ich die Mütze tief ins Gesicht gezogen und bin mit der Axt zu den Kiefern hinaufgestiegen. Zwischen den Schlägen auf dem Hackklotz war die Insel so still, dass ich das Knarren des Stegs hören konnte.',

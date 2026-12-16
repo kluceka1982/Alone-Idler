@@ -1,3 +1,5 @@
+import { signalLayout } from './art/anchors.js'
+import { signals } from './game/watch.js'
 import { roomLayout } from './art/study.js'
 import { createInterior } from './art/interior.js'
 import { createCat } from './art/cat.js'
@@ -8,7 +10,7 @@ import { island, islandShadows } from './art/island.js'
 import { atmosphere } from './art/weather.js'
 import { createFireflies, createRain, drawRain } from './art/particles.js'
 import { drawKeeper, drawWoodcutter, keeperPose } from './art/keeper.js'
-import { beam, createWaves, animate, shoreline } from './art/motion.js'
+import { beam, createWaves, animate, drawSignals, shoreline } from './art/motion.js'
 import { createSceneFrame, viewport } from './sceneFrame.js'
 import { createLayers } from './layers.js'
 
@@ -23,7 +25,7 @@ export async function createScene(canvas, state, controls, ambience) {
   const fireflies = createFireflies()
   const frame = createSceneFrame()
   const stepCat = createCat()
-  let room, inside
+  let room, inside, bearings
   const { camera } = frame
   const { layer, placeBeam, clear, showRoom } = createLayers(app.stage)
   const game = canvas.parentElement
@@ -103,9 +105,11 @@ export async function createScene(canvas, state, controls, ambience) {
       inside = controls.inside
       if (inside) {
         room ??= createInterior(world.roomLayout,layer)
-        controls.arrange(room.layout)
       }
-      showRoom(world,inside ? room.layout.pane : null)
+      const pane=inside ? room.layout.pane : null
+      bearings=signalLayout(world,pane)
+      if(inside) controls.arrange(room.layout,world,bearings)
+      showRoom(world,pane)
     }
     if (!inside) controls.positionDoor(current,world)
     glow.position.set(current.lampX,current.lampY)
@@ -126,13 +130,21 @@ export async function createScene(canvas, state, controls, ambience) {
     updateWeather(time,sky,shift,current.wind)
     if (!inside && updateShadows(hour,sky)) land.texture.source.update()
     animate(sea,world,mirror.canvas,current)
+    const lights=signals(state,inside)
+    if(lights) drawSignals(sea,world,bearings,lights,time)
     drawRain(sea,world,time,rain,0,current.wind)
     drawRain(sea,world,time,rain,1,current.wind)
     water.texture.source.update()
     const pose = keeperPose(state,world.layout,time)
     const cat = stepCat(current,world.roomLayout)
     if (inside) {
-      room.draw(current,cat)
+      const {pane}=room.layout
+      if(lights===2 && state.journal.cat===undefined) {
+        const lookingRight=state.journal.shore!==undefined
+        Object.assign(cat,{x:pane.x+Math.round(pane.width*0.72),y:pane.bottom,
+          dir:lookingRight?1:-1,action:lookingRight?'sit':'watch'})
+      }
+      room.draw(current,cat,state.journal?.return!==undefined && !state.journal.cleared)
     } else {
       const brightness = sky.moonAlpha*Math.max(0,1-rain*2)
       front.ctx.clearRect(0,0,world.w,world.h)

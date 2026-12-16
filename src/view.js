@@ -1,3 +1,4 @@
+import { archX, windowScale } from './art/anchors.js'
 import { door } from './art/anchors.js'
 import { glyph } from './art/icons.js'
 
@@ -6,10 +7,10 @@ export function clampPan(value,size,zoom) {
   return Math.max(-limit,Math.min(limit,value))
 }
 
-export function setupView() {
+export function setupView(startInside=false) {
   const $ = id => document.getElementById(id)
   const world = $('world'), canvas = $('scene'), view = $('view')
-  let zoom=1, x=0, y=0, drag
+  let zoom=1, x=0, y=0, drag, onChange
   function apply() {
     x=clampPan(x,view.clientWidth,zoom)
     y=clampPan(y,view.clientHeight,zoom)
@@ -62,20 +63,25 @@ export function setupView() {
   }
   $('door').onclick=$('enter').onclick=$('exit').onclick=()=>{
     changeView($('entry').hidden)
+    onChange?.(!$('entry').hidden)
     $($('entry').hidden?'enter':'exit').focus({preventScroll:true})
   }
   document.addEventListener('keydown',e=>{
     if(e.key==='Escape' && !$('entry').hidden && $('cards').hidden && !document.querySelector('dialog[open]')) $('exit').click()
   },true)
-  changeView(false)
+  changeView(startInside)
   apply()
-  function positionDoor({x,y},{w,h}) {
+  function positionDoor({x,y},{w,h,horizon}) {
+    $('arch').style.left=archX(w)/w*100+'%'
+    $('arch').style.top=(horizon-16)/h*100+'%'
+    $('arch').style.width=32/w*100+'%'
+    $('arch').style.height=36/h*100+'%'
     $('door').style.left=(x+door.x)/w*100+'%'
     $('door').style.top=(y+door.y)/h*100+'%'
     $('door').style.width=21/w*100+'%'
     $('door').style.height=29/h*100+'%'
   }
-  function arrange({w,h,scope,pane,desk,book}) {
+  function arrange({w,h,scope,pane,desk,book,chart,second},world,bearings) {
     function place(id,x,y,width,height) {
       const style=$(id).style
       style.left=x/w*100+'%'
@@ -83,8 +89,13 @@ export function setupView() {
       style.width=width/w*100+'%'
       style.height=height/h*100+'%'
     }
+    place('map',chart.x+chart.w/2,chart.y+chart.h/2,chart.w,chart.h)
+    const scale=windowScale(world,pane)
+    place('glass',pane.x+bearings.x*scale,pane.y+pane.height*0.72-16*scale,24*scale,31*scale)
+    place('cat-clue',pane.x+Math.round(pane.width*0.72),pane.bottom-15,24,32)
+    place('cup',second,desk-9,24,26)
     place('scope',scope,pane.bottom-5,49,20)
     place('desk',book,desk-8,58,27)
   }
-  return {positionDoor,arrange,get inside(){ return !$('entry').hidden }}
+  return {positionDoor,arrange,onChange(fn){onChange=fn},get inside(){ return !$('entry').hidden }}
 }

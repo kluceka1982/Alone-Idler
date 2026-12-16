@@ -19,3 +19,32 @@ export function coastLayout(w,h,horizon,pier) {
     end, lampPost:end+Math.round((-end-30)*0.4), boatX: Math.round(w*(w<360?0.078:0.105))-centre, boatY: 38, waterline: 102,
   }
 }
+
+
+export const archX = width => Math.round(width*(width<360?0.115:0.138))
+
+
+export function windowScale(view,pane) {
+  return Math.max(Math.min(pane.width/(view.w*0.26),pane.height*0.71/49),pane.height*0.72/view.horizon)
+}
+
+// Keep all three bearings in the opening, clear of the wooden mullions.
+export function signalLayout(view,pane) {
+  const x=archX(view.w)
+  const rows=[25,16,7]
+  if(!pane) return {x,rows}
+  const scale=windowScale(view,pane)
+  const horizon=Math.round(pane.height*0.72-view.horizon*scale)+view.horizon*scale
+  function move(value,size,divisions,offset,direction) {
+    const pixel=offset+value*scale*direction
+    const bar=Math.round(Math.round(pixel*divisions/size)*size/divisions)
+    const clearance=3+scale*1.6
+    const delta=pixel-bar
+    if(Math.abs(delta)>=clearance) return value
+    return value+Math.round(((delta<0?-1:1)*clearance-delta)/(scale*direction))
+  }
+  return {
+    x:move(x,pane.width,pane.cols,0,1),
+    rows:rows.map(row=>move(row,pane.height,pane.rows,horizon,-1)),
+  }
+}

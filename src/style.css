@@ -277,3 +277,42 @@ input { accent-color: var(--gold); width: 18px; height: 18px }
 .volumes { margin: 10px 0 14px; padding-left: 26px; font-size: 14px }
 .volumes label { justify-content: space-between }
 .volumes input { width: 50%; min-width: 72px }
+
+/* The keeper's notebook */
+#logbook { width: min(94vw,560px); max-height: 89dvh; padding: 21px 24px; scrollbar-color: #796447 #101826 }
+#logbook-title { margin-right: 36px; line-height: 1.05 }
+#logbook button:focus-visible { outline-offset: 1px }
+#logbook .close { top: 21px; right: 15px }
+.book-tabs, .filters { display: flex; flex-wrap: wrap; gap: 5px }
+.book-tabs { border-bottom: 1px solid #776247; margin: 18px 0; gap: 2px }
+.book-tabs button { flex: 1; padding: 9px 3px; background: #222f40; font: 400 22px var(--display) }
+.book-tabs [aria-pressed=true] { color: #ffda95; background: #44352d; box-shadow: inset 0 -3px #edb364 }
+#logbook button:hover { color: #ffda95; background-color: #304050 }
+.filters button { padding: 6px 10px; font-size: 13px; border: 1px solid #515968; border-radius: 4px }
+.filters [aria-pressed=true] { color: #ffd48a; border-color: #dfab5a }
+#records .lead { padding: 14px 17px; background: #1b3234; border: 1px solid #507168; box-shadow: inset 3px 0 #e1ad62 }
+#records article { margin: 17px 0; padding: 14px 0 0; border-top: 1px solid #344456 }
+#records article h3, #records .lead h3, #records > h3:first-child { margin-top: 0 }
+#records small { display: block; font-size: 13px; color: #b7c1cc; margin-bottom: 3px }
+#records p { color: #ebdfce; line-height: 1.52 }
+#records .empty { margin: 30px 0; text-align: center }
+#records .book-action { display: inline-flex; margin: 13px 6px 0 0; padding: 7px 13px; background: #5b3924; border: 1px solid #bc854b; font: 400 21px var(--display); min-height: 42px }
+#records .book-action:hover { background: #815033; color: #fff3da }
+.sketch { display: block; width: 100%; height: auto; margin: 10px 0; background: repeating-linear-gradient(90deg,transparent 0 24px,#8e593323 24px 25px),repeating-linear-gradient(transparent 0 24px,#8e593323 24px 25px),linear-gradient(115deg,#c59a62,#f5daa6,#d4ad75); border: 4px double #73482b }
+#journal { position: relative }
+.marked::before { content: ''; width: 8px; height: 8px; position: absolute; transform: rotate(45deg); background: #f8c46b; box-shadow: 0 0 0 2px #30202a,0 0 9px #f4a842; pointer-events: none; top: 0; right: 0 }
+#journal.marked::before { top: 6px; right: 1px; width: 5px; height: 5px }
+#arch:is(:hover,:focus-visible)::after { left: 0 }
+#map:is(:hover,:focus-visible)::after, #cup:is(:hover,:focus-visible)::after { right: 0 }
+#trial { position: absolute; top: 14%; right: 2%; padding: 6px 10px; background: #101927ed; font-size: 13px; z-index: 1 }
+#trial, #trial-start a { color: #ffd48a }
+@media (max-width: 450px) {
+  #logbook { padding: 18px 12px }
+  .book-tabs button { font-size: 19px }
+  #records .book-action { font-size: 19px; padding: 6px 9px }
+  #records .lead { padding: 12px }
+}
+
+.comparison summary { color: #e7bf80; cursor: pointer; margin-bottom: 8px; font-size: 14px }
+.comparison:has(details[open]) { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; align-items: end }
+.comparison details[open] summary { font-size: 12px }
