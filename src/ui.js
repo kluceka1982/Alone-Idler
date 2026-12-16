@@ -21,7 +21,7 @@ export function createUI(state, actions) {
   for (const button of document.querySelectorAll('dialog .close')) button.innerHTML = glyph('close')
   const version = 'v' + releases[0].version
   $('#version').innerHTML = glyph('book') + version
-  $('#version').setAttribute('aria-label', version + ' – Versionshistorie im Insellogbuch öffnen')
+  $('#version').setAttribute('aria-label', version + ' – Inselchronik öffnen')
   $('#logbook-title').insertAdjacentHTML('afterbegin', icon('lantern'))
   $('#entries').innerHTML = releases.map(entry =>
     `<article>

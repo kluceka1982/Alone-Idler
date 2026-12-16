@@ -1,5 +1,5 @@
 import { clock } from './game/rules.js'
-import { highWater, nextClue, observe, signals } from './game/watch.js'
+import { everyday, highWater, nextClue, observe, signals } from './game/watch.js'
 import { rainIntensity } from './art/particles.js'
 
 const entries={
@@ -62,7 +62,8 @@ function article(key,at,archive) {
 
 export function createJournal(state,{view,save,bell}) {
   const dialog=$('logbook'), records=$('records')
-  const tabs=dialog.querySelectorAll('[data-page]')
+  const navigation=dialog.querySelector('.book-tabs')
+  const tabs=navigation.querySelectorAll('[data-page]')
   let page, last, category='Alle', rang=false
   const story=()=>state.journal??{}
   const times=()=>Object.entries({arrival:0,...story()}).filter(([key])=>Object.hasOwn(entries,key)).reverse().sort((a,b)=>b[1]-a[1])
@@ -74,6 +75,11 @@ export function createJournal(state,{view,save,bell}) {
     if(next==='tide') title+=' · '+stamp(highWater(story().three))
     if(next==='return' && !view.inside) label='Zurück in die Stube'
     return '<div class="lead"><h3>'+title+'</h3><p>'+text+'</p>'+(label?button('follow',label):'')+'</div>'
+  }
+
+  function notes(work) {
+    return times().filter(([key])=>everyday.includes(key)===work)
+      .map(([key,at])=>article(key,at,false)).join('')
   }
 
   function archive() {
@@ -106,11 +112,16 @@ export function createJournal(state,{view,save,bell}) {
   function open(which) {
     page=which
     const history=page==='history'
+    navigation.hidden=history
     for(const tab of tabs) tab.setAttribute('aria-pressed',tab.dataset.page===page)
     $('entries').hidden=!history
     records.hidden=history
-    $('logbook-title').lastChild.textContent=history?'Insellogbuch':page==='diary'?'Mein Tagebuch':page==='archive'?'Archiv':'Beobachtung'
-    if(!history) records.innerHTML=page==='diary'?hint()+times().map(([k,t])=>article(k,t,false)).join(''):page==='archive'?archive():inspect(page)
+    const titles={history:'Inselchronik',diary:'Mein Tagebuch',log:'Logbuch',archive:'Archiv'}
+    $('logbook-title').lastChild.textContent=titles[page]??'Beobachtung'
+    if(page==='diary') records.innerHTML=hint()+notes(false)
+    else if(page==='log') records.innerHTML=notes(true)||'<p class="empty">Hier halte ich meine ersten Arbeiten und den Ausbau der Insel fest.</p>'
+    else if(page==='archive') records.innerHTML=archive()
+    else if(!history) records.innerHTML=inspect(page)
     if(!dialog.open) dialog.showModal()
     dialog.scrollTop=0
   }
@@ -129,7 +140,7 @@ export function createJournal(state,{view,save,bell}) {
     const target=steps[next]?.[3]
     for(const el of document.querySelectorAll('.clue')) el.classList.toggle('marked',el.id===target)
     $('journal').classList.toggle('marked',!!next && next!=='tide')
-    if(dialog.open && (page==='diary' || page==='glass' && next==='glass')) {
+    if(dialog.open && (page==='diary' || page==='log' || page==='glass' && next==='glass')) {
       const scroll=dialog.scrollTop
       open(page)
       dialog.scrollTop=scroll

@@ -1,6 +1,16 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.5.3',
+    title: 'Die neuen Bohlen',
+    story: 'Heute habe ich die Notizen über die neuen Bohlen am Steg ins Logbuch übertragen. Im Tagebuch stehen die drei Lichter nun gleich unter der weißen Stelle auf der Seekarte.',
+  },
+  {
+    version: '0.5.2',
+    title: 'Zwei Bücher',
+    story: 'Heute habe ich die Inselchronik aus meinem Tagebuch genommen und ihr einen eigenen Platz auf dem Schreibtisch gegeben. Nun finde ich beim Blättern gleich wieder die Stelle, an der ich gestern die Flut vermerkt habe.',
+  },
+  {
     version: '0.5.1',
     title: 'Das letzte Holzscheit',
     story: 'Heute habe ich das letzte Holzscheit unter das Dach geschoben und die Axt an die Wand gelehnt. Als am Abend auch der Fischkorb voll war, habe ich die Leine eingeholt.',
