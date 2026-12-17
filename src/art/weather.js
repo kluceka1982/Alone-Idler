@@ -3,6 +3,7 @@ import { headlands, offshoreRocks } from './coast.js'
 import { daylightAt } from '../game/calendar.js'
 import { weatherAt } from '../game/weather.js'
 import { stormSky } from './squall.js'
+import { createWonderSky } from './wonders.js'
 
 const cloudBanks = [
   { altitude:0.72, depth:0.42, speed:0.75, seed:640,
@@ -110,7 +111,7 @@ export function drift(time, speed, width, offset=0) {
   return (Math.round(time*speed+offset) % width + width) % width
 }
 
-export function atmosphere(layer, width, height, horizon, mapped) {
+export function atmosphere(layer, {w:width,h:height,horizon,moonX,moonY}, mapped) {
   // Silver cloud cover replaces the blue of both sky and sea. The two
   // palettes crossfade with daylight, including at the waterline.
   function veil(colors,water) {
@@ -134,6 +135,7 @@ export function atmosphere(layer, width, height, horizon, mapped) {
     }
   })
   const squall=stormSky(layer,width,horizon)
+  const wonderSky=createWonderSky(layer,width,horizon,moonX,moonY)
   const coast=layer(headlands(width,mapped),0,horizon-50)
   const haze=surface(width,height)
   haze.rect(haze.gradient(horizon-115,horizon+82,[
@@ -146,6 +148,7 @@ export function atmosphere(layer, width, height, horizon, mapped) {
   return frame => {
     const {driftTime,sky,shift,wind,rain,clouds,fog}=frame
     squall(frame)
+    wonderSky(frame)
     grey.alpha=sky.daylight*clouds**2*0.85
     dark.alpha=clouds**2*(1-sky.daylight*(0.88-rain*0.38))
     for (const [i,bank] of banks.entries()) {

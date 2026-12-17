@@ -1,0 +1,120 @@
+import { calendar, daylightAt } from './calendar.js'
+import { weatherAt } from './weather.js'
+import { random } from '../random.js'
+
+// Rarer weather windows get first choice. The odds apply to a suitable
+// stretch of weather, never to individual frames or visits to the island.
+export const wonders = {
+  heatLightning: {
+    name:'Wetterleuchten', place:'Horizont', hint:'Vor einem Sommergewitter', chance:100,
+    text:'Hinter dem Felsbogen nahm die unterste Wolke für einen Augenblick die Farbe von Flieder an. Ich hielt den Atem an und lauschte. Bis hierher drang nur das leise Schlagen der Wellen.',
+    fits:({season,at,w})=>season===1 && w.fog<0.1 && !w.rain && w.thunderstorm<0.6 && weatherAt(at+45000).thunderstorm>0.5,
+  },
+  redSky: {
+    name:'Feuerroter Himmel', place:'Horizont', hint:'Wenn die Wolken bei Sonnenuntergang aufreißen', chance:53,
+    text:'Unter den Wolken blieb ein schmaler Spalt offen. Das Rot lief bis zu mir herüber, und als ich die Hand auf die Fensterbank legte, waren sogar meine Fingernägel rot.',
+    fits:({dusk,dry,w,at})=>dry && dusk>=-1.6 && dusk<0.25 && w.clouds<0.7 && weatherAt(at-45000).clouds>w.clouds+0.1,
+  },
+  rainbow: {
+    name:'Regenbogen', place:'Horizont', hint:'Sonne nach einem Schauer', chance:45,
+    text:'Die Bretter am Steg waren noch nass, als der erste rote Streifen über der See erschien. Ich wollte mir die Reihenfolge der Farben merken. Beim Violett musste ich zweimal hinsehen.',
+    fits:({dry,sun,w})=>dry && sun && w.wet>0.015 && w.clouds<0.73,
+  },
+  aurora: {
+    name:'Polarlicht', place:'Nachthimmel', hint:'In klaren Winternächten', chance:64,
+    text:'Ein grüner Saum hing über dem Wasser. Ich sah ihm lange zu, wie er sich in Falten legte und wieder glatt zog. Die Kälte im Gesicht spürte ich erst, als das Grün schon verblasst war.',
+    fits:({season,clearNight})=>season===3 && clearNight,
+  },
+  plankton: {
+    name:'Meeresleuchten', place:'Offene See', hint:'In ruhigen Sommernächten', chance:62,
+    text:'Heute Nacht war das Wasser voller kleiner blauer Sterne. Wo eine Welle um den Pfahl herumgriff, blieben sie noch eine Weile hängen. Dann lösten sie sich einer nach dem anderen.',
+    fits:({season,night,dry,w})=>season===1 && night && dry && w.wind<0.31,
+  },
+  halo: {
+    name:'Mondhalo', place:'Nachthimmel', hint:'Dünne Wolken vor dem Vollmond', chance:55,
+    text:'Um den Mond lag ein heller Ring. Ich habe ihn mit dem Boden meiner Tasse nachgezogen. Der kleine braune Fleck am Rand ist vom Tee.',
+    fits:({phase,night,dry,w})=>phase===3 && night && dry && w.clouds>0.2 && w.clouds<0.58,
+  },
+  mistSea: {
+    name:'Nebelmeer', place:'Offene See', hint:'An kalten, windstillen Morgen', chance:43,
+    text:'Als ich nach dem Steg sah, lag dort ein Meer aus weißem Nebel. Oben ragte ein Stück vom Felsbogen heraus. Für eine Weile hatte ich eine kleine Nachbarinsel.',
+    fits:({season,dawn,w})=>season!==1 && dawn>0 && dawn<3 && w.wind<0.21 && !w.rain && !w.snow,
+  },
+  meteors: {
+    name:'Sternschnuppenschauer', place:'Nachthimmel', hint:'Bei wolkenlosem Nachthimmel', chance:26,
+    text:'Die erste Sternschnuppe entging mir fast. Bei der zweiten hatte ich den Stift schon in der Hand. Für jede weitere habe ich einen Strich gemacht, bis ich vor lauter Schauen das Zeichnen vergaß.',
+    fits:({clearNight})=>clearNight,
+  },
+  whale: {
+    name:'Wal am Horizont', place:'Offene See', hint:'Bei ruhiger See und guter Sicht am Tag', chance:13,
+    text:'Zuerst sah ich nur eine kleine Fontäne. Dann wölbte sich ein dunkler Rücken aus der See und eine breite Schwanzflosse hob sich über das Wasser. Die glatte Stelle blieb noch lange zu sehen.',
+    fits:({dry,sun,w})=>dry && sun && w.wind<0.3 && w.clouds<0.64,
+  },
+  migration: {
+    name:'Zugvogelschwarm', place:'Horizont', hint:'Tagsüber im Frühling und Herbst', chance:11,
+    text:'Eine lange Reihe Vögel zog über den Bogen. Gerade als ich die Spitze des Keils aufs Papier setzte, ließ sich der vorderste Vogel zurückfallen. Ein anderer nahm seinen Platz ein.',
+    fits:({season,dry,sun})=>dry && sun && (season===0 || season===2),
+  },
+}
+
+function conditions(at) {
+  const {hours,extension,season,phase,night}=calendar(at)
+  const w=weatherAt(at)
+  const light=daylightAt(hours,extension)
+  const dark=night && light.moonAlpha===1
+  const dry=!w.rain && !w.snow && !w.storm && !w.thunderstorm && w.fog<0.1
+  return {at,w,season,phase,dry,night:dark,clearNight:dark && dry && w.clouds<0.17,
+    sun:light.sunAlpha>0.5,dawn:hours-5+extension,dusk:hours-19-extension}
+}
+
+// Sample one bounded interval, even when resuming after years away. Leave
+// room on both ends for a gentle fade and keep at most one sight in view.
+const span=180000
+function plan(index) {
+  const rand=random(Math.imul(index,0x9e3779b1)^0x712e5593)
+  const samples=[]
+  for(let at=index*span;at<=(index+1)*span;at+=2000) samples.push(conditions(at))
+  for(const [key,{chance,fits}] of Object.entries(wonders)) {
+    if(rand(1,100)>chance) continue
+    for(let i=0;i<samples.length;i++) {
+      if(!fits(samples[i])) continue
+      let start=samples[i].at
+      while(i+1<samples.length && fits(samples[i+1])) i++
+      const end=samples[i].at
+      if(end-start<18000) continue
+      const duration=rand(26,54)*1000
+      if(end-start>duration) start+=rand(0,end-start-duration)
+      return {key,start,end:Math.min(end,start+duration)}
+    }
+  }
+}
+
+let lastIndex, sight
+export function wonderAt(elapsed) {
+  const index=Math.floor(elapsed/span)
+  if(index!==lastIndex) {
+    sight=plan(index)
+    if(sight && index>0) {
+      const previous=plan(index-1)
+      if(previous && sight.start-previous.end<90000) sight=undefined
+    }
+    lastIndex=index
+  }
+  if(!sight || elapsed<=sight.start || elapsed>=sight.end) return
+  const {key,start,end}=sight
+  const u=Math.min(1,(elapsed-start)/5000,(end-elapsed)/5000)
+  return {key,alpha:u*u*(3-2*u),progress:(elapsed-start)/(end-start),age:(elapsed-start)/1000}
+}
+
+export function visibleWonder(elapsed) {
+  const sight=wonderAt(elapsed)
+  return sight && sight.alpha>=0.5 ? sight.key : undefined
+}
+
+export function rememberWonder(state) {
+  const key=visibleWonder(state.elapsed)
+  if(!key || state.journal?.[key]!==undefined) return false
+  state.journal??={}
+  state.journal[key]=state.elapsed
+  return true
+}

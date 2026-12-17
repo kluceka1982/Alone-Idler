@@ -2,6 +2,7 @@ import './style.css'
 import { setupView } from './view.js'
 import { load, save as persist, replacement } from './game/state.js'
 import { calendar } from './game/calendar.js'
+import { rememberWonder } from './game/wonders.js'
 import { advance, buy, selectTask } from './game/rules.js'
 import { provision, services, supplies } from './game/supplies.js'
 import { createUI } from './ui.js'
@@ -37,10 +38,13 @@ function tick() {
   const wasLit = state.light > 0
   const report = {}
   const gains = advance(state, now, report)
+  // Only the scene currently on display can leave a memory. Never replay
+  // the intervening sightings while catching up after an absence.
+  const memory=!document.hidden && !document.querySelector('dialog[open]') && rememberWonder(state)
   audio.setMusic(calendar(state.elapsed))
   ui.update()
   ui.showGains(gains, offline ? report : null)
-  if (offline || report.finished || report.tide || report.discovery || report.cutters || report.rafts || report.plan) save(state)
+  if (memory || offline || report.finished || report.tide || report.discovery || report.cutters || report.rafts || report.plan) save(state)
   if (!offline && report.discovery) ui.showMessage('Neu im Fangbuch · ' + report.discovery, 3500)
   if (!offline && report.finished) ui.showMessage(supplies[report.finished].name + ' fertig', 5000)
   if (wasLit && !state.light && !offline) ui.showMessage('Das Leuchtfeuer ist aus. Wähle unter „Aufgaben“ die Option „Lampe warten“.',5000)

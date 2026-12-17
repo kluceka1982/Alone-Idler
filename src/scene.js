@@ -12,6 +12,7 @@ import { landscape, disc } from './art/coast.js'
 import { island, islandShadows } from './art/island.js'
 import { houseShade } from './art/buildings.js'
 import { atmosphere } from './art/weather.js'
+import { drawWonder } from './art/wonders.js'
 import { createFireflies, createParticleStep, createRain, createSnow, drawRain, drawSnow } from './art/particles.js'
 import { drawKeeper, drawWoodcutter, keeperPose } from './art/keeper.js'
 import { beam, createWaves, animate, drawSignals, shoreline } from './art/motion.js'
@@ -60,7 +61,7 @@ export async function createScene(canvas, state, controls, ambience) {
     moon.anchor.set(0.5)
     sun = layer('sky',disc())
     sun.anchor.set(0.5)
-    updateWeather = atmosphere((...args) => layer('weather',...args),w,h,y,state.journal?.coast!==undefined)
+    updateWeather = atmosphere((...args) => layer('weather',...args),view,state.journal?.coast!==undefined)
     const wash = surface(w,h)
     wash.rect(wash.gradient(0,y,[[0,'#07152288'],[0.6,'#162a4299'],[0.92,'#30445bde'],[1,'#162941aa']]),0,0,w,h)
     tint = layer('weather',wash)
@@ -157,6 +158,7 @@ export async function createScene(canvas, state, controls, ambience) {
       if(updateShadows(current,changed)) land.texture.source.update()
     }
     animate(sea,world,mirror.canvas,current)
+    drawWonder(sea,world,current)
     const journal=state.journal??{}
     west(sea,world,current,journal)
     if (state.buoys || state.provisions) shipping(sea,world,current,state)

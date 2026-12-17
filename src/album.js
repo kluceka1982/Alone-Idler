@@ -2,8 +2,22 @@ import { calendar, nextWindow, seasons, yearOf } from './game/calendar.js'
 import { album, albumStatus, findEntries, firstTrace } from './game/collections.js'
 import { surveyChoices, surveySubject } from './game/surveys.js'
 import { button, conditions, stamp } from './almanac.js'
-import { panorama, specimen, starPlate } from './art/album.js'
+import { panorama, specimen, starPlate, wonderSketch } from './art/album.js'
 import { weatherLabel } from './game/weather.js'
+import { wonders } from './game/wonders.js'
+
+const wonderKeys=Object.keys(wonders)
+
+export function wonderPage(state,article) {
+  const j=state.journal??{}
+  const seen=wonderKeys.filter(key=>j[key]!==undefined).sort((a,b)=>j[b]-j[a])
+  const missing=wonderKeys.filter(key=>j[key]===undefined)
+  const hints=missing.map(key=>'<li><b>'+wonders[key].name+'</b><small>'+wonders[key].hint+'</small></li>').join('')
+  return '<div class="album-status"><strong>'+seen.length+' / '+wonderKeys.length+' gesehen</strong>'+button('album','Zum Sammelbuch')+'</div>'+
+    '<div class="lead"><p>Vom Steg und vom Fenster aus halte ich Ausschau. Was ich zum ersten Mal sehe, zeichne ich hier ein. Jedes Wunder kann wiederkehren.</p></div>'+
+    seen.map(key=>article(key,j[key],true,undefined,true)).join('')+
+    (hints?'<h3>Wonach ich Ausschau halte</h3><ul class="wonder-hints">'+hints+'</ul>':'')
+}
 
 function locationButton(inside) {
   return button('relocate',inside?'Hinaus zum Steg':'In die Stube')
@@ -63,7 +77,8 @@ export function collectionPage(state,inside,season,slot,article) {
   const sketches=j.coast!==undefined?button('surveys','Küstenskizzen · '+state.surveys.length+
     (surveyChoices(state).some(c=>c.seen!==undefined)?' ◆':'')):''
   return '<div class="album-status"><strong>'+total+' / 32 gefunden'+
-    (ready?' · '+ready+(ready===1?' Spur':' Spuren'):'')+'</strong>'+sketches+'</div>'+
+    (ready?' · '+ready+(ready===1?' Spur':' Spuren'):'')+'</strong>'+
+    button('wonders','Wunder der Insel · '+wonderKeys.filter(key=>j[key]!==undefined).length+' / '+wonderKeys.length)+sketches+'</div>'+
     '<div class="season-tabs">'+picker+'</div>'+detail+
     '<p class="album-note">'+note+'</p><div class="specimens">'+cells+'</div>'
 }
@@ -99,6 +114,7 @@ export function surveyPage(state,inside,selected) {
 }
 
 export function albumDrawing(key) {
+  if(Object.hasOwn(wonders,key)) return wonderSketch(key,wonders[key].name)
   if (/^sky[0-3]$/.test(key)) return starPlate(Number(key.at(-1)))
   if (/^post[0-3]$/.test(key)) return starPlate(Number(key.at(-1)),true)
   return ''

@@ -6,6 +6,39 @@ const inks = ['#d29d39','#ae5146','#87639d','#57829b']
 const petals = ['#ffda57','#ed8295','#b193e4','#faf0cb']
 const shellColours = ['#f3a38b','#6284a6','#ec9764','#f2e8c5','#f9c954','#d2e6df','#ee8d35','#c2cce2']
 
+// Small washes of colour over the same ink outline of the western shore.
+const observations={
+  whale:'<path fill="#37475a" d="M127 72Q125 54 112 52T78 26Q105 30 119 35L135 44Q154 26 191 24Q179 44 156 53L146 72Z"/>'+
+    '<path stroke="#e9c389" d="M132 60L116 43L98 36M141 52Q158 37 177 32M112 74H155M129 77H177"/>',
+  migration:Array.from({length:11},(_,i)=>{
+    const k=i-5
+    return '<path d="M'+(188-20*Math.abs(k))+' '+(34+k*5)+'q6 -4 9 2q2 -5 9 -5"/>'
+  }).join(''),
+  rainbow:['#bb533c','#ea9840','#ffe675','#79a57f','#6084a2','#796595'].map((color,i)=>
+    '<path stroke="'+color+'" stroke-width="4" d="M'+(59+i*4)+' 70Q140 '+(-48+i*8)+' '+(221-i*4)+' 70"/>').join(''),
+  halo:'<circle cx="142" cy="36" r="13" fill="#ffe5a0"/><circle cx="142" cy="36" r="29" stroke="#ffe0a6" stroke-width="3"/><circle cx="142" cy="36" r="32" stroke="#a9bbdd"/>',
+  meteors:[[44,40],[103,22],[133,58],[175,37],[227,31]].map(([x,y])=>
+    '<path stroke="#ffe6aa" fill="#ffefbb" d="M'+x+' '+y+'l32 -20 -28 20 -3 5 -1 -4 -4 -1 4 -1z"/>').join(''),
+  aurora:Array.from({length:70},(_,i)=>{
+    const y=40+Math.sin(i/9)*12+Math.sin(i/3)*6
+    return '<path stroke="'+(i%4?'#72daba':'#9aaae4')+'" opacity=".65" stroke-width="3" d="M'+i*4+' '+y+'l5 -'+(19+i%7)+'"/>'
+  }).join(''),
+  plankton:Array.from({length:54},(_,i)=>
+    '<circle cx="'+(i*47%280)+'" cy="'+(80+Math.sin(i*3)*8+i%6)+'" r="'+(i%3+1)*0.7+'" fill="#78ffed" stroke="#41b9ce"/>').join(''),
+  mistSea:'<path fill="#e8e7d6" stroke="#8195a3" d="M0 64Q31 54 67 61T132 60T206 59T280 59V78H0Z"/><path stroke="#9eb3bd" d="M14 68H80M56 72H184M163 65H259M210 69H279"/>',
+  heatLightning:'<path fill="#9a80ac" d="M0 14H280V42L217 35L163 41L134 36L59 41L0 33Z"/><path fill="#ffe6de" stroke="#ebc4fc" d="M50 41L99 53L78 49L125 69L35 53L70 54Z"/><path d="M28 27H103M165 29H241M85 34H149"/>',
+  redSky:'<path fill="#d96443" stroke="none" d="M0 24H280V70H0Z"/><circle cx="158" cy="62" r="13" fill="#ffdd73"/><path fill="#833e49" d="M0 15H280V23L176 39L94 26L0 42Z"/><path stroke="#ffb05b" stroke-width="3" d="M38 43H108M125 54H185M174 48H264M137 76H174M153 82H168"/>',
+}
+
+export function wonderSketch(key,name) {
+  const night=['halo','aurora','meteors','plankton','heatLightning'].includes(key)
+  const coast='<path fill="#493c43" d="M0 71V53L17 39L31 38L41 43L57 71H39L32 51L25 48L20 50L14 71ZM213 71L239 61L248 63L266 50L280 46V71Z"/>'
+  return '<svg class="sketch" role="img" aria-label="'+name+'" viewBox="0 0 280 98" fill="none" stroke="#533d35" stroke-width="1.5">'+
+    (night?'<path fill="#384660" d="M0 0H280V98H0Z"/>':'')+
+    '<path stroke="'+(night?'#9cacc6':'#81644c')+'" d="M0 71H280M10 77H58M74 81H113M38 89H98M128 85H173M189 78H262M226 92H280M165 89H208"/>'+
+    (key==='mistSea'?coast+observations[key]:observations[key]+coast)+'</svg>'
+}
+
 function constellation(season,x,y,scale,holes=false) {
   const points=constellations[season].map(([a,b])=>[x+a*scale,y+b*scale])
   if (holes) return points.map(([a,b])=>'<circle cx="'+a+'" cy="'+b+'" r="4" fill="#513729"/>').join('')

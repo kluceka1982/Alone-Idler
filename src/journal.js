@@ -1,7 +1,8 @@
 import { calendar, fishKey, moons, seasons, species, tides, yearOf } from './game/calendar.js'
 import { album, albumStatus, collectFind, findEntries } from './game/collections.js'
 import { sketchCoast, surveyChoices, surveySubject } from './game/surveys.js'
-import { albumDrawing, collectionPage, surveyCard, surveyPage, surveyShelf } from './album.js'
+import { albumDrawing, collectionPage, surveyCard, surveyPage, surveyShelf, wonderPage } from './album.js'
+import { wonders } from './game/wonders.js'
 import { completedPlans, planEntry, yearLabel, yearSummary } from './workshop.js'
 import { isFull, releaseFish } from './game/rules.js'
 import { available, chapters, chapterStep, nextStep, investigate, plants, traceKey } from './game/chapters.js'
@@ -27,6 +28,7 @@ const firstCatches={
 const entries={
   ...discoveries,
   ...findEntries,
+  ...Object.fromEntries(Object.entries(wonders).map(([key,{name,text,place}])=>[key,[name,text,'Naturwunder',place,name]])),
   bench:['Die Werkbank','Das erste Brett sitzt fest in der neuen Werkbank. Beim Hobeln konnte ich endlich beide Hände am Werkzeug lassen, ohne dass mir das Holz davonrutschte. Die erste Kerbe ist schon im Brett. Um die Späne auf dem Boden kümmere ich mich später.'],
   curtains:['Blaues Leinen','Die beiden Messingringe habe ich ein wenig höher gesetzt, als ich zuerst vorhatte. So fällt das blaue Leinen in weiten Falten zu beiden Seiten des Fensters, und vom Felsbogen bleibt auch der äußere Rand zu sehen.'],
   rug:['Das Muster der See','Mit der letzten Reihe ist der blaue Teppich fertig geworden. Beim Weben hatte ich immer nur ein paar Fäden vor Augen. Jetzt liegt er ausgebreitet vor mir, und ich kann die ganze Kette heller Rauten von einem Ende bis zum anderen verfolgen.'],
@@ -105,7 +107,7 @@ const storyChapters=[
   ...chapters.map(({title,steps})=>({title,keys:steps.map(step=>step.key)})),
 ]
 const tools=['timeline','bookmarks']
-const fromBooks=key=>key.startsWith('catch') || Object.hasOwn(findEntries,key)
+const fromBooks=key=>key.startsWith('catch') || Object.hasOwn(findEntries,key) || Object.hasOwn(wonders,key)
 
 // Small ink drawings on the same sheet let the player compare both bearings.
 function sketch(key) {
@@ -133,7 +135,7 @@ function article(key,at,archive,trace,folded=false) {
   const heading=archive?name:title
   const body=image+'<p>'+text.split('\n\n').join('</p><p>')+'</p>'
   if(folded) {
-    const caption=archive?kind+' · '+place:stamp(at)
+    const caption=archive && kind!=='Naturwunder'?kind+' · '+place:stamp(at)
     return '<details class="record" data-entry="'+key+'" id="record-'+key+'"><summary><b>'+heading+'</b><span>'+caption+'</span></summary>'+
       '<article>'+(archive||trace!==undefined?'<small>'+detail+date+'</small>':'')+body+'</article></details>'
   }
@@ -168,7 +170,7 @@ export function createJournal(state,{view,save,bell}) {
     for(const [key] of times()) {
       if(!unread(key)) continue
       if(key.startsWith('catch')) pages.add('book')
-      else if(Object.hasOwn(findEntries,key)) pages.add('album')
+      else if(fromBooks(key)) pages.add('album')
       else if(isWork(key)) pages.add('log')
       else {
         pages.add('diary')
@@ -180,6 +182,8 @@ export function createJournal(state,{view,save,bell}) {
     if(newSketches) pages.add('archive')
     const sketches=records.querySelector('[data-action=surveys]')
     if(sketches) mark(sketches,newSketches)
+    const memories=records.querySelector('[data-action=wonders]')
+    if(memories) mark(memories,Object.keys(wonders).some(key=>story()[key]!==undefined && unread(key)))
     const sheets=[...records.querySelectorAll('#sheet option')]
     for(const option of sheets) option.label=(unread('survey-'+option.value)?'• ':'')+option.text
     const shelf=records.querySelector('#archive-sketches > summary')
@@ -308,7 +312,7 @@ export function createJournal(state,{view,save,bell}) {
     }
     else if(Object.hasOwn(filters,id)) {
       filters[id]=id==='includeBooks'?checked:value
-      if(!filters.includeBooks && filters.category==='Fische') filters.category=''
+      if(!filters.includeBooks && ['Fische','Naturwunder'].includes(filters.category)) filters.category=''
     }
     else return
     refreshPage(true)
@@ -321,7 +325,7 @@ export function createJournal(state,{view,save,bell}) {
 
   function archiveControls() {
     const kinds=['Karten','Skizzen','Fundstücke','Muscheln','Pflanzen','Briefe','Träume','Sternbilder']
-    if(filters.includeBooks) kinds.push('Fische')
+    if(filters.includeBooks) kinds.push('Fische','Naturwunder')
     const locations=[...new Set(Object.values(entries).map(e=>e[3]).filter(Boolean))].sort()
     const conditions=[...seasons,...tides,...moons,'Regen','Trocken','Schneefall','Frost']
     if(!kinds.includes(filters.category)) filters.category=''
@@ -446,11 +450,11 @@ export function createJournal(state,{view,save,bell}) {
     $('reading-tools').hidden=!(books.includes(page) || tools.includes(page))
     for(const key of tools) $(key).setAttribute('aria-pressed',page===key)
     $('bookmark-count').textContent=reading.bookmarks.length || ''
-    const parent=page==='surveys'?'album':page==='volumes'?'log':page
+    const parent=['surveys','wonders'].includes(page)?'album':page==='volumes'?'log':page
     for(const tab of tabs) tab.setAttribute('aria-pressed',tab.dataset.page===parent)
     $('entries').hidden=!history
     records.hidden=history
-    const titles={history:'Inselchronik',diary:'Geschichte',log:'Logbuch',archive:'Archiv',book:'Fangbuch',volumes:'Gebundene Jahrgänge',album:'Sammelbuch',surveys:'Küstenskizzen',timeline:'Kapitelübersicht',bookmarks:'Lesezeichen'}
+    const titles={history:'Inselchronik',diary:'Geschichte',log:'Logbuch',archive:'Archiv',book:'Fangbuch',volumes:'Gebundene Jahrgänge',album:'Sammelbuch',wonders:'Wunder der Insel',surveys:'Küstenskizzen',timeline:'Kapitelübersicht',bookmarks:'Lesezeichen'}
     $('logbook-title').lastChild.textContent=titles[page]??'Beobachtung'
     if(page==='diary') {
       records.innerHTML=hint()+storyNotes()
@@ -462,6 +466,7 @@ export function createJournal(state,{view,save,bell}) {
     else if(page==='timeline') records.innerHTML=timeline(storyChapters,story())
     else if(page==='bookmarks') records.innerHTML=bookmarkList()
     else if(page==='album') records.innerHTML=collectionPage(state,view.inside,season,slot,article)
+    else if(page==='wonders') records.innerHTML=wonderPage(state,article)
     else if(page==='surveys') records.innerHTML=surveyPage(state,view.inside,sheet)
     else if(page==='book') records.innerHTML=catchBook(state,firstCatches)
     else if(page==='log') records.innerHTML=workshopLog()+crossings()+workNotes()||'<p class="empty">Hier schreibe ich auf, was ich auf der Insel baue und was mir bei der Arbeit zum ersten Mal gelingt.</p>'
@@ -596,8 +601,8 @@ export function createJournal(state,{view,save,bell}) {
       open('album',false)
       records.querySelector('.season-tabs [aria-pressed=true]').focus()
     }
-    else if(action==='surveys') {
-      open('surveys')
+    else if(action==='surveys' || action==='wonders') {
+      open(action)
       dialog.querySelector('[data-page=album]').focus({preventScroll:true})
     }
     else if(action?.startsWith('slot-')) {

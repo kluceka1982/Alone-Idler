@@ -1,5 +1,5 @@
 // Reading preferences are optional, including in backups from earlier watches.
-export const books = ['diary','archive','log','book','album','surveys','volumes']
+export const books = ['diary','archive','log','book','album','wonders','surveys','volumes']
 
 export function readingState(saved) {
   const index = (n,limit=Infinity) => Number.isSafeInteger(n) && n>=0 && n<limit ? n : undefined

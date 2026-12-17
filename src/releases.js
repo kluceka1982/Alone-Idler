@@ -1,6 +1,11 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.16.0',
+    title: 'Wunder der Insel',
+    story: 'Heute sah ich weit draußen eine breite Schwanzflosse aus der See ragen. Bis ich den Bleistift gefunden hatte, war das Wasser wieder glatt. Im Sammelbuch habe ich dem Wal eine ganze Seite gelassen.',
+  },
+  {
     version: '0.15.2',
     title: 'Eine Ziffer in Tinte',
     story: 'Beim ersten Licht fiel mir auf, dass ich mich in der Jahreszahl neben meinem Namen um zehn Jahre vertan hatte. Mit der feinen Feder habe ich aus der Eins eine Zwei gemacht.',

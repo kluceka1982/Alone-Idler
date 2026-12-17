@@ -1,5 +1,6 @@
 import { beaconExposure, createCamera, projectBeacon } from './art/perspective.js'
 import { calendar } from './game/calendar.js'
+import { wonderAt } from './game/wonders.js'
 import { coastalWeather, sunlight } from './art/weather.js'
 import { coastLayout, LAMP_X, LAMP_Y, moonFraction } from './art/anchors.js'
 
@@ -42,6 +43,7 @@ export function createSceneFrame() {
     light.exposure=beaconExposure(sky,1-sky.direct)
     sky.shadowAlpha *= sky.direct
     return {
+      wonder:wonderAt(state.elapsed), lightning:state.lightning!==false,
       ...weather, motion:state.motion, time, driftTime, hour, date, sky, light, shift, x, y,
       tintAlpha: night + (0.65-night)*(0.12*clouds+rain*0.52+snow*0.17),
       landX: x-view.layout.originX, landY: y-view.layout.originY,
