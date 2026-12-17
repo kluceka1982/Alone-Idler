@@ -9,6 +9,7 @@ import { setTimeout as wait } from 'node:timers/promises'
 import { realtime } from './realtime.mjs'
 
 const realTime=process.argv.includes('--realtime')
+const previewScale=process.argv.includes('--preview-4x')?4:process.argv.includes('--preview-3x')?3:process.argv.includes('--preview')?2:1
 
 const seed = {
   ...newGame(0), motion: true, plot: 2, store: 5, oil: 29, light: 100,
@@ -16,7 +17,8 @@ const seed = {
   journal: { map: 0, three: 0, inside: false },
 }
 
-function setup(data,realTime) {
+function setup(data,realTime,scale) {
+  document.querySelector('#art-preview').value=String(scale)
   const key='licht-ueber-der-see:v1'
   if(realTime) data.savedAt=Date.now()
   if (!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify(data))
@@ -34,7 +36,7 @@ const server = await createServer({
   plugins: [{
     name: 'acceptance',
     transform(code, id) {
-      if (id.endsWith('/src/main.js')) return '('+setup+')('+JSON.stringify(seed)+','+realTime+')\n'+code+'\nwindow.watch = { state, ui, tick, save }'
+      if (id.endsWith('/src/main.js')) return '('+setup+')('+JSON.stringify(seed)+','+realTime+','+previewScale+')\n'+code+'\nwindow.watch = { state, ui, tick, save }'
       if (id.endsWith('/src/scene.js')) return code.replace('const app = new Application()', 'const app = window.stageApp = new Application()')
         .replace('const current = frame.step(', 'const current = window.frame = frame.step(')
     },
@@ -52,6 +54,7 @@ async function open(width,height,mobile) {
   page.setDefaultTimeout(15000)
   await page.goto(server.resolvedUrls.local[0])
   await ready(page)
+  assert.equal(await page.evaluate(()=>stageApp.renderer.resolution),previewScale)
   return {page,async close() { await context.close(); assert.deepEqual(errors,[]) }}
 }
 

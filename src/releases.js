@@ -1,6 +1,21 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.20.8',
+    title: 'Sterne aus Wolle',
+    story: 'Über den Fensterbögen und den feinen Zeilen im Buch ist es spät geworden. Oben habe ich noch einen Stern nachgestickt, genau dort, wo sich die Wolldecke über meinen Knien hebt.',
+  },
+  {
+    version: '0.20.7',
+    title: 'Unter der Lupe',
+    story: 'Ich habe die Lupe über meine Skizzen geführt. Jetzt kann ich die schmalen Keilsteine über den Fenstern zählen und sehe am Rand des Buches, wie sich Blatt über Blatt wölbt.',
+  },
+  {
+    version: '0.20.6',
+    title: 'Mit feiner Feder',
+    story: 'Mit der feinen Feder habe ich die Fugen um die beiden Bogenfenster nachgezogen. Auf dem zweiten Blatt kann ich nun sogar die Zeilen im offenen Buch und den hellen Rand der Messinglampe erkennen.',
+  },
+  {
     version: '0.20.5',
     title: 'Ein Schimmer im Dunkeln',
     story: 'Vor dem Einschlafen habe ich das Licht heruntergedreht. Das Rot des Teppichs ist kaum noch zu erkennen, und auf dem Messingknauf am Bett liegt ein warmer Schimmer.',

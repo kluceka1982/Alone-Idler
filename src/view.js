@@ -11,6 +11,7 @@ export function clampPan(value,size,zoom) {
 export function setupView(startInside=false,startBedroom=false,saveRoom) {
   const $ = id => document.getElementById(id)
   const world = $('world'), canvas = $('scene'), view = $('view')
+  const preview = $('art-preview')
   let zoom=1, x=0, y=0, drag, onChange
   let feedingStart = 0, fish = 0
   function showCoast(amount = 0) {
@@ -141,5 +142,6 @@ export function setupView(startInside=false,startBedroom=false,saveRoom) {
     onChange(fn){onChange=fn},
     get inside(){ return !$('entry').hidden },
     get bedroom(){ return !$('bedroom').hidden },
+    get detailScale(){ return Number(preview.value) || 1 },
   }
 }

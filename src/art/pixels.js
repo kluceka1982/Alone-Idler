@@ -1,5 +1,11 @@
 export { random } from '../random.js'
 
+// Only the two material studies use finer texels. Their origins stay in
+// logical island coordinates, including when a camera offset is applied.
+export function detailSurface(x,y,width,height,scale) {
+  return { ...surface(width*scale,height*scale), x, y }
+}
+
 // All edges land on the pixel grid, including sloping roofs and cliffs.
 export function surface(w, h) {
   const canvas = document.createElement('canvas')

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alone · Grafikprobe</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0 auto; padding: 2.5vw; max-width: 1960px; background: #101923; color: #e9dcc6; font: 16px/1.5 system-ui,sans-serif }
+  header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:1rem }
+  h1,h2 { margin:0; color:#ffe3ae; font:normal 2.4rem Georgia,serif }
+  h2 { margin: 1.15em 0 .4em; font-size:1.55rem }
+  p { color:#b6c3cc; margin:.4rem 0 }
+  section { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:1rem }
+  figure { margin:0 }
+  figcaption { color:#c7cdd2; font-size:.9rem; margin:.5em 0 }
+  figure:nth-child(4) figcaption { color:#ffcb78 }
+  figure:nth-child(4) .crop { border-color:#cc934a }
+  .crop:focus-visible { outline:2px solid #ffcb78; outline-offset:3px }
+  .crop { display:block; position:relative; overflow:hidden; background:#172639; border:1px solid #44515a }
+  img { position:absolute; image-rendering:pixelated }
+  fieldset { display:flex; gap:1rem; border:1px solid #645746; padding:.55em 1em .7em }
+  legend { color:#b6c3cc; font-size:.85em }
+  label { cursor:pointer }
+  input { accent-color:#ffcb78 }
+  .tools { display:flex; flex-wrap:wrap; gap:.75rem; align-items:center }
+  .tools > label { display:grid; gap:.2rem; color:#b6c3cc; font-size:.85rem }
+  select { font:inherit; font-size:1rem; background:#182635; color:#ffe3ae; border:1px solid #645746; padding:.55em; cursor:pointer }
+  @media(min-width:561px) and (max-width:1120px) {
+    section { grid-template-columns:repeat(2,minmax(0,1fr)) }
+    figure:last-child { grid-column:1/-1; width:calc(50% - .5rem); justify-self:center }
+  }
+  @media(max-width:560px) { section { grid-template-columns:1fr } h1 { font-size:1.8rem } }
+  @media(min-width:561px) {
+    .pair section { grid-template-columns:repeat(2,minmax(0,1fr)) }
+    .pair figure:last-child { grid-column:auto; width:100% }
+  }
+</style>
+<header>
+  <div><h1>Alone · Grafikprobe</h1>
+    <p>Tag 1 · 21 Uhr · Regen · Leuchtkraft 100 %</p>
+  </div>
+  <div class="tools">
+  <label>Vergleich
+    <select id="comparison">
+      <option value="all">Alle Stufen</option>
+      <option value="1">1× und 4×</option>
+      <option value="2">2× und 4×</option>
+      <option value="3">3× und 4×</option>
+      <option value="5">4× und Vergleichsbild</option>
+    </select>
+  </label>
+  <fieldset>
+    <legend>Aufnahme</legend>
+    <label><input type="radio" name="size" value="desktop" checked> Desktop</label>
+    <label><input type="radio" name="size" value="mobile"> Hochformat</label>
+  </fieldset>
+  </div>
+</header>
+<h2>Die Bogenfenster am Turm</h2>
+<section id="coast" aria-label="Turm"></section>
+<h2>Das Buch im Lampenlicht</h2>
+<section id="study" aria-label="Schreibtisch"></section>
+<h2>Die Wolldecke im Schlafzimmer</h2>
+<section id="bedroom" aria-label="Schlafzimmer"></section>
+<p>Die vier Stufen zeigen denselben Moment im Spiel. Zum Vergleich folgt jeweils die Vorlage, beim Bett eine zweite 4×-Aufnahme mit schlafendem Wärter. Ein Klick öffnet das vollständige Bild.</p>
+<script>
+  const shots={
+    coast:{
+      desktop:[271,44,106,82],mobile:[147,186,106,82],
+      reference:['Alone-16bit.png',933,141,365,282],
+    },
+    study:{
+      desktop:[207,123,180,90],mobile:[111,378,144,72],
+      reference:['Turm-16bit.png',729,334,550,275],
+    },
+    bedroom:{
+      desktop:[266,117,200,100],mobile:[150,330,126,63],
+    },
+  }
+  function show() {
+    const size=document.querySelector('input:checked').value
+    const comparison=document.querySelector('#comparison').value
+    document.body.classList.toggle('pair',comparison!=='all')
+    for(const [scene,shot] of Object.entries(shots)) {
+      const row=document.getElementById(scene)
+      row.replaceChildren()
+      const name=size+'-'+scene+'-rain.png'
+      function add(label,path,[x,y,w,h],width) {
+        const card=document.createElement('figure')
+        const link=document.createElement('a')
+        link.href=path
+        link.className='crop'
+        link.style.aspectRatio=w+'/'+h
+        const image=new Image()
+        image.alt=row.getAttribute('aria-label')+' · '+label
+        image.src=path
+        image.style.width=width/w*100+'%'
+        image.style.left=-x/w*100+'%'
+        image.style.top=-y/h*100+'%'
+        link.append(image)
+        const caption=document.createElement('figcaption')
+        caption.textContent=label
+        card.append(link,caption)
+        row.append(card)
+      }
+      const width=size==='desktop'?483:276
+      add('Ausgangsbild · 1×',name,shot[size],width)
+      add('Grafikprobe · 2×','preview-'+name,shot[size],width)
+      add('Grafikprobe · 3×','preview-3x-'+name,shot[size],width)
+      add('Grafikprobe · 4×','preview-4x-'+name,shot[size],width)
+      if(shot.reference) {
+        const [reference,...crop]=shot.reference
+        add('Vorlage','../../Konzept/'+reference,crop,1672)
+      } else {
+        add('Im Schlaf · 4×','preview-4x-'+size+'-bedroom-sleep.png',shot[size],width)
+      }
+      if(comparison!=='all') {
+        Array.from(row.children).forEach((item,index)=>{
+          item.hidden=index!==3 && index+1!==Number(comparison)
+        })
+      }
+    }
+  }
+  document.querySelector('fieldset').onchange=show
+  document.querySelector('#comparison').onchange=show
+  show()
+</script>
+</html>

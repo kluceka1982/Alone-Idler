@@ -1,6 +1,7 @@
 import { random, surface } from './pixels.js'
 import { createGlassRain, createWinterGlass } from './glass.js'
 import { study } from './study.js'
+import { deskDetail } from './detail.js'
 import { drawCat } from './cat.js'
 import { keepsakes } from './discoveries.js'
 import { createCurtains } from './furnishings.js'
@@ -129,7 +130,7 @@ export function createWindowGlass(pane,layer,room) {
   }
 }
 
-export function createInterior(layout,layer) {
+export function createInterior(layout,layer,detail) {
   const drawGlass=createWindowGlass(layout.pane,layer,'room')
   const walls=surface(layout.w,layout.h)
   const furniture=layer('room',walls)
@@ -138,6 +139,7 @@ export function createInterior(layout,layer) {
   const warmth=layer('room',front)
   return {
     layout,
+    showDetail:detail(furniture,scale=>deskDetail(layout,scale)),
     draw(frame,cat,second,journal,workshop) {
       const appearance=workshop ? [Object.values(workshop.pieces).map(p=>p.shown),workshop.bound.length,workshop.plans.length,workshop.active].join() : ''
       if(previous!==appearance) {

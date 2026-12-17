@@ -9,6 +9,7 @@ import { createBedroom } from './art/bedroom.js'
 import { createCat, drawCoastCat } from './art/cat.js'
 import { Application } from 'pixi.js'
 import { surface } from './art/pixels.js'
+import { towerDetail } from './art/detail.js'
 import { landscape, disc } from './art/coast.js'
 import { island, islandShadows } from './art/island.js'
 import { houseShade } from './art/buildings.js'
@@ -35,9 +36,9 @@ export async function createScene(canvas, state, controls, ambience, observe) {
   const particleStep = createParticleStep()
   document.addEventListener('visibilitychange',()=>particleStep(0))
   const stepCat = createCat(calendar(state.elapsed).day)
-  let room, inside, bearings, bedroom, upstairs
+  let room, inside, bearings, bedroom, upstairs, showTowerDetail
   const { camera } = frame
-  const { layer, placeBeam, clear, showRoom, inSight } = createLayers(app.stage)
+  const { layer, detail, placeBeam, clear, showRoom, inSight } = createLayers(app.stage)
   const game = canvas.parentElement
   game.addEventListener('pointermove', event => {
     if (event.pointerType !== 'mouse' || !state.motion || event.buttons || event.target !== canvas) return
@@ -86,6 +87,7 @@ export async function createScene(canvas, state, controls, ambience, observe) {
     cutting.ctx.translate(12,32)
     cutter = layer('woodcutter',cutting)
     buildings = layer('house',base.house)
+    showTowerDetail = detail(buildings,towerDetail)
     shade = layer('house',houseShade(base.house,layout,state.plot))
     gallery = layer('gallery',base.glass)
     landing = layer('landing',base.front)
@@ -145,15 +147,22 @@ export async function createScene(canvas, state, controls, ambience, observe) {
     if (inside !== controls.inside || upstairs !== controls.bedroom) {
       inside = controls.inside
       upstairs = controls.bedroom
-      if (upstairs) bedroom ??= createBedroom(world,layer)
+      if (upstairs) bedroom ??= createBedroom(world,layer,detail)
       else if (inside) {
-        room ??= createInterior(world.roomLayout,layer)
+        room ??= createInterior(world.roomLayout,layer,detail)
       }
       const pane=upstairs ? bedroom.pane : inside ? room.layout.pane : null
       bearings=signalLayout(world,pane)
       if(inside && !upstairs) controls.arrange(room.layout,world,bearings)
       showRoom(world,pane,upstairs)
     }
+    // Scale only the final output. Weather, glass, time and interactions
+    // continue on their original grid.
+    const resolution = controls.detailScale
+    if(app.renderer.resolution!==resolution) app.renderer.resize(world.w,world.h,resolution)
+    if(!inside) showTowerDetail(resolution,current.x,current.y)
+    else if(upstairs) bedroom.showDetail(resolution,0,0,current.sleeping)
+    else room.showDetail(resolution)
     if (!inside) controls.positionDoor(current,world)
     glow.position.set(current.lampX,current.lampY)
     placeBeam(ray,light)

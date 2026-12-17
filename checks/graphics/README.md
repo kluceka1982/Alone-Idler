@@ -1,0 +1,79 @@
+# Alone · Grafikproben 0.20.8
+
+[Direkter Bildvergleich](vergleich.html) · [Konzept](../../Konzept/Alone-Grafik-Upgrade.md) · [Bestehende Browserprüfungen](../README.md)
+
+## Ausgangsstand und Rückkehr
+
+Vor der ersten Grafikänderung war der Arbeitsbaum sauber. Der vollständige Stand von 0.20.5 ist unter Git-Commit `0517bc267096bbb3816abfe5e2261a0593f35f90` erhalten. Mit `git archive --format=zip --output=Alone-0.20.5.zip 0517bc2` lässt sich der Quellstand separat ausgeben. Die alten Vergleichsbilder und Prüfsummen bleiben erhalten.
+
+Unter **Spielmenü → Einstellungen → Grafikprobe** stehen 1× (Original), 2× (Fein), 3× (Sehr fein) und 4× (Extra fein) zur Wahl. Beim Neuladen gilt wieder 1×. Die Wahl gehört nur zur geöffneten Seite und wird weder im Spielstand noch im Export gespeichert.
+
+## Etappe 1 · Wiederholbare Aufnahmen
+
+Die [Ausgangsdaten](baseline.json) enthalten Chrome-Version, Fenstergrößen, Startzustand, Werte pro Bild und Messungen. Vor dem Einbau der Probe bestanden 150 Tests, der Build und der bestehende Szenenvergleich. Die 52 PNGs ohne das Präfix `preview-` stammen aus dem ursprünglichen Spiel. Sie zeigen die Zeichenfläche ohne Menü.
+
+- Desktop mit 1440 × 900 und emuliertes Hochformat mit 390 × 844 und dreifacher Gerätedichte. Die logischen Szenen messen 483 × 284 und 276 × 537 Pixel.
+- Je sieben Zustände für Küste, Stube und Schlafzimmer. Regen, Nacht, Nebel, Sommerlicht, Schnee, Gewitterblitz und Herbst sind jeweils im selben Moment aus allen drei Blickwinkeln aufgenommen.
+- Je fünf zusätzliche Küstenbilder zeigen die Insel ohne Ausbau bei erloschenem Feuer, beide Bauphasen, den Garten und das fertige Gewächshaus. Beide Steglängen sind enthalten.
+- Der Test verwendet isolierte Browserdaten mit fester Uhr. Pro neuer Küstenszene läuft die Animation eine halbe Sekunde weiter. Der Raumwechsel erfolgt ohne weiteren Zeitschritt. Die Kamera steht mittig bei 100 % Zoom. Das Protokoll enthält Inselzeit in Millisekunden, Animations- und Windzeit in Sekunden, Kameraversatz, Wetter, Licht und Ausbau. Der Turmstrahl folgt der festgelegten Zeit und Linsenstufe.
+
+## Etappe 2 · Befund
+
+Die dunklen Fugen und Steine um die beiden Bogenfenster folgen der Rundung des Turms. Am Tisch lassen sich die gewölbten Seiten, einzelne Schriftzüge, die Maserung und die Lichtkanten des Lampenfußes unterscheiden. Die Vorlage hat größere Lichtkontraste und mehr Details im übrigen Raum. Die Überarbeitung der gesamten Beleuchtung bleibt Etappe 6 vorbehalten.
+
+Nur die drei Ausschnitte erhalten neue, beim ersten Anzeigen erzeugte Texturen. Die Ausgabefläche hat je nach Probe die doppelte, dreifache oder vierfache Breite und Höhe. Das kann auch die Abtastung gedrehter oder skalierter Ebenen wie des Lichtkegels verändern. Wetter, Lichtberechnung, Trefferflächen und Sichtmaske bleiben auf dem ursprünglichen Raster. Schatten, Regen, Katze, Glas und Lampenflamme werden weiterhin über den neuen Materialien gezeichnet.
+
+Der Bildvergleich bietet unter „Vergleich“ eine Gegenüberstellung von 4× mit jeweils einer anderen Stufe. Die vier Aufnahmen jeder Szene zeigen denselben Zustand. Die fünfte Aufnahme beim Bett zeigt die angehobene Wolldecke und die abgelegten Stiefel in einer separaten Schlafprobe. Für das Schlafzimmer gibt es keine externe Vorlage. Die Messreihen für 2× und 3× stammen noch aus den Versionen vor der neuen Schlafzimmerprobe.
+
+### Messung bei Regen · 1× und 2×
+
+Chrome 159.0.8154.58 unter Windows, 24 Bilder/s als Obergrenze. Nach zwölf Aufwärmbildern wurden je Ansicht 96 Intervalle gemessen. Die letzte Spalte zeigt die Zeit für Ticker und Zeichnen beim 95. Perzentil. In allen Messungen blieb die volle Partikeldichte erhalten.
+
+| Ansicht | Bilder/s vorher | Bilder/s Probe | Zeichenzeit vorher → Probe |
+| --- | ---: | ---: | ---: |
+| Desktop · Küste | 23,75 | 23,71 | 2,4 → 2,4 ms |
+| Desktop · Stube | 23,75 | 23,76 | 2,1 → 2,2 ms |
+| Desktop · Schlafzimmer | 23,75 | 23,75 | 2,0 → 1,9 ms |
+| Hochformat · Küste | 23,72 | 23,72 | 2,7 → 2,5 ms |
+| Hochformat · Stube | 23,76 | 23,75 | 2,2 → 3,2 ms |
+| Hochformat · Schlafzimmer | 23,80 | 23,76 | 2,4 → 2,5 ms |
+
+Die [Messwerte der Probe](preview.json) enthalten wie die Ausgangsdaten zwei Stichproben des JavaScript-Heaps pro Ansicht. Die Stichproben lagen vor dem Umbau bei 14,8–19,3 MB und im Vergleichslauf bei 23,4–30,6 MB. Der Vergleichslauf verarbeitet zusätzlich die 2×-Bilder und wiederholte Umschaltungen. Bildkodierung und Speicherbereinigung beeinflussen diese Werte. Sie erlauben keine direkte Zuordnung zum Grafikspeicher. Für eine einzelne RGBA-Ausgabefläche mit vier Bytes je Pixel beträgt der rechnerische Mehrbedarf bei 2× rund 1,65 MB auf dem Desktop und 1,78 MB im Hochformat.
+
+### Messung bei Regen · 3×
+
+Für 3× werden die Steinfugen, Keilsteine, Seitenkanten, Schriftzüge und Lichtreflexe auf Messing und Glas direkt auf dem feineren Raster gezeichnet. Die [Messwerte](preview-3x.json) stammen aus demselben Messverfahren. Die Partikeldichte blieb durchgehend auf der höchsten Stufe.
+
+| Ansicht | Ausgabe | Bilder/s | Zeichenzeit p95 |
+| --- | --- | ---: | ---: |
+| [Desktop · Küste](preview-3x-desktop-coast-rain.png) | 1449 × 852 | 23,75 | 2,5 ms |
+| [Desktop · Stube](preview-3x-desktop-study-rain.png) | 1449 × 852 | 23,75 | 2,1 ms |
+| [Hochformat · Küste](preview-3x-mobile-coast-rain.png) | 828 × 1611 | 23,76 | 2,4 ms |
+| [Hochformat · Stube](preview-3x-mobile-study-rain.png) | 828 × 1611 | 23,76 | 2,2 ms |
+
+Gegenüber 1× beansprucht eine einzelne RGBA-Ausgabefläche bei 3× rechnerisch rund 4,39 MB mehr auf dem Desktop und 4,74 MB mehr im Hochformat. Kleine Zeitunterschiede zwischen den Durchläufen lassen keinen Schluss auf einen Geschwindigkeitsvorteil zu. Vor einer Freigabe als Standard die Last auf einem echten Telefon messen. Die bisherigen Werte stammen aus Chrome mit Touch-Emulation.
+
+### Messung bei Regen · 4×
+
+Die Bogenfenster haben jetzt Schlusssteine, tiefe Laibungen und abgesetzte Sohlbänke. Auf dem Schreibtisch kommen verzierte Anfangsbuchstaben, einzelne Papierlagen und feine Reflexe am Lampenglas hinzu. Beim Bett sind die Stickerei und der Saum der Wolldecke, die gedrechselten Pfosten und die Kissenfalten in allen drei Probenstufen zu sehen.
+
+Die [4×-Messwerte](preview-4x.json) zeigen volle Partikeldichte in allen sechs Messungen. Die Ausgabefläche folgt dem Seitenverhältnis. Bei 4× sind das 1932 × 1136 Pixel im Desktopversuch und 1104 × 2148 Pixel im Hochformat. Eine einzelne RGBA-Ausgabefläche braucht damit gegenüber 1× rund 8,23 bzw. 8,89 MB zusätzlich. Die Messungen im Hochformat verwenden die Mobilgeräte-Emulation von Chrome.
+
+| Ansicht | Bilder/s | Zeichenzeit p95 |
+| --- | ---: | ---: |
+| [Desktop · Küste](preview-4x-desktop-coast-rain.png) | 23,76 | 2,7 ms |
+| [Desktop · Stube](preview-4x-desktop-study-rain.png) | 23,75 | 2,1 ms |
+| [Desktop · Schlafzimmer](preview-4x-desktop-bedroom-rain.png) | 23,75 | 1,9 ms |
+| [Hochformat · Küste](preview-4x-mobile-coast-rain.png) | 23,76 | 2,6 ms |
+| [Hochformat · Stube](preview-4x-mobile-study-rain.png) | 23,75 | 2,5 ms |
+| [Hochformat · Schlafzimmer](preview-4x-mobile-bedroom-rain.png) | 23,79 | 2,0 ms |
+
+## Nachprüfen
+
+- `npm run check:graphics` vergleicht die 52 Ausgangsbilder, je sechs Regenbilder in 2× bis 4× und zwei 4×-Schlafbilder. Der Test prüft Spielzustand, Wetter, Licht, Kameradaten und Trefferflächen in allen vier Durchläufen und misst die Leistung mit 4×. Nach dem Aufwachen muss die ursprüngliche Bettansicht zurückkehren.
+- `npm run check:graphics -- --quick` lässt die Zeitmessung aus. Der Wechseltest prüft bei ruhender Szene die feinen Bildpunkte, die Wiederholbarkeit jeder Stufe, die Anzahl der Grafikobjekte und den Erhalt der Wolkentextur.
+- `npm run check:acceptance -- --preview-4x` aktiviert 4× für den Wetter-, Sichtbarkeits-, Bedienungs- und Dauerlauf. Mit `--preview-3x` läuft die Prüfung in 3×, mit `--preview` in 2× und ohne Zusatz in 1×.
+- `npm run check:bedroom -- --preview-4x` prüft das Schlafzimmer einschließlich Möbeln, Schlaf, Ton und Nachtmodus in 4×.
+- `npm run check:graphics -- --samples-4x` erneuert die 4×-Bilder und deren Messprotokoll. Für 3× heißt der Zusatz `--samples-3x`, für 2× `--samples`. Mit `--samples-bedroom` werden die Regenbilder des Schlafzimmers in allen Probenstufen neu aufgenommen. Die erstmalige Aufnahme mit `--baseline` verlangt ein noch nicht vorhandenes Zielverzeichnis und kann diesen Bestand daher nicht überschreiben.
+
+Bei abweichender Chrome-Version kann die PNG-Kodierung abweichen. Unterschiede vor einer Neuaufnahme überprüfen.

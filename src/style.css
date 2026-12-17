@@ -654,6 +654,12 @@ dialog :is(button,input,summary,select):focus-visible, #cards button:focus-visib
 }
 
 #preferences > label { min-height: 44px; color: #ffe6b4 }
+.art-choice { justify-content: space-between; flex-wrap: wrap }
+#art-preview {
+  font: inherit; color: var(--gold); background: #0e1e2d;
+  border: 1px solid #546a7e; border-radius: 5px;
+  min-height: 44px; padding: 4px 10px; cursor: pointer;
+}
 .volumes {
   margin: 8px 0;
   padding: 12px clamp(12px,2vw,22px);

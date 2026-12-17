@@ -5,6 +5,7 @@ import { createWindowGlass } from './interior.js'
 import { bedroomWall, candle } from './bedroomWall.js'
 import { hearth, firelight } from './hearth.js'
 import { bedroomPieces } from '../game/workshop.js'
+import { bedDetail } from './bedDetail.js'
 
 const ink='#141323', honey='#ffcb74', wood='#86412c', cream='#ffe3ac'
 
@@ -222,7 +223,7 @@ function furniture(p,l,shown,sleeping) {
   hearth(p,l)
 }
 
-export function createBedroom({w,h},layer) {
+export function createBedroom({w,h},layer,detail) {
   const layout=bedroomLayout(w,h), room=surface(w,h)
   const {pane,bed,floor,stove,scale}=layout
   const drawGlass=createWindowGlass(pane,layer,'bedroom')
@@ -245,6 +246,7 @@ export function createBedroom({w,h},layer) {
   let previous,lastTime
   return {
     pane,
+    showDetail:detail(walls,(density,sleeping)=>bedDetail(layout,density,sleeping)),
     draw(frame,pieces) {
       const {time,sky,sleeping}=frame
       drawGlass(frame)

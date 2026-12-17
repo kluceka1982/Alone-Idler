@@ -10,12 +10,43 @@ export function createLayers(stage) {
     planes[name] = stage.addChild(new Container({ label: name }))
   }
 
-  function layer(plane, pixels, x=0, y=0) {
+  function makeSprite(pixels) {
     const texture = Texture.from(pixels.canvas)
     texture.source.scaleMode = 'nearest'
-    const sprite = new Sprite(texture)
+    return new Sprite(texture)
+  }
+
+  function layer(plane, pixels, x=0, y=0) {
+    const sprite = makeSprite(pixels)
     sprite.position.set(x,y)
     return planes[plane].addChild(sprite)
+  }
+
+  // Insert the sample directly over its material, below the existing
+  // light, shadows and moving foreground. Toggling never resets the scene.
+  const samples = new WeakSet()
+  function detail(base,draw) {
+    const cache=new Map()
+    let active
+    return (scale,x=0,y=0,sleeping=false)=>{
+      // The raised and flat quilt have different outlines at the same scale.
+      const key=sleeping?'sleep-'+scale:scale
+      if(scale>1 && !cache.has(key)) {
+        const pixels=draw(scale,sleeping)
+        const sprite=makeSprite(pixels)
+        sprite.scale.set(1/scale)
+        samples.add(sprite)
+        base.parent.addChildAt(sprite,base.parent.getChildIndex(base)+1)
+        cache.set(key,{sprite,x:pixels.x,y:pixels.y})
+      }
+      const next=cache.get(key)
+      if(active && active!==next) active.sprite.visible=false
+      active=next
+      if(active) {
+        active.sprite.visible=true
+        active.sprite.position.set(x+active.x,y+active.y)
+      }
+    }
   }
 
   function placeBeam(ray, light) {
@@ -56,7 +87,8 @@ export function createLayers(stage) {
     ctx.save()
     ctx.globalCompositeOperation='destination-out'
     function cover(sprite) {
-      if(!sprite.visible || !sprite.alpha) return
+      // The base art already supplies the original silhouette at 1×.
+      if(!sprite.visible || !sprite.alpha || samples.has(sprite)) return
       ctx.globalAlpha=sprite.alpha
       ctx.drawImage(sprite.texture.source.resource,sprite.x,sprite.y)
     }
@@ -86,5 +118,5 @@ export function createLayers(stage) {
     return false
   }
 
-  return { layer, placeBeam, clear, showRoom, inSight }
+  return { layer, detail, placeBeam, clear, showRoom, inSight }
 }

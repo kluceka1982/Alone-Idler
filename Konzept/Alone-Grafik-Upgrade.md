@@ -2,7 +2,9 @@
 
 Ergänzung zum [Spielkonzept](Alone-Konzept.md) und zu [Wetter und Atmosphäre](Alone-Wetter-und-Atmosphaere.md) · 18. Dezember 2026
 
-Grundlage ist Version 0.20.3. Die folgenden neun Etappen beschreiben die geplante Überarbeitung. Die Auflösungen und Arbeitsanteile sind Vorschläge für die Erprobung.
+Grundlage des Plans ist Version 0.20.3. Die Auflösungen und Arbeitsanteile sind Vorschläge für die Erprobung.
+
+**Stand 0.20.8 · Etappen 1 und 2.** Der [Bildvergleich](../checks/graphics/vergleich.html) zeigt Turm, Schreibtisch und Bett in 1× bis 4×. Für den Turm und die Stube stehen die Vorlagen daneben, für das Bett eine zusätzliche Schlafansicht. Unter „Spielmenü → Einstellungen → Grafikprobe“ gilt die gewählte Auflösung bis zum Neuladen. [Messwerte und Prüfablauf](../checks/graphics/README.md) dokumentieren die Grundlage für die nächste Etappe.
 
 ## 1. Das Zielbild
 
@@ -77,8 +79,9 @@ Im üblichen Desktopformat beträgt die logische Höhe der Szene rund 284 Pixel.
 | 1× | 284 px | Bestehende Darstellung für Vergleich und Rückkehr |
 | 2× | 568 px | Erster Prototyp an Turm und Schreibtisch |
 | 3× | 852 px | Optionaler Vergleich bei ausreichenden Leistungsreserven |
+| 4× | 1136 px | Detailprobe für die Bogenfenster, den Schreibtisch und das Bett |
 
-Doppelte Breite und Höhe ergeben viermal so viele Bildpunkte pro Fläche. Zunächst nur die beiden Proben höher auflösen und auch die Ausgabe auf dem Bildschirm prüfen. Die zusätzlichen Details müssen nach der endgültigen Skalierung sichtbar bleiben. Für das Hochformat gilt weiterhin die bestehende responsive Berechnung.
+Vierfache Breite und Höhe ergeben sechzehnmal so viele Bildpunkte pro Fläche. Die zusätzlichen Details der drei Proben müssen nach der endgültigen Skalierung sichtbar bleiben. Für das Hochformat gilt weiterhin die bestehende responsive Berechnung.
 
 ### Besonders empfindliche Stellen
 

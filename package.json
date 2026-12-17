@@ -2,7 +2,7 @@
   "name": "alone",
   "private": true,
   "type": "module",
-  "version": "0.20.5",
+  "version": "0.20.8",
   "scripts": {
     "dev": "vite",
     "build": "vite build --base=./",
@@ -12,6 +12,7 @@
     "check:acceptance": "node checks/acceptance.mjs",
     "check:realtime": "node checks/acceptance.mjs --realtime",
     "check:scene": "node checks/scene.mjs",
+    "check:graphics": "node checks/graphics.mjs",
     "check:bedroom": "node checks/bedroom.mjs",
     "check:controls": "node checks/controls.mjs",
     "check:chapters": "node checks/chapters.mjs",
