@@ -1,21 +1,21 @@
 import { tasks } from '../game/rules.js'
 import { LAMP_Y } from './anchors.js'
-import { drawFeeding, feedingDuration } from './gulls.js'
+import { drawFeeding } from './gulls.js'
 
 const ink='#101626'
 const coat='#a45b21'
 const seam='#de8c31'
 const rim='#ffd481'
 
-export function keeperPose(state,layout,time,feedingTime = Infinity, atFire = false) {
+export function keeperPose(state,layout,time,feeding,atFire = false) {
   const task=state.task
   const phase=task && state.motion ? state.progress/(1000*tasks[task].seconds) : 0.45
   const breath=Math.round(Math.sin(time*2.35)*0.65)
-  if(state.motion && feedingTime < feedingDuration) {
-    const windup=ease(feedingTime/0.32)
-    const toss=ease((feedingTime-0.32)/0.28)
-    const rest=ease((feedingTime-0.68)/0.45)
-    return { task:'feed',feedingTime,breath,x:layout.end+18,y:85,
+  if(state.motion && feeding) {
+    const windup=ease(feeding.time/0.32)
+    const toss=ease((feeding.time-0.32)/0.28)
+    const rest=ease((feeding.time-0.68)/0.45)
+    return { task:'feed',feeding,breath,x:layout.end+18,y:85,
       handX:Math.round(-10+5*windup-13*toss+8*rest),
       handY:Math.round(-10+4*windup-10*toss+8*rest) }
   }
@@ -109,7 +109,8 @@ export function drawKeeper(p,world,frame,pose) {
   const head=(seated?-19:-24)+breath
   ctx.save()
   ctx.translate(world.x+pose.x,world.y+pose.y)
-  oval('#080d1a96',0,0,11,2)
+  if(pose.atFire) oval('#080d1a96',2,-5,8,1)
+  else oval('#080d1a96',0,0,11,2)
   if(task==='fish') {
     rect(ink,-3,-8,12,9)
     rect('#764333',-2,-7,10,6)

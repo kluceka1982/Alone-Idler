@@ -1,6 +1,11 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.19.1',
+    title: 'Zu meinen Füßen',
+    story: 'Am Steg warf ich den Möwen einen Fisch nach dem anderen zu. Später saß ich auf dem flachen Stein am Feuer, und die Katze rollte sich an meinen Stiefeln zusammen. Beim ersten Regentropfen war sie schon auf dem Weg zurück in die Stube.',
+  },
+  {
     version: '0.19.0',
     title: 'Glut auf den Klippen',
     story: 'Auf den Klippen habe ich ein paar Scheite zwischen die Steine gelegt. Der Regen löschte die Flammen, doch kaum war der Schauer vorüber, knackte es schon wieder im Holz. Ich setzte mich dazu und hielt die Hände übers Feuer.',

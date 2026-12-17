@@ -1,6 +1,7 @@
 import { archX, windowScale } from './art/anchors.js'
 import { door } from './art/anchors.js'
 import { glyph } from './art/icons.js'
+import { feedingAt } from './art/gulls.js'
 
 export function clampPan(value,size,zoom) {
   const limit = size*(zoom-1)/2
@@ -11,11 +12,12 @@ export function setupView(startInside=false) {
   const $ = id => document.getElementById(id)
   const world = $('world'), canvas = $('scene'), view = $('view')
   let zoom=1, x=0, y=0, drag, onChange
-  let feedingAt = -Infinity
-  function showCoast(feed = false) {
+  let feedingStart = 0, fish = 0
+  function showCoast(amount = 0) {
     if (!$('entry').hidden) $('exit').click()
     if (zoom !== 1) $('zoom').click()
-    feedingAt = feed ? performance.now() : -Infinity
+    fish = amount
+    feedingStart = performance.now()
   }
   function apply() {
     x=clampPan(x,view.clientWidth,zoom)
@@ -111,7 +113,7 @@ export function setupView(startInside=false) {
   }
   return {
     positionDoor,arrange,visibleArea,showCoast,
-    get feedingTime(){ return (performance.now()-feedingAt)/1000 },
+    get feeding(){ return feedingAt((performance.now()-feedingStart)/1000,fish) },
     onChange(fn){onChange=fn},
     get inside(){ return !$('entry').hidden },
   }

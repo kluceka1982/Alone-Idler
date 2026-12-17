@@ -2,7 +2,7 @@ const ink = '#11192a'
 
 // A sheltered patch of bare stone on the sloping foreground cliff.
 function ledge({poly,line,oval,rect},lit,snow) {
-  poly(ink,-20,0,-12,-6,32,-7,39,0,31,9,8,7,-4,12,-15,8)
+  poly(ink,-20,0,-12,-6,32,-7,39,0,31,9,21,14,7,13,-4,12,-15,8)
   poly('#353c49',-18,2,33,1,29,7,9,5,-4,10,-14,7)
   poly('#50515a',-16,3,-4,4,-7,9,-14,7)
   poly('#262e3e',1,5,18,3,14,7,5,6,-3,10)
@@ -10,6 +10,9 @@ function ledge({poly,line,oval,rect},lit,snow) {
   line(snow?'#e7eef4':'#999079',-15,4,1,6)
   line('#353a44',17,2,13,4)
   rect('#252f3b',10,6,3)
+  poly('#44434b',0,6,33,3,26,10,19,13,6,11)
+  poly(snow?'#abbfcb':'#746454',0,5,28,2,31,6,20,10,6,9)
+  line(lit?'#d59657':'#948975',5,9,18,10)
   oval(lit?'#8f5431':'#3e4148',0,0,16,5)
   oval(ink,0,0,12,4)
   for(const [x,y] of [[-11,0],[-8,-3],[0,-4],[8,-3],[11,0],[-8,2],[-3,4],[4,4],[9,2]]) {
@@ -17,6 +20,20 @@ function ledge({poly,line,oval,rect},lit,snow) {
     oval('#53535b',x,y,2,1)
     line(lit?'#ffa247':'#929599',x-1,y-1,x+1,y-1)
   }
+}
+
+// A broad, flat seat just below the keeper's coat, with the lit face to the left.
+function seat({poly,oval,line,rect},lit,snow) {
+  oval('#13192ba6',28,2,12,2)
+  poly(ink,17,1,18,-5,22,-8,32,-9,37,-5,39,1,34,4,22,4)
+  poly('#404051',18,0,20,-5,35,-5,37,0,33,3,23,3)
+  poly(lit?'#9c6244':'#646171',18,0,20,-5,29,-5,26,2,22,2)
+  poly(lit?'#e39652':'#928c88',18,0,20,-5,23,-4,20,1)
+  poly(snow?'#bbccda':'#88828a',19,-5,23,-7,32,-8,36,-5,30,-4,22,-4)
+  line(lit?'#ffd88c':'#b0a399',20,-5,30,-5)
+  line('#292e3d',31,-3,29,1)
+  rect('#736474',33,-3,2)
+  rect('#b9a489',32,-6,2)
 }
 
 function logs({line,oval},lit) {
@@ -61,6 +78,7 @@ export function drawCamp(p,world,frame) {
   p.ctx.save()
   p.ctx.translate(world.x+x,world.y+y)
   ledge(p,lit,snowCover>0.3)
+  seat(p,lit,snowCover>0.3)
   if(lit) {
     p.glow(0,-4,43,'#ff8a253e')
     if(time) for(let i=0;i<6;i++) {

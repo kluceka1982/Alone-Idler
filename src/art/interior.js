@@ -160,7 +160,7 @@ export function createInterior(layout,layer) {
         front.oval('#632e1d',x,y-14,5,1)
         steam(front,x,y-17,frame.time+0.7,0.82)
       }
-      drawCat(front,cat,frame.time)
+      if(cat) drawCat(front,cat,frame.time)
       warmth.texture.source.update()
     },
   }

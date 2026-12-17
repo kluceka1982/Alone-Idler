@@ -5,6 +5,8 @@ import { exportProgress, importProgress, newGame } from '../src/game/state.js'
 import { dryTime, rainIntensity, weatherAt } from '../src/game/weather.js'
 import { createSceneFrame, viewport } from '../src/sceneFrame.js'
 import { keeperPose } from '../src/art/keeper.js'
+import { createCat } from '../src/art/cat.js'
+import { roomLayout } from '../src/art/study.js'
 
 const backup = state => importProgress(exportProgress(state,false),false)
 
@@ -84,5 +86,41 @@ test('the idle keeper sits by the flames only while dry, even with motion disabl
     assert.ok(pose().atFire)
     advance(s,600000)
     assert.ok(!pose().atFire)
+  }
+})
+
+test('the cat curls up at the keeper’s feet and runs home when the shower arrives',()=>{
+  for (const [w,h] of [[320,472],[1440,846]]) {
+    const view=viewport(w,h)
+    const {camp}=view.layout
+    const room=roomLayout(view.w,view.h)
+    const stepCat=createCat(), scene=createSceneFrame()
+    const s={...newGame(0),motion:true,campfire:300000}
+    function step(dt,inside=false) {
+      const frame=scene.step(dt,view,s)
+      const keeper=keeperPose(s,view.layout,frame.time,null,frame.fire)
+      return stepCat(frame,room,false,{camp,join:keeper.atFire,inside})
+    }
+    assert.equal(step(300).action,'walk')
+    const curled=step(2600)
+    assert.equal(curled.place,'camp')
+    assert.equal(curled.action,'sleep')
+    assert.ok(curled.x>camp.x && curled.x<camp.x+25 && curled.y>camp.y)
+    advance(s,90000)
+    const returning=step(600)
+    assert.equal(returning.action,'walk')
+    assert.equal(returning.dir,-1)
+    assert.equal(step(1100).place,'hearth')
+    assert.equal(step(2000,true).action,'sleep')
+    advance(s,210000)
+    assert.equal(step(3000).place,'camp')
+    selectTask(s,'wood')
+    assert.equal(step(2000).place,'hearth')
+    selectTask(s,'wood')
+    s.motion=false
+    assert.equal(step(0).action,'sleep')
+    assert.equal(step(0).place,'camp')
+    advance(s,600000)
+    assert.equal(step(0).place,'hearth')
   }
 })

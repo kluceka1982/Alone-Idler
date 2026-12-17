@@ -1,4 +1,5 @@
 import { random } from './pixels.js'
+import { door } from './anchors.js'
 
 const fur='#0a101d', sheen='#212639', rim='#f2ad5c'
 
@@ -25,14 +26,50 @@ function chooseBed(current,{rain,sky,date,wind=0,snow=0,frost=0,storm=0,thunders
   return supports.findIndex(place=>(draw-=weights[place])<0)
 }
 
+// Follow the path from the tower, then pass in front of the fire ring.
+// The same route can be reversed mid-stride when a shower starts.
+function campPose({x,y},progress,outbound) {
+  const place='camp'
+  if(progress>=0.9) return {place,x:x+15,y:y+9,dir:-1,action:progress===1?'sleep':'sit'}
+  const bend=Math.min(x-16,38)
+  const path=[[door.x,door.y+14],[14,38],[bend,53],[x-16,y+5],[x+15,y+9]]
+  // The grassy stretch is much longer on wide screens. Keep a steady pace.
+  const lengths=path.slice(1).map(([a,b],i)=>Math.hypot(a-path[i][0],b-path[i][1]))
+  let distance=progress/0.9*lengths.reduce((sum,n)=>sum+n,0)
+  let i=0
+  while(i<lengths.length-1 && distance>lengths[i]) distance-=lengths[i++]
+  const u=distance/lengths[i]
+  const [a,b]=path[i], [c,d]=path[i+1]
+  return {place,dir:outbound?1:-1,action:'walk',
+    x:Math.round(a+(c-a)*u),y:Math.round(b+(d-b)*u)}
+}
+
 // Decide only at the end of a stop, never on a redraw or a resize.
 export function createCat(day=1) {
   const rand=random(143+(day-1)*977)
   let index=supports.indexOf('sill'), goal=index, next=index, since=0, rest=10, travel=0
   let sleep=false, wash=false, gaze=false, dir=-1
   let lastThunder, startled=-Infinity
-  return (frame,layout,woven=false)=>{
+  let trip=0, lastTime=0
+  return (frame,layout,woven=false,coast)=>{
     const {time,rain,sky}=frame
+    const dt=time-lastTime
+    lastTime=time
+    if(coast && (trip || coast.join)) {
+      const {camp,join,inside}=coast
+      if(!frame.motion || inside) trip=join?1:0
+      else trip=Math.min(1,Math.max(0,trip+dt*(join?1/2.8:-1/1.6)))
+      if(trip>0) return campPose(camp,trip,join)
+      // Back indoors, dry off by the stove before picking the next bed.
+      index=goal=next=supports.indexOf('hearth')
+      since=time
+      rest=18
+      travel=0
+      dir=1
+      sleep=true
+      wash=gaze=false
+      startled=-Infinity
+    }
     while(time>=since+rest+travel) {
       since+=rest+travel
       if(!travel) {
@@ -91,6 +128,51 @@ export function createCat(day=1) {
     }
     return pose
   }
+}
+
+// At island scale keep the ears, whiskers and the stripe of light on the
+// curled tail on whole pixels, even when the cat is only eight pixels tall.
+export function drawCoastCat({ctx,rect,oval,line,poly},world,cat,time) {
+  const asleep=cat.action==='sleep', walking=cat.action==='walk'
+  ctx.save()
+  ctx.translate(world.x+cat.x,world.y+cat.y)
+  ctx.scale(cat.dir,1)
+  oval('#08091890',0,0,9,1)
+  if(asleep) {
+    const breath=Math.sin(time*2.35)>0.6?1:0
+    oval(rim,-2,-4,6,3+breath)
+    oval(fur,-2,-3,6,3+breath)
+    oval('#3b3543',-3,-5-breath,3,1)
+    line(fur,-8,-3,-6,0,2)
+    line(fur,-6,0,2,0,2)
+    line('#85492e',-7,-2,-5,-1)
+    line('#d6823d',-5,-1,0,-1)
+    rect('#ffc57a',4,0,3)
+  } else if(walking) {
+    const stride=Math.round(2*Math.sin(time*18))
+    for(const side of [-1,1]) {
+      line(sheen,side*4,-5,side*(4-stride),0,2)
+      line(fur,side*4,-5,side*(4+stride),0,2)
+    }
+    line(fur,-6,-6,-10,-10+stride,2)
+    oval(fur,0,-5,7,3)
+    line(rim,-5,-7,2,-8)
+  } else {
+    oval(fur,-1,-4,5,5)
+    line(fur,-2,-1,-8,0,2)
+    line(rim,-4,-7,-1,-9)
+    rect('#efad60',3,0,2)
+  }
+  const x=walking?6:asleep?4:2, y=walking?-8:asleep?-5:-11
+  oval(fur,x,y,4,3)
+  poly(fur,x-4,y,x-4,y-5,x,y-2,x+3,y-5,x+4,y)
+  line(rim,x-4,y-6,x-2,y-3)
+  line('#ffe19b',x+3,y-6,x+3,y-2)
+  rect('#b86e48',x+2,y-4)
+  rect(asleep?'#ffca79':'#ffd35b',x+1,y,2)
+  rect('#ffe5a0',x+4,y+1)
+  rect('#bd7d55',x+4,y+2,3)
+  ctx.restore()
 }
 
 export function drawCat(p,cat,time) {

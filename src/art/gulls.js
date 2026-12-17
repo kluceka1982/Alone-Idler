@@ -4,6 +4,15 @@ const grey = '#a4b9c9'
 const release = 0.6
 const catchTime = 1.4
 export const feedingDuration = 3.2
+const interval = feedingDuration/2
+
+// Start the next toss just after the catch, while the last pair flies away.
+export function feedingAt(elapsed,amount) {
+  const throws = amount>=50 ? 5 : amount>=10 ? 4 : Math.min(amount,3)
+  if (!throws || elapsed<0 || elapsed>=(throws-1)*interval+feedingDuration) return null
+  const index = Math.min(throws-1,Math.floor(elapsed/interval))
+  return {time:elapsed-index*interval,index}
+}
 
 // The tip of the beak is the anchor for both the flight and the catch.
 export function gull({ctx,poly,rect,oval,line},x,y,flap) {
@@ -36,7 +45,13 @@ function fish({rect,oval,poly},x,y) {
   poly('#5298af',x+3,y,x+7,y-3,x+7,y+3)
 }
 
-export function drawFeeding(p,{feedingTime:t,handX,handY}) {
+export function drawFeeding(p,{feeding,handX,handY}) {
+  const {time,index} = feeding
+  if(index && time<interval) drawThrow(p,time+interval)
+  drawThrow(p,time,handX,handY)
+}
+
+function drawThrow(p,t,handX,handY) {
   const {ctx} = p
   const flight = t-catchTime
   const x = -45+57*flight

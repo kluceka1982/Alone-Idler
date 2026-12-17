@@ -2,9 +2,9 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { coastalWeather } from '../src/art/weather.js'
 import { keeperPose } from '../src/art/keeper.js'
-import { feedingDuration } from '../src/art/gulls.js'
+import { feedingAt, feedingDuration } from '../src/art/gulls.js'
 import { createSceneFrame, viewport } from '../src/sceneFrame.js'
-import { advance, buy, selectTask } from '../src/game/rules.js'
+import { advance, buy, selectTask, takeFish } from '../src/game/rules.js'
 import { newGame } from '../src/game/state.js'
 
 const view=viewport(1440,846)
@@ -13,12 +13,28 @@ test('the throw follows the end of the pier, finishes and respects reduced motio
   const state={...newGame(0),motion:true,task:'wood'}
   for(const pier of [0,5]) {
     const {layout}=viewport(320,472,pier)
-    const pose=t=>keeperPose(state,layout,0,t)
+    const pose=(t=Infinity)=>keeperPose(state,layout,0,feedingAt(t,1))
     assert.equal(pose(0).task,'feed')
     assert.equal(pose(0).x,layout.end+18)
     assert.ok(pose(0.6).handX<pose(0.3).handX)
     assert.deepEqual(pose(feedingDuration),pose())
-    assert.equal(keeperPose({...state,motion:false},layout,0,1).task,'wood')
+    assert.equal(keeperPose({...state,motion:false},layout,0,feedingAt(1,50)).task,'wood')
+  }
+})
+
+test('larger portions show several throws but only spend the fish once',()=>{
+  for(const [amount,throws] of [[1,1],[2,2],[5,3],[10,4],[50,5],[60750,5]]) {
+    const state={...newGame(0),motion:true,fish:amount}
+    assert.ok(takeFish(state,amount))
+    const after=structuredClone(state)
+    const swings=new Set()
+    for(let i=0;i<24*10;i++) {
+      const pose=keeperPose(state,view.layout,0,feedingAt(i/24,amount),true)
+      if(pose.task==='feed' && pose.handX===-18) swings.add(pose.feeding.index)
+    }
+    assert.equal(swings.size,throws)
+    assert.ok(keeperPose(state,view.layout,0,feedingAt(10,amount),true).atFire)
+    assert.deepEqual(state,after)
   }
 })
 

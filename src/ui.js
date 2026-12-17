@@ -128,7 +128,7 @@ export function createUI(state, actions) {
     feeding.close()
     $('#logbook').close()
     const wood = stockKey === 'wood'
-    actions.view.showCoast(!wood && state.motion)
+    actions.view.showCoast(!wood && state.motion ? amount : 0)
     update()
     const message = wood ? ' aufgelegt' + (previewRain ? ' · Regenpause' : '') : ' an die Möwen verfüttert'
     showMessage(stockCount(amount) + message, 2000)

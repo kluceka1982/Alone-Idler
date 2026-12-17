@@ -5,7 +5,7 @@ import { strand, west } from './art/discoveries.js'
 import { shipping } from './art/shipping.js'
 import { roomLayout } from './art/study.js'
 import { createInterior } from './art/interior.js'
-import { createCat } from './art/cat.js'
+import { createCat, drawCoastCat } from './art/cat.js'
 import { Application } from 'pixi.js'
 import { surface } from './art/pixels.js'
 import { landscape, disc } from './art/coast.js'
@@ -186,17 +186,20 @@ export async function createScene(canvas, state, controls, ambience, observe) {
     drawSnow(sea,world,current,0)
     drawSnow(sea,world,current,1)
     water.texture.source.update()
-    const pose = keeperPose(state,world.layout,time,inside ? undefined : controls.feedingTime,current.fire)
-    const cat = stepCat(current,world.roomLayout,state.workshop?.pieces.rug?.shown)
+    const pose = keeperPose(state,world.layout,time,controls.feeding,current.fire)
+    const clue = inside && lights===2 && journal.cat===undefined
+    const cat = stepCat(current,world.roomLayout,state.workshop?.pieces.rug?.shown,{
+      camp:world.layout.camp,join:pose.atFire && !clue,inside,
+    })
     if (inside) {
       const {pane}=room.layout
-      if(lights===2 && state.journal.cat===undefined) {
+      if(clue) {
         const lookingRight=state.journal.shore!==undefined
         // Keep the clue on the sill even while the cat reacts to thunder.
         Object.assign(cat,{x:pane.x+Math.round(pane.width*0.72),y:pane.bottom,dir:lookingRight?1:-1})
         if(!cat.reacting) cat.action=lookingRight?'sit':'watch'
       }
-      room.draw(current,cat,journal.return!==undefined && !journal.cleared,journal,state.workshop)
+      room.draw(current,cat.place==='camp'?null:cat,journal.return!==undefined && !journal.cleared,journal,state.workshop)
     } else {
       const brightness = current.date.season===3 ? 0 : moon.alpha*Math.max(0,1-rain*2)
       front.ctx.clearRect(0,0,world.w,world.h)
@@ -214,12 +217,13 @@ export async function createScene(canvas, state, controls, ambience, observe) {
       } else {
         drawKeeper(front,world,current,pose)
       }
+      if(cat.place==='camp') drawCoastCat(front,world,cat,time)
       fireflies(front,world,time,brightness,cutter.visible ? pose : null)
       drawRain(front,world,current,2)
       drawSnow(front,world,current,2)
       particles.texture.source.update()
     }
-    ambience(current,pose,inside,cat.action)
+    ambience(current,pose,inside,cat.place==='camp'?null:cat.action)
     const {wonder}=current
     if(wonder?.alpha>=0.5 && journal[wonder.key]===undefined &&
        Math.abs(state.elapsed-lastProbe)>=200 && !document.hidden && !document.querySelector('dialog[open]')) {
