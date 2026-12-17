@@ -1,3 +1,6 @@
+import { DAY } from './calendar.js'
+import { restoreChapters } from './chapters.js'
+
 const order=['map','three','tide','glass','shore','cat','return','cup']
 export const everyday=['wood','fish','light','axe','pier','lens','garden','greenhouse']
 
@@ -12,8 +15,7 @@ export function record(state,key,at=state.elapsed) {
 
 // One high water per game day, with at least one game hour after the sketch.
 export function highWater(first) {
-  const day=1440000
-  return 150000+Math.ceil((first+60000-150000)/day)*day
+  return 150000+Math.ceil((first+60000-150000)/DAY)*DAY
 }
 
 export function checkTide(state) {
@@ -51,6 +53,7 @@ export function restoreJournal(state) {
     last=at
   }
   for(const key of everyday) if(valid(saved?.[key])) record(state,key,saved[key])
+  restoreChapters(state,saved,valid)
   if(state.journal.map!==undefined) state.journal.inside=saved.inside===true
   if(state.journal.cup!==undefined && saved.cleared===true) state.journal.cleared=true
 }

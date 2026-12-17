@@ -1,7 +1,7 @@
 const ink = '#131d2b'
 
 // The same timber bed remains visible under the glass in the second stage.
-export function garden(p, stage, building = false) {
+export function garden(p, stage, building = false, season = 0) {
   const { rect, oval, line, glow } = p
   const glass = stage === 2
   if (glass || (building && stage === 1)) {
@@ -52,7 +52,7 @@ export function garden(p, stage, building = false) {
         rect('#75924c',x+side*3,28,2,2)
       }
       oval('#922e30',x,y,2)
-      rect('#ff793e',x-1,y-1,3,2)
+      rect(['#ffe166','#ff798c','#b296ec','#eff7ff'][season],x-1,y-1,3,2)
       rect('#ffdd77',x-1,y-1)
     }
   } else {

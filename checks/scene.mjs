@@ -2,7 +2,7 @@ import { migrate } from '../src/game/state.js'
 import { checkStudy } from './study.mjs'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
-import { checkFrame } from './frame.mjs'
+import { checkFrame, saveHashes } from './frame.mjs'
 import { mkdir, writeFile } from 'node:fs/promises'
 import save from './save.json' with { type: 'json' }
 
@@ -158,6 +158,7 @@ try {
     await page.close()
   }
   console.log(results)
+  await saveHashes()
   if (record) await writeFile(dir+'/metrics.json',JSON.stringify(results,null,2)+'\n')
 } finally {
   await browser?.close()

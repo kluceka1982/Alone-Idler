@@ -182,7 +182,7 @@ function woodlot(p,{x,y}) {
 }
 
 // Each cached plane shares the same local origin, including the reflection source.
-export function island(layout,lit,pier,plot,building) {
+export function island(layout,lit,pier,plot,building,season) {
   const {width,height,originX,originY,waterline}=layout
   const right=width-originX, bottom=height-originY
   const rand=random(759)
@@ -204,7 +204,7 @@ export function island(layout,lit,pier,plot,building) {
   cottage(house)
   if (plot || building) {
     house.ctx.translate(-154,-16)
-    garden(house,plot,building)
+    garden(house,plot,building,season)
   }
   house.ctx.restore()
   tower(house)

@@ -2,15 +2,17 @@
   "name": "alone",
   "private": true,
   "type": "module",
-  "version": "0.7.0",
+  "version": "0.8.3",
   "scripts": {
     "dev": "vite",
     "build": "vite build --base=./",
     "preview": "vite preview",
     "test": "node --test",
     "check:economy": "node checks/economy.mjs",
+    "check:acceptance": "node checks/acceptance.mjs",
     "check:scene": "node checks/scene.mjs",
     "check:controls": "node checks/controls.mjs",
+    "check:chapters": "node checks/chapters.mjs",
     "check:watch": "node checks/watch.mjs"
   },
   "dependencies": {

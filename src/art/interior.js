@@ -1,6 +1,7 @@
 import { random, surface } from './pixels.js'
 import { study } from './study.js'
 import { drawCat } from './cat.js'
+import { keepsakes } from './discoveries.js'
 
 function glass(p,{width,height},{time,rain,sky}) {
   const {ctx,rect,line}=p
@@ -114,10 +115,11 @@ export function createInterior(layout,layer) {
   const warmth=layer('room',front)
   return {
     layout,
-    draw(frame,cat,second) {
+    draw(frame,cat,second,journal) {
       glass(window,pane,frame)
       drops.texture.source.update()
       light(front,layout,frame)
+      keepsakes(front,layout,journal)
       if(second) {
         const {second:x,desk:y}=layout
         front.oval('#0e1725',x+8,y-7,5)

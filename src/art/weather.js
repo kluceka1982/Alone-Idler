@@ -1,5 +1,6 @@
 import { random, surface } from './pixels.js'
 import { headlands, offshoreRocks } from './coast.js'
+import { daylightAt } from '../game/calendar.js'
 
 const cloudBanks = [
   {
@@ -76,16 +77,13 @@ export function coastalWeather(time,rain) {
   return { wind, swell, surf: (0.32+0.68*wind)*swell }
 }
 
-export function sunlight(hour) {
-  const progress = Math.max(0,Math.min(1,(hour-5)/14))
+export function sunlight(hour, extension=0) {
+  const progress = Math.max(0,Math.min(1,(hour-5+extension)/(14+2*extension)))
   const elevation = progress > 0 && progress < 1 ? Math.sin(progress*Math.PI) : 0
-  const daylight = Math.max(0, Math.min(1, (7-Math.abs(12-hour))/1.6))
-  const dawn = Math.exp(-0.5*((hour-6)/1.5)**2)
-  const dusk = Math.exp(-0.5*((hour-19.5)/1.7)**2)
+  const dawn = Math.exp(-0.5*((hour-6+extension)/1.5)**2)
+  const dusk = Math.exp(-0.5*((hour-19.5-extension)/1.7)**2)
   return {
-    sunX: 0.1+0.8*progress, elevation, daylight,
-    moonAlpha: Math.max(0,1-daylight*2.5),
-    sunAlpha: Math.max(0,(daylight-0.4)/0.6),
+    sunX: 0.1+0.8*progress, elevation, ...daylightAt(hour, extension),
     mist: 0.12 + 0.8*dawn + 0.49*dusk,
     shadowX: 0.84 * Math.cos(progress*Math.PI),
     shadowY: 0.11 + 0.27*(1-elevation),
@@ -97,7 +95,7 @@ export function drift(time, speed, width, offset=0) {
   return (Math.round(time*speed+offset) % width + width) % width
 }
 
-export function atmosphere(layer, width, horizon) {
+export function atmosphere(layer, width, horizon, mapped) {
   const banks = cloudBanks.map(bank => {
     const y = Math.round(horizon*bank.altitude)-30
     return {
@@ -106,7 +104,7 @@ export function atmosphere(layer, width, horizon) {
       day: layer(clouds(width,bank,bank.day),0,y),
     }
   })
-  layer(headlands(width),0,horizon-50)
+  layer(headlands(width,mapped),0,horizon-50)
   const far = layer(mist(width,false),0,horizon-26)
   const rocks = layer(offshoreRocks(width),0,horizon)
   const near = layer(mist(width,true),0,horizon-6)

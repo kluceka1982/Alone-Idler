@@ -1,5 +1,7 @@
 import { capacity, finishPlot, HOUR, limits } from './supplies.js'
 import { checkTide, record } from './watch.js'
+import { recordCatches } from './calendar.js'
+export { clock } from './calendar.js'
 
 export const tasks = {
   wood: { name: 'Holz sammeln', icon: 'axe', seconds: 5, unit: 'Holz' },
@@ -18,6 +20,12 @@ export { limits }
 
 export function isFull(state, key) {
   return state[key] >= capacity(state, key)
+}
+
+export function releaseFish(state) {
+  if (state.fish !== capacity(state,'fish')) return false
+  state.fish--
+  return true
 }
 
 function collect(state, key, amount) {
@@ -89,7 +97,7 @@ export function advance(state, now, report = {}) {
   const gains = { wood: 0, fish: 0, light: 0, coins: 0 }
   Object.assign(report, {
     duration: remaining, capped: away > remaining, idle: 0, dark: 0,
-    used: 0, lostCoins: 0, filled: null,
+    used: 0, lostCoins: 0, filled: null, discovery: undefined,
   })
 
   // Only manual maintenance interleaves with payouts (at most six rounds).
@@ -120,10 +128,15 @@ export function advance(state, now, report = {}) {
       const rounds = Math.floor(total / duration)
       const perRound = reward(state, key)
       gains[key] = collect(state, key, rounds * perRound)
-      if (gains[key]) record(state, key, state.elapsed + duration - state.progress)
+      const first = state.elapsed + duration - state.progress
+      const completed = Math.ceil(gains[key] / perRound)
+      if (completed) {
+        record(state, key, first)
+        if (key === 'fish') report.discovery = recordCatches(state, first, completed, duration)
+      }
       if (isFull(state, key)) {
         report.filled = key
-        const working = Math.max(0, Math.ceil(gains[key] / perRound) * duration - state.progress)
+        const working = Math.max(0, completed * duration - state.progress)
         report.idle = remaining - working
         state.task = null
         state.progress = 0
@@ -134,11 +147,4 @@ export function advance(state, now, report = {}) {
   report.finished = finishPlot(state)
   report.tide = checkTide(state)
   return gains
-}
-
-export function clock(state) {
-  const minutes = 19 * 60 + 30 + Math.floor(state.elapsed / 1000)
-  const hh = Math.floor(minutes / 60) % 24
-  const pad = n => String(n).padStart(2, '0')
-  return { day: 1 + Math.floor(minutes / 1440), hour: hh, time: pad(hh) + ':' + pad(minutes % 60) }
 }

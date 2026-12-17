@@ -42,7 +42,7 @@ function waves(p, world, t, light, sky, shift, wind) {
     const shine = reflectedLight(light,offset,row)
     const moon = Math.abs(x+offset-w*moonFraction)<12+row*0.13
     const sun = Math.abs(x+offset-reflection)<12+row*0.13
-    const warm = (moon && sky.moonAlpha>0) || (sun && sky.sunAlpha>0) || Math.abs(offset-world.layout.end)<8
+    const warm = (moon && sky.moonlight>crest.phase) || (sun && sky.sunAlpha>0) || Math.abs(offset-world.layout.end)<8
     const width = Math.max(1, Math.round(crest.size * Math.min(3,waveScale(row)) * (1+shine+wind*0.55)))
     const left = x + offset - width/2
     const fade = Math.sin(age*Math.PI) * (1-row/depth)
@@ -60,18 +60,19 @@ function waves(p, world, t, light, sky, shift, wind) {
   p.ctx.globalAlpha = 1
 }
 
-export function animate(p, world, shore, {time:t, sky, light, shift, wind}) {
+export function animate(p, world, shore, {time:t, sky, light, shift, wind, date}) {
   const { w, h, x, y, horizon } = world
   const { rect, ctx, line } = p
   ctx.clearRect(0,0,w,h)
   const rand = random(9821)
 
-  const { waterline: reflectionRow, originX, originY } = world.layout
+  const { waterline, originX, originY } = world.layout
+  const reflectionRow = waterline + date.drop
   // Displace a mirrored slice of the actual island for each row of water.
   for (let row=0; row<Math.min(h-y-reflectionRow,102); row++) {
     const shift = Math.round(Math.sin(row*1.6+t*2)*(2+wind) + rand(-row,row)*0.12)
     ctx.globalAlpha = 0.62 * (1-row/103)
-    ctx.drawImage(shore, 0, originY+reflectionRow-Math.floor(row*1.44),shore.width,1,
+    ctx.drawImage(shore, 0, originY+waterline-Math.floor(row*1.44),shore.width,1,
       x-originX+shift,y+reflectionRow+row,shore.width,1)
   }
   waves(p,world,t,light,sky,shift,wind)
@@ -106,12 +107,18 @@ export function animate(p, world, shore, {time:t, sky, light, shift, wind}) {
 
 
 // Foam breaks at the posts, then separates into smaller receding streaks.
-export function shoreline(p,world,{time,wind,surf,swell,sky,rain}) {
-  const {end,waterline}=world.layout
+export function shoreline(p,world,{time,wind,surf,swell,sky,rain,date}) {
+  const {end}=world.layout
+  const waterline=world.layout.waterline+date.drop
   const {ctx,rect,line}=p
   ctx.save()
   ctx.translate(world.x,world.y)
   const rand=random(721)
+  for(let x=end;x<-110;x+=18) {
+    rect('#161e2e',x,world.layout.waterline,6,date.drop)
+    rect('#504637',x+1,world.layout.waterline,2,date.drop)
+    rect('#9da6a1',x-2,waterline,7)
+  }
   for(let i=0;i<4;i++) {
     const row=waterline+2+i*6-Math.round(3*swell)
     const start=end-31+i*5+Math.round(6*wind)
@@ -143,7 +150,10 @@ export function shoreline(p,world,{time,wind,surf,swell,sky,rain}) {
   for(const [x,y] of [[-98,43],[-67,65],[48,30]]) {
     for(let i=0;i<12;i++) {
       const left=x+i*3, base=y-(x>0?Math.round(i*0.75):0)
-      line(i%3?'#617643':'#9b9957',left,base,left+Math.round(wind*3),base-rand(2,4))
+      const tip=left+Math.round(wind*3), top=base-rand(2,4)
+      line(['#71924c','#a8a249','#bb6737','#869298'][date.season],left,base,tip,top)
+      if(i%3===0) rect(['#ffe37c','#ff9585','#f8ae55','#e0ecf7'][date.season],tip,top,2,2)
+      if(date.season===3) rect('#c3d7de',left,base,4)
     }
   }
   const warmth=(1-sky.daylight*0.78)*(0.85+0.15*Math.sin(time*3))

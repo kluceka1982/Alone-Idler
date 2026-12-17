@@ -27,6 +27,16 @@ npm run dev
 - Der Lautsprecher schaltet den Ton ein oder aus. Das Zahnrad öffnet die Spielhilfe und die Einstellungen. Musik und Effekte starten erst nach einer Interaktion.
 - Ein Klick auf die Versionsnummer neben **Alone** öffnet das Insellogbuch. Dort erzählt der Leuchtturmwärter, was sich auf der Insel getan hat.
 
+## Fangbuch und weitere Kapitel
+
+Im **Tagebuch** und im **Archiv** öffnet die Zeile mit Jahreszeit, Mond und Wasserstand das Fangbuch. Es zeigt die acht Fischarten, die ersten Fänge und die nächsten Fangzeiten. Auch beim Nachholen zählt der Zeitpunkt, zu dem eine Angelrunde endet. Bei vollem Korb kannst du im Fangbuch einen Fisch freilassen und anschließend wieder fischen.
+
+Hochwasser herrscht von 19 bis 1 Uhr, Ebbe von 1 bis 7 Uhr, Niedrigwasser von 7 bis 13 Uhr und Flut von 13 bis 19 Uhr. Um Mitternacht beginnt die nächste von vier Mondphasen. Eine Jahreszeit dauert fünf Spieltage. Sonne und Mond an der Uhr folgen dem jahreszeitlichen Licht der Insel. Die Uhr läuft auch bei ausgeschalteten Animationen weiter.
+
+Nach der **zweiten Tasse** führt das Tagebuch durch fünf weitere Kapitel. Für die Flaschenpost brauchst du den ausgebauten Steg und einen Eintrag im Fangbuch. Später helfen Gartenbeet, Gewächshaus und Fänge aus verschiedenen Jahreszeiten. Das Tagebuch zeigt an, wann und wo du weitermachen kannst.
+
+Sobald du die Voraussetzungen für die nächste Beobachtung erfüllst, hinterlässt die erste passende Gezeit, Nacht oder Mondphase eine dauerhafte Spur. Das gilt auch während der angerechneten Abwesenheit. Du kannst die Beobachtung über das Tagebuch am jeweiligen Ort nachholen. Im Archiv siehst du die Bedingungen der Spur und wann du ihr nachgegangen bist.
+
 ## Neue Spielversion
 
 Aktualisiere die Versionsnummer mit `npm version patch --no-git-tag-version` (je nach Umfang auch `minor` oder `major`). Setze den neuen Eintrag in [src/releases.js](src/releases.js) an die erste Stelle. Verwende die Nummer ohne `v`, eine kurze Überschrift und ein paar Sätze aus Sicht des Leuchtturmwärters. `npm test` prüft, ob die angezeigte Version mit `package.json` übereinstimmt.
@@ -42,11 +52,12 @@ Verwende für denselben Spielstand immer dieselbe Adresse einschließlich Port u
 ```sh
 npm test
 npm run check:economy
+npm run check:acceptance
 npm run build
 npm run preview
 ```
 
-Die [Wirtschaftssimulation](checks/economy.md) vergleicht drei Spielweisen über bis zu 2.500 Stunden. Die Tests laufen mit dem eingebauten Test-Runner von Node.js. Vite erzeugt in `dist/` eine statische Website mit relativen Pfaden. `npm run preview` stellt sie zum Prüfen über HTTP bereit.
+Die [Wirtschaftssimulation](checks/economy.md) vergleicht drei Spielweisen über bis zu 2.500 Stunden. Die Tests laufen mit dem eingebauten Test-Runner von Node.js. Die [Browserprüfung](checks/README.md) benötigt zusätzlich ein installiertes Google Chrome und verwendet getrennte Testprofile. Vite erzeugt in `dist/` eine statische Website mit relativen Pfaden. `npm run preview` stellt sie zum Prüfen über HTTP bereit.
 
 ## Veröffentlichung auf GitHub Pages
 

@@ -1,5 +1,7 @@
 import { signalLayout } from './art/anchors.js'
 import { signals } from './game/watch.js'
+import { calendar } from './game/calendar.js'
+import { strand, west } from './art/discoveries.js'
 import { roomLayout } from './art/study.js'
 import { createInterior } from './art/interior.js'
 import { createCat } from './art/cat.js'
@@ -47,11 +49,12 @@ export async function createScene(canvas, state, controls, ambience) {
     clear()
     layer('sky',landscape(w,h,y))
     daylight = layer('sky',landscape(w,h,y,true))
-    moon = layer('sky',disc(true),view.moonX,view.moonY)
+    const date=calendar(state.elapsed)
+    moon = layer('sky',disc(true,date.phase),view.moonX,view.moonY)
     moon.anchor.set(0.5)
     sun = layer('sky',disc())
     sun.anchor.set(0.5)
-    updateWeather = atmosphere((...args) => layer('weather',...args),w,y)
+    updateWeather = atmosphere((...args) => layer('weather',...args),w,y,state.journal?.coast!==undefined)
     const wash = surface(w,h)
     wash.rect(wash.gradient(0,y,[[0,'#10194a33'],[0.57,'#10194a55'],[1,'#10194a']]),0,0,w,h)
     tint = layer('weather',wash)
@@ -60,7 +63,7 @@ export async function createScene(canvas, state, controls, ambience) {
     ray = layer('farBeam',beam())
     ray.anchor.set(0,0.5)
     const { layout } = view
-    const base = island(layout,state.light>0,state.levels.pier,state.plot,state.readyAt !== null)
+    const base = island(layout,state.light>0,state.levels.pier,state.plot,state.readyAt !== null,date.season)
     shore = surface(layout.width,layout.height)
     mirror = surface(layout.width,layout.height)
     updateShadows = islandShadows(base.land.canvas,shore,layout)
@@ -86,8 +89,8 @@ export async function createScene(canvas, state, controls, ambience) {
     lastAppearance = appearance()
   }
 
-  const appearance = () => Number(state.light>0) + 2 * Number(state.levels.pier>0) +
-    4 * state.plot + 16 * Number(state.readyAt !== null)
+  const appearance = () => [state.light>0,state.levels.pier>0,state.plot,state.readyAt!==null,
+    calendar(state.elapsed).day,state.journal?.coast].join()
   const resize = new ResizeObserver(rebuild)
   resize.observe(canvas)
 
@@ -131,6 +134,8 @@ export async function createScene(canvas, state, controls, ambience) {
     updateWeather(time,sky,shift,current.wind)
     if (!inside && updateShadows(hour,sky)) land.texture.source.update()
     animate(sea,world,mirror.canvas,current)
+    const journal=state.journal??{}
+    west(sea,world,current,journal)
     const lights=signals(state,inside)
     if(lights) drawSignals(sea,world,bearings,lights,time)
     drawRain(sea,world,time,rain,0,current.wind)
@@ -145,11 +150,12 @@ export async function createScene(canvas, state, controls, ambience) {
         Object.assign(cat,{x:pane.x+Math.round(pane.width*0.72),y:pane.bottom,
           dir:lookingRight?1:-1,action:lookingRight?'sit':'watch'})
       }
-      room.draw(current,cat,state.journal?.return!==undefined && !state.journal.cleared)
+      room.draw(current,cat,journal.return!==undefined && !journal.cleared,journal)
     } else {
       const brightness = sky.moonAlpha*Math.max(0,1-rain*2)
       front.ctx.clearRect(0,0,world.w,world.h)
       shoreline(front,world,current)
+      strand(front,world,current,journal)
       cutter.visible = pose.task==='wood'
       if (cutter.visible) {
         cutter.position.set(world.x+pose.x-12,world.y+pose.y-32)

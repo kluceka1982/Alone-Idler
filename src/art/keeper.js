@@ -24,14 +24,14 @@ export function keeperPose(state,layout,time) {
   return { task,phase,breath,x:Math.round(-71*(layout.compact?0.78:1)),y:19 }
 }
 
-function fishing(p,pose,{time,wind,swell}) {
+function fishing(p,pose,{time,wind,swell,date}) {
   const {cast,reel,reach}=pose
   const {rect,line,oval}=p
   const hand=-9, grip=-12+pose.breath
   const tipX=Math.round(-12-27*reach+12*(1-cast))
   const tipY=Math.round(-44+19*reach+pose.breath)
   const floatX=Math.round(-12-39*reach+2*wind)
-  const floatY=Math.round(-24+45*reach-24*Math.sin(Math.PI*cast)-swell*2)
+  const floatY=Math.round(-24+(45+date.drop)*reach-24*Math.sin(Math.PI*cast)-swell*2)
   const midX=Math.round((tipX+hand)/2), midY=Math.round((tipY+grip)/2)-3
   line(ink,hand+3,grip+3,midX,midY,2)
   line('#c39458',hand+3,grip+3,midX,midY)

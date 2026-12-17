@@ -23,12 +23,14 @@ function cliffs(p, width, horizon, rand) {
   }
 }
 
-export function disc(crescent = false) {
+export function disc(crescent = false, phase = 0) {
   const p = surface(68,68)
+  if (crescent && phase === 1) return p
+  const offset = phase === 2 ? -5 : 5
   p.glow(34,34,33,'#ffdb9970')
   for (let y=-12; y<=12; y++) {
     for (let x=-12; x<=12; x++) {
-      if (x*x+y*y <= 135 && (!crescent || (x-5)**2+(y+4)**2 > 115)) {
+      if (x*x+y*y <= 135 && (!crescent || phase === 3 || (x-offset)**2+(y+4)**2 > 115)) {
         p.rect(x*x+y*y > 107 ? '#ffda94' : '#fff3bb',34+x,34+y)
       }
     }
@@ -79,8 +81,18 @@ export function landscape(width, height, horizon, day = false) {
   return p
 }
 
-export function headlands(width) {
+export function headlands(width, mapped) {
   const p = surface(width,56)
+  if (mapped) {
+    const end = Math.round(width*0.42)
+    for(let i=0;i<end;i++) {
+      const peak = 17 + 6*Math.sin(i/8) + 4*Math.sin(i/3) + 2*Math.sin(i*2)
+      const h = Math.round(peak*Math.min(1,(end-i)/30))
+      p.rect('#575775',i,50-h,1,h)
+      p.rect('#a08289',i,50-h,1,2)
+      p.rect('#404968',i,50-Math.round(h*0.4),1,Math.round(h*0.4))
+    }
+  }
   cliffs(p,width,50,random(725))
   const rand = random(328)
   const x = archX(width)

@@ -1,6 +1,26 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.8.3',
+    title: 'Die Spur im Schlick',
+    story: 'Als ich um sieben zum Steg kam, stand das Wasser schon wieder hoch. Die Sommersonne fiel noch auf die Seiten meines Tagebuchs. Dort fand ich die Spur der weißen Muschel im Schlick wieder.',
+  },
+  {
+    version: '0.8.2',
+    title: 'Bei den alten Plänen',
+    story: 'Heute Abend habe ich die alten Pläne auf dem Schreibtisch ausgebreitet. Ich habe aufgeschrieben, was auf der Insel schon seinen Platz gefunden hat und was mir noch zu tun bleibt.',
+  },
+  {
+    version: '0.8.1',
+    title: 'Die gleiche Stunde',
+    story: 'Als ich zurückkam, standen die Zeiger der Stubenuhr noch genauso wie beim Aufbruch. Ich habe das Kalenderblatt umgeschlagen und den neuen Tag neben die Uhrzeit geschrieben.',
+  },
+  {
+    version: '0.8.0',
+    title: 'Sechs helle Punkte',
+    story: 'Bei Niedrigwasser habe ich unter dem Steg drei steinerne Stufen gefunden. Auf dem letzten Stein blieben sechs Mulden voller Regenwasser zurück. Heute Nacht habe ich dieselben sechs Punkte über dem Felsbogen gezählt.',
+  },
+  {
     version: '0.7.0',
     title: 'Öl für die Nacht',
     story: 'Ich habe die Ölkannen in einer Reihe auf die unterste Stufe gestellt. Als ich im Morgengrauen die ersten Blätter unter dem Glasdach zähle, streicht das Licht vom Turm noch immer über die See.',

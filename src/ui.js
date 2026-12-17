@@ -1,4 +1,5 @@
 import { createJournal } from './journal.js'
+import { firstWindow, nextStep } from './game/chapters.js'
 import { setupMenu } from './menu.js'
 import { glyph, icon } from './art/icons.js'
 import { releases } from './releases.js'
@@ -11,7 +12,7 @@ const count = n => n < 10000 ? n : format.format(n)
 const $ = selector => document.querySelector(selector)
 
 export function createUI(state, actions) {
-  let tab, lastTask, section = 'gear', summaryUntil = 0
+  let tab, opener, lastTask, section = 'gear', summaryUntil = 0
   let lastTime, lastInventory, lastMeter, timer
   const cards = $('#cards')
   const resources = Object.keys(labels)
@@ -54,7 +55,9 @@ export function createUI(state, actions) {
       if (report.lostCoins) notes.push('Geldbeutel voll')
       if (!state.light) notes.push('Licht aus')
       if (report.finished) notes.push(supplies[report.finished].name + ' fertig')
-      if (report.tide) notes.push('Neue Spur im Tagebuch')
+      const first = firstWindow(state, nextStep(state))
+      if (report.tide || (first > state.elapsed - report.duration && first <= state.elapsed)) notes.push('Neue Spur im Tagebuch')
+      else if (report.discovery) notes.push('Neu im Fangbuch · ' + report.discovery)
       const title = 'Abwesenheit · ' + duration(report.duration) + (report.capped ? ' angerechnet' : '')
       closeMenu()
       summaryUntil = Date.now() + 7000
@@ -63,7 +66,7 @@ export function createUI(state, actions) {
     }
     else if (items.some(([k]) => k !== 'coins')) showMessage(list, 1400)
     for (const [k] of items) {
-      if (k !== 'light') $('#' + k).animate([{ color: '#ffcb65', transform: 'translateY(-3px)' }, {}], 600)
+      if (state.motion && k !== 'light') $('#' + k).animate([{ color: '#ffcb65', transform: 'translateY(-3px)' }, {}], 600)
     }
   }
 
@@ -166,9 +169,10 @@ export function createUI(state, actions) {
   function update() {
     refreshJournal()
     const time = clock(state)
-    if (time.time !== lastTime) {
-      lastTime = time.time
-      $('#clock').innerHTML = glyph(time.hour >= 6 && time.hour < 19 ? 'sun' : 'moon') +
+    // A capped return jumps exactly 20 island days at the same time of day.
+    if (time.day !== lastTime?.day || time.time !== lastTime?.time || time.sun !== lastTime?.sun) {
+      lastTime = time
+      $('#clock').innerHTML = glyph(time.sun ? 'sun' : 'moon') +
         `Tag ${time.day} <i></i> ${time.time}`
     }
     const inventory = [state.wood,state.fish,state.coins,state.store,state.oil,state.plot,
@@ -223,8 +227,12 @@ export function createUI(state, actions) {
 
   function closeMenu() {
     if (!tab) return
-    const trigger = $('#'+tab)
-    if (cards.contains(document.activeElement)) trigger.focus()
+    if (cards.contains(document.activeElement)) {
+      // The current task disappears on small screens when work stops.
+      const idle = opener.id === 'current' && !state.task
+      const target = idle ? $('#tasks') : opener
+      target.focus()
+    }
     showTab(null)
   }
   document.addEventListener('click',e => {
@@ -233,8 +241,10 @@ export function createUI(state, actions) {
   document.addEventListener('keydown',e => {
     if (e.key === 'Escape') closeMenu()
   })
-  $('#current').onclick = $('#tasks').onclick = () => showTab('tasks')
-  $('#upgrades').onclick = () => showTab('upgrades')
+  $('#current').onclick = $('#tasks').onclick = $('#upgrades').onclick = event => {
+    opener = event.currentTarget
+    showTab(opener.id === 'upgrades' ? 'upgrades' : 'tasks')
+  }
   cards.onclick = e => {
     const button = e.target.closest('button')
     if (button?.dataset.section) {
@@ -258,8 +268,14 @@ export function createUI(state, actions) {
     if (!await actions.toggleAudio()) showMessage('Ton ist in diesem Browser nicht verfügbar.')
     audioButton()
   }
+  function applyMotion() {
+    document.documentElement.classList.toggle('still', !state.motion)
+    if (!state.motion) for (const effect of $('.wallet').getAnimations({subtree:true})) effect.cancel()
+  }
+  applyMotion()
   $('#motion').onchange = e => {
     state.motion = e.target.checked
+    applyMotion()
     actions.save()
   }
   for (const slider of document.querySelectorAll('[data-volume]')) {

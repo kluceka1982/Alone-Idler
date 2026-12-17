@@ -1,4 +1,5 @@
 import { createCamera, projectBeacon } from './art/perspective.js'
+import { calendar } from './game/calendar.js'
 import { coastalWeather, sunlight } from './art/weather.js'
 import { rainIntensity } from './art/particles.js'
 import { coastLayout, LAMP_X, LAMP_Y, moonFraction } from './art/anchors.js'
@@ -25,15 +26,18 @@ export function createSceneFrame() {
     const shift = camera.step(deltaMS,view.w,state.motion)
     const x = view.layout.centre+shift.x, y = view.horizon+shift.y
     const light = projectBeacon(time,view.w,state.light,state.levels.lens)
-    const hour = (19.5+state.elapsed/60000)%24
+    const date = calendar(state.elapsed)
+    const hour = date.hours
     const rain = rainIntensity(state.elapsed)
-    const night = Math.max(0, Math.min(0.5, (Math.abs(12-hour)-8)*0.25))
-    const sky = sunlight(hour)
+    const extension = date.extension
+    const night = Math.max(0, Math.min(0.5, (Math.abs(12-hour)-8-extension)*0.25))
+    const sky = sunlight(hour,extension)
+    sky.moonlight = sky.moonAlpha * [0.45,0,0.45,1][date.phase]
     const weather = coastalWeather(time,rain)
     sky.mist = Math.min(1,sky.mist+rain*0.36)
     sky.shadowAlpha *= 1-rain*0.9
     return {
-      ...weather, time, hour, sky, rain, light, shift, x, y,
+      ...weather, time, hour, date, sky, rain, light, shift, x, y,
       tintAlpha: night + (0.65-night)*rain*0.68,
       landX: x-view.layout.originX, landY: y-view.layout.originY,
       lampX: x+LAMP_X, lampY: y+LAMP_Y,

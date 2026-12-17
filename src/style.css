@@ -153,6 +153,8 @@ nav { gap: 1vw }
 }
 .card:disabled { background: #252e4d; box-shadow: inset 0 0 0 2px #394568; color: var(--muted) }
 .card:not(:disabled):hover { background: #384b73; box-shadow: inset 0 0 0 2px #91a1c9,inset 0 -6px #273553,0 3px var(--border); transform: translateY(-2px) }
+.still .card { transition: none }
+.still .card:not(:disabled):hover { transform: none }
 .card.active, .card.active:hover { box-shadow: inset 0 0 0 2px var(--gold), 0 3px var(--border) }
 .progress { position: absolute; bottom: 2px; left: 2px; width: var(--progress,0%); height: 5px; background: var(--gold) }
 .large { width: 48px; height: auto; filter: drop-shadow(0 3px #0c143168) }
@@ -314,6 +316,16 @@ input { accent-color: var(--gold); width: 18px; height: 18px }
 #records .empty { margin: 30px 0; text-align: center }
 #records .book-action { display: inline-flex; margin: 13px 6px 0 0; padding: 7px 13px; background: #5b3924; border: 1px solid #bc854b; font: 400 21px var(--display); min-height: 42px }
 #records .book-action:hover { background: #815033; color: #fff3da }
+.catch-link { width: 100%; gap: 6px; justify-content: space-between; flex-wrap: wrap; min-height: 44px; margin: -7px 0 10px; padding: 6px 10px; text-align: left; font-size: 13px; background: #202e40; color: #c1d3e2 }
+.catch-link strong { font: 400 21px var(--display); color: var(--gold) }
+.forecast { display: grid; grid-template-columns: 1fr auto; gap: 5px 12px; font-size: 14px; color: #e8dfcb }
+.forecast dd { margin: 0; color: #b7cbdc; font-variant-numeric: tabular-nums }
+.species { border-top: 1px solid #344456; font-size: 14px; padding: 9px 10px; color: #d3d9db }
+.species b, #records .when { color: #ffda95 }
+.species.biting { background: #1b3234; box-shadow: inset 3px 0 #e1ad62 }
+#records .species small { margin: 3px 0 0 }
+#records details summary { color: #e7bf80; cursor: pointer; margin-top: 8px }
+#attempt:empty { display: none }
 .sketch { display: block; width: 100%; height: auto; margin: 10px 0; background: repeating-linear-gradient(90deg,transparent 0 24px,#8e593323 24px 25px),repeating-linear-gradient(transparent 0 24px,#8e593323 24px 25px),linear-gradient(115deg,#c59a62,#f5daa6,#d4ad75); border: 4px double #73482b }
 #journal { position: relative }
 .marked::before { content: ''; width: 8px; height: 8px; position: absolute; transform: rotate(45deg); background: #f8c46b; box-shadow: 0 0 0 2px #30202a,0 0 9px #f4a842; pointer-events: none; top: 0; right: 0 }
@@ -375,7 +387,8 @@ input { accent-color: var(--gold); width: 18px; height: 18px }
 }
 
 @media (max-width: 390px) {
-  #clock { gap: 3px; white-space: nowrap; font-size: 12px }
+  .brand { position: relative }
+  #clock { position: absolute; top: 100%; margin-top: 8px; gap: 3px; white-space: nowrap; font-size: 12px }
   .wallet { font-size: 17px; padding-inline: 2px }
   .wallet span { gap: 2px; padding-inline: 2px }
   .wallet img { width: 17px; height: 17px }
