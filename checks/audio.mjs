@@ -68,8 +68,15 @@ export async function checkAudio(page) {
           mix.setLevels({environment:0})
         } else if(i===6) {
           mix.ambience(night,{},true,'watch')
-          check(new Set(calls).size===4,'Missing indoor timber creak')
-          mix.ambience({...night,...coastalWeather(3400000,true)}, {},false,'sit')
+          check(calls.some(buffer=>buffer.duration===1.4),'Missing indoor timber creak')
+          const gale={...night,...coastalWeather(3400000,true)}
+          mix.ambience(gale,{},false,'sit')
+          const shutters=()=>calls.filter(buffer=>buffer.duration===1.1).length
+          check(!shutters(),'Indoor shutter played outside')
+          mix.ambience(gale,{},true,'sit')
+          mix.ambience(gale,{},false,'sit')
+          mix.ambience(gale,{},true,'sit')
+          check(shutters()===1,'Missing or repeated shutter')
           mix.ambience({...night,...coastalWeather(630000,true)}, {},false,'sit')
           check(calls.some(b=>b.duration===4) && calls.some(b=>[1.3,1.5].includes(b.duration)),'Missing horn or storm sounds')
           check(mix.effect('bell'),'Feedback disabled in music rest')

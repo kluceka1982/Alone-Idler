@@ -77,6 +77,33 @@ function curtain({rect},x,y,dir,h) {
   }
 }
 
+// Hang only the linen the keeper has put up. The top and the brass tie
+// stay fixed, with a little more play in the free hem below the tie.
+export function createCurtains(pane) {
+  const {x,y,width,height}=pane
+  const cloth=surface(20,height+3)
+  curtain(cloth,0,0,1,height)
+  return (p,{storm,thunderstorm,wind,time,motion},withFlowers)=>{
+    const draft=motion ? Math.max(storm,0.65*thunderstorm)*wind : 0
+    const ctx=p.ctx
+    for(const dir of [1,-1]) {
+      ctx.save()
+      ctx.translate(x+(dir===1?0:width)-5*dir,y-3)
+      ctx.scale(dir,1)
+      if(!draft) ctx.drawImage(cloth.canvas,0,0)
+      else for(let row=0;row<height+3;row+=3) {
+        const t=row/height
+        const loose=t<0.64 ? 2*Math.sin(Math.PI*t/0.64) : 11*(t-0.64)
+        const wave=0.46+0.54*Math.sin(3.1*time-4*t+dir)+0.26*Math.sin(5.3*time-7*t)
+        const offset=Math.round(dir*loose*draft*wave)
+        ctx.drawImage(cloth.canvas,0,row,20,3,offset,row,20,3)
+      }
+      ctx.restore()
+    }
+    if(withFlowers) flowers(p,x+width-21,pane.bottom)
+  }
+}
+
 export function fittings(p,l,w) {
   const {pane,station,floor,narrow}=l
   const {rect,poly}=p
@@ -103,12 +130,11 @@ export function fittings(p,l,w) {
     for (const side of [0,1]) {
       const dir=1-2*side
       const x=pane.x+side*pane.width
-      curtain(p,x-5*dir,pane.y-3,dir,pane.height)
       p.oval(brass,x-10*dir,pane.y-4,3)
       p.oval(cream,x-11*dir,pane.y-5,1)
     }
   }
-  if (w.pieces.flowers?.shown) flowers(p,pane.x+pane.width-21,pane.bottom)
+  if (w.pieces.flowers?.shown && !w.pieces.curtains?.shown) flowers(p,pane.x+pane.width-21,pane.bottom)
   const flags=w.plans.filter(plan=>plan.finished!==null).sort((a,b)=>a.finished-b.finished)
     .slice(-Math.floor((pane.width-44)/13))
   if (!flags.length) return

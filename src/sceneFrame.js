@@ -42,7 +42,7 @@ export function createSceneFrame() {
     light.exposure=beaconExposure(sky,1-sky.direct)
     sky.shadowAlpha *= sky.direct
     return {
-      ...weather, time, driftTime, hour, date, sky, light, shift, x, y,
+      ...weather, motion:state.motion, time, driftTime, hour, date, sky, light, shift, x, y,
       tintAlpha: night + (0.65-night)*(0.12*clouds+rain*0.52+snow*0.17),
       landX: x-view.layout.originX, landY: y-view.layout.originY,
       lampX: x+LAMP_X, lampY: y+LAMP_Y,

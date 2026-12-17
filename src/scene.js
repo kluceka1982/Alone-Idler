@@ -173,8 +173,9 @@ export async function createScene(canvas, state, controls, ambience) {
       const {pane}=room.layout
       if(lights===2 && state.journal.cat===undefined) {
         const lookingRight=state.journal.shore!==undefined
-        Object.assign(cat,{x:pane.x+Math.round(pane.width*0.72),y:pane.bottom,
-          dir:lookingRight?1:-1,action:lookingRight?'sit':'watch'})
+        // Keep the clue on the sill even while the cat reacts to thunder.
+        Object.assign(cat,{x:pane.x+Math.round(pane.width*0.72),y:pane.bottom,dir:lookingRight?1:-1})
+        if(!cat.reacting) cat.action=lookingRight?'sit':'watch'
       }
       room.draw(current,cat,journal.return!==undefined && !journal.cleared,journal,state.workshop)
     } else {

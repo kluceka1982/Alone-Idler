@@ -1,12 +1,14 @@
 import { checkFrame } from './frame.mjs'
-import { mkdir } from 'node:fs/promises'
+import { mkdir, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
 // The scene check supplies a real Pixi stage, a stopped ticker and an isolated save.
 export async function checkStudy(page,name) {
   const record=process.argv.includes('--record-room')
   const dir='checks/study'
   if(record) await mkdir(dir,{recursive:true})
-  const frames=await page.evaluate(async ()=>{
+  const {frames,weather}=await page.evaluate(async ()=>{
     const {advance}=await import('/src/game/rules.js')
     const {rainIntensity}=await import('/src/game/weather.js')
     const $=id=>document.getElementById(id)
@@ -70,16 +72,57 @@ export async function checkStudy(page,name) {
     const still=app.canvas.toDataURL()
     tick(1000)
     check(app.canvas.toDataURL()===still,'Movement despite reduced motion')
+    const weather={}
+    function show(key,at,ms=0) {
+      state.elapsed=at
+      tick(ms)
+      weather[key]=app.canvas.toDataURL().split(',')[1]
+    }
+    state.workshop={pieces:{curtains:{shown:true},flowers:{shown:true}},plans:[],bound:[]}
+    show('sturm',3400000)
+    tick(500)
+    check(app.canvas.toDataURL().endsWith(weather.sturm),'Storm moved with reduced motion')
+    const {roomLayout}=await import('/src/art/study.js')
+    const {pane}=roomLayout(app.canvas.width,app.canvas.height)
+    const fabric=()=>{
+      const ctx=room.children.at(-1).texture.source.resource.getContext('2d')
+      // Only count opaque cloth over the glass, away from flickering lamps.
+      const pixels=ctx.getImageData(pane.x,pane.y,18,Math.floor(pane.height/2)).data
+      return pixels.filter((_,i)=>i%4===3).map(alpha=>Number(alpha===255)).join('')
+    }
+    const hanging=fabric()
+    state.motion=true
+    tick(660)
+    const swaying=fabric()
+    check(hanging.includes('1') && hanging!==swaying,'Missing draft in the curtains')
+    state.workshop.pieces.curtains.shown=false
+    tick()
+    const bare=fabric()
+    check(!bare.includes('1'),'Hidden curtains still visible')
+    state.workshop.pieces.curtains.shown=true
+    show('blitz',3746840)
+    state.lightning=false
+    show('ohne-blitz',3746840)
+    check(weather.blitz!==weather['ohne-blitz'],'Missing light from the window')
+    show('donner',3750000,3160)
+    show('lauschen',3750500,500)
+    show('eingerollt',3753100,2600)
+    show('aufklaren',3845000,1000)
+    show('sonne',990000)
+    delete state.lightning
     $('exit').click()
     $('zoom').click()
     tick()
     Object.assign(state,original)
-    return result
+    return {frames:result,weather}
   })
   for(const [key,png] of Object.entries(frames)) {
     const file=dir+'/'+name+'-'+key+'.png'
     const bytes=Buffer.from(png,'base64')
     await checkFrame(file,bytes,record)
   }
-  console.log('OK',name,'20 round trips, task, weather, camera, textures, audio, reduced motion')
+  if(process.argv.includes('--screenshots')) for(const [key,png] of Object.entries({...frames,...weather})) {
+    await writeFile(join(tmpdir(),'alone-'+name+'-'+key+'.png'),Buffer.from(png,'base64'))
+  }
+  console.log('OK',name,'20 round trips, task, weather, camera, textures, audio, reduced motion, curtains, lightning')
 }

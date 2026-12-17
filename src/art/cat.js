@@ -15,9 +15,9 @@ function position(place,l) {
 // Neighbouring supports are within one jump. The desk is a stepping stone.
 const supports=['hearth','rug','chair','desk','sill']
 
-function chooseBed(current,{rain,sky,date,wind=0},woven,rand) {
-  const sun=sky.daylight*(1-rain)
-  const cold=(1-sky.daylight)+rain+wind*0.5+(date?.season===3?1:0)
+function chooseBed(current,{rain,sky,date,wind=0,snow=0,frost=0,storm=0,thunderstorm=0},woven,rand) {
+  const sun=sky.daylight*(sky.direct??1)*(1-rain)*(1-snow)
+  const cold=(1-sky.daylight)+rain+wind*0.5+(date?.season===3?1:0)+snow+frost+storm+thunderstorm
   const weights={hearth:2+6*cold,rug:woven?7:3,chair:4+rain,desk:0,sill:1+9*sun}
   weights[supports[current]]=0
   const total=Object.values(weights).reduce((sum,w)=>sum+w)
@@ -30,6 +30,7 @@ export function createCat(day=1) {
   const rand=random(143+(day-1)*977)
   let index=supports.indexOf('sill'), goal=index, next=index, since=0, rest=10, travel=0
   let sleep=false, wash=false, gaze=false, dir=-1
+  let lastThunder, startled=-Infinity
   return (frame,layout,woven=false)=>{
     const {time,rain,sky}=frame
     while(time>=since+rest+travel) {
@@ -44,7 +45,7 @@ export function createCat(day=1) {
         travel=0
         const place=supports[index]
         const settled=index===goal
-        sleep=settled && (place!=='sill' || (sky.daylight>0.4 && rain<0.5 && rand()))
+        sleep=settled && (place!=='sill' || (sky.daylight*(sky.direct??1)>0.4 && rain<0.5 && !frame.snow && rand()))
         wash=place!=='sill' && (settled?rand():place==='chair' && goal<index)
         gaze=settled && !rand(0,4)
         dir=place==='hearth'?1:place==='sill'?-1:goal<index?-1:1
@@ -54,6 +55,12 @@ export function createCat(day=1) {
         if(place==='hearth') rest+=9*rain+6*(1-sky.daylight)
         if(place==='sill') rest+=6*sky.daylight
       }
+    }
+    // Use the same delayed event as the sound, even with muted audio or
+    // disabled flashes. One roll spans several frames. Finish a leap first.
+    if(frame.thunder!=null && frame.thunder!==lastThunder) {
+      lastThunder=frame.thunder
+      if(frame.motion!==false) startled=travel ? since+travel : time
     }
     const elapsed=time-since
     const place=supports[index]
@@ -66,6 +73,14 @@ export function createCat(day=1) {
         dir:a<x?-1:1,action:leap?'jump':'walk'}
     }
     const pose={x,y,dir,place,action:place==='sill'?'watch':'sit'}
+    const reaction=time-startled
+    if(reaction>=0 && reaction<5) {
+      rest=Math.max(rest,startled-since+7)
+      sleep=true
+      wash=gaze=false
+      return reaction<2.4 ? {...pose,reacting:true,action:'startle',focus:reaction/2.4} :
+        {...pose,reacting:true,action:'sleep'}
+    }
     const afterWash=elapsed-(wash?3:0)
     if(afterWash<0) pose.action='wash'
     else if(gaze && afterWash<4) {
@@ -81,25 +96,25 @@ export function createCat(day=1) {
 export function drawCat(p,cat,time) {
   const {rect,oval,line,poly,ctx}=p
   const {action}=cat
-  const asleep=action==='sleep', away=action==='watch'
+  const startled=action==='startle', asleep=action==='sleep', away=action==='watch'
   const stretch=action==='stretch', moving=action==='walk'||action==='jump'
   const long=moving||stretch
   const breath=Math.round(Math.sin(time*2.35)*0.63)
-  const blink=time%4.7>4.51
+  const blink=startled ? cat.focus>0.83 : time%4.7>4.51
   ctx.save()
   ctx.translate(cat.x,cat.y)
   ctx.scale(cat.dir,1)
   oval('#08091880',0,0,16,2)
   const swing=Math.sin(time*1.7)
   const looking=action==='gaze'
-  const tail=asleep||looking?0:swing
+  const tail=asleep||looking||startled?0:swing
   for(let i=0;i<17;i++) {
     const x=-8-i+Math.max(0,i-12)*0.75
-    const y=asleep?-3:long?-9-i*0.6+tail*i*0.25:-4+i*0.5+tail*i*0.33
+    const y=asleep||startled?-3:long?-9-i*0.6+tail*i*0.25:-4+i*0.5+tail*i*0.33
     oval(fur,Math.round(x),Math.round(y),2)
     if(i>11) rect(sheen,x-1,y-1,2)
   }
-  if(asleep) {
+  if(asleep || startled) {
     oval(rim,-1,-6,15,7+breath)
     oval(fur,-1,-5,15,7+breath)
     oval(sheen,-6,-9,6,2)
@@ -109,6 +124,8 @@ export function drawCat(p,cat,time) {
     line('#9a5536',-14,-3,-5,-1)
     line('#ce7c47',-5,-1,4,-2)
     line(sheen,-10,-4,2,-4,2)
+  }
+  if(asleep) {
     oval(fur,7,-6,7,5)
     poly(fur,1,-7,2,-14,8,-9,12,-13,13,-6)
     line(rim,2,-14,6,-10)
@@ -128,7 +145,7 @@ export function drawCat(p,cat,time) {
     oval(rim,0,-12,13,6)
     oval(fur,0,-11,13,6)
     if(stretch) oval(fur,-7,-13,7,7)
-  } else {
+  } else if(!startled) {
     oval(rim,0,-9,10,10)
     oval(fur,0,-9,10,10)
     oval(fur,1,-13,8,10)
@@ -138,14 +155,17 @@ export function drawCat(p,cat,time) {
   }
   const grooming=action==='wash'
   // Follow an unseen point overhead, pausing with ears pricked.
-  const lift=looking?Math.round(4*Math.sin(cat.focus*Math.PI)):0
-  const turn=looking?Math.round(3*Math.sin(cat.focus*2*Math.PI)):0
-  const hx=long?12:away?0:4+turn
-  const hy=stretch?-7:moving?-14:grooming?-18+Math.round(swing*2):-23+breath-lift
+  const alert=looking || startled
+  const lift=startled?Math.round(12*Math.min(1,0.28+cat.focus*9,(1-cat.focus)*2.5)):
+    looking?Math.round(4*Math.sin(cat.focus*Math.PI)):0
+  const turn=alert?Math.round(3*Math.sin(cat.focus*2*Math.PI)):0
+  const hx=startled?7:long?12:away?0:4+turn
+  const hy=startled?-6-lift:stretch?-7:moving?-14:grooming?-18+Math.round(swing*2):-23+breath-lift
   if(looking) oval(fur,2,-18,6,9)
+  if(startled) oval(fur,5,-8-Math.round(lift/2),6,4+Math.round(lift/2))
   ctx.translate(hx,hy)
   for(const s of [-1,1]) {
-    const ear=looking?-12:-10+(s===1 && time%6<0.24?2:0)
+    const ear=alert?-12:-10+(s===1 && time%6<0.24?2:0)
     poly(fur,s*8,0,s*8,ear,s,-4)
     line(rim,s*8,ear,s*3,-5)
     if(!away) poly('#855348',s*6,-3,s*7,ear+3,s*3,-4)
@@ -160,8 +180,8 @@ export function drawCat(p,cat,time) {
   if(!away) {
     for(const x of [-3,4]) {
       const eyeY=lift>1?-2:-1
-      rect(blink||grooming?'#805a39':'#ffd35b',x,eyeY,3,blink||grooming?1:looking?3:2)
-      if(!blink) rect(fur,x+1+Math.sign(turn),eyeY,1,looking?2:1)
+      rect(blink||grooming?'#805a39':'#ffd35b',x,eyeY,3,blink||grooming?1:alert?3:2)
+      if(!blink) rect(fur,x+1+Math.sign(turn),eyeY,1,alert?2:1)
     }
     rect('#c0836a',2,2,2)
     for(const s of [-1,1]) line('#b99b80',5*s,2,10*s,3)

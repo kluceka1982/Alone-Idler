@@ -1,6 +1,11 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.15.0',
+    title: 'Zuflucht im Turm',
+    story: 'Beim ersten Donner hob die Katze den Kopf und sah mich mit großen Augen an. Noch ehe das Grollen über der See verklungen war, hatte sie sich vor dem Ofen wieder eingerollt. Ich blieb am Tisch sitzen, bis ein schmaler Streifen Sonne über die offene Seite fiel.',
+  },
+  {
     version: '0.14.0',
     title: 'Winter auf der Insel',
     story: 'Als ich vor der ersten Wache zum Steg hinunterging, knirschte der Reif im Gras. Später sah ich durch die Eisblumen am Fenster, wie die Flocken im Licht des Turms aufleuchteten. Auf dem Geländer lag schon eine Handbreit Schnee.',

@@ -1,13 +1,27 @@
 import { islandSounds } from './ambience.js'
 import { playPhrase, songFor } from './music.js'
 
+// Fine taps on the pane give way to a denser, lower patter on the
+// windward glass. Leave space for the last drops at the eaves.
+export function roomSounds({rain,wind,drips=0,storm=0,thunderstorm=0}) {
+  const gale=Math.max(storm,thunderstorm)
+  const driving=rain*wind
+  const lull=drips*Math.max(0,1-4*rain)
+  return {
+    glass:Math.sqrt(rain)*(0.11+0.12*wind),
+    spatter:driving*(0.16+0.24*rain),
+    roof:rain*(0.24+0.15*wind),
+    lull, gale,
+  }
+}
+
 export function createAudio() {
   let context, output, loop, outside, room, coast
   const buses = {}
   let song = songFor({season:0,night:false}), track
   const voices = new Set()
   let sea, breeze, shower, noise, lastCue, muteTimer
-  let sounds, purr, glass, nextGull, nextCreak
+  let sounds, purr, glass, spatter, nextGull, nextCreak, nextShutter
   let whistle, roof, wood, water, eaves, lastThunder, nextGale, nextHorn
 
   function noiseBand(type,frequency,bus=outside,buffer=noise) {
@@ -62,6 +76,7 @@ export function createAudio() {
     sounds=islandSounds(context)
     noiseBand('lowpass',2900,room,sounds.kettle).gain.value=0.11
     glass=noiseBand('highpass',640,room,sounds.glass)
+    spatter=noiseBand('lowpass',3100,room,sounds.spatter)
     purr=noiseBand('lowpass',580,room,sounds.purr)
     whistle=noiseBand('bandpass',440,outside,sounds.whistle)
     roof=noiseBand('lowpass',1250,room,sounds.roof)
@@ -117,23 +132,27 @@ export function createAudio() {
     source.start()
   }
 
-  function ambience({wind,surf,rain,snow=0,snowCover=0,frost=0,fog=0,sky,storm=0,thunderstorm=0,thunder,drips=0},pose,inside,catAction) {
+  function ambience(frame,pose,inside,catAction) {
     if(!loop) return
+    const {wind,surf,rain,snow=0,snowCover=0,frost=0,fog=0,sky,storm=0,thunderstorm=0,thunder,drips=0}=frame
+    const levels=roomSounds(frame)
     const now=context.currentTime
     outside.frequency.setTargetAtTime(inside?660:18000,now,0.21)
-    const lull=drips*(1-rain)*(1-Math.max(storm,thunderstorm))
-    const quiet=Math.max(0.58*lull,0.48*snow,0.32*snowCover,0.23*frost)
+    const quiet=Math.max(0.91*levels.lull,0.48*snow,0.32*snowCover,0.23*frost)
     coast.gain.setTargetAtTime((inside?0.28:1)*(1-quiet),now,0.22)
-    room.gain.setTargetAtTime(inside?1:0,now,0.26)
-    purr.gain.setTargetAtTime(catAction==='sleep'?0.21:catAction==='wash'?0.1:0,now,0.3)
-    glass.gain.setTargetAtTime(rain*(0.14+0.18*wind),now,0.25)
+    room.gain.setTargetAtTime(inside?1-0.8*levels.lull:0,now,0.26)
+    purr.gain.setTargetAtTime(catAction==='sleep'?0.21:catAction==='wash'?0.1:0,now,catAction==='startle'?0.06:0.3)
+    glass.gain.setTargetAtTime(levels.glass,now,0.25)
+    glass.frequency.setTargetAtTime(1400-960*rain,now,0.24)
+    spatter.gain.setTargetAtTime(levels.spatter,now,0.18)
+    spatter.frequency.setTargetAtTime(1900+1600*wind,now,0.2)
     sea.gain.setTargetAtTime((0.09+0.32*surf)*(1-0.32*fog),now,0.22)
     sea.frequency.setTargetAtTime(550+1450*surf-210*fog,now,0.12)
     breeze.gain.setTargetAtTime(0.04+wind*0.28,now,0.22)
     breeze.frequency.setTargetAtTime(160+wind*350,now,0.17)
-    shower.gain.setTargetAtTime(rain*(inside?0.083:0.067),now,0.25)
+    shower.gain.setTargetAtTime(rain*(inside?0.035:0.067),now,0.25)
     shower.frequency.setTargetAtTime(4800-1600*rain,now,0.25)
-    roof.gain.setTargetAtTime(rain*0.31,now,0.28)
+    roof.gain.setTargetAtTime(levels.roof,now,0.28)
     wood.gain.setTargetAtTime(rain*0.27,now,0.25)
     water.gain.setTargetAtTime(rain*0.15,now,0.25)
     eaves.gain.setTargetAtTime(drips*(0.31-0.22*rain),now,0.45)
@@ -147,6 +166,10 @@ export function createAudio() {
       playSample(Math.random()<0.5?sounds.rope:sounds.posts,outside)
       nextGale=now+5+Math.random()*9
     }
+    if(inside && storm>0.65 && wind>0.58 && levels.lull<0.1 && now>=nextShutter) {
+      playSample(sounds.shutter,room)
+      nextShutter=now+14+Math.random()*21
+    }
     if(fog>0.9 && now>=nextHorn) {
       playSample(sounds.horn,outside)
       nextHorn=now+72+Math.random()*74
@@ -157,9 +180,9 @@ export function createAudio() {
       if(sky.daylight>0.1 && rain<0.7 && !snow && wind<0.65 && fog<0.7 && storm+thunderstorm<0.25) playSample(sounds.gull,outside)
       nextGull=now+18+Math.random()*34
     }
-    if(now>=nextCreak && (wind>0.45 || surf>0.4 || now-nextCreak>5)) {
+    if(now>=nextCreak && levels.lull<0.25 && (wind>0.45 || surf>0.4 || now-nextCreak>5)) {
       playSample(inside?sounds.timber:sounds.pier,inside?room:outside)
-      nextCreak=now+10+Math.random()*21
+      nextCreak=now+(10+Math.random()*21)/(1+(inside?levels.gale:0))
     }
     let cue=null
     if(pose.task==='fish' && pose.phase>=0.16 && pose.phase<0.24) cue='cast'
@@ -239,6 +262,7 @@ export function createAudio() {
     nextGull=context.currentTime+4+Math.random()*5
     nextCreak=context.currentTime+9+Math.random()*6
     nextGale=context.currentTime+3
+    nextShutter=context.currentTime+6+Math.random()*9
     nextHorn=context.currentTime+18
     startTrack()
   }

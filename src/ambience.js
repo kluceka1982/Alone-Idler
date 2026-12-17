@@ -83,6 +83,22 @@ function patter(context) {
   return buffer
 }
 
+// A loose shutter hits the frame, rebounds and shakes the metal latch.
+function shutter(context) {
+  const {buffer,add}=sample(context,1.1)
+  for(const [start,force] of [[0,1],[0.12,0.54],[0.36,0.72],[0.44,0.24]]) {
+    let wood=0
+    add(start,0.32,t=>{
+      wood+=0.18*(noise()-wood)
+      const knock=0.16*Math.sin(tau*128*t)+0.085*Math.sin(tau*231*t)+wood*0.63
+      return force*Math.exp(-24*t)*knock
+    })
+    add(start+0.026,0.19,t=>force*Math.exp(-32*t)*
+      (0.046*Math.sin(tau*1084*t)+0.03*Math.sin(tau*1622*t)+0.12*noise()))
+  }
+  return buffer
+}
+
 // A broad first roll followed by softer, overlapping echoes off the cliffs.
 function thunder(context) {
   const {buffer,add}=sample(context,6)
@@ -143,6 +159,7 @@ export function islandSounds(context) {
     gull:gull(context), pier:creak(context,192,0.85), timber:creak(context,116,1.4),
     kettle:simmer(context), glass:patter(context), purr:purr(context),
     thunder:thunder(context), whistle:whistle(context), rope:creak(context,276,1.5),
+    shutter:shutter(context), spatter:drops(context,325,1240,0.065),
     posts:posts(context), horn:foghorn(context),
     roof:drops(context,380,310,0.09), wood:drops(context,138,590,0.11),
     water:drops(context,640,1850,0.04), eaves:drops(context,14,820,0.19),

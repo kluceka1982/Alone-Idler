@@ -25,12 +25,12 @@
   "checks/evening/mobile-sonne.png": "969823089e48d88f432e64d98b4ec17e3bcc12e2461d38853c326948d082d816",
   "checks/evening/mobile-spaene.png": "fe3abb60a5cccb782e5679bb69b183718c6f4c752fe6b4438a8a2808a3107e90",
   "checks/evening/mobile-wartung.png": "7b690ee0c38d8f7aa7aa55d023f023d3d242d33409cf695c9fef8a81ac41d78f",
-  "checks/study/mobile-fenster.png": "eb283fe5813e9b9ed44700738c7f27d9d5feffa647824d71d7e07457f92ab8da",
-  "checks/study/mobile-ofen.png": "86fcbb898184671f72bcf4a6c94959559276088b1fbfe3a8861a8f1ab47a9636",
-  "checks/study/mobile-regen.png": "e70510231ad74362e089f797a8fa096be0d5e4841d4daff76c754002d0c30ffa",
-  "checks/study/mobile-stuhl.png": "2d5d7c3b3749da1c2592090c2b5c5e44951f77c9586daf65177add4468a9b1b9",
-  "checks/study/desktop-regen.png": "dd8960befa32c5cb68f88235a3fc953b87bc909849dbdc90ee25eb8aafacdd54",
-  "checks/study/desktop-ofen.png": "92aa3c987c775ec74ae7928d18af53561ae5c7030e2633f225d445739f2e8d28",
-  "checks/study/desktop-stuhl.png": "0811587e1a71069ff65a44854e8354fb8edd8befdd4d9910ad2838e629db7510",
-  "checks/study/desktop-fenster.png": "3b6a50f2133148f8f2a789d8d713b8182d1773351dfc3a34dc7fafbd10482c92"
+  "checks/study/mobile-fenster.png": "09e7dea6351b2f0ca7987fa6b7527ee718329cfde49f047e523fb8cfbe158385",
+  "checks/study/mobile-ofen.png": "8978dc3a4633a5abdb56e6f5ffe9e466fc711a8ecabfbe7452ef89fe63830092",
+  "checks/study/mobile-regen.png": "50c9181d0d39914d2a6cf291916a7998797f48635290e4f577f8b7142e7354e2",
+  "checks/study/mobile-stuhl.png": "fc2922a64b3eb88a79430c17e7b7e79af55f36536210a8a5e23bc3cb1d3c45f4",
+  "checks/study/desktop-regen.png": "a912fad243254d5da229628555e8bb022b4bc5637973830a98f4fb1f3631fcbc",
+  "checks/study/desktop-ofen.png": "52dd89b36a47b0f278f59d25bef2ae4df8fd6e03f1d9e44be23f43f2ac356fa3",
+  "checks/study/desktop-stuhl.png": "eee40a74c35434447d00c3b44b6a1cbc8fcccfe6c1b6485aabb5f0b65bc5924f",
+  "checks/study/desktop-fenster.png": "d8daf2ac26f7407ab88ac784c9bd4c0b261a5dede288bd31642f9f4a05b93dd2"
 }

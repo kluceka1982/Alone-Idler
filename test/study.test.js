@@ -2,11 +2,76 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { roomLayout } from '../src/art/study.js'
 import { createCat } from '../src/art/cat.js'
-import { viewport } from '../src/sceneFrame.js'
+import { createSceneFrame, viewport } from '../src/sceneFrame.js'
+import { roomLight } from '../src/art/studyLight.js'
+import { roomSounds } from '../src/audio.js'
 
 const desktop=roomLayout(484,284)
 const phone=roomLayout(276,529)
 const evening=time=>({time,rain:1,sky:{daylight:0}})
+
+function weather(elapsed,motion=true,lightning=true) {
+  return createSceneFrame().step(0,viewport(1440,900),{elapsed,motion,lightning,light:90,levels:{lens:2}})
+}
+
+test('lamplight stands out in rough weather and sunlight returns across the desk',()=>{
+  const clear=roomLight(weather(990000))
+  const dark=roomLight(weather(3746840))
+  const clearing=roomLight(weather(3845000))
+  const snow=roomLight(weather(26550000))
+  assert.ok(dark.shade>clear.shade && dark.warmth>clear.warmth)
+  assert.ok(snow.warmth>clear.warmth && snow.silver>clear.silver)
+  assert.equal(dark.glint,0)
+  assert.ok(clearing.glint>0 && clear.sun>clearing.sun)
+  assert.deepEqual(roomLight(weather(3845000,false)),clearing)
+})
+
+test('a windward pane, steady roof rain and dripping eaves have different mixes',()=>{
+  const soft=roomSounds({wind:0.1,rain:0.36})
+  const rain=roomSounds({wind:0.1,rain:1})
+  const gale=roomSounds({wind:0.95,rain:1,storm:1,drips:1})
+  const after=roomSounds(weather(220000))
+  assert.ok(soft.glass>0 && soft.spatter<rain.spatter && soft.roof<rain.roof)
+  assert.ok(gale.glass>rain.glass && gale.spatter>rain.spatter && gale.roof>rain.roof)
+  assert.equal(gale.lull,0)
+  assert.ok(after.lull>0 && after.glass+after.roof+after.spatter===0)
+  assert.equal(roomSounds(weather(26550000)).glass,0)
+})
+
+test('the cat reacts once to arriving thunder, not to the flash, then curls up on the same spot',()=>{
+  for(const lightning of [true,false]) {
+    const cat=createCat()
+    const step=(at,time,layout=desktop)=>cat({...weather(at,true,lightning),time},layout)
+    const waiting=step(3746840,1)
+    assert.equal(waiting.action,'watch')
+    const first=step(3749800,4)
+    assert.equal(first.action,'startle')
+    assert.equal(first.focus,0)
+    const alert=step(3750000,4.2)
+    assert.ok(alert.focus>0)
+    assert.equal(step(3750000,4.2,phone).focus,alert.focus)
+    assert.deepEqual(step(3750000,4.2),alert)
+    const curled=step(3752300,6.5)
+    assert.equal(curled.action,'sleep')
+    for(const key of ['place','x','y']) assert.equal(curled[key],waiting[key])
+  }
+})
+
+test('thunder leaves a frozen pose alone and does not interrupt a jump',()=>{
+  const still=createCat()
+  const pose=still(weather(3746840,false),desktop)
+  assert.deepEqual(still(weather(3750000,false),desktop),pose)
+  assert.deepEqual(still(weather(3750000,true),desktop),pose)
+  const cat=createCat()
+  const airborne=cat({...evening(10.3),thunder:42},desktop)
+  assert.equal(airborne.action,'jump')
+  const landed=cat(evening(10.8),desktop)
+  assert.equal(landed.action,'startle')
+  assert.equal(landed.place,'desk')
+  const nap=cat(evening(14),desktop)
+  assert.equal(nap.action,'sleep')
+  assert.equal(nap.place,landed.place)
+})
 
 test('the sill, tea, book, lantern and hearth fit tall and wide rooms',()=>{
   for(const [width,height] of [[320,472],[390,748],[844,342],[900,672],[1440,846],[3440,1350]]) {

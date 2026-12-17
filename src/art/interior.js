@@ -3,6 +3,8 @@ import { createGlassRain, createWinterGlass } from './glass.js'
 import { study } from './study.js'
 import { drawCat } from './cat.js'
 import { keepsakes } from './discoveries.js'
+import { createCurtains } from './furnishings.js'
+import { reflectedLight, roomLight, roomShadows } from './studyLight.js'
 
 function glass(p,{width,height},{time,rain,sky,wind,particleStep=1},drawDrops) {
   const {ctx,rect,line}=p
@@ -83,30 +85,9 @@ function fire(p,x,y,time) {
   p.ctx.restore()
 }
 
-function light(p,l,{time,sky,flash}) {
+function fireAndLamp(p,l,time) {
   const {rect,oval,poly,ctx}=p
   const {stove,floor,lamp,desk}=l
-  // The pane remains transparent. Warm light falls only on the sill and room.
-  ctx.clearRect(0,0,l.w,l.h)
-  const day=sky.daylight*sky.direct
-  ctx.globalAlpha=day
-  const sunny=l.pane.x+l.pane.width*sky.sunX
-  const slant=sky.shadowX*56
-  poly('#fee9ac22',sunny-26,l.pane.bottom,sunny+20,l.pane.bottom,sunny+48+slant,l.h,sunny-50+slant,l.h)
-  p.glow(sunny,desk,90,'#fff1c750')
-  const span=l.pane.width/l.pane.cols
-  for(let i=0;i<l.pane.cols;i++) {
-    const a=l.pane.x+i*span+slant
-    const b=a+span-4
-    poly('#ffedb937',a,floor+1,b,floor+1,b+slant/3,l.h,a+slant/3,l.h)
-  }
-  if(flash) {
-    ctx.globalAlpha=flash*0.55
-    const {x,bottom,width}=l.pane
-    poly('#c4dfff72',x,bottom,x+width,bottom,x+width+64,l.h,x+19,l.h)
-    p.glow(x+width/2,bottom,104,'#b1ceffad')
-  }
-  ctx.globalAlpha=1
   fire(p,stove+6,floor-37,time)
   const y=desk-28
   const flicker=Math.round(Math.sin(time*4)+Math.sin(time*8))
@@ -144,7 +125,7 @@ export function createInterior(layout,layer) {
   const drops=layer('room',window,pane.x,pane.y)
   const walls=surface(layout.w,layout.h)
   const furniture=layer('room',walls)
-  let previous
+  let previous,curtains
   const front=surface(layout.w,layout.h)
   const warmth=layer('room',front)
   return {
@@ -159,7 +140,14 @@ export function createInterior(layout,layer) {
       glass(window,pane,frame,drawDrops)
       drawWinter(window,frame)
       drops.texture.source.update()
-      light(front,layout,frame)
+      const levels=roomLight(frame)
+      roomShadows(front,layout,levels)
+      if(workshop?.pieces.curtains?.shown) {
+        curtains??=createCurtains(pane)
+        curtains(front,frame,workshop.pieces.flowers?.shown)
+      }
+      reflectedLight(front,layout,frame,levels)
+      fireAndLamp(front,layout,frame.time)
       keepsakes(front,layout,journal)
       if(second) {
         const {second:x,desk:y}=layout
