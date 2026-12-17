@@ -24,7 +24,9 @@ try {
       window.channels=[]
       AudioNode.prototype.connect=function(destination,...args) {
         if(destination instanceof AudioDestinationNode) window.master=this
-        if(destination===window.master) window.channels.push(this.gain)
+        // Music passes through the storm fade before the master output.
+        if(destination===window.master && !window.musicFade) window.musicFade=this
+        else if(destination===window.master || destination===window.musicFade) window.channels.push(this.gain)
         return connect.call(this,destination,...args)
       }
     })
@@ -47,7 +49,7 @@ try {
       assert.ok(layout.onScreen && layout.fits,selector+' at '+width+' × '+height)
       if (columns && width<=480) assert.equal(layout.columns,1)
       if (columns && width>=760) assert.equal(layout.columns,columns)
-      if (width>=1440) assert.ok(layout.width>=640,selector+' on desktop')
+      if (width>=1440) assert.ok(layout.width>=(selector==='#feeding'?440:640),selector+' on desktop')
     }
     const initial=await bounds()
     await press('#about')
@@ -195,6 +197,84 @@ try {
         await page.waitForSelector('#sound[title="Ton einschalten"]')
         await page.waitForTimeout(300)
       }
+    }
+    if(width===320 || width===1440) {
+      await page.addInitScript(seed=>{
+        window.islandNow=0
+        Date.now=()=>window.islandNow
+        localStorage.setItem('licht-ueber-der-see:v1',JSON.stringify(seed))
+      },{...newGame(0),fish:250,motion:!mobile})
+      await page.reload()
+      await press('#plus')
+      await press('#enter')
+      await press('#journal')
+      await press('[data-page=book]')
+      await press('[data-action=feed]')
+      await checkMenu('#feeding')
+      await press('#feeding [value="all"]')
+      assert.equal(await page.inputValue('#feed-amount'),'250')
+      await press('#feeding .close')
+      assert.ok(await page.isVisible('#logbook'))
+      assert.equal(await page.textContent('#fish b'),'250')
+      await press('[data-action=feed]')
+      assert.equal(await page.inputValue('#feed-amount'),'1')
+      await press('#feeding [value="50"]')
+      assert.match(await page.textContent('#feed-rounds'),/25 Angelrunden/)
+      await press('#feed-confirm')
+      assert.ok(await page.isHidden('#logbook'))
+      assert.ok(await page.isHidden('#entry'))
+      assert.equal(await page.textContent('#zoom'),'100 %')
+      assert.equal(await page.textContent('#fish b'),'200')
+      await press('#tasks')
+      assert.ok(await page.isEnabled('[data-key=fish]'))
+      await press('#feed-gulls')
+      assert.ok(await page.isHidden('#cards'))
+      await press('#feeding [value="half"]')
+      assert.equal(await page.inputValue('#feed-amount'),'100')
+      for (const invalid of ['','0','-1','1.5','201']) {
+        await page.fill('#feed-amount',invalid)
+        assert.ok(await page.isDisabled('#feed-confirm'))
+      }
+      await page.fill('#feed-amount','37')
+      assert.match(await page.textContent('#feed-rounds'),/44 Angelrunden/)
+      await press('#feed-confirm')
+      assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('licht-ueber-der-see:v1')).fish),163)
+      const fireStock=()=>page.evaluate(()=>{
+        const {wood,campfire}=JSON.parse(localStorage.getItem('licht-ueber-der-see:v1'))
+        return [wood,campfire]
+      })
+      await press('#tasks')
+      await press('#campfire')
+      await checkMenu('#feeding')
+      assert.ok(await page.isDisabled('#feeding [value="50"]'))
+      await press('#feeding [value="10"]')
+      assert.match(await page.textContent('#feed-rounds'),/5 min/)
+      await page.keyboard.press('Escape')
+      assert.deepEqual(await fireStock(),[12,0])
+      await press('#tasks')
+      await press('#campfire')
+      await page.fill('#feed-amount','3')
+      await press('#feed-confirm')
+      assert.deepEqual(await fireStock(),[9,90000])
+      await page.evaluate(()=>window.islandNow=90000)
+      await page.waitForFunction(()=>document.querySelector('#clock').textContent.includes('21:00'))
+      await press('#tasks')
+      assert.match(await page.textContent('#campfire'),/Regen · 0:32/)
+      await press('#campfire')
+      assert.match(await page.textContent('#feed-rounds'),/Regenpause/)
+      await press('#feeding [value="all"]')
+      await press('#feed-confirm')
+      assert.deepEqual(await fireStock(),[0,302000])
+      await page.evaluate(()=>window.islandNow=240000)
+      await page.waitForFunction(()=>document.querySelector('#clock').textContent.includes('23:30'))
+      assert.deepEqual(await fireStock(),[0,271200])
+      await press('#tasks')
+      assert.ok(await page.isDisabled('#campfire'))
+      assert.match(await page.textContent('#campfire span'),/^4:32$/)
+      await page.keyboard.press('Escape')
+      await press('#tasks')
+      await press('[data-key=fish]')
+      assert.equal(await page.textContent('#work'),'Fischen')
     }
     assert.deepEqual(errors,[])
     console.log('OK',width,height)

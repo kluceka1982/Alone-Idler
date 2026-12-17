@@ -23,7 +23,7 @@ export function createAudio() {
   let sea, breeze, shower, noise, lastCue, muteTimer
   let sounds, purr, glass, spatter, nextGull, nextCreak, nextShutter
   let whistle, roof, wood, water, eaves, lastThunder, nextGale, nextHorn
-  let birds, crickets, rustle, howl
+  let birds, crickets, rustle, howl, campfire
   let calm=0
 
   function noiseBand(type,frequency,bus=outside,buffer=noise) {
@@ -81,6 +81,7 @@ export function createAudio() {
       crackle[i]=(Math.random()*2-1)*(0.025+decay)
     }
     noiseBand('lowpass',2400,room,fire).gain.value=0.34
+    campfire=noiseBand('lowpass',2900,outside,fire)
     sounds=islandSounds(context)
     birds=noiseBand('highpass',1150,outside,sounds.birds)
     crickets=noiseBand('bandpass',4200,outside,sounds.crickets)
@@ -169,6 +170,7 @@ export function createAudio() {
     fade(outside.frequency,inside?660:18000*(1-hush)**3,0.21)
     const quiet=Math.max(0.91*levels.lull,hush)
     fade(coast.gain,(inside?0.28:1)*(1-quiet),0.22)
+    fade(campfire.gain,frame.fire && !inside ? 0.32 : 0,0.16)
     fade(birds.gain,(seasonal?.birds??0)*0.041,0.8)
     fade(crickets.gain,(seasonal?.crickets??0)*0.047,1.3)
     fade(rustle.gain,(seasonal?.rustle??0)*0.15,0.3)
@@ -303,6 +305,11 @@ export function createAudio() {
   function effect(kind) {
     // Automatic task rewards can arrive in the middle of the quiet spell.
     if (!loop || (kind==='collect' && calm>0)) return false
+    if(kind==='gull') {
+      playSample(sounds.gull,buses.feedback)
+      nextGull=context.currentTime+18+Math.random()*34
+      return true
+    }
     if(kind==='bell') {
       for(const pitch of [74,86,93]) note(pitch,context.currentTime,4,0.038,0.012,'sine',buses.feedback)
       return true

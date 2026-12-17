@@ -6,7 +6,8 @@ import { surveyChoices } from './game/surveys.js'
 import { setupMenu } from './menu.js'
 import { glyph, icon } from './art/icons.js'
 import { releases } from './releases.js'
-import { tasks, upgrades, cost, canBuy, clock, income, reward, MAX_LEVEL, isFull, untilArrival } from './game/rules.js'
+import { tasks, upgrades, cost, canBuy, clock, income, reward, MAX_LEVEL, isFull, untilArrival, FIREWOOD_MS } from './game/rules.js'
+import { rainIntensity } from './game/weather.js'
 import { capacity, oilSlots, quote, supplies, services, MAX_STORE, HOUR, SERVICE_SHIFT } from './game/supplies.js'
 import { DAY } from './game/calendar.js'
 
@@ -38,7 +39,7 @@ export function createUI(state, actions) {
       <h3>${entry.title} <span>v${entry.version}</span></h3>
       <p>${entry.story}</p>
     </article>`).join('')
-  const { refresh: refreshJournal, readVolume } = createJournal(state,actions)
+  const { refresh: refreshJournal, readVolume } = createJournal(state,{...actions,openFeeding:()=>openStock('fish')})
   const shop = createWorkshop(state,actions,prices,readVolume)
   $('#tasks').innerHTML = glyph('tasks') + 'Aufgaben'
   $('#upgrades').innerHTML = glyph('hammer') + 'Ausbau'
@@ -49,6 +50,88 @@ export function createUI(state, actions) {
     toast.innerHTML = message
     toast.hidden = false
     timer = setTimeout(() => { toast.hidden = true }, delay)
+  }
+
+  const feeding = $('#feeding')
+  const amountInput = $('#feed-amount')
+  const presets = feeding.querySelectorAll('.book-tabs button')
+  let stockKey, previewRain, lastFire
+  const stockCount = n => n.toLocaleString('de-DE') + (stockKey === 'wood' ? ' Holz' : n === 1 ? ' Fisch' : ' Fische')
+
+  function fireTime(ms,withUnits = false) {
+    const seconds = Math.ceil(ms/1000)
+    const hours = Math.floor(seconds/3600)
+    const minutes = Math.floor(seconds/60)%60
+    if (withUnits) return [[hours,'h'],[minutes,'min'],[seconds%60,'s']]
+      .filter(([n])=>n).map(([n,unit])=>n+' '+unit).join(' ')
+    const pad = n => String(n).padStart(2,'0')
+    return (hours ? hours + ':' + pad(minutes) : minutes) + ':' + pad(seconds%60)
+  }
+
+  function openStock(key) {
+    closeMenu()
+    stockKey = key
+    const wood = key === 'wood'
+    $('#feeding-title').innerHTML = wood ? icon('campfire') + 'Lagerfeuer' : icon('gull') + 'Möwen füttern'
+    $('#feeding label span').textContent = wood ? 'Holzmenge' : 'Anzahl der Fische'
+    $('#fire-hint').hidden = !wood
+    amountInput.value = 1
+    previewStock()
+    feeding.showModal()
+  }
+
+  function previewStock() {
+    const wood = stockKey === 'wood'
+    previewRain = wood && Boolean(rainIntensity(state.elapsed))
+    const available = state[stockKey]
+    amountInput.max = available
+    const amount = amountInput.valueAsNumber
+    const valid = amountInput.validity.valid
+    for (const button of presets) {
+      const n = button.value === 'all' ? available :
+        button.value === 'half' ? Math.floor(available/2) : Number(button.value)
+      button.disabled = n < 1 || n > available
+      button.dataset.amount = n
+      button.setAttribute('aria-pressed',valid && n === amount)
+    }
+    $('#feed-confirm').disabled = !valid
+    const verb = wood ? 'auflegen' : 'verfüttern'
+    $('#feed-confirm').textContent = valid ? stockCount(amount) + ' ' + verb : 'Menge wählen'
+    const stock = (wood ? 'Im Lager · ' : 'Im Korb · ') + available.toLocaleString('de-DE')
+    if (!valid) {
+      $('#feed-stock').textContent = stock
+      $('#feed-rounds').textContent = 'Gib eine ganze Zahl von 1 bis ' + available + ' ein.'
+      return
+    }
+    const left = available - amount
+    $('#feed-stock').textContent = stock + ' → ' + left.toLocaleString('de-DE')
+    if (wood) {
+      $('#feed-rounds').textContent = 'Brennzeit +' + fireTime(amount * FIREWOOD_MS,true) +
+        (previewRain ? ' · Regenpause' : '')
+      return
+    }
+    const rounds = Math.max(0,Math.ceil((capacity(state,'fish')-left)/reward(state,'fish')))
+    $('#feed-rounds').textContent = 'Platz für ' + rounds.toLocaleString('de-DE') +
+      (rounds === 1 ? ' Angelrunde' : ' Angelrunden')
+  }
+
+  amountInput.oninput = previewStock
+  for (const button of presets) button.onclick = () => {
+    amountInput.value = button.dataset.amount
+    previewStock()
+  }
+  feeding.querySelector('.close').onclick = () => feeding.close()
+  feeding.querySelector('form').onsubmit = event => {
+    event.preventDefault()
+    const amount = amountInput.valueAsNumber
+    if (!actions.spendStock(stockKey,amount)) return previewStock()
+    feeding.close()
+    $('#logbook').close()
+    const wood = stockKey === 'wood'
+    actions.view.showCoast(!wood && state.motion)
+    update()
+    const message = wood ? ' aufgelegt' + (previewRain ? ' · Regenpause' : '') : ' an die Möwen verfüttert'
+    showMessage(stockCount(amount) + message, 2000)
   }
 
   function showGains(gains, report) {
@@ -125,9 +208,13 @@ export function createUI(state, actions) {
       </button>`).join('')
     if (data === services) cards.insertAdjacentHTML('beforeend',
       '<p class="coast-note">Ein Kauf reicht für 20 Fahrten. Kutter und Flöße können gleichzeitig unterwegs sein. Was nicht ins Lager passt, bleibt an Bord.</p>')
+    if (data === tasks) cards.insertAdjacentHTML('beforeend',
+      '<div class="stock-actions"><button id="campfire" aria-haspopup="dialog">' + icon('campfire') +
+      'Lagerfeuer …<span></span></button><button id="feed-gulls" aria-haspopup="dialog">' +
+      icon('gull') + 'Möwen füttern …</button></div>')
     if (data === tasks && state.workshop?.active != null) cards.insertAdjacentHTML('beforeend',
       '<button class="coast-info" id="active-plan" aria-haspopup="dialog"><strong></strong><span></span></button>')
-    lastInventory = lastService = null
+    lastInventory = lastService = lastFire = null
     update()
     cards.scrollTop = 0
   }
@@ -242,7 +329,13 @@ export function createUI(state, actions) {
         const refresh = section === 'gear' ? upgradeCard : supplyCard
         for (const card of cards.querySelectorAll('.card')) refresh(card,card.dataset.key)
       }
+      if (tab === 'tasks') {
+        $('#feed-gulls').disabled = state.fish < 1
+        $('#campfire').disabled = state.wood < 1
+      }
     }
+    if (feeding.open && (Number(amountInput.max) !== state[stockKey] ||
+        stockKey === 'wood' && Boolean(rainIntensity(state.elapsed)) !== previewRain)) previewStock()
     if (tab === 'upgrades' && section === 'coast') serviceCards()
     const meter = [state.light, state.levels.lens, state.oil, isFull(state, 'coins')].join()
     if (lastMeter !== meter) {
@@ -254,6 +347,11 @@ export function createUI(state, actions) {
         state.light ? '+' + income(state) + ' Münzen alle 10 s · ' + state.oil + (state.oil === 1 ? ' Kanne in Reserve' : ' Kannen in Reserve') : 'Mit „Lampe warten“ entzündest du das Licht und verdienst wieder Münzen.'
     }
     if (tab === 'tasks') {
+      const timer = state.campfire ? (rainIntensity(state.elapsed) ? 'Regen · ' : '') + fireTime(state.campfire) : ''
+      if (timer !== lastFire) {
+        $('#campfire span').textContent = timer
+        lastFire = timer
+      }
       for (const card of cards.querySelectorAll('.card')) taskCard(card,card.dataset.key)
       const link = $('#active-plan')
       if (link) {
@@ -313,6 +411,8 @@ export function createUI(state, actions) {
   }
   cards.onclick = e => {
     const button = e.target.closest('button')
+    if (button?.id === 'feed-gulls') return openStock('fish')
+    if (button?.id === 'campfire') return openStock('wood')
     if (button?.dataset.section === 'workshop' || button?.id === 'active-plan') {
       closeMenu()
       shop.open(button.id === 'active-plan' ? 'plans' : 'room')

@@ -1,6 +1,21 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.19.0',
+    title: 'Glut auf den Klippen',
+    story: 'Auf den Klippen habe ich ein paar Scheite zwischen die Steine gelegt. Der Regen löschte die Flammen, doch kaum war der Schauer vorüber, knackte es schon wieder im Holz. Ich setzte mich dazu und hielt die Hände übers Feuer.',
+  },
+  {
+    version: '0.18.2',
+    title: 'Ein halber Korb',
+    story: 'Heute habe ich den Möwen die Hälfte der Fische aus meinem Korb überlassen. Als die Sonne hinter dem Felsbogen versank, war immer noch Platz für ein paar Heringe.',
+  },
+  {
+    version: '0.18.1',
+    title: 'Ein Fisch für die Möwen',
+    story: 'Heute saß ich mit vollem Korb am Ende des Stegs. Einen Fisch warf ich den Möwen zu, und die erste fing ihn noch in der Luft. Dann habe ich die Leine wieder ausgeworfen.',
+  },
+  {
     version: '0.18.0',
     title: 'Im Licht des Leuchtfeuers',
     story: 'Heute Nacht sah ich im Schein der Laterne einzelne Regentropfen golden aufleuchten. Als der Sturm vorüber war, hörte ich eine Weile nur noch die Tropfen, die von der Traufe auf die Stufen fielen.',

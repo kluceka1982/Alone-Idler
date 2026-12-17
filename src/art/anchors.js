@@ -11,11 +11,13 @@ export function coastLayout(w,h,horizon,pier) {
   // Keep the entire chopping block on the wooded slope, even in portrait.
   const clearingX = Math.min(110,w-centre-27)
   const clearing = { x: clearingX, y: Math.min(-27, 6-Math.round(clearingX*0.34)) }
+  const campX = Math.min(132,w-centre-44)
+  const camp = { x:campX, y:Math.round(99-campX*0.32+4*Math.sin(campX/22)) }
   const originX = Math.min(centre+12,264)
   const originY = 164
   const end = -Math.min(203,Math.round(w*0.46)) - (pier ? 14 : 0)
   return {
-    centre, clearing, compact:w<360, originX, originY, width: originX+w-centre+16, height: originY+h-horizon+10,
+    centre, clearing, camp, compact:w<360, originX, originY, width: originX+w-centre+16, height: originY+h-horizon+10,
     end, lampPost:end+Math.round((-end-30)*0.4), waterline: 102,
     inlet:h-horizon<136?Math.min(88,w-centre-22):null,
   }

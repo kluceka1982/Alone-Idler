@@ -263,6 +263,37 @@ nav { gap: 5px }
 .still .card { transition: none }
 .still .card:enabled:hover { transform: none }
 .card.active { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); background: #234747 }
+.stock-actions { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,260px),1fr)); gap: 6px }
+.stock-actions button {
+  min-height: 46px;
+  gap: 0 8px;
+  flex-wrap: wrap;
+  padding: 4px;
+  background: #20394a;
+  border: 1px solid #587888;
+  border-radius: 4px;
+  font: 400 24px var(--display);
+}
+.stock-actions button:enabled:hover { background: #304d60; border-color: var(--gold) }
+.stock-actions button:disabled, #feeding button:disabled { opacity: 0.55 }
+#campfire span { font: 800 var(--caption) 'Nunito Variable', sans-serif; color: var(--gold); font-variant-numeric: tabular-nums }
+#campfire span:empty { display: none }
+#fire-hint { font-size: var(--caption); color: var(--muted) }
+#feeding { width: min(94vw,480px) }
+#feeding label { justify-content: space-between; margin-bottom: 12px }
+#feed-amount {
+  width: 7em;
+  height: 44px;
+  padding: 4px 8px;
+  border: 1px solid #7694a5;
+  border-radius: 4px;
+  background: #0e1e2e;
+  color: var(--gold);
+  font: inherit;
+  text-align: center;
+}
+#feed-preview { background: #1b3234; border-left: 3px solid var(--gold); padding: 10px 12px }
+#feed-rounds { color: #9af4ce }
 .progress { position: absolute; bottom: 0; left: 0; width: var(--progress,0%); height: 5px; background: var(--gold) }
 .large {
   width: clamp(56px,4vw,70px);

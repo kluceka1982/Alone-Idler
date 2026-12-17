@@ -91,8 +91,9 @@ export function catchBook(state, firstCatches) {
   const season = nextWindow(at, x => x.season !== c.season)
   const count = species.filter((_, i) => state.journal?.[fishKey(i)] !== undefined).length
   let html = '<div class="lead"><small>' + conditions(at) + '</small><h3>Jetzt am Steg · ' +
-    species[c.fish] + '</h3><p>Welche Art du fängst, entscheidet sich beim Einholen der Leine. Dein erster Fang jeder Art bleibt im Buch, auch wenn du den Fisch wieder freilässt.</p></div>'
-  if (state.fish === capacity(state,'fish')) html += '<p>Dein Korb ist voll. Lass einen Fisch frei, wenn du weiterangeln möchtest.</p>' + button('release','1 Fisch freilassen')
+    species[c.fish] + '</h3><p>Welche Art du fängst, entscheidet sich beim Einholen der Leine. Dein erster Fang jeder Art bleibt im Buch, auch wenn du den Fisch freilässt oder verfütterst.</p></div>'
+  if (state.fish === capacity(state,'fish')) html += '<p>Dein Korb ist voll. Schaffe Platz für den nächsten Fang.</p>' +
+    button('feed','Möwen füttern …') + button('release','1 Fisch freilassen')
   html += '<details id="fishing-calendar"><summary>Gezeiten, Mond und Jahreszeiten</summary><dl class="forecast">' + [
     [tides[calendar(next).tide], next], [moons[calendar(midnight).phase], midnight], [seasons[calendar(season).season], season],
   ].map(([label, t]) => '<dt>' + label + '</dt><dd>' + stamp(t) + '</dd>').join('') + '</dl>' +

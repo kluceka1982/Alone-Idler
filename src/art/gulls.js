@@ -1,0 +1,61 @@
+const ink = '#18243b'
+const white = '#fff8df'
+const grey = '#a4b9c9'
+const release = 0.6
+const catchTime = 1.4
+export const feedingDuration = 3.2
+
+// The tip of the beak is the anchor for both the flight and the catch.
+export function gull({ctx,poly,rect,oval,line},x,y,flap) {
+  ctx.save()
+  ctx.translate(Math.round(x),Math.round(y))
+  const wrist = Math.round(-3-6*flap)
+  const tip = Math.round(-2-11*flap)
+  poly('#627891',10,1,7,wrist,11,tip,11,wrist,16,1)
+  poly(ink,8,-2,18,-1,24,-3,23,1,15,5,8,4)
+  poly(grey,14,0,23,-2,20,1,13,3)
+  oval(ink,7,-1,4,4)
+  oval(white,7,-1,3,3)
+  oval(white,12,1,6,3)
+  line(grey,10,3,15,3)
+  rect(ink,6,-2)
+  rect('#c56b24',0,0,5,2)
+  rect('#ffbe43',1,0,4)
+  poly(ink,9,0,14,wrist-1,26,tip,19,wrist+3,15,2)
+  poly(grey,9,0,14,wrist,22,tip+1,17,wrist+3,14,2)
+  line(white,9,-1,14,wrist)
+  line(white,14,wrist,20,Math.round((wrist+tip)/2))
+  ctx.restore()
+}
+
+function fish({rect,oval,poly},x,y) {
+  oval(ink,x,y,4,2)
+  oval('#7ad2df',x,y,3,1)
+  rect('#e7fffb',x-2,y+1,5)
+  rect(ink,x-2,y)
+  poly('#5298af',x+3,y,x+7,y-3,x+7,y+3)
+}
+
+export function drawFeeding(p,{feedingTime:t,handX,handY}) {
+  const {ctx} = p
+  const flight = t-catchTime
+  const x = -45+57*flight
+  const y = -34-39*flight*flight
+  ctx.save()
+  ctx.globalAlpha = Math.min(1,t*3,(feedingDuration-t)*2)
+  ctx.scale(-1,1)
+  gull(p,-x+25,y-22+5*Math.sin(t*5),Math.sin(t*12))
+  gull(p,-x,y,Math.sin(t*14+1))
+  ctx.restore()
+
+  if (t < release) fish(p,handX-2,handY-1)
+  else if (t < catchTime) {
+    const u = (t-release)/(catchTime-release)
+    fish(p,-20-25*u,-17-14*u-72*u*(1-u))
+  } else {
+    ctx.save()
+    ctx.globalAlpha = Math.min(1,(feedingDuration-t)*2)
+    fish(p,Math.round(x),Math.round(y)+3)
+    ctx.restore()
+  }
+}

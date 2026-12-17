@@ -131,6 +131,8 @@
             </details>
             <details><summary>Aufgaben und Ausbau</summary>
               <p>Wähle eine Aufgabe. Sie wiederholt sich, bis der Vorrat voll ist oder die Lampe ihre volle Leuchtkraft erreicht. Wähle dieselbe Aufgabe erneut, um sie zu stoppen. Beim Anhalten oder Wechseln geht der Fortschritt der laufenden Runde verloren.</p>
+              <p>Unter „Aufgaben“ kannst du die Möwen füttern. Wähle, wie viele Fische du abgeben möchtest. Die Vorschau zeigt, für wie viele Angelrunden danach Platz im Korb ist. Bei vollem Korb findest du die Auswahl auch im Fangbuch.</p>
+              <p>Beim Lagerfeuer auf den rechten Klippen kannst du Holz nachlegen. Jedes Stück brennt 30 Sekunden. Solange du keine Aufgabe hast, sitzt du am Feuer. Bei Regen erlischt es und brennt nach dem Schauer von selbst weiter.</p>
               <p>Unter „Ausbau“ verbesserst du mit Holz, Fisch und Münzen deine Ausrüstung und vergrößerst das Lager. Ab Lagerstufe 2 kannst du ein Gartenbeet anlegen, ab Stufe 4 ein Gewächshaus bauen. Währenddessen läuft deine Aufgabe weiter.</p>
               <p>Auch wenn du das Spiel schließt, geht die Arbeit auf der Insel weiter. Bei deiner Rückkehr werden bis zu acht Stunden angerechnet.</p>
             </details>
@@ -175,6 +177,29 @@
         <p id="confirm-error" role="alert"></p>
         <button id="cancel-save" class="done" autofocus>Abbrechen</button>
         <button id="replace-save" class="danger"></button>
+      </dialog>
+
+      <dialog id="feeding" class="frame" aria-labelledby="feeding-title">
+        <form>
+          <button type="button" class="close" aria-label="Abbrechen"></button>
+          <h2 id="feeding-title"></h2>
+          <label for="feed-amount"><span></span>
+            <input id="feed-amount" type="number" inputmode="numeric" min="1" step="1" required>
+          </label>
+          <div class="book-tabs" role="group" aria-label="Menge auswählen">
+            <button type="button" value="1">1</button>
+            <button type="button" value="10">10</button>
+            <button type="button" value="50">50</button>
+            <button type="button" value="half">Hälfte</button>
+            <button type="button" value="all">Alle</button>
+          </div>
+          <div id="feed-preview" role="status">
+            <div id="feed-stock"></div>
+            <strong id="feed-rounds"></strong>
+          </div>
+          <p id="fire-hint" hidden>Ohne Aufgabe sitzt du am Feuer. Bei Regen ruht die Glut, bis es wieder trocken ist.</p>
+          <button id="feed-confirm" class="done" type="submit">Verfüttern</button>
+        </form>
       </dialog>
 
       <dialog id="workshop" class="frame" aria-labelledby="workshop-title">

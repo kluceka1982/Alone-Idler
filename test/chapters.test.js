@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { calendar, clock, DAY, fishKey, nextWindow, species } from '../src/game/calendar.js'
 import { available, chapters, investigate, nextStep, observationTime } from '../src/game/chapters.js'
-import { advance, buy, OFFLINE_LIMIT, releaseFish, selectTask } from '../src/game/rules.js'
+import { advance, buy, OFFLINE_LIMIT, releaseFish, selectTask, takeFish } from '../src/game/rules.js'
 import { HOUR, provision } from '../src/game/supplies.js'
 import { newGame, exportProgress, importProgress } from '../src/game/state.js'
 import { observe, restoreJournal, trialWatch } from '../src/game/watch.js'
@@ -54,6 +54,56 @@ test('eight hours of fishing only record actual first catches, including exact b
   advance(small,small.savedAt+8000)
   assert.equal(small.journal.catch1,at(2,7)+8000)
   assert.equal(small.fish,250)
+})
+
+test('feeding the gulls makes room for a new species without changing earlier catches', () => {
+  const s = {...newGame(0),fish:249,task:'fish'}
+  s.levels.pier = 5
+  advance(s,at(2,1))
+  assert.equal(s.fish,250)
+  assert.equal(s.task,null)
+  const before = structuredClone(s)
+  assert.ok(takeFish(s))
+  assert.deepEqual(s,{...before,fish:249})
+  const restored = backup(s)
+  selectTask(restored,'fish')
+  const report = {}
+  assert.equal(advance(restored,restored.savedAt+8000,report).fish,1)
+  assert.equal(report.discovery,'Flunder')
+  assert.equal(restored.journal.catch0,8000)
+  assert.equal(restored.journal.catch1,at(2,1)+8000)
+  assert.equal(restored.task,null)
+})
+
+test('feeding leaves ongoing work alone and cannot overdraw an empty basket', () => {
+  const s = {...newGame(0),fish:1,task:'wood',progress:3400}
+  assert.ok(takeFish(s))
+  assert.equal(takeFish(s),false)
+  assert.equal(s.fish,0)
+  assert.equal(advance(s,1600).wood,3)
+})
+
+test('one feeding can free several rounds, including a partial final catch', () => {
+  const s = {...newGame(0),fish:250}
+  s.levels.pier = 5
+  assert.ok(takeFish(s,50))
+  assert.equal(backup(s).fish,200)
+  selectTask(s,'fish')
+  assert.equal(advance(s,32000).fish,48)
+  assert.equal(s.task,'fish')
+  assert.equal(advance(s,40000).fish,2)
+  assert.equal(s.task,null)
+  assert.equal(s.fish,250)
+})
+
+test('feeding rejects invalid quantities without partially spending the stock', () => {
+  const s = newGame(0)
+  for (const n of [0,-1,1.5,NaN,Infinity,'2',null,s.fish+1]) {
+    assert.equal(takeFish(s,n),false)
+    assert.equal(s.fish,5)
+  }
+  assert.ok(takeFish(s,5))
+  assert.equal(s.fish,0)
 })
 
 function afterWatch() {

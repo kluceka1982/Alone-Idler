@@ -1,6 +1,8 @@
 import { garden as drawGarden } from './garden.js'
 import { buoy, raft } from './shipping.js'
 import { surface } from './pixels.js'
+import { gull } from './gulls.js'
+import { fire } from './campfire.js'
 
 const ink = '#0c1027'
 const brown = '#7f3e32'
@@ -140,6 +142,8 @@ function lens(p) {
 }
 
 const painters = {
+  campfire(p) { p.ctx.translate(16,25); fire(p,0,0.2) },
+  gull(p) { gull(p,3,20,1) },
   buoy(p) {
     p.ctx.scale(2,2)
     buoy(p,8,13,true)

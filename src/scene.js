@@ -16,6 +16,7 @@ import { drawWonder } from './art/wonders.js'
 import { driftLeaves, driftwood, seasonalLight } from './art/seasons.js'
 import { createFireflies, createParticleStep, createRain, createSnow, drawRain, drawSnow } from './art/particles.js'
 import { drawKeeper, drawWoodcutter, keeperPose } from './art/keeper.js'
+import { drawCamp } from './art/campfire.js'
 import { beam, createWaves, animate, drawSignals, shoreline } from './art/motion.js'
 import { createSceneFrame, viewport } from './sceneFrame.js'
 import { createLayers } from './layers.js'
@@ -185,7 +186,7 @@ export async function createScene(canvas, state, controls, ambience, observe) {
     drawSnow(sea,world,current,0)
     drawSnow(sea,world,current,1)
     water.texture.source.update()
-    const pose = keeperPose(state,world.layout,time)
+    const pose = keeperPose(state,world.layout,time,inside ? undefined : controls.feedingTime,current.fire)
     const cat = stepCat(current,world.roomLayout,state.workshop?.pieces.rug?.shown)
     if (inside) {
       const {pane}=room.layout
@@ -203,6 +204,7 @@ export async function createScene(canvas, state, controls, ambience, observe) {
       driftwood(front,world,current)
       driftLeaves(front,world,current,true)
       strand(front,world,current,journal)
+      if (state.campfire) drawCamp(front,world,current)
       cutter.visible = pose.task==='wood'
       if (cutter.visible) {
         cutter.position.set(world.x+pose.x-12,world.y+pose.y-32)

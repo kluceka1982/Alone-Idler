@@ -18,13 +18,14 @@ export function migrate(data) {
   if (data.schema === 2 && Object.keys(coast).every(key => data[key] === undefined)) data = { ...data, ...coast }
   if (data.workshop === undefined) data = { ...data, workshop: null }
   if (data.surveys === undefined) data = { ...data, surveys: [] }
+  if (data.campfire === undefined) data = { ...data, campfire: 0 }
   return data.schema === base.schema ? data : null
 }
 
 export function newGame(now) {
   return {
     ...base, savedAt: now, elapsed: 0, cycle: 0, surveys: [],
-    wood: 12, fish: 5, coins: 24, light: 80,
+    wood: 12, fish: 5, coins: 24, light: 80, campfire: 0,
     levels: { axe: 0, pier: 0, lens: 0 },
     task: null, progress: 0, sound: false,
   }
@@ -49,7 +50,7 @@ function valid(data) {
     if (!project || data.store < project.store || !integer(data.readyAt) ||
         data.readyAt <= data.elapsed || data.readyAt - data.elapsed > project.duration) return false
   }
-  return ['savedAt', 'elapsed', 'cycle', 'wood', 'fish', 'coins', 'light', 'progress']
+  return ['savedAt', 'elapsed', 'cycle', 'wood', 'fish', 'coins', 'light', 'progress', 'campfire']
     .every(k => integer(data[k])) && data.light <= limits.light && data.cycle < 10000
     && ['axe', 'pier', 'lens'].every(k => integer(data.levels?.[k]) && data.levels[k] <= MAX_LEVEL)
     && typeof data.sound === 'boolean'

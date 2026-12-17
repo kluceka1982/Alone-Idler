@@ -2,6 +2,7 @@ import { capacity, finishPlot, HOUR, limits, services } from './supplies.js'
 import { checkTide, record } from './watch.js'
 import { DAY, recordCatches } from './calendar.js'
 import { tally } from './workshop.js'
+import { dryTime } from './weather.js'
 export { clock } from './calendar.js'
 
 export const tasks = {
@@ -25,7 +26,23 @@ export function isFull(state, key) {
 
 export function releaseFish(state) {
   if (state.fish !== capacity(state,'fish')) return false
-  state.fish--
+  return takeFish(state)
+}
+
+export function takeFish(state, amount = 1) {
+  if (!Number.isSafeInteger(amount) || amount < 1 || amount > state.fish) return false
+  state.fish -= amount
+  return true
+}
+
+export const FIREWOOD_MS = 30000
+
+export function addFirewood(state, amount) {
+  if (!Number.isSafeInteger(amount) || amount < 1 || amount > state.wood) return false
+  const fuel = state.campfire + amount * FIREWOOD_MS
+  if (!Number.isSafeInteger(fuel)) return false
+  state.wood -= amount
+  state.campfire = fuel
   return true
 }
 
@@ -153,6 +170,9 @@ export function advance(state, now, report = {}) {
     used: 0, lostCoins: 0, filled: null, discovery: undefined, cutters: 0, rafts: 0, plan: undefined,
   })
 
+  if (state.campfire && remaining) {
+    state.campfire = Math.max(0,state.campfire-dryTime(state.elapsed,state.elapsed+remaining))
+  }
   // Split only at maintenance rounds and arrivals, even during long absences.
   while (remaining) {
     let step = remaining

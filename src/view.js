@@ -11,6 +11,12 @@ export function setupView(startInside=false) {
   const $ = id => document.getElementById(id)
   const world = $('world'), canvas = $('scene'), view = $('view')
   let zoom=1, x=0, y=0, drag, onChange
+  let feedingAt = -Infinity
+  function showCoast(feed = false) {
+    if (!$('entry').hidden) $('exit').click()
+    if (zoom !== 1) $('zoom').click()
+    feedingAt = feed ? performance.now() : -Infinity
+  }
   function apply() {
     x=clampPan(x,view.clientWidth,zoom)
     y=clampPan(y,view.clientHeight,zoom)
@@ -103,5 +109,10 @@ export function setupView(startInside=false) {
     const top=(0.5-(0.5+y/view.clientHeight)/zoom)*h
     return [Math.round(left),Math.round(top),Math.round(w/zoom),Math.round(h/zoom)]
   }
-  return {positionDoor,arrange,visibleArea,onChange(fn){onChange=fn},get inside(){ return !$('entry').hidden }}
+  return {
+    positionDoor,arrange,visibleArea,showCoast,
+    get feedingTime(){ return (performance.now()-feedingAt)/1000 },
+    onChange(fn){onChange=fn},
+    get inside(){ return !$('entry').hidden },
+  }
 }

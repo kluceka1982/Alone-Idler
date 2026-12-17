@@ -1,15 +1,24 @@
 import { tasks } from '../game/rules.js'
 import { LAMP_Y } from './anchors.js'
+import { drawFeeding, feedingDuration } from './gulls.js'
 
 const ink='#101626'
 const coat='#a45b21'
 const seam='#de8c31'
 const rim='#ffd481'
 
-export function keeperPose(state,layout,time) {
+export function keeperPose(state,layout,time,feedingTime = Infinity, atFire = false) {
   const task=state.task
   const phase=task && state.motion ? state.progress/(1000*tasks[task].seconds) : 0.45
   const breath=Math.round(Math.sin(time*2.35)*0.65)
+  if(state.motion && feedingTime < feedingDuration) {
+    const windup=ease(feedingTime/0.32)
+    const toss=ease((feedingTime-0.32)/0.28)
+    const rest=ease((feedingTime-0.68)/0.45)
+    return { task:'feed',feedingTime,breath,x:layout.end+18,y:85,
+      handX:Math.round(-10+5*windup-13*toss+8*rest),
+      handY:Math.round(-10+4*windup-10*toss+8*rest) }
+  }
   if(task==='fish') {
     const cast=Math.min(1,phase/0.16)
     const reel=Math.max(0,(phase-0.8)/0.2)
@@ -21,6 +30,7 @@ export function keeperPose(state,layout,time) {
     const cycle=phase*2%1
     return { task,phase,breath,...layout.clearing,cycle,impact:cycle>=0.48 && cycle<0.58 }
   }
+  if(atFire) return {task,phase,breath,atFire,x:layout.camp.x+25,y:layout.camp.y}
   return { task,phase,breath,x:Math.round(-71*(layout.compact?0.78:1)),y:19 }
 }
 
@@ -137,8 +147,8 @@ export function drawKeeper(p,world,frame,pose) {
   line('#9a5340',0,head+3,4,head+1)
   portrait(p,neck-(task?0:1),head+(task?0:1))
 
-  const handX=seated?-10:-14
-  const handY=seated ? (task?-12+breath:-8) : -15+Math.round(Math.sin(phase*Math.PI*8)*5)
+  const handX=pose.handX ?? (seated?-10:-14)
+  const handY=pose.handY ?? (seated ? (task?-12+breath:-8) : -15+Math.round(Math.sin(phase*Math.PI*8)*5))
   const elbowY=seated?-11:Math.round((head+handY)/2)+7
   const elbowX=seated?-3:-6
   if(!seated) {
@@ -152,6 +162,14 @@ export function drawKeeper(p,world,frame,pose) {
   line('#ecac50',elbowX,elbowY,handX+1,handY)
   rect('#976248',handX,handY,2,3)
   rect('#d59c6d',handX-1,handY,2)
+  if(pose.atFire) {
+    line('#ffaf47',-13,-2,-10,-2)
+    line('#ff9833',-10,-9,-10,-4)
+    rect('#ffce80',-12,-8,3,2)
+    rect('#ffbf63',neck-8,head+3,2)
+    p.glow(-16,-11,22,'#ff802262')
+  }
+  if(task==='feed') drawFeeding(p,pose)
   ctx.restore()
 }
 

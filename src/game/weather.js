@@ -52,6 +52,29 @@ function shower(front,next) {
   return {start:Math.max(yearEnd(year-1)/1000,start),end:Math.min(winter,end),snow:false}
 }
 
+function frontAt(t,legacy) {
+  let index = Math.floor((t+jitter)/spacing)
+  let current = front(index,legacy)
+  if (current.start > t) current = front(--index,legacy)
+  return {index,current}
+}
+
+// Intersect the actual showers with the elapsed interval. Rounding the
+// boundaries once keeps offline and frame-by-frame fire timers identical.
+export function dryTime(from,to) {
+  let dry = to-from
+  let {index,current} = frontAt(from/1000)
+  while (current.start*1000 < to) {
+    const next = front(++index)
+    if (current.precipitation) {
+      const {start,end,snow} = shower(current,next)
+      if (!snow) dry -= Math.max(0,Math.min(to,Math.round(end*1000))-Math.max(from,Math.round(start*1000)))
+    }
+    current = next
+  }
+  return dry
+}
+
 function winterWeather(elapsed,index,current,next,clouds) {
   const {season,hours}=calendar(elapsed)
   if(season!==3) return {frost:0,snowCover:0}
@@ -97,9 +120,7 @@ function lightning(t,start,end) {
 
 export function weatherAt(elapsed,legacy=false) {
   const t = elapsed/1000
-  let index = Math.floor((t+jitter)/spacing)
-  let current=front(index,legacy)
-  if (current.start > t) current=front(--index,legacy)
+  const {index,current} = frontAt(t,legacy)
   const previous = front(index-1,legacy)
   const age = t-current.start
   const next=front(index+1,legacy)

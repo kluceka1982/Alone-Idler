@@ -44,6 +44,17 @@ In einer zusätzlichen Stichprobe mit Chrome 159.0.8154.58 im emulierten Hochfor
 
 Vor jedem Wechsel zwischen Steg und Stube vergleicht der Test einmal pro Minute den laufenden und den automatisch gesicherten Stand mit einer jeweils vom Startzeitpunkt aus berechneten Wache. Er prüft Uhrabweichung, Sichtbarkeit, Ticker, Grafikobjekte und nach dem Neuladen nochmals beide Spielstände. Der Mittelwert muss mindestens 23 Bilder pro Sekunde erreichen. Die Speicherstichproben betreffen nur den JavaScript-Heap.
 
+Am 17. Dezember 2026 liefen beide Profile mit Version 0.11.11 in Chrome 159.0.8154.58 von 20:23 bis 22:23 Uhr MEZ. Pro Profil stimmten alle 120 Stichproben und die Spielstände nach 119 Ansichtswechseln und dem Neuladen in der Stube mit der Kontrollrechnung überein. Die Anzahl der Ticker-Einträge blieb konstant. In beiden Profilen blieb die volle Partikeldichte erhalten.
+
+| Profil | Laufzeit | Bilder/s im Mittel | Niedrigstes Minutenmittel | Grafikobjekte | JS-Heap |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Desktop 1440 × 900 | 120 min | 23,76 | 23,74 | 26–29 | 12,45–26,21 MB |
+| Hochformat 390 × 844, DPR 3, emuliert | 120 min | 23,76 | 23,74 | 26–29 | 12,27–19,45 MB |
+
+Beim ersten Durchlauf mit 0.11.3 waren die zwei Stunden und sämtliche Stichproben abgeschlossen, als der Test nach dem Neuladen in der Stube vergeblich auf die Position der Außentür wartete. Die Prüfung wartet jetzt auf das erste gezeichnete Bild. Auch der Kurztest mit `npm run check:acceptance -- --quick` lädt einen simulierten Zwei-Stunden-Spielstand in beiden Ansichten neu.
+
+Bei der Nachprüfung mit 0.18.1 bestand der vollständige Browserlauf in beiden Größen einschließlich der 100 simulierten Inseltage, 600 Ansichtswechsel und der Rückkehr zur vollen Partikeldichte. Ein zusätzlicher Echtzeitlauf über 90 Sekunden mit Neuladen in der Stube erreichte im Mittel 23,73 Bilder/s auf dem Desktop und 23,74 Bilder/s im emulierten Hochformat.
+
 ### Offener Gerätenachweis
 
 Die Messungen im Hochformat verwenden Touch-Emulation. Für einen Test auf einem echten Telefon war kein Gerät verfügbar. Bei einer Nachmessung Modell, Betriebssystem und Browserversion festhalten, Regen an der Küste und in der Stube messen und nach Drehen, Zoomen und einem Hintergrundwechsel den Spielstand prüfen.

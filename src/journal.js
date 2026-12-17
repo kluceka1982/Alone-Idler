@@ -142,7 +142,7 @@ function article(key,at,archive,trace,folded=false) {
   return '<article data-entry="'+key+'"><small>'+detail+date+'</small><h3>'+heading+'</h3>'+body+'</article>'
 }
 
-export function createJournal(state,{view,save,bell}) {
+export function createJournal(state,{view,save,bell,openFeeding}) {
   const dialog=$('logbook'), records=$('records')
   const navigation=dialog.querySelector('.book-tabs')
   const tabs=navigation.querySelectorAll('[data-page]')
@@ -630,6 +630,7 @@ export function createJournal(state,{view,save,bell}) {
       $('sheet').scrollIntoView({block:'start'})
     }
     else if(action==='volumes') readVolume(state.workshop.bound.includes(year)?year:state.workshop.bound.at(-1))
+    else if(action==='feed') openFeeding()
     else if(action==='book' || action==='release' && releaseFish(state)) {
       if(action==='release') save()
       open('book')

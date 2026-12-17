@@ -3,7 +3,7 @@ import { setupView } from './view.js'
 import { load, save as persist, replacement } from './game/state.js'
 import { calendar } from './game/calendar.js'
 import { rememberWonder } from './game/wonders.js'
-import { advance, buy, selectTask } from './game/rules.js'
+import { advance, buy, selectTask, takeFish, addFirewood } from './game/rules.js'
 import { provision, services, supplies } from './game/supplies.js'
 import { createUI } from './ui.js'
 import { createScene } from './scene.js'
@@ -84,6 +84,14 @@ const ui = createUI(state, {
   setLevels: audio.setLevels,
   previewFeedback: () => audio.effect('select'),
   toggleAudio: () => setAudio(!state.sound),
+  spendStock(key,amount) {
+    tick()
+    const spend = key === 'wood' ? addFirewood : takeFish
+    if (!spend(state,amount)) return false
+    audio.effect(key === 'wood' ? 'select' : 'gull')
+    save(state)
+    return true
+  },
   select(key) {
     tick()
     selectTask(state,key)
