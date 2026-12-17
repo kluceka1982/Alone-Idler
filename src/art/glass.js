@@ -36,7 +36,8 @@ export function createGlassRain({width,height,cols,rows}) {
   }
   return ({ctx,rect},time,rain,step=1)=>{
     function bead(x,y,mass) {
-      ctx.globalAlpha=rain*Math.min(1,mass*3)
+      ctx.globalAlpha=Math.min(1,1.4*Math.sqrt(rain))*Math.min(1,mass*3)
+      mass*=rain
       if(mass<0.6) {
         rect('#cfefffaa',x,y)
         return
@@ -57,7 +58,7 @@ export function createGlassRain({width,height,cols,rows}) {
       const {y,mass,satellite,trail,end}=dropsAt(run,time)
       if(trail>=bottom) continue
       if(end>trail) {
-        ctx.globalAlpha=rain*Math.min(1,(bottom-trail)/8)
+        ctx.globalAlpha=rain**2*Math.min(1,(bottom-trail)/8)
         rect('#bde6fc55',x,trail,1,end-trail)
       }
       if(satellite) bead(x+dx,lower,satellite)

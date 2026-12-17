@@ -257,7 +257,8 @@ async function matrix(page) {
     const snapshot=()=>app.canvas.toDataURL()
     const check=(ok,message)=>{ if(!ok) throw Error(message+' '+[s.elapsed,s.light,s.motion,plane('room').visible]) }
     let count=0
-    for (const [elapsed,weather] of [[990000,'sun'],[90000,'rain'],[630000,'fog'],[270000,'night']]) {
+    for (const [elapsed,weather] of [[990000,'sun'],[90000,'rain'],[630000,'fog'],[270000,'night'],
+      [11220000,'drizzle'],[13920000,'overcast'],[1170000,'broken']]) {
       for (const light of [0,1,100]) for (const motion of [false,true]) {
         Object.assign(s,{elapsed,light,motion})
         const frames=[]
@@ -269,8 +270,9 @@ async function matrix(page) {
           const t=window.frame.time
           tick()
           tick()
-          const {time,sky,rain}=window.frame
-          check(({sun:sky.daylight===1 && !rain, rain:rain===1, fog:sky.mist>0.9 && !rain,
+          const {time,sky,rain,clouds,fog}=window.frame
+          check(({sun:sky.daylight===1 && clouds<0.2 && !rain, rain:rain===1, fog:fog===1 && !rain,
+            drizzle:rain>0 && rain<0.5, overcast:clouds>0.8 && !rain, broken:clouds>0.3 && clouds<0.7 && !rain,
             night:!sky.daylight && !rain})[weather],'Weather mismatch')
           check(plane('room').visible===inside && plane('island').visible!==inside,'View mismatch')
           const beam=plane('farBeam').children[0]??plane('nearBeam').children[0]
@@ -285,7 +287,7 @@ async function matrix(page) {
     }
     return count
   })
-  assert.equal(count,48)
+  assert.equal(count,84)
   console.log('OK',page.viewportSize(),count,'weather × light × motion × view')
 }
 
@@ -410,6 +412,31 @@ async function endurance(page) {
   console.log('OK',page.viewportSize(),'100 island days, 600 switches, 20 saves, reload and batched rewards')
 }
 
+async function reloadShower(page) {
+  const sample=()=>page.evaluate(()=>{
+    const {rain,clouds,wind,fog,surf}=window.frame
+    return {rain,clouds,wind,fog,surf}
+  })
+  await page.evaluate(()=>{
+    sessionStorage.setItem('now','90000')
+    window.now=90000
+    watch.tick()
+  })
+  await page.waitForFunction(()=>window.frame.rain===1)
+  const weather=await sample()
+  await page.locator('#plus').click()
+  await page.locator('#enter').click()
+  await page.waitForFunction(()=>stageApp.stage.children.find(g=>g.label==='room').visible)
+  assert.deepEqual(await sample(),weather)
+  await page.reload()
+  await ready(page)
+  assert.deepEqual(await sample(),weather)
+  await page.locator('#exit').click()
+  await page.waitForFunction(()=>!stageApp.stage.children.find(g=>g.label==='room').visible)
+  assert.deepEqual(await sample(),weather)
+  console.log('OK',page.viewportSize(),'shower through zoom, room and reload')
+}
+
 // Cover the end of the long session in the quick check too, including a
 // reload inside the tower where the exterior door is never positioned.
 async function reloadViews(page) {
@@ -440,6 +467,9 @@ async function acceptance() {
   await layout()
   await keyboard()
   for (const size of sizes) {
+    const rain=await open(...size)
+    await reloadShower(rain.page)
+    await rain.close()
     const reload=await open(...size)
     await reloadViews(reload.page)
     await reload.close()

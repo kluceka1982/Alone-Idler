@@ -8,7 +8,7 @@ export async function checkStudy(page,name) {
   if(record) await mkdir(dir,{recursive:true})
   const frames=await page.evaluate(async ()=>{
     const {advance}=await import('/src/game/rules.js')
-    const {rainIntensity}=await import('/src/art/particles.js')
+    const {rainIntensity}=await import('/src/game/weather.js')
     const $=id=>document.getElementById(id)
     const group=label=>app.stage.children.find(item=>item.label===label)
     const tick=(ms=0)=>{

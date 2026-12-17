@@ -58,7 +58,7 @@ export async function createScene(canvas, state, controls, ambience) {
     moon.anchor.set(0.5)
     sun = layer('sky',disc())
     sun.anchor.set(0.5)
-    updateWeather = atmosphere((...args) => layer('weather',...args),w,y,state.journal?.coast!==undefined)
+    updateWeather = atmosphere((...args) => layer('weather',...args),w,h,y,state.journal?.coast!==undefined)
     const wash = surface(w,h)
     wash.rect(wash.gradient(0,y,[[0,'#07152288'],[0.6,'#162a4299'],[0.92,'#30445bde'],[1,'#162941aa']]),0,0,w,h)
     tint = layer('weather',wash)
@@ -105,11 +105,11 @@ export async function createScene(canvas, state, controls, ambience) {
     if (appearance() !== lastAppearance) rebuild()
     const current = frame.step(ticker.deltaMS,world,state)
     current.particleStep = particleStep(state.motion && ticker.started && !document.hidden ? ticker.elapsedMS : 0)
-    const { time, shift, light, hour, rain, sky } = current
+    const { time, light, rain, sky } = current
     world.x = current.x
     world.y = current.y
     for (const sprite of [land,buildings,shade,gallery,landing]) sprite.position.set(current.landX,current.landY)
-    shade.alpha=0.36*(1-sky.daylight)+0.12*rain
+    shade.alpha=0.36*(1-sky.daylight)+0.16*(1-sky.direct)+0.08*rain
     forest.position.set(current.x-48,current.landY)
     if (!controls.inside && trees.sway(current.wind)) forest.texture.source.update()
     if (inside !== controls.inside) {
@@ -134,12 +134,12 @@ export async function createScene(canvas, state, controls, ambience) {
     glow.alpha = light.power * (0.86 + 0.14*light.dz)
     tint.alpha = current.tintAlpha
     daylight.alpha = sky.daylight
-    moon.alpha = sky.moonAlpha*(1-rain*0.85)
-    sun.alpha = sky.sunAlpha*(1-rain*0.85)
+    moon.alpha = sky.moonAlpha*sky.direct
+    sun.alpha = sky.sunAlpha*sky.direct
     sun.position.set(Math.round(world.w*sky.sunX),
       Math.round(world.horizon-16-(world.horizon-16-world.noonY)*sky.elevation))
-    updateWeather(time,sky,shift,current.wind,rain)
-    if (!inside && updateShadows(hour,sky)) land.texture.source.update()
+    updateWeather(current)
+    if (!inside && updateShadows(current)) land.texture.source.update()
     animate(sea,world,mirror.canvas,current)
     const journal=state.journal??{}
     west(sea,world,current,journal)
@@ -160,7 +160,7 @@ export async function createScene(canvas, state, controls, ambience) {
       }
       room.draw(current,cat,journal.return!==undefined && !journal.cleared,journal,state.workshop)
     } else {
-      const brightness = sky.moonAlpha*Math.max(0,1-rain*2)
+      const brightness = moon.alpha*Math.max(0,1-rain*2)
       front.ctx.clearRect(0,0,world.w,world.h)
       shoreline(front,world,current)
       strand(front,world,current,journal)

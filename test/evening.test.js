@@ -34,18 +34,18 @@ test('two axe impacts coincide with splitting the wood and stop in reduced motio
   assert.deepEqual(keeperPose(still,view.layout,0),keeperPose({...still,progress:4000},view.layout,0))
 })
 
-test('gusts build up smoothly and strengthen the surf, especially in rain',()=>{
-  let min=1, max=0, previous=coastalWeather(0,0)
+test('gusts build up smoothly and strengthen the surf, especially in land rain',()=>{
+  let min=1, max=0, previous=coastalWeather(90000,true)
   for(let i=1;i<=720;i++) {
-    const dry=coastalWeather(i/24,0), wet=coastalWeather(i/24,1)
-    min=Math.min(min,dry.wind)
-    max=Math.max(max,dry.wind)
-    assert.ok(Math.abs(dry.wind-previous.wind)<0.04)
-    assert.ok(wet.wind>dry.wind && wet.wind<=1)
-    assert.ok(wet.surf>=dry.surf && wet.surf<=1)
-    previous=dry
+    const wet=coastalWeather(90000+i*1000/24,true)
+    min=Math.min(min,wet.wind)
+    max=Math.max(max,wet.wind)
+    assert.ok(Math.abs(wet.wind-previous.wind)<0.04)
+    assert.ok(wet.surf>=0 && wet.surf<=1)
+    assert.ok(wet.surf>wet.swell*0.5)
+    previous=wet
   }
-  assert.ok(min<0.15 && max>0.6)
+  assert.ok(min<0.45 && max>0.85)
 })
 
 test('the keeper casts, waits and reels without changing game state or paying out',()=>{
@@ -87,7 +87,7 @@ test('maintenance relights the beacon and buying a lens brightens and widens it'
 })
 
 test('reduced motion keeps the fishing pose and gust steady while the task advances',()=>{
-  const state={...newGame(0),motion:false}
+  const state={...newGame(0),motion:false,elapsed:90000}
   selectTask(state,'fish')
   const frame=createSceneFrame()
   const a=frame.step(500,view,state)

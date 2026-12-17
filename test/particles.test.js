@@ -1,24 +1,25 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createParticleStep, createRain, drawRain, rainIntensity } from '../src/art/particles.js'
+import { createParticleStep, createRain, drawRain } from '../src/art/particles.js'
 import { createGlassRain } from '../src/art/glass.js'
 import { shoreline } from '../src/art/motion.js'
 import { roomLayout } from '../src/art/study.js'
 import { viewport } from '../src/sceneFrame.js'
 
-test('showers fade in and out with dry intervals across a game day', () => {
-  for (let start=0; start<1440000; start+=240000) {
-    let previous = 0, wet = 0
-    for (let second=0; second<240; second++) {
-      const amount = rainIntensity(start+second*1000)
-      assert.ok(amount >= 0 && amount <= 1)
-      assert.ok(Math.abs(amount-previous) <= 0.15)
-      if (amount > 0) wet++
-      previous = amount
-    }
-    assert.equal(previous,0)
-    assert.ok(wet >= 39 && wet <= 68)
+test('still drizzle has short visible beads and no splash, steady rain has long streaks', () => {
+  const world = { w: 312, h: 654, y: 335 }
+  world.rain = createRain(world)
+  function still(amount) {
+    const lines=[], splashes=[]
+    const p={ctx:{},line:(_,x,y,endX,endY)=>lines.push(y-endY),rect:()=>splashes.push(1)}
+    drawRain(p,world,0,amount,2,0.3)
+    return { lines,splashes }
   }
+  const drizzle=still(0.36), rain=still(1)
+  assert.ok(drizzle.lines.length>0 && drizzle.splashes.length===0)
+  assert.ok(Math.max(...drizzle.lines)<Math.min(...rain.lines))
+  assert.ok(rain.splashes.length>0)
+  assert.deepEqual(still(0),{lines:[],splashes:[]})
 })
 
 test('near rain falls faster and lands below the island', () => {

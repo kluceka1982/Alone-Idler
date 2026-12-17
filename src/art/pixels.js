@@ -1,9 +1,4 @@
-export function random(seed) {
-  return (min = 0, max = 1) => {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
-    return min + Math.floor((max - min + 1) * seed / 4294967296)
-  }
-}
+export { random } from '../random.js'
 
 // All edges land on the pixel grid, including sloping roofs and cliffs.
 export function surface(w, h) {

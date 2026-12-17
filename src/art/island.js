@@ -362,13 +362,27 @@ export function island(layout,lit,pier,plot,building,season) {
 export function islandShadows(base,shore,layout) {
   const mask=surface(layout.width,layout.height)
   let lastMinute
-  return (hour,sky) => {
+  return ({hour,sky,clouds,fog,driftTime}) => {
     const minute=Math.floor(hour*60)
     if(minute===lastMinute) return false
     lastMinute=minute
     const ctx=shore.ctx
     ctx.clearRect(0,0,layout.width,layout.height)
     ctx.drawImage(base,0,0)
+    ctx.save()
+    ctx.globalCompositeOperation='source-atop'
+    ctx.globalAlpha=(1-sky.direct)*0.23
+    shore.rect('#263950',0,0,layout.width,layout.height)
+    // Narrow pools of sunlight travel with the middle cloud bank.
+    const gaps=Math.max(0,1-Math.abs(clouds-0.46)*3)
+    if(gaps && sky.daylight) {
+      ctx.globalAlpha=gaps*sky.daylight*(1-fog)*0.18
+      for(let x=driftTime*1.65%177-177;x<layout.width+80;x+=177) {
+        shore.glow(x,layout.originY+19,74,'#ffecacff')
+        shore.glow(x+42,layout.originY+37,29,'#ffe5a0cc')
+      }
+    }
+    ctx.restore()
     if(!sky.shadowAlpha) return true
     mask.ctx.clearRect(0,0,layout.width,layout.height)
     function cast(x,y,w,h) {

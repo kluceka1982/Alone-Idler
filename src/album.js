@@ -3,7 +3,7 @@ import { album, albumStatus, findEntries, firstTrace } from './game/collections.
 import { surveyChoices, surveySubject } from './game/surveys.js'
 import { button, conditions, stamp } from './almanac.js'
 import { panorama, specimen, starPlate } from './art/album.js'
-import { rainIntensity } from './art/particles.js'
+import { rainIntensity } from './game/weather.js'
 
 function locationButton(inside) {
   return button('relocate',inside?'Hinaus zum Steg':'In die Stube')

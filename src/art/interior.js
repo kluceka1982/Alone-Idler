@@ -18,9 +18,9 @@ function glass(p,{width,height},{time,rain,sky,wind,particleStep=1},drawDrops) {
   ctx.globalAlpha=1
   if(rain) {
     const rand=random(149)
-    ctx.globalAlpha=rain*0.38
+    ctx.globalAlpha=Math.min(0.38,Math.sqrt(rain)*0.5)
     for(let i=0;i<width*height/320/particleStep;i++) {
-      const speed=rand(80,138), len=rand(4,12)
+      const speed=rand(80,138), len=Math.max(1,Math.round(rand(4,12)*rain))
       const y=(rand(0,height)+time*speed)%(height+12)
       const slope=0.16+wind*0.3
       const x=(rand(0,width)+y*slope)%width
@@ -83,12 +83,12 @@ function fire(p,x,y,time) {
   p.ctx.restore()
 }
 
-function light(p,l,{time,sky,rain}) {
+function light(p,l,{time,sky}) {
   const {rect,oval,poly,ctx}=p
   const {stove,floor,lamp,desk}=l
   // The pane remains transparent. Warm light falls only on the sill and room.
   ctx.clearRect(0,0,l.w,l.h)
-  const day=sky.daylight*(1-rain*0.65)
+  const day=sky.daylight*sky.direct
   ctx.globalAlpha=day
   const sunny=l.pane.x+l.pane.width*sky.sunX
   const slant=sky.shadowX*56

@@ -1,7 +1,6 @@
 import { beaconExposure, createCamera, projectBeacon } from './art/perspective.js'
 import { calendar } from './game/calendar.js'
 import { coastalWeather, sunlight } from './art/weather.js'
-import { rainIntensity } from './art/particles.js'
 import { coastLayout, LAMP_X, LAMP_Y, moonFraction } from './art/anchors.js'
 
 export function viewport(width, height, pier = 0) {
@@ -18,28 +17,33 @@ export function viewport(width, height, pier = 0) {
 
 export function createSceneFrame() {
   const camera = createCamera()
-  let time = 0
+  let time = 0, driftTime = 0
 
   function step(deltaMS, view, state) {
     // Movement pauses independently of the clock driving daylight and showers.
-    if (state.motion) time += deltaMS / 1000
+    const weather = coastalWeather(state.elapsed,state.motion)
+    const { clouds,fog,rain,wind } = weather
+    if (state.motion) {
+      time += deltaMS / 1000
+      driftTime += deltaMS / 1000 * (0.32+2.2*wind)
+    }
     const shift = camera.step(deltaMS,view.w,state.motion)
     const x = view.layout.centre+shift.x, y = view.horizon+shift.y
     const light = projectBeacon(time,view.w,state.light,state.levels.lens)
     const date = calendar(state.elapsed)
     const hour = date.hours
-    const rain = rainIntensity(state.elapsed)
     const extension = date.extension
     const night = Math.max(0, Math.min(0.5, (Math.abs(12-hour)-8-extension)*0.25))
     const sky = sunlight(hour,extension)
+    // Keep twilight and moon phase independent of how much light gets through.
+    sky.direct = (1-clouds**2)*(1-fog)
     sky.moonlight = sky.moonAlpha * [0.45,0,0.45,1][date.phase]
-    const weather = coastalWeather(time,rain)
-    sky.mist = Math.min(1,sky.mist+rain*0.36)
-    light.exposure=beaconExposure(sky,rain)
-    sky.shadowAlpha *= 1-rain*0.9
+    sky.mist = Math.min(1,sky.mist+rain*0.36+fog)
+    light.exposure=beaconExposure(sky,1-sky.direct)
+    sky.shadowAlpha *= sky.direct
     return {
-      ...weather, time, hour, date, sky, rain, light, shift, x, y,
-      tintAlpha: night + (0.65-night)*rain*0.68,
+      ...weather, time, driftTime, hour, date, sky, light, shift, x, y,
+      tintAlpha: night + (0.65-night)*(0.12*clouds+rain*0.52),
       landX: x-view.layout.originX, landY: y-view.layout.originY,
       lampX: x+LAMP_X, lampY: y+LAMP_Y,
     }

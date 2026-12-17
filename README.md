@@ -40,6 +40,12 @@ Ein Kauf reicht für 20 Fahrten. Du kannst beide Dienste einzeln oder zusammen b
 
 Nur der freie Platz im Lager kann Ladung aufnehmen. Das Logbuch zählt die Ankünfte auch bei vollem Lager. Fürs Fangbuch zählen ausschließlich selbst geangelte Fische.
 
+## Wetter an der Küste
+
+Zwischen klaren Tagen und dichtem Wolkenhimmel ziehen unterschiedlich lange Schauer über die Insel. Bevor die ersten Tropfen fallen, wird die See grau und der Wind frischt auf. Bei Nieselregen bleibt das Wasser ruhig. Im Landregen ziehen lange Tropfen über die Scheiben. Bei Seenebel verschwindet der Felsbogen.
+
+Das Wetter folgt der Inselzeit, auch während deiner Abwesenheit. Du siehst denselben Schauer am Steg und durch das Fenster der Stube. Auch mit ausgeschalteter Bewegung ändern sich Licht, Bewölkung und Sichtweite. Das Wetter hat keinen Einfluss auf deine Erträge.
+
 ## Werkbank und Wärterstube
 
 Bei Regen sammeln sich Tropfen an den Scheiben und laufen gemeinsam bis zur nächsten Sprosse. Die Katze sucht sich je nach Tageslicht, Wetter und Jahreszeit einen Platz am Ofen, auf dem Stuhl, auf dem Teppich oder auf dem Fensterbrett. Den blauen Webteppich mag sie besonders. Manchmal spitzt sie die Ohren und folgt mit den Augen einem Punkt in der Luft.

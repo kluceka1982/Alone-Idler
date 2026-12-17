@@ -75,6 +75,7 @@ function waves(p, world, t, light, sky, shift, wind, step) {
   const { w, h, x, horizon } = world
   const depth = h-horizon
   const reflection = w * sky.sunX
+  const moonlight = sky.moonlight*sky.direct, sunlight = sky.sunAlpha*sky.direct
   // The moving pool also catches low mist above the illuminated water.
   if(light.power) {
     p.ctx.save()
@@ -92,7 +93,7 @@ function waves(p, world, t, light, sky, shift, wind, step) {
     const lift=Math.sin(age*Math.PI)
     const top=horizon+row+age*row*0.13+phase*6+shift.y
     const height=Math.round(width*(0.13+0.12*wind)*lift)+2
-    p.ctx.globalAlpha=lift*(0.65+0.34*wind)*Math.min(1,0.35+row/27)
+    p.ctx.globalAlpha=lift*(0.18+0.82*wind)*Math.min(1,0.35+row/27)
     p.ctx.drawImage(crest,left+Math.round(age*width*0.19+shift.x),Math.round(top-height*0.68),width,height)
   }
   const ripples=world.waves.ripples
@@ -109,7 +110,7 @@ function waves(p, world, t, light, sky, shift, wind, step) {
     const shine = reflectedLight(light,offset,row)*light.exposure
     const moon = Math.abs(x+offset-w*moonFraction)<12+row*0.13
     const sun = Math.abs(x+offset-reflection)<12+row*0.13
-    const warm = (moon && sky.moonlight>crest.phase) || (sun && sky.sunAlpha>0) || Math.abs(offset-world.layout.end)<8
+    const warm = (moon && moonlight>crest.phase) || (sun && sunlight>crest.phase) || Math.abs(offset-world.layout.end)<8
     const width = Math.max(1, Math.round(crest.size * Math.min(3,waveScale(row)) * (1+shine+wind*0.55)))
     const left = x + offset - width/2
     const fade = Math.sin(age*Math.PI) * (1-0.7*row/depth)
@@ -146,7 +147,7 @@ export function animate(p, world, shore, {time:t, sky, light, shift, wind, date,
   waves(p,world,t,light,sky,shift,wind,particleStep)
   // The moon path narrows towards the horizon. Let its amber light break
   // across the moving wave faces, even when the beam is pointing inland.
-  const disc=sky.sunAlpha || sky.moonlight
+  const disc=(sky.sunAlpha || sky.moonlight)*sky.direct
   const axis=w*(sky.sunAlpha?sky.sunX:moonFraction)
   const shine=random(496)
   for(let row=4;row<h-horizon;row++) {
@@ -155,7 +156,7 @@ export function animate(p, world, shore, {time:t, sky, light, shift, wind, date,
     if(pulse<0) continue
     const width=3+Math.min(16,row*0.14)
     const dx=Math.sin(row*0.22+t)*width*0.48+drift
-    ctx.globalAlpha=Math.sqrt(disc)*(0.42+0.58*pulse)*(1-sky.mist*0.72)
+    ctx.globalAlpha=disc*(0.42+0.58*pulse)*(1-sky.mist*0.72)
     rect(sky.sunAlpha?'#fffbd6':'#ffb25f',axis+dx-width*0.5,horizon+row,width*pulse+2)
     rect('#ffe1a3',axis+dx+glint,horizon+row,size)
   }
@@ -163,7 +164,7 @@ export function animate(p, world, shore, {time:t, sky, light, shift, wind, date,
   for (let i=0; i<24; i++) {
     const left = stars(1,w-1), top = stars(2,Math.floor(horizon*0.36))
     if (top < horizon*0.32 && (left < w*0.32 || left > w*0.58)) continue
-    ctx.globalAlpha = (1-sky.daylight)*(1-sky.mist)*(0.36+0.36*Math.sin(i*17+t*1.4))
+    ctx.globalAlpha = (1-sky.daylight)*sky.direct*(1-sky.mist)*(0.36+0.36*Math.sin(i*17+t*1.4))
     rect('#fff6de',left-1,top,3)
     rect('#fff6de',left,top-1,1,3)
   }

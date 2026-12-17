@@ -77,6 +77,6 @@ export function beamAxis(beam,distance) {
 
 // Haze makes the shaft visible, while direct sunlight reduces its contrast.
 // The same exposure is used for the beam and the glints on the sea.
-export function beaconExposure({daylight,mist},rain) {
-  return 0.82+0.18*mist-0.46*daylight*(1-rain)
+export function beaconExposure({daylight,mist},shade) {
+  return 0.82+0.18*mist-0.46*daylight*(1-shade)
 }

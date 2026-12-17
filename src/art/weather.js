@@ -1,6 +1,7 @@
 import { random, surface } from './pixels.js'
 import { headlands, offshoreRocks } from './coast.js'
 import { daylightAt } from '../game/calendar.js'
+import { weatherAt } from '../game/weather.js'
 
 const cloudBanks = [
   { altitude:0.72, depth:0.42, speed:0.75, seed:640,
@@ -78,11 +79,13 @@ function mist(width, near) {
 }
 
 // One smooth gust drives the trees, sea, air and ambient sound together.
-export function coastalWeather(time,rain) {
-  const pulse = (1+Math.sin(time*0.52+0.74*Math.sin(time*0.26)))/2
-  const wind = 0.1+0.14*rain+(0.56+0.2*rain)*pulse**3
-  const swell = (1+Math.sin(time*1.52+0.38*Math.sin(time*0.57)))/2
-  return { wind, swell, surf: (0.32+0.68*wind)*swell }
+export function coastalWeather(elapsed,motion) {
+  const { clouds,fog,rain,wind:mean } = weatherAt(elapsed)
+  const t = elapsed/1000
+  const pulse = (1+Math.sin(t*0.52+0.74*Math.sin(t*0.26)))/2
+  const wind = motion ? mean*(0.78+0.96*pulse**3) : mean
+  const swell = motion ? (1+Math.sin(t*1.52+0.38*Math.sin(t*0.57)))/2 : 0.5
+  return { clouds, fog, rain, wind, swell, surf: (0.25+0.75*wind)*swell }
 }
 
 export function sunlight(hour, extension=0) {
@@ -103,7 +106,19 @@ export function drift(time, speed, width, offset=0) {
   return (Math.round(time*speed+offset) % width + width) % width
 }
 
-export function atmosphere(layer, width, horizon, mapped) {
+export function atmosphere(layer, width, height, horizon, mapped) {
+  // Silver cloud cover replaces the blue of both sky and sea. The two
+  // palettes crossfade with daylight, including at the waterline.
+  function veil(colors,water) {
+    const p=surface(width,height)
+    p.rect(p.gradient(0,horizon,colors),0,0,width,horizon)
+    p.rect(p.gradient(horizon,height,water),0,horizon,width,height-horizon)
+    return layer(p)
+  }
+  const grey=veil([[0,'#556881'],[0.6,'#93a7b5'],[1,'#c6d1d1']],
+    [[0,'#a4b9c3'],[0.27,'#557384cf'],[1,'#213d52ad']])
+  const dark=veil([[0,'#111d30'],[0.65,'#304056'],[1,'#58697a']],
+    [[0,'#485c6f'],[0.25,'#25394ebd'],[1,'#0c182aaa']])
   const banks = cloudBanks.map(bank => {
     const height=Math.round(horizon*bank.depth)
     const y=Math.round(horizon*bank.altitude-height/2)
@@ -114,19 +129,30 @@ export function atmosphere(layer, width, horizon, mapped) {
       day: layer(atlas.day,0,y),
     }
   })
-  layer(headlands(width,mapped),0,horizon-50)
+  const coast=layer(headlands(width,mapped),0,horizon-50)
+  const haze=surface(width,height)
+  haze.rect(haze.gradient(horizon-115,horizon+82,[
+    [0,'#d7e8ee00'],[0.34,'#c0d3dcb0'],[0.56,'#d1e0e6ff'],[0.65,'#bacee0db'],[1,'#93b7cd00'],
+  ]),0,0,width,height)
+  const blanket=layer(haze)
   const far = layer(mist(width,false),0,horizon-33)
   const rocks = layer(offshoreRocks(width),0,horizon)
   const near = layer(mist(width,true),0,horizon-6)
-  return (time,sky,shift,wind,rain) => {
-    for (const bank of banks) {
-      bank.day.x = bank.dusk.x = drift(time,bank.speed,width,shift.x*bank.speed*0.12+wind*bank.speed)-width
-      bank.day.alpha = sky.daylight*(0.72-0.54*rain)
-      bank.dusk.alpha = (0.64+0.36*rain)*(1-sky.daylight*0.88*(1-rain))
+  return ({driftTime,sky,shift,wind,rain,clouds,fog}) => {
+    grey.alpha=sky.daylight*clouds**2*0.85
+    dark.alpha=clouds**2*(1-sky.daylight*(0.88-rain*0.38))
+    for (const [i,bank] of banks.entries()) {
+      const cover=Math.min(1,Math.max(0,clouds*2.35-i*0.48))
+      bank.day.x = bank.dusk.x = drift(driftTime,bank.speed,width,shift.x*bank.speed*0.12)-width
+      bank.day.alpha = cover*sky.daylight*(0.86-0.34*clouds-0.35*rain)
+      bank.dusk.alpha = cover*(0.85-0.64*sky.daylight*(1-clouds))
     }
-    far.x = drift(time,1.1,width,shift.x*0.2)-width
+    coast.alpha=1-fog
+    blanket.alpha=fog*(0.62+0.38*sky.daylight)
+    far.x = drift(driftTime,1.1,width,shift.x*0.2)-width
     rocks.position.set(Math.round(shift.x*0.55),horizon+Math.round(shift.y*0.55))
-    near.x = drift(time,3.8,width,shift.x*0.7+wind*5)-width
+    rocks.alpha=1-fog*0.78
+    near.x = drift(driftTime,3.8,width,shift.x*0.7)-width
     near.y = horizon-6+Math.round(shift.y*0.7)
     far.alpha = Math.min(1,0.22+sky.mist)
     near.alpha = Math.min(1,sky.mist*(0.85+wind*0.25))

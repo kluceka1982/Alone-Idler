@@ -24,17 +24,6 @@ export function createParticleStep() {
   }
 }
 
-// Use game time for the weather so reloading or returning offline keeps the shower.
-export function rainIntensity(elapsed) {
-  const seconds = elapsed / 1000
-  const interval = Math.floor(seconds / 240)
-  const rand = random(171 + interval*977)
-  const age = seconds % 240 - rand(40,115)
-  const duration = rand(40,68)
-  const fade = Math.max(0, Math.min(1, age/10, (duration-age)/12))
-  return fade*fade*(3-2*fade)
-}
-
 // Distant drops end just past the horizon. Only the nearest pass in front
 // of the island, reaching the water below the rocks.
 const planes = [
@@ -58,9 +47,11 @@ export function createRain({ w,h,y }) {
 
 export function drawRain(p,world,t,amount,index,breeze,step=1) {
   if (!amount) return
-  const { length,alpha } = planes[index]
+  const plane = planes[index]
+  const length = Math.max(1,Math.round(plane.length*amount))
   const wind = 0.12 + 0.32*breeze + 0.025*Math.sin(t*0.6)
-  p.ctx.globalAlpha = alpha*amount
+  const opacity = plane.alpha*Math.min(1,1.35*Math.sqrt(amount))
+  p.ctx.globalAlpha = opacity
   const drops=world.rain[index]
   for (let i=0;i<drops.length;i+=step) {
     const drop=drops[i]
@@ -71,10 +62,12 @@ export function drawRain(p,world,t,amount,index,breeze,step=1) {
     if (age < fall) {
       const y = drop.end-height
       p.line('#c9e6ff',x,y,x-length*wind,y-length)
-    } else if (index > 0) {
+    } else if (index > 0 && amount > 0.4) {
+      p.ctx.globalAlpha = plane.alpha*(amount-0.4)/0.6
       const radius = Math.round((age-fall)*index*8)
       p.rect('#deefff',x-radius,drop.end,2)
       p.rect('#deefff',x+radius,drop.end,2)
+      p.ctx.globalAlpha = opacity
     }
   }
   p.ctx.globalAlpha = 1

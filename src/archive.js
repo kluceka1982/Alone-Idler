@@ -1,5 +1,5 @@
 import { calendar, moons, seasons, tides } from './game/calendar.js'
-import { rainIntensity } from './art/particles.js'
+import { rainIntensity } from './game/weather.js'
 
 // Accept both "Küste" and "Kueste", also on keyboards without umlauts.
 function normalize(text) {

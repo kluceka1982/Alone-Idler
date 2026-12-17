@@ -1,6 +1,11 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.12.0',
+    title: 'Der Wind dreht sich',
+    story: 'Vom Steg aus sah ich, wie die See unter den Wolken grau wurde und der Wind den Rauch aus dem Schornstein zur Seite trug. Auf der Treppe spürte ich die ersten feinen Tropfen. Als ich in der Stube ankam, lief der Regen schon in langen Fäden über die Scheibe.',
+  },
+  {
     version: '0.11.13',
     title: 'Ein Wort vom Steg',
     story: 'Von der alten Notiz wusste ich nur noch, dass darin etwas von einem Bleistift stand. Das eine Wort genügte, und schon lag die Skizze vom Steg wieder vor mir. Für den Abend habe ich mir die Blätter mit der goldenen Feder und dem roten Band herausgelegt.',
