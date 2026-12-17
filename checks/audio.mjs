@@ -4,7 +4,15 @@ export async function checkAudio(page) {
   await page.evaluate(async ()=>{
     const {createAudio}=await import('/src/audio.js')
     const rate=24000
-    const context=new OfflineAudioContext(1,rate*75,rate)
+    // [season, night, phrase duration in ms] across dusk, midnight and dawn.
+    const changes=[
+      [0,true,8160], [1,true,7760], [1,false,6240],
+      [2,false,7560], [2,true,8320], [3,true,9300],
+      [3,false,8800], [3,true,9300], [0,true,8160], [0,false,7200],
+    ]
+    const starts=changes.map((_,i)=>58+4*i)
+    const duration=starts.at(-1)+5
+    const context=new OfflineAudioContext(1,rate*duration,rate)
     const check=(ok,message)=>{ if(!ok) throw Error(message) }
     const mix=createAudio()
     const calls=[]
@@ -35,7 +43,7 @@ export async function checkAudio(page) {
       delete context.resume
       const sunny={wind:0.6,surf:0.5,rain:0,sky:{daylight:1}}
       const night={...sunny,rain:1,sky:{daylight:0}}
-      const stops=[7.2,14.4,21.6,36,41,49,53,58,62,66,70].map(t=>context.suspend(t))
+      const stops=[7.2,14.4,21.6,36,41,49,53,...starts].map(t=>context.suspend(t))
       const rendered=context.startRendering()
       for(const [i,stop] of stops.entries()) {
         await stop
@@ -59,12 +67,12 @@ export async function checkAudio(page) {
           check(mix.effect('bell'),'Feedback disabled in music rest')
         } else {
           // Change once during the rest, then mid-phrase through the new year.
-          const season=(i-6)%4
-          mix.setSeason(season)
-          check(delay===[7200,6240,7560,8800][season],'Wrong seasonal tempo')
+          const [season,night,ms]=changes[i-7]
+          mix.setMusic({season,night})
+          check(Math.abs(delay-ms)<0.001,'Wrong seasonal tempo')
           const pending=phrase
-          mix.setSeason(season)
-          check(phrase===pending,'Restarted music within a season')
+          mix.setMusic({season,night})
+          check(phrase===pending,'Restarted the same song')
         }
         await context.resume()
       }
@@ -72,11 +80,11 @@ export async function checkAudio(page) {
       function peak(a,b) {
         return samples.subarray(a*rate,b*rate).reduce((max,x)=>Math.max(max,Math.abs(x)),0)
       }
-      check(peak(0,75)<1,'Clipping or invalid samples')
+      check(peak(0,duration)<1,'Clipping or invalid samples')
       check(peak(1,3)>0 && peak(33,35)===0,'Music did not decay to silence')
       check(peak(37,39)>0 && peak(43,48)>0,'Silent coast or room')
       check(peak(50,52)===0 && peak(53,54)>0,'Environment and feedback mixed together')
-      for(const start of [58,62,66,70]) {
+      for(const start of starts) {
         check(peak(start+2,start+4)>0.01,'Silent seasonal music')
       }
     } finally {
@@ -85,5 +93,5 @@ export async function checkAudio(page) {
       window.clearTimeout=clear
     }
   })
-  console.log('OK offline audio, seasonal music, music rest, coast, room, separate feedback')
+  console.log('OK offline audio, day and night music, music rest, coast, room, separate feedback')
 }

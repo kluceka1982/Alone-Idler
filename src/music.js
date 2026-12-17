@@ -81,10 +81,96 @@ const winter = {
   },
 }
 
-const songs = [spring,summer,autumn,winter]
+const springNight = {
+  beat: 0.68, beats: 12,
+  phrases: [
+    [[43,50,59,66], [[1,71],[3,74],[4,78],[6,76],[9,74]]],
+    [[40,47,55,62], [[1,71],[3,76],[4,79],[6,78],[8,76],[9,71]]],
+    [[48,55,59,64], [[0,67],[2,71],[3,74],[6,76],[7,74],[9,72]]],
+    [[43,50,59,62], [[1,71],[3,74],[4,69],[6,67]]],
+  ],
+  // Two little calls in 6/8, each with a softer answer.
+  accompany(play, [bass,fifth,third,top]) {
+    play(0,bass,10,0.055,1.3)
+    play(0.5,fifth,9,0.046,1.1)
+    play(3,third,6,0.039,0.38)
+    play(6,top,5,0.031,0.46)
+  },
+  lead(play, at, pitch) {
+    play(at,pitch,3.8,0.047,0.09,'triangle')
+    play(at+1.5,pitch,2.4,0.013,0.16)
+  },
+}
 
-export function playPhrase(season, index, note) {
-  const song = songs[season]
+const summerNight = {
+  beat: 0.97, beats: 8,
+  phrases: [
+    [[50,57,61,66], [[0,69],[1.5,73],[2,74],[3.5,73],[5,69],[6,66]]],
+    [[47,54,62,69], [[0,66],[1.5,69],[2,71],[4,74],[5.5,73],[6,71]]],
+    [[43,50,59,66], [[0,74],[1.5,76],[2,78],[3.5,74],[5,71],[6,69]]],
+    [[50,57,64,66], [[0,69],[1.5,66],[2,64],[4,66],[5.5,69],[6,62]]],
+  ],
+  // A warm bass alternates with pairs of plucked strings off the beat.
+  accompany(play, [bass,fifth,low,high]) {
+    for (const at of [0,4]) {
+      play(at,bass,5,0.064,0.22)
+      play(at+2,fifth,4,0.046,0.22)
+      play(at+0.5,low,3,0.028,0.07,'triangle')
+      play(at+0.55,high,3,0.024,0.07,'triangle')
+    }
+  },
+  lead(play, at, pitch) {
+    play(at,pitch,4.2,0.051,0.26)
+    play(at,pitch+12,2.8,0.007,0.35)
+  },
+}
+
+const autumnNight = {
+  beat: 1.04, beats: 8,
+  phrases: [
+    [[45,52,60], [[0,64],[2,69],[3,67],[4,64],[6,60]]],
+    [[41,48,57], [[0,60],[2,65],[3,64],[4,60],[6,57]]],
+    [[38,45,53], [[0,57],[1,60],[2,64],[4,65],[5,64],[6,62]]],
+    [[45,52,60], [[0,64],[2,60],[3,59],[4,57]]],
+  ],
+  // Slow swells under a descending low string line.
+  accompany(play, [bass,fifth,third]) {
+    play(0,bass,11,0.056,1.8)
+    play(1,fifth,9,0.044,1.6)
+    play(3,third,7,0.032,1.2)
+  },
+  lead(play, at, pitch) {
+    play(at,pitch,5.6,0.053,0.52,'triangle')
+    play(at+0.1,pitch+12,4,0.012,0.75)
+  },
+}
+
+const winterNight = {
+  beat: 1.55, beats: 6,
+  phrases: [
+    [[38,45,57], [[0,69],[1,76],[3,74]]],
+    [[34,41,53], [[0,69],[1,77],[3,74],[4,72]]],
+    [[43,50,58], [[0,70],[2,67],[3,69],[4,70]]],
+    [[38,45,57], [[0,69],[1,76],[3,74],[4,62]]],
+  ],
+  // A high, slowly emerging octave over the held fifths.
+  accompany(play, chord) {
+    chord.forEach((pitch,i) => play(i*0.5,pitch,12,0.048,2.7))
+  },
+  lead(play, at, pitch) {
+    play(at,pitch,6.8,0.042,0.42)
+    play(at+0.25,pitch+12,5.8,0.014,1.2)
+  },
+}
+
+const days = [spring,summer,autumn,winter]
+const nights = [springNight,summerNight,autumnNight,winterNight]
+
+export function songFor({season,night}) {
+  return night ? nights[season] : days[season]
+}
+
+export function playPhrase(song, index, note) {
   const [chord, melody] = song.phrases[index]
   const last = index===song.phrases.length-1
   let end = 0

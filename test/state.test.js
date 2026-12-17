@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { load, save, newGame, replacement, exportProgress, importProgress } from '../src/game/state.js'
 import { selectTask, advance } from '../src/game/rules.js'
+import { readingState } from '../src/game/reading.js'
 
 test('reset and import retain preferences and start timing at confirmation', () => {
   const preferences = {sound:true, motion:false, volumes:{music:0.25}}
@@ -19,6 +20,31 @@ test('broken timers, tasks and diary entries cannot replace progress', () => {
   for (const invalid of [{cycle:10000}, {task:['fish']}, {journal:{map:200}}]) {
     assert.equal(importProgress(exportProgress({...newGame(0), ...invalid},false),false),null)
   }
+})
+
+test('reading positions and shared read marks travel with the watch, but not a reset', t => {
+  storage(t)
+  const reading=readingState({
+    page:'archive', read:['map'], bookmarks:['hint-map','map','map',null], season:2, slot:5,
+    filters:{category:'Karten',query:'Seekarte',unreadOnly:true,bookmarkedOnly:true},
+    positions:{archive:{top:350,open:['record-map'],anchor:'map',offset:-42}},
+  })
+  const state={...newGame(0),journal:{map:0,inside:true},reading}
+  assert.deepEqual(reading.bookmarks,['hint-map','map'])
+  assert.ok(save(state))
+  assert.deepEqual(load(10).reading,reading)
+  assert.deepEqual(importProgress(exportProgress(state,false),false).reading,reading)
+  assert.equal(replacement(state,10,false).reading,undefined)
+  assert.equal(replacement(state,10,true).reading,undefined)
+})
+
+test('invalid reading preferences leave the watch playable', t => {
+  const reading={page:'unknown',read:1,season:-1,slot:8,positions:{archive:{top:'300'}},
+    filters:{condition:[],query:42,unreadOnly:'false',bookmarkedOnly:1}}
+  const state={...newGame(0),reading}
+  storage(t,JSON.stringify(state))
+  assert.deepEqual(load(0),{...state,reading:readingState()})
+  assert.deepEqual(importProgress(exportProgress(state,false),false).reading,readingState())
 })
 
 // Use an isolated in-memory save slot so tests never touch browser data.

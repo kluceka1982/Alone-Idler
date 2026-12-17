@@ -31,10 +31,14 @@ function planName(plan) {
 }
 
 export function completedPlans(w,year) {
-  return w.plans.filter(p => p.finished !== null && (!year || yearOf(p.finished) === year))
-    .sort((a,b) => b.finished-a.finished)
-    .map(p => '<article><small>Vorhaben erfüllt · ' + stamp(p.finished) + '</small><h3>' + planName(p) +
-      '</h3><p>' + number(p.amount) + ' ' + goals[p.kind].unit + '</p></article>').join('')
+  return [...w.plans.entries()].filter(([,p]) => p.finished !== null && (!year || yearOf(p.finished) === year))
+    .sort(([,a],[,b]) => b.finished-a.finished)
+    .map(([index,p]) => planEntry(p,index)).join('')
+}
+
+export function planEntry(p,index) {
+  return '<article data-entry="plan-' + index + '"><small>Vorhaben erfüllt · ' + stamp(p.finished) + '</small><h3>' + planName(p) +
+    '</h3><p>' + number(p.amount) + ' ' + goals[p.kind].unit + '</p></article>'
 }
 
 export function createWorkshop(state,actions,prices,readVolume) {

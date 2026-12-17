@@ -608,10 +608,151 @@ dialog :is(button,input,summary,select):focus-visible, #cards button:focus-visib
 }
 
 /* The keeper's notebook */
-.filters { display: flex; flex-wrap: wrap; gap: 6px }
-#records button:enabled:hover { color: #ffda95; background-color: #30495c }
-.filters button { padding: 6px 12px; min-height: 40px; font-size: var(--caption); border: 1px solid #60748a; border-radius: 4px }
-.filters [aria-pressed=true] { color: #ffd48a; border-color: #dfab5a }
+#logbook .book-tabs { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)) }
+#logbook .book-tabs button { position: relative; font-size: clamp(22px,1.7vw,26px) }
+#logbook .book-tabs .marked::before { width: 5px; height: 5px; top: 5px; right: 6px }
+#logbook .unread::after, #logbook [data-entry] > h3::after {
+  content: '';
+  display: inline-block;
+  width: 12px;
+  height: 14px;
+  margin-left: 7px;
+  background: url('./art/feather.svg') center / contain no-repeat;
+  opacity: .85;
+  pointer-events: none;
+}
+#logbook [data-entry] > h3:not(.unread)::after { visibility: hidden }
+#logbook :is(button,summary).unread { position: relative }
+#logbook :is(button,summary).unread::after {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+}
+#logbook #records .record > summary { padding-right: 30px }
+#logbook #records .bookmark-row .record > summary { padding-right: 64px }
+#logbook .bookmark-row .record > summary.unread::after { right: 46px }
+#logbook #records .bookmark-row .species summary { padding-right: 34px }
+#logbook .bookmark-row .species summary.unread::after { right: 34px }
+#logbook .record > summary.unread::after { top: 50%; right: 9px; transform: translateY(-50%) }
+#logbook .species summary small { padding-right: 18px }
+#logbook .species summary.unread::after { right: 0; bottom: 3px }
+#logbook :is(.book-tabs,.season-tabs) button.unread::after { width: 8px; height: 10px; right: 3px; bottom: 3px }
+@media (min-height: 540px) {
+  #logbook .book-tabs {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--panel);
+    box-shadow: 0 0 0 6px var(--panel);
+  }
+  #reading-tools button, #records :is(button,summary,input,select,[tabindex]) { scroll-margin-top: 60px }
+}
+@media (max-width: 700px) {
+  #logbook .book-tabs { grid-template-columns: repeat(6,minmax(0,1fr)) }
+  #logbook .book-tabs button { grid-column: span 2; font-size: 21px; min-height: 42px }
+  #logbook .book-tabs :is([data-page=book],[data-page=album]) { grid-column: span 3 }
+}
+@media (max-width: 700px) and (min-height: 540px) {
+  #reading-tools button, #records :is(button,summary,input,select,[tabindex]) { scroll-margin-top: 100px }
+}
+#reading-tools {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  margin: -8px 0 14px;
+  border-bottom: 1px solid #42576a;
+}
+#reading-tools button {
+  min-height: 44px;
+  gap: 8px;
+  font-size: var(--caption);
+  color: #cfdeea;
+  padding: 0 8px;
+  border-radius: 3px 3px 0 0;
+}
+#reading-tools button[aria-pressed=true] { box-shadow: inset 0 -2px var(--gold); color: var(--gold) }
+#reading-tools svg { width: 20px; height: 18px; color: var(--gold) }
+#bookmark-count { color: var(--gold) }
+#bookmark-count:empty { display: none }
+.ribbon {
+  display: block;
+  width: 14px;
+  height: 19px;
+  background: #e88b6d;
+  clip-path: polygon(0 0,100% 0,100% 100%,50% 77%,0 100%);
+  box-shadow: inset 2px 2px #ffc99b, inset -2px 0 #a44938;
+}
+[data-pin] {
+  float: right;
+  width: 44px;
+  height: 44px;
+  margin: -6px 0 0 4px;
+  border-radius: 4px;
+}
+[data-pin][aria-pressed=false] .ribbon {
+  background: #96acbd;
+  box-shadow: none;
+  clip-path: polygon(0 0,100% 0,100% 100%,50% 77%,0 100%,0 0,2px 2px,2px 15px,50% 12px,12px 15px,12px 2px,2px 2px);
+}
+.bookmark-row { position: relative }
+.bookmark-row > [data-pin] { position: absolute; top: 3px; right: 0; margin: 0 }
+#records button:enabled:hover, #reading-tools button:hover { color: #ffda95; background-color: #30495c }
+.timeline { margin: 0; padding: 0; list-style: none }
+.timeline li { position: relative; padding-left: 38px }
+.timeline li + li { padding-top: 8px }
+.timeline li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  height: calc(100% + 8px);
+  border-left: 2px solid #94754e;
+}
+.timeline button {
+  width: 100%;
+  justify-content: start;
+  text-align: left;
+  gap: 18px;
+  background: #1b3347;
+  border: 1px solid #385266;
+  border-radius: 4px;
+  padding: 9px;
+}
+.milestone {
+  position: absolute;
+  left: 0;
+  width: 28px;
+  height: 28px;
+  border: 2px solid #76968f;
+  border-radius: 50%;
+  color: #b6e4cc;
+  background: #1b383b;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+}
+.vignette {
+  width: clamp(76px,16vw,144px);
+  aspect-ratio: 2;
+  flex: none;
+  background: url('./art/chapter-scenes.svg') no-repeat 0 0 / 100% 600%;
+  box-shadow: 0 0 0 2px #0f2030;
+}
+.chapter-label { line-height: 1.25; font-size: var(--caption); color: #aad7c2 }
+.chapter-label b { display: block; font: 400 clamp(24px,2.1vw,30px)/1.1 var(--display); color: #fff3da }
+#records .chapter-label small { font-size: inherit; margin: 2px 0 0 }
+.timeline [aria-current] { border-color: var(--brass); background: linear-gradient(105deg,#513c2d,#272c36) }
+.timeline [aria-current] .chapter-label { color: var(--gold) }
+.timeline [aria-current] .milestone { background: #543a29; border-color: #dda55d; color: var(--gold) }
+@media (max-width: 500px) {
+  #reading-tools button { gap: 5px; padding: 0 3px }
+  #reading-tools .wide-label { display: none }
+  .timeline li { padding-left: 26px }
+  .timeline li:not(:last-child)::before { left: 9px }
+  .milestone { width: 20px; height: 20px; font-size: 12px }
+  .timeline button { gap: 9px; padding: 9px 7px }
+  .chapter-label b { font-size: 22px }
+}
 #records .lead { padding: 14px 17px; background: #1b3234; border: 1px solid #507168; box-shadow: inset 3px 0 #e1ad62 }
 #records article { margin: 18px 0; padding: 16px 0 0; border-top: 1px solid #42576a }
 #records article h3, #records .lead h3, #records > h3:first-child { margin-top: 0 }
@@ -620,22 +761,52 @@ dialog :is(button,input,summary,select):focus-visible, #cards button:focus-visib
 #records .empty { margin: 30px 0; text-align: center }
 #records .book-action { display: inline-flex; margin: 13px 6px 0 0; padding: 7px 13px; background: #5b3924; border: 1px solid #bc854b; font: 400 24px var(--display); min-height: 44px; border-radius: 3px }
 #records .book-action:hover { background: #815033; color: #fff3da }
-.catch-link {
-  width: 100%;
-  gap: 6px;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  min-height: 48px;
-  margin-bottom: 12px;
-  padding: 8px 14px;
-  text-align: left;
-  font-size: var(--caption);
-  background: #21394e;
-  color: #d3e2ef;
-  box-shadow: inset 3px 0 #72a1b5;
+.album-status { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-bottom: 10px }
+.album-status strong, .archive-tools strong { font: 400 26px/1.2 var(--display); color: var(--gold) }
+#records .album-status button { margin: 0 }
+.archive-search { display: grid; grid-template-columns: minmax(0,1fr) auto auto; gap: 6px }
+.archive-search label { margin: 0; position: relative; min-width: 0; cursor: text }
+.archive-search svg { position: absolute; left: 12px; color: var(--muted); pointer-events: none }
+#archive-search {
+  width: 100%; min-width: 0; height: 44px; margin: 0;
+  background: #0e1e2e; border: 1px solid #536e84; border-radius: 4px;
+  padding: 6px 9px 6px 38px; font: inherit; font-size: max(16px,var(--body)); color: #fff3da;
 }
-.catch-link strong { font: 400 24px var(--display); color: var(--gold) }
-.album-link { margin: 12px 0; background: #34353c; box-shadow: inset 3px 0 #c58f4a }
+#archive-search::placeholder { color: #b7cbdc; opacity: 1 }
+#archive-search::-webkit-search-cancel-button { cursor: pointer; width: 20px; height: 20px }
+.archive-search button, .archive-tools button {
+  border: 1px solid #405b70; border-radius: 4px; background: #1d3448; color: #d3e2f1;
+  min-height: 44px; padding: 4px 12px; gap: 8px; font-size: var(--caption);
+}
+.archive-search [data-filter=unreadOnly]::before { content: ''; width: 14px; height: 17px; background: url('./art/feather.svg') center / contain no-repeat }
+.archive-search .ribbon { width: 12px; height: 16px }
+#records .archive-search [aria-pressed=true] {
+  background: #493927; color: var(--gold); border-color: var(--brass); box-shadow: inset 0 -2px var(--gold);
+}
+.archive-options { position: relative; margin: 8px 0 12px }
+.archive-tools { display: flex; align-items: center; gap: 12px; position: absolute; right: 0; top: 0; height: 44px }
+.archive-tools button { background: transparent; padding: 4px 9px; color: var(--gold); border-color: #786447 }
+#records #archive-filters summary { width: fit-content; padding: 8px 12px; background: #102030; border: 1px solid #405b70; border-radius: 4px }
+#records #archive-filters summary:hover { background: #30495c }
+.archive-criteria { font-size: var(--caption); color: var(--muted); margin-top: 6px }
+#archive-filters[open] + .archive-criteria { display: none }
+#archive-filters label { font-size: var(--caption); padding-bottom: 10px; min-height: 44px }
+#archive-filters input { flex: none; margin: 0 }
+#records .chapter { margin-bottom: 10px; font: 800 var(--caption) 'Nunito Variable', sans-serif; color: var(--muted) }
+#records .chapter + article { margin-top: 0; padding-top: 0; border-top: 0 }
+.record { margin: 6px 0; background: #1d3448; border-left: 3px solid #506e82 }
+.record[open] { background: #182c3d; border-color: var(--brass) }
+#records .record > summary { display: flex; gap: 4px 12px; align-items: center; padding: 12px 14px; color: #fff3da }
+.record > summary::before { content: ''; width: 7px; height: 7px; border: solid var(--gold); border-width: 0 2px 2px 0; transform: rotate(-45deg); flex: none }
+.record[open] > summary::before { transform: rotate(45deg) }
+.record > summary span { margin-left: auto; font-size: var(--caption); color: var(--muted) }
+#records .record > article { margin: 0 14px; padding: 12px 0 16px }
+#archive-sketches #sheet { width: calc(100% - 28px); margin: 0 14px 12px }
+@media (max-width: 600px) {
+  #records .record > summary { display: grid; grid-template-columns: auto 1fr; gap: 1px 10px; padding: 9px 10px }
+  .record > summary::before { grid-row: span 2 }
+  .record > summary span { margin-left: 0 }
+}
 .season-tabs, .specimens, .archive-filter { display: grid; gap: 6px; grid-template-columns: repeat(2,minmax(0,1fr)) }
 .season-tabs { grid-template-columns: repeat(4,1fr); gap: 3px }
 .season-tabs button, .specimens button {
@@ -659,7 +830,7 @@ dialog :is(button,input,summary,select):focus-visible, #cards button:focus-visib
 .dream-options button { flex-direction: column; padding: 5px 5px 9px; gap: 6px; background: #503827; border: 1px solid #c39561; font-size: 14px }
 .dream-options .sketch { margin: 0 }
 #dream-answer:empty { display: none }
-.archive-filter { margin: 12px 0 }
+.archive-filter { grid-template-columns: 1fr 1fr 1.3fr; margin: 4px 0 10px }
 .archive-filter select, #sheet {
   background: #192738; color: #f5e6d3; padding: 5px; font: inherit;
   min-width: 0; width: 100%; min-height: 40px; border: 1px solid #526276; border-radius: 3px
@@ -670,15 +841,31 @@ dialog :is(button,input,summary,select):focus-visible, #cards button:focus-visib
   .specimen { width: 45px }
   .season-tabs button { font-size: 13px; padding: 7px 1px }
   #records .season-tabs small, #records .specimens small { font-size: 12px }
+}
+@media (max-width: 640px) {
   .archive-filter { grid-template-columns: 1fr }
+  .archive-search { grid-template-columns: minmax(0,5fr) minmax(0,6fr) }
+  .archive-search label { grid-column: 1 / -1 }
+  .archive-search button { padding: 4px; gap: 5px }
+}
+@media (max-width: 440px) {
+  .archive-tools button { width: 44px }
+  .archive-tools button span { display: none }
+  .archive-tools strong { font-size: 22px }
 }
 .forecast { display: grid; grid-template-columns: 1fr auto; gap: 5px 12px; color: #e8dfcb }
 .forecast dd { margin: 0; color: #b7cbdc; font-variant-numeric: tabular-nums }
 .species { border-top: 1px solid #344456; padding: 9px 10px; color: #d3d9db }
+.species .hours { white-space: nowrap }
 .species b, #records .when { color: #ffda95 }
 .species.biting { background: #1b3234; box-shadow: inset 3px 0 #e1ad62 }
 #records .species small { margin: 3px 0 0 }
-#records details summary { color: #e7bf80; cursor: pointer; margin-top: 8px }
+#records summary { color: #ffda95; cursor: pointer; min-height: 44px; padding-block: 9px }
+#records summary:hover { background-color: #30495c }
+#records summary:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px }
+#records .species summary { color: inherit; padding: 0 }
+#records #fishing-calendar { margin-block: 10px; border-block: 1px solid #42576a }
+#fishing-calendar[open] { padding-bottom: 12px }
 #attempt:empty { display: none }
 .sketch { display: block; width: 100%; height: auto; margin: 10px 0; background: repeating-linear-gradient(90deg,transparent 0 24px,#8e593323 24px 25px),repeating-linear-gradient(transparent 0 24px,#8e593323 24px 25px),linear-gradient(115deg,#c59a62,#f5daa6,#d4ad75); border: 4px double #73482b }
 #journal { position: relative }

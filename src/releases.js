@@ -1,6 +1,36 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.11.13',
+    title: 'Ein Wort vom Steg',
+    story: 'Von der alten Notiz wusste ich nur noch, dass darin etwas von einem Bleistift stand. Das eine Wort genügte, und schon lag die Skizze vom Steg wieder vor mir. Für den Abend habe ich mir die Blätter mit der goldenen Feder und dem roten Band herausgelegt.',
+  },
+  {
+    version: '0.11.12',
+    title: 'Der rote Faden',
+    story: 'Auf der ersten Seite meines Tagebuchs habe ich die Wachen in kleinen Bildern festgehalten. Ein Stück rotes Band aus der Nähschublade liegt jetzt bei der Notiz zur alten Seekarte. Die will ich mir heute Abend noch einmal ansehen.',
+  },
+  {
+    version: '0.11.11',
+    title: 'Eine Feder am Rand',
+    story: 'Mit goldener Tinte habe ich eine kleine Feder neben jede Notiz gezeichnet, die ich noch lesen will. Als ich abends vom Steg zurückkam, fand ich das Band genau dort, wo ich am Morgen aufgehört hatte.',
+  },
+  {
+    version: '0.11.10',
+    title: 'Bänder zwischen den Seiten',
+    story: 'Heute habe ich schmale Bänder zwischen die Seiten gelegt. Nun finde ich mit einem Griff die Geschichte vom Felsbogen, meine Fänge und die Muscheln aus dem Watt. Im Archiv steht bei jedem Fund gleich dabei, wo ich ihn aufgelesen habe.',
+  },
+  {
+    version: '0.11.9',
+    title: 'Wenn der Steg im Dunkeln liegt',
+    story: 'Heute Abend habe ich beim Putzen der Lampenscheiben das erste Mal in diesem Jahr wieder das Nachtlied vom Frühling gesummt. Für jede Jahreszeit kenne ich nun ein Lied für den Tag und ein leiseres für die Nacht.',
+  },
+  {
+    version: '0.11.8',
+    title: 'Skizzen am Fensterrand',
+    story: 'Heute habe ich den Felsbogen dreimal auf dasselbe Blatt gezeichnet. Auf der letzten Skizze schaut nur noch die Spitze aus dem Nebel. Für den ersten Schnee habe ich unten ein wenig Platz gelassen.',
+  },
+  {
     version: '0.11.7',
     title: 'Vier Lieder für die Wache',
     story: 'Für jede Jahreszeit habe ich nun ein eigenes Lied. Wenn ich das Herbstlied summe, gehe ich die Turmtreppe ganz von selbst im Dreiertakt hinauf. Im Winter höre ich zwischen zwei hellen Tönen die Wellen an die Pfähle schlagen.',

@@ -5,15 +5,6 @@ import { button, conditions, stamp } from './almanac.js'
 import { panorama, specimen, starPlate } from './art/album.js'
 import { rainIntensity } from './art/particles.js'
 
-export function collectionLink(state) {
-  const pages=albumStatus(state)
-  const total=pages.reduce((n,p)=>n+p.count,0)
-  const ready=pages.reduce((n,p)=>n+p.traces.length,0)
-  const sketch=surveyChoices(state).some(c=>c.seen!==undefined)
-  return '<button type="button" class="catch-link album-link" data-action="album"><strong>Sammelbuch ›</strong><span>'+
-    total+' / 32'+(ready?' · '+ready+(ready===1?' Spur':' Spuren'):'')+(sketch?' · Küstenskizze':'')+'</span></button>'
-}
-
 function locationButton(inside) {
   return button('relocate',inside?'Hinaus zum Steg':'In die Stube')
 }
@@ -58,7 +49,7 @@ export function collectionPage(state,inside,season,slot,article) {
     const found=j[f.key]!==undefined
     const ready=!found && firstTrace(j,f)<=state.elapsed
     const label=found?'✓ Gefunden':ready?'◆ Spur verfügbar':f.kind
-    return '<button type="button" class="'+(found?'kept':ready?'ready':'waiting')+'" aria-pressed="'+(slot===i)+
+    return '<button type="button" '+(found?'data-preview="'+f.key+'" ':'')+'class="'+(found?'kept':ready?'ready':'waiting')+'" aria-pressed="'+(slot===i)+
       '" data-action="slot-'+i+'">'+specimen(f)+'<span>'+f.name+'<small>'+label+'</small></span></button>'
   }).join('')
   const item=slots[slot]
@@ -67,16 +58,21 @@ export function collectionPage(state,inside,season,slot,article) {
     '<h3>'+item.name+'</h3>'+search(state,item,inside))+'</div>':''
   const note=pages[season].count===8?'Die Seite ist vollständig. An der Seekarte hängt jetzt eine Glasperle für diese Jahreszeit.':
     'Wähle einen Platz, um zu erfahren, wann und wo du suchen kannst. Eine Raute zeigt dir, welcher Spur du schon folgen kannst.'
-  return '<div class="season-tabs">'+picker+'</div>'+detail+
-    '<p class="album-note">'+note+'</p><div class="specimens">'+cells+'</div>'+
-    (j.coast!==undefined?button('surveys','Küstenskizzen · '+state.surveys.length):'')
+  const total=pages.reduce((n,p)=>n+p.count,0)
+  const ready=pages.reduce((n,p)=>n+p.traces.length,0)
+  const sketches=j.coast!==undefined?button('surveys','Küstenskizzen · '+state.surveys.length+
+    (surveyChoices(state).some(c=>c.seen!==undefined)?' ◆':'')):''
+  return '<div class="album-status"><strong>'+total+' / 32 gefunden'+
+    (ready?' · '+ready+(ready===1?' Spur':' Spuren'):'')+'</strong>'+sketches+'</div>'+
+    '<div class="season-tabs">'+picker+'</div>'+detail+
+    '<p class="album-note">'+note+'</p><div class="specimens">'+cells+'</div>'
 }
 
 export function surveyCard(state,index) {
   const sheet=state.surveys[index]
   const subject=surveySubject(index,sheet.side)
   const date=sheet.seen===sheet.at?stamp(sheet.at):'Spur · '+stamp(sheet.seen)+'<br>Nachgeholt · '+stamp(sheet.at)
-  return '<article><small>Skizzen · '+subject.place+' · '+(rainIntensity(sheet.seen)>0?'Regen':'Trocken')+
+  return '<article data-entry="survey-'+index+'"><small>Skizzen · '+subject.place+' · '+(rainIntensity(sheet.seen)>0?'Regen':'Trocken')+
     '<br>'+conditions(sheet.seen)+'<br>'+date+'</small><h3>'+subject.name+'</h3>'+
     panorama(sheet,subject)+'<p>'+subject.text+'</p></article>'
 }
@@ -84,7 +80,7 @@ export function surveyCard(state,index) {
 export function surveyShelf(state,indices,selected) {
   if (!indices.length) return ''
   const index=indices.includes(selected)?selected:indices[0]
-  return '<h3>Küstenskizzen</h3><select id="sheet" aria-label="Küstenskizze">'+indices.map(i=>{
+  return '<select id="sheet" aria-label="Küstenskizze">'+indices.map(i=>{
     const sheet=state.surveys[i]
     return '<option value="'+i+'"'+(i===index?' selected':'')+'>Jahr '+yearOf(sheet.at)+' · '+surveySubject(i,sheet.side).name+'</option>'
   }).join('')+'</select>'+surveyCard(state,index)
@@ -98,7 +94,8 @@ export function surveyPage(state,inside,selected) {
       chance(c.first,c.seen===state.elapsed,state.elapsed)+'</p>'+(c.seen!==undefined?action:'')+'</article>'
   }).join('')
   return '<div class="lead"><h3>An der zweiten Küste</h3><p>Für jedes Inseljahr ist ein Blatt frei. Soll ich vom Steg aus zeichnen oder vom Fenster der Stube? Ich kann mir Zeit lassen. Beide Motive bleiben zur Wahl, bis ich eines davon zeichne.</p></div>'+
-    cards+button('album','Zum Sammelbuch')+surveyShelf(state,state.surveys.map((_,i)=>i).reverse(),selected)
+    cards+button('album','Zum Sammelbuch')+(state.surveys.length?'<h3>Küstenskizzen</h3>':'')+
+    surveyShelf(state,state.surveys.map((_,i)=>i).reverse(),selected)
 }
 
 export function albumDrawing(key) {

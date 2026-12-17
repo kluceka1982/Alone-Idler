@@ -55,7 +55,7 @@ async function open(width,height,mobile) {
 }
 
 async function ready(page) {
-  await page.waitForFunction(()=>window.watch && window.stageApp && document.querySelector('#door').style.left)
+  await page.waitForFunction(()=>window.watch && window.stageApp && window.frame)
   await page.evaluate(()=>document.fonts.ready)
 }
 
@@ -410,6 +410,29 @@ async function endurance(page) {
   console.log('OK',page.viewportSize(),'100 island days, 600 switches, 20 saves, reload and batched rewards')
 }
 
+// Cover the end of the long session in the quick check too, including a
+// reload inside the tower where the exterior door is never positioned.
+async function reloadViews(page) {
+  const expected=structuredClone(seed)
+  advance(expected,7200000)
+  await page.evaluate(now=>{
+    window.now=now
+    sessionStorage.setItem('now',String(now))
+    watch.tick()
+  },expected.savedAt)
+  for(const inside of [true,false]) {
+    await page.locator('#enter').click()
+    expected.journal.inside=inside
+    assert.deepEqual(await page.evaluate(()=>readSave()),expected)
+    await page.reload()
+    await ready(page)
+    assert.equal(await page.evaluate(()=>stageApp.stage.children.find(g=>g.label==='room').visible),inside)
+    assert.deepEqual(await page.evaluate(()=>watch.state),expected)
+    assert.deepEqual(await page.evaluate(()=>readSave()),expected)
+  }
+  console.log('OK',page.viewportSize(),'2 h simulated save, reload in room and on coast')
+}
+
 const sizes=[[1440,900,false],[390,844,true]]
 
 async function acceptance() {
@@ -417,6 +440,9 @@ async function acceptance() {
   await layout()
   await keyboard()
   for (const size of sizes) {
+    const reload=await open(...size)
+    await reloadViews(reload.page)
+    await reload.close()
     const {page,close}=await open(...size)
     await matrix(page)
     await close()

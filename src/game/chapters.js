@@ -116,6 +116,10 @@ const sequence = ordered.map((step, index) => {
 })
 export const traceKey = key => key + 'Trace'
 
+export function chapterStep(key) {
+  return sequence.find(step => step.key === key)
+}
+
 export function nextStep(state) {
   if (state.journal?.cup === undefined) return
   return sequence.find(step => state.journal[step.key] === undefined)

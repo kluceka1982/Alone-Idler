@@ -44,7 +44,7 @@ Nur der freie Platz im Lager kann Ladung aufnehmen. Das Logbuch zählt die Ankü
 
 Bei Regen sammeln sich Tropfen an den Scheiben und laufen gemeinsam bis zur nächsten Sprosse. Die Katze sucht sich je nach Tageslicht, Wetter und Jahreszeit einen Platz am Ofen, auf dem Stuhl, auf dem Teppich oder auf dem Fensterbrett. Den blauen Webteppich mag sie besonders. Manchmal spitzt sie die Ohren und folgt mit den Augen einem Punkt in der Luft.
 
-Jede Jahreszeit hat ein eigenes Lied. Beim Wechsel der Jahreszeit blendet die Musik sanft zum nächsten Stück über. Musik, Umgebung und Rückmeldungen lassen sich getrennt regeln.
+Jede Jahreszeit hat ein Lied für den Tag und ein leiseres für die Nacht. Um 21 Uhr Inselzeit geht die Musik sanft ins Nachtlied über, um 5 Uhr beginnt das Tageslied. Wechselt um Mitternacht die Jahreszeit, hörst du das neue Nachtlied. Musik, Umgebung und Rückmeldungen lassen sich getrennt regeln.
 
 Mit eingeschaltetem Ton hörst du draußen Möwen und das Knarren des Stegs. In der Stube klingt die See gedämpft. Zwischen den Musikstücken hörst du den Regen am Glas, das Gebälk, den Kessel und das Schnurren der Katze beim Putzen und Schlafen.
 
@@ -58,7 +58,13 @@ Pro Tätigkeit kannst du ein offenes Vorhaben haben. Nur das aktive zählt weite
 
 ## Fangbuch und weitere Kapitel
 
-Im **Tagebuch** und im **Archiv** öffnet die Zeile mit Jahreszeit, Mond und Wasserstand das Fangbuch. Es zeigt die acht Fischarten, die ersten Fänge und die nächsten Fangzeiten. Auch beim Nachholen zählt der Zeitpunkt, zu dem eine Angelrunde endet. Bei vollem Korb kannst du im Fangbuch einen Fisch freilassen und anschließend wieder fischen.
+Unter **Tagebuch → Story** steht die nächste Beobachtung über den nach Kapiteln geordneten Notizen. Der jüngste Eintrag ist zu sehen, ältere Einträge kannst du einzeln aufklappen. Eine goldene Raute am Reiter zeigt eine verfügbare Spur an.
+
+Die **Kapitelübersicht** zeigt die bisher erreichten Kapitel als Bilderfolge. Wähle ein abgeschlossenes Kapitel, um zu seinen Notizen zu springen. Das aktuelle Kapitel führt direkt zur nächsten Spur. Auf schmalen Bildschirmen heißt die Schaltfläche **Kapitel**.
+
+Mit dem Leseband am Rand markierst du eine Notiz, einen Fund oder den aktuellen Story-Hinweis. Unter **Lesezeichen** findest du die markierten Einträge aus allen Büchern, die zuletzt gesetzten zuerst. Hinweise bleiben auch nach Abschluss des Kapitels erhalten. Ein erneuter Klick auf das rote Band entfernt das Lesezeichen. Die Markierungen gehören zur jeweiligen Wache und sind in der exportierten Sicherung enthalten.
+
+Unter **Tagebuch → Fangbuch** findest du die acht Fischarten, die ersten Fänge und die nächsten Fangzeiten. Öffne eine bereits gefangene Art, um die Notiz zum ersten Fang zu lesen. Die nächsten Wechsel von Gezeiten, Mond und Jahreszeiten findest du über der Liste. Auch beim Nachholen zählt der Zeitpunkt, zu dem eine Angelrunde endet. Bei vollem Korb kannst du im Fangbuch einen Fisch freilassen und anschließend wieder fischen.
 
 Hochwasser herrscht von 19 bis 1 Uhr, Ebbe von 1 bis 7 Uhr, Niedrigwasser von 7 bis 13 Uhr und Flut von 13 bis 19 Uhr. Um Mitternacht beginnt die nächste von vier Mondphasen. Eine Jahreszeit dauert fünf Spieltage. Sonne und Mond an der Uhr folgen dem jahreszeitlichen Licht der Insel. Die Uhr läuft auch bei ausgeschalteten Animationen weiter.
 
@@ -68,7 +74,7 @@ Sobald du die Voraussetzungen für die nächste Beobachtung erfüllst, hinterlä
 
 ## Sammelbuch und Küstenskizzen
 
-Im **Tagebuch** und im **Archiv** öffnest du das Sammelbuch. Jede Jahreszeit hat eine Seite mit acht Plätzen. Wähle einen Platz, um Fundort, Bedingungen und den nächsten Zeitpunkt zu sehen. Eine goldene Raute zeigt an, dass du einer Spur nachgehen kannst. Für jede vollständige Seite hängt eine farbige Glasperle an der Seekarte in der Stube.
+Unter **Tagebuch → Sammelbuch** hat jede Jahreszeit eine Seite mit acht Plätzen. Wähle einen Platz, um Fundort, Bedingungen und den nächsten Zeitpunkt zu sehen. Eine goldene Raute zeigt an, dass du einer Spur nachgehen kannst. Für jede vollständige Seite hängt eine farbige Glasperle an der Seekarte in der Stube.
 
 | Fund pro Jahreszeit | So kommst du weiter |
 | --- | --- |
@@ -79,7 +85,15 @@ Im **Tagebuch** und im **Archiv** öffnest du das Sammelbuch. Jede Jahreszeit ha
 | Ein Sternbild | Nach der Reparatur des Fernrohrs in Kapitel V kannst du bei zunehmendem Mond zwischen 21 und 05 Uhr zeichnen. |
 | Ein Traum | Vergleiche bei Neumond zwischen 21 und 05 Uhr am Ofen den Brief mit der Himmelszeichnung derselben Jahreszeit. Du kannst es beliebig oft versuchen. |
 
-Die Fänge zählen wie gewohnt erst beim Einholen. Für alle anderen Plätze bleibt nach Freischaltung die erste passende Spur erhalten, auch bei Abwesenheit. Im **Archiv** kannst du Kategorie, Fundort und eine Bedingung kombinieren. Die Filter verwenden die tatsächlichen Verhältnisse zur Zeit der Spur. Im gebundenen Jahrgang findest du die Einträge unter dem Tag, an dem du sie festgehalten hast.
+Die Fänge zählen wie gewohnt erst beim Einholen. Für alle anderen Plätze bleibt nach Freischaltung die erste passende Spur erhalten, auch bei Abwesenheit.
+
+Das Tagebuch öffnet sich wieder im zuletzt besuchten Buch. Jedes Buch merkt sich die Lesestelle und aufgeklappte Einträge. Auch die Archivfilter und die gewählte Sammelseite bleiben mit der Wache gespeichert. Eine **goldene Feder** weist auf ungelesene Einträge hin. Sobald der Text kurz sichtbar war, verschwindet die Feder für diesen Eintrag in allen Büchern. Die Rauten zeigen weiterhin verfügbare Spuren an.
+
+Unter **Tagebuch → Archiv** liegen die Fundstücke der Geschichte und deine Küstenskizzen. Die Suche prüft Namen, Titel, Notizen, Arten und Fundorte schon beim Tippen. Gib mehrere Wörter ein, um nur Funde mit allen diesen Wörtern zu sehen. Auch „Kueste“ findet „Küste“.
+
+Mit **Ungelesen** und **Mit Lesezeichen** grenzt du die Treffer weiter ein. Beide Schalter lassen sich kombinieren. Beim Lesen bleibt ein Treffer unter **Ungelesen** so lange offen, bis du ihn zuklappst. Der runde Pfeil setzt Suchfeld und Filter gemeinsam zurück.
+
+Unter **Filter** kannst du Art, Fundort und eine Bedingung kombinieren. Mit **Fänge und Sammelfunde einbeziehen** erweiterst du die Suche auf beide Bücher. Die Filter verwenden die tatsächlichen Verhältnisse zur Zeit der Spur. Im gebundenen Jahrgang findest du die Einträge unter dem Tag, an dem du sie festgehalten hast.
 
 Nach der **zweiten Küste** kannst du pro Inseljahr eine Küstenskizze zeichnen. Wähle zwischen einem Blick vom Steg bei Niedrigwasser und einem Blick durchs Fenster in einer Vollmondnacht. Das Motivpaar bleibt bis zur Entscheidung erhalten. Mit dem nächsten Jahr nach deiner Zeichnung wird ein neues Blatt frei. Die acht Motive wechseln sich ab. Küstenverlauf, Bildaufteilung und Wasser variieren von Jahr zu Jahr. Alle Zeichnungen bleiben im Archiv und im jeweiligen Jahrgang erhalten.
 

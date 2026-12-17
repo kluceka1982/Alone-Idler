@@ -1,10 +1,10 @@
 import { islandSounds } from './ambience.js'
-import { playPhrase } from './music.js'
+import { playPhrase, songFor } from './music.js'
 
 export function createAudio() {
   let context, output, loop, outside, room, coast
   const buses = {}
-  let season = 0, track
+  let song = songFor({season:0,night:false}), track
   const voices = new Set()
   let sea, breeze, shower, noise, lastCue, muteTimer
   let sounds, purr, glass, nextGull, nextCreak
@@ -162,7 +162,7 @@ export function createAudio() {
 
   function music(index = 0) {
     const now = context.currentTime
-    const {next,seconds} = playPhrase(season,index,(pitch,offset,...voice) =>
+    const {next,seconds} = playPhrase(song,index,(pitch,offset,...voice) =>
       note(pitch,now+offset,...voice))
     // Leave 24–48 seconds for the island alone after the last note fades.
     const rest = next===0 ? 24+Math.random()*24 : 0
@@ -184,9 +184,10 @@ export function createAudio() {
     music()
   }
 
-  function setSeason(current) {
-    if (season===current) return
-    season = current
+  function setMusic(date) {
+    const current = songFor(date)
+    if (song===current) return
+    song = current
     if (loop) startTrack()
   }
 
@@ -223,5 +224,5 @@ export function createAudio() {
     pitches.forEach((pitch,i) => note(pitch,context.currentTime+i*0.12,1.1,0.065,0.025,'triangle',buses.feedback))
   }
 
-  return { enable, effect, ambience, setLevels, setSeason }
+  return { enable, effect, ambience, setLevels, setMusic }
 }

@@ -43,11 +43,15 @@ Die Messungen im Hochformat verwenden Touch-Emulation. Für einen Test auf einem
 
 ## Erste Wache
 
-Mit `npm run check:watch` spielt Chrome die erste Geschichte auf dem Desktop und im emulierten Hochformat ohne Ton und mit reduzierter Bewegung durch. Der Test lädt nach den einzelnen Beobachtungen neu und überspringt die Flut durch simulierte Abwesenheit. Er prüft außerdem die Archivfächer, den einmaligen Glockenschlag bei aktiviertem Ton und den getrennten Speicherplatz der Probewache.
+Mit `npm run check:watch` spielt Chrome die erste Geschichte auf dem Desktop und im emulierten Hochformat ohne Ton und mit reduzierter Bewegung durch. Der Test lädt nach den einzelnen Beobachtungen neu und überspringt die Flut durch simulierte Abwesenheit. Er prüft außerdem die Leseposition beim Buchwechsel und Neuladen, die Markierung ungelesener Einträge, die Archivfilter, den einmaligen Glockenschlag bei aktiviertem Ton und den getrennten Speicherplatz der Probewache.
 
 Für einen manuellen Einstieg bei Hochwasser im Inselhandbuch „Probewache bei Flut neu starten“ wählen. „Zurück zum Spiel“ wechselt zum regulären Spielstand. Die reguläre Flut beginnt um 22 Uhr Spielzeit, frühestens eine Spielstunde nach der ersten Skizze. Die Spur bleibt über den Zeitpunkt hinaus verfügbar.
 
 ## Kapitel II bis VI
+
+`npm run check:watch` und `npm run check:chapters` prüfen die Kapitelübersicht vom ersten Hinweis bis zum Abschluss der Geschichte. Beide prüfen außerdem das Setzen, Wiederfinden und Entfernen von Lesezeichen, auch nach einem Neustart.
+
+Im Archiv kombinieren die Tests die Textsuche mit beiden Schnellfiltern und prüfen die Trefferzahl, Küstenskizzen, das Zurücksetzen und die Wiederherstellung nach dem Neuladen. Ein neu gelesener Eintrag muss bis zum Zuklappen sichtbar bleiben.
 
 `npm run check:chapters` spielt in zwei isolierten Chrome-Profilen ab der zweiten Tasse mit fertigem Gewächshaus. Der Test springt über Spieltage, vergleicht die Szene vor und nach Entdeckungen und öffnet die Sternbilder und die fertige Seekarte. Im Hochformat holt er verpasste Beobachtungen nach und prüft die Datierung im Archiv. Die Uhr wird am Sommerabend und im Winter geprüft. Mit `-- --screenshots` landen zusätzliche Prüfbilder im temporären Verzeichnis.
 
@@ -87,7 +91,7 @@ Zusätzlich vergleicht der Browser die beiden Hälften aller acht ziehenden Wolk
 
 Seit Version 0.11.1 enthalten die Prüfsummen der Stube die neue Platzwahl der Katze und die zusammenlaufenden Tropfen. `test/study.test.js` vergleicht die Schlafplätze bei verschiedenen Wetterlagen, Tageszeiten und mit ausgelegtem Webteppich. `test/glass.test.js` prüft das Zusammenlaufen, die Länge der Spuren und die Grenzen jeder Scheibe.
 
-Im Desktop-Durchlauf berechnet Chrome zusätzlich 75 Sekunden Spielton mit einem `OfflineAudioContext`. Der Test prüft die Musikpause nach dem Frühlingslied, die Geräusche an der Küste und in der Stube sowie den Glockenschlag bei stummgeschalteter Umgebung. Danach wechselt er in den Sommer und während der Musik weiter durch alle Jahreszeiten bis zum nächsten Frühling.
+Im Desktop-Durchlauf berechnet Chrome zusätzlich 99 Sekunden Spielton mit einem `OfflineAudioContext`. Der Test prüft die Musikpause nach dem Frühlingslied, die Geräusche an der Küste und in der Stube sowie den Glockenschlag bei stummgeschalteter Umgebung. Danach prüft er die Wechsel zwischen den Tages- und Nachtliedern aller vier Jahreszeiten bis zum nächsten Frühling.
 
 Nach den Außenbildern prüft derselbe Lauf je zwanzig Hin- und Rückwege mit eingeschaltetem Ton. Der Test vergleicht den Angelauftrag mit durchgehendem Fortschritt, prüft den Regen und die Rückkehr zum verschobenen Ausschnitt bei 150 % und zählt Texturen, Ticker-Listener und neu angelegte Audioknoten. Die Prüfung umfasst auch ein Standbild bei ausgeschalteten Animationen. Die Innenbilder in [study](study) lassen sich getrennt mit `npm run check:scene -- --record-room` erneuern. Die bisherigen Außenbilder bleiben dabei unverändert.
 

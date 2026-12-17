@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 216" shape-rendering="crispEdges">
+  <defs>
+    <linearGradient id="dusk" x2="0" y2="1">
+      <stop stop-color="#213057"/><stop offset=".58" stop-color="#9c6682"/><stop offset="1" stop-color="#ffb260"/>
+    </linearGradient>
+    <linearGradient id="sea" x2="0" y2="1">
+      <stop stop-color="#5993a4"/><stop offset="1" stop-color="#173659"/>
+    </linearGradient>
+    <linearGradient id="night" x2="0" y2="1">
+      <stop stop-color="#101732"/><stop offset=".7" stop-color="#364876"/><stop offset="1" stop-color="#da8882"/>
+    </linearGradient>
+    <g id="surf">
+      <path fill="url(#sea)" d="M0 24h72v12H0z"/>
+      <path fill="#9ad6cb" d="M0 25h18v1H0zm20 2h13v1H20zm19-2h15v1H39zm17 3h7v1h-7zM6 31h9v1H6zm33 2h10v1H39z"/>
+      <path fill="#152542" d="M0 34h6v-1h5v2h11v1H0zm54 1h7v-2h4v-1h7v4H54z"/>
+    </g>
+    <path id="stars" fill="#ffefb5" d="M7 6h1v1H7zm12 8h1v1h-1zm5-11h1v1h-1zm29 1h1v1h-1zm12 10h1v1h-1zM40 8h1v1h-1z"/>
+  </defs>
+  <!-- Die erste Wache -->
+  <path fill="url(#dusk)" d="M0 0h72v24H0z"/>
+  <use href="#stars"/><use href="#surf"/>
+  <path fill="#ffcd69" opacity=".5" d="M0 6l48 4v2L0 19z"/>
+  <path fill="#1b1933" d="M42 8h2V6h2V5h2V2h1v3h2v1h2v2h2v1h-2v5h2v2h-2l2 11H42l2-11h-2v-2h2V9h-2z"/>
+  <path fill="#fff49a" d="M45 9h4v5h-4zm5 0h2v5h-2z"/>
+  <path fill="#f3c590" d="M45 16h6l1 10h-8z"/><path fill="#b54d39" d="M45 19h7v3h-7zM45 7h7v1h-7z"/>
+  <path fill="#14182b" d="M22 36v-3h6v-2h5v-2h6v-3h8v-3h2v3h6v-6h-2l7-5 7 5h-1v6h6v10z"/>
+  <path fill="#ffc773" d="M57 21h2v3h-2zm5 0h2v3h-2zM3 28h13v1H3zm9 2h9v1h-9z"/>
+  <!-- Post aus dem Westen -->
+  <g transform="translate(0 36)">
+    <path fill="#40809a" d="M0 0h72v36H0z"/><path fill="url(#sea)" d="M0 8h72v28H0z"/>
+    <path fill="#83d3ce" d="M0 4h15v2H0zm11 7h10v1H11zm39-8h16v1H50zm4 11h18v2H54zM0 19h25v2H0z"/>
+    <path fill="#182743" d="M16 24l16-15h8l6-6 7 7-6 6v6L30 35z"/>
+    <path fill="#4aab94" d="M19 24L33 11h8l5-5 4 4-5 5v6L30 33z"/>
+    <path fill="#b8ffe0" d="M22 23l12-11h6L26 25zm19-10 5-5 1 1-5 5z"/>
+    <path fill="#f9d896" d="M25 25l13-10 5 5-14 10z"/><path fill="#b77148" d="M46 5l4-4 5 5-4 4zM30 25l8-6 1 1-8 6z"/>
+    <path fill="#1a4160" d="M0 27h14v-2h12v2h7v2h12v-2h10v-2h17v11H0z"/>
+    <path fill="#c4f4e0" d="M7 25h19v1H7zm19 2h7v1h-7zm7 2h12v1H33zm22-4h13v1H55z"/>
+  </g>
+  <!-- Zwei Handschriften -->
+  <g transform="translate(0 72)">
+    <path fill="#663942" d="M0 0h72v36H0z"/><path stroke="#301f30" d="M0 8h72M0 26h72"/>
+    <path fill="#332038" d="M8 5h50v28H8z"/><path fill="#ffe2a4" d="M9 4h18l5 3 6-3h18v25H38l-6 2-5-2H9z"/>
+    <path fill="#c38152" d="M30 6h4v24h-4z"/>
+    <path stroke="#8f5441" d="M13 10h12m-12 3h14m-14 3h10m-10 4h13m-13 3h9M38 10h14m-14 4h9m-9 4h12m-12 3h6"/>
+    <path fill="#387565" d="M42 28l10-17h2L44 28zM47 22l-5-6 5 2zm2-1 10-4-3 5z"/>
+    <path fill="#e28551" d="M49 4h4V2h5v3h4v5h-3v4h-5v-2h-5z"/><path fill="#fff182" d="M53 6h5v4h-5z"/>
+  </g>
+  <!-- Unter den Bohlen -->
+  <g transform="translate(0 108)">
+    <path fill="url(#dusk)" d="M0 0h72v24H0z"/><use href="#surf"/>
+    <circle cx="26" cy="19" r="5" fill="#ffdf87"/>
+    <path fill="#211e33" d="M0 0h72v5H0zM0 6h72v4H0zm7 4h7v23H7zm49 0h8v24h-8zm-43 9 10-9h5L13 24zm44 2L44 10h-6l19 17z"/>
+    <path fill="#97514a" d="M13 10h2v19h-2zm42 0h2v21h-2z"/>
+    <path fill="#333348" d="M23 36v-4h5v-4h5v-4h5v-4h13v16z"/>
+    <path stroke="#d1956a" d="M23 32h16m-11-4h15m-10-4h15m-10-4h13"/>
+  </g>
+  <!-- Der Himmel im Stein -->
+  <g transform="translate(0 144)">
+    <path fill="url(#night)" d="M0 0h72v36H0z"/><use href="#stars"/>
+    <path stroke="#b19d95" fill="none" d="M13 22h13v-8h11V6h12"/>
+    <path fill="#fff3ac" d="M12 21h3v3h-3zm13 0h3v3h-3zm0-8h3v3h-3zm11 0h3v3h-3zm0-8h3v3h-3zm12 0h3v3h-3z"/>
+    <path fill="#121832" d="M0 36v-5h7v2h19v-3h8v2h12l7-9-11-7 3-5 17 10-2 5-4-1 8 11h-4l-5-8-5 8z"/>
+    <path fill="#eeac55" d="M42 16l3-5 2 1-3 5zm14 7 3-5 2 1-3 5z"/>
+  </g>
+  <!-- Die zweite Küste -->
+  <g transform="translate(0 180)">
+    <path fill="url(#night)" d="M0 0h72v24H0z"/><use href="#stars"/><use href="#surf"/>
+    <circle fill="#fff6c1" cx="37" cy="11" r="6"/>
+    <path fill="#525375" d="M0 24l13-7 8 3 11-2 5 3 9-5 10 2 10-6 6 1v11z"/>
+    <path fill="#171c34" d="M0 5h5v4h6v5h5v7h6v3h5v3h-5v2H0zm72 1h-7v6h-6v8h-4v3h-7v3h-5v2h15v3h14z"/>
+    <path fill="#ffe58c" d="M24 21h2v2h-2zm5 0h2v2h-2zm11-2h2v2h-2zm-6 6h5v1h-5zm-2 3h9v1h-9zm1 3h4v1h-4z"/>
+  </g>
+</svg>

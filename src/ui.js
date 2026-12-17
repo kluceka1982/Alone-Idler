@@ -32,7 +32,7 @@ export function createUI(state, actions) {
   $('#version').setAttribute('aria-label', version + ' – Inselchronik öffnen')
   $('#logbook-title').insertAdjacentHTML('afterbegin', icon('lantern'))
   $('#entries').innerHTML = releases.map(entry =>
-    `<article>
+    `<article data-version="${entry.version}">
       <h3>${entry.title} <span>v${entry.version}</span></h3>
       <p>${entry.story}</p>
     </article>`).join('')

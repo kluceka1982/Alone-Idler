@@ -37,7 +37,7 @@ function tick() {
   const wasLit = state.light > 0
   const report = {}
   const gains = advance(state, now, report)
-  audio.setSeason(calendar(state.elapsed).season)
+  audio.setMusic(calendar(state.elapsed))
   ui.update()
   ui.showGains(gains, offline ? report : null)
   if (offline || report.finished || report.tide || report.discovery || report.cutters || report.rafts || report.plan) save(state)

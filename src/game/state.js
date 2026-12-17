@@ -4,6 +4,7 @@ import { restoreJournal, trialWatch } from './watch.js'
 import { tasks, MAX_LEVEL, isFull, limits } from './rules.js'
 import { validWorkshop } from './workshop.js'
 import { validSurveys } from './surveys.js'
+import { readingState } from './reading.js'
 
 const SAVE_KEY = 'licht-ueber-der-see:v1'
 
@@ -71,6 +72,7 @@ export function importProgress(text, trial) {
     if (key !== 'sound' && key !== 'levels') progress[key] = data[key]
   }
   for (const key of Object.keys(progress.levels)) progress.levels[key] = data.levels[key]
+  if (data.reading !== undefined) progress.reading = readingState(data.reading)
   if (data.journal !== undefined) {
     if (!data.journal || typeof data.journal !== 'object' || Array.isArray(data.journal)) return null
     progress.journal = data.journal
@@ -100,6 +102,7 @@ export function load(now,trial=false,restart=false) {
   try {
     const data = migrate(JSON.parse(localStorage.getItem(trial ? SAVE_KEY+':trial' : SAVE_KEY)))
     if (valid(data)) {
+      if (data.reading !== undefined) data.reading = readingState(data.reading)
       restoreJournal(data)
       if (!validSurveys(data)) data.surveys = []
       if (!validWorkshop(data)) data.workshop = null

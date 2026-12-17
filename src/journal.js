@@ -1,13 +1,17 @@
 import { calendar, fishKey, moons, seasons, species, tides, yearOf } from './game/calendar.js'
 import { album, albumStatus, collectFind, findEntries } from './game/collections.js'
 import { sketchCoast, surveyChoices, surveySubject } from './game/surveys.js'
-import { albumDrawing, collectionLink, collectionPage, surveyCard, surveyPage, surveyShelf } from './album.js'
-import { completedPlans, yearLabel, yearSummary } from './workshop.js'
+import { albumDrawing, collectionPage, surveyCard, surveyPage, surveyShelf } from './album.js'
+import { completedPlans, planEntry, yearLabel, yearSummary } from './workshop.js'
 import { isFull, releaseFish } from './game/rules.js'
-import { available, nextStep, investigate, plants, traceKey } from './game/chapters.js'
-import { button, catchBook, catchLink, chapterHint, conditions, discoveries, drawing, stamp } from './almanac.js'
+import { available, chapters, chapterStep, nextStep, investigate, plants, traceKey } from './game/chapters.js'
+import { button, catchBook, chapterHint, conditions, discoveries, drawing, stamp } from './almanac.js'
 import { everyday, highWater, nextClue, observe, signals } from './game/watch.js'
 import { rainIntensity } from './art/particles.js'
+import { books, readingState } from './game/reading.js'
+import { createReader } from './reader.js'
+import { addRibbons, setRibbon, timeline } from './notebook.js'
+import { archiveMatcher } from './archive.js'
 
 const firstCatches={
   Hering:'Im Wasser sah ich zunächst nur einen silbernen Streifen. Erst als ich den Hering über die Bohlen hob, konnte ich den dunklen Rücken und die feinen Schuppen an den Seiten unterscheiden.',
@@ -96,6 +100,12 @@ const steps={
 }
 
 const $=id=>document.getElementById(id)
+const storyChapters=[
+  {title:'I · Die erste Wache',keys:['arrival',...Object.keys(steps)]},
+  ...chapters.map(({title,steps})=>({title,keys:steps.map(step=>step.key)})),
+]
+const tools=['timeline','bookmarks']
+const fromBooks=key=>key.startsWith('catch') || Object.hasOwn(findEntries,key)
 
 // Small ink drawings on the same sheet let the player compare both bearings.
 function sketch(key) {
@@ -110,26 +120,39 @@ function sketch(key) {
     '<path opacity=".5" d="M0 79h280M17 86h55m6-2h49m20 1h100M54 91h101m7 1h34M9 35h29m-21 4h13M225 63h30m-25 4h15"/>'+drawing+coast+'</svg>'
 }
 
-function article(key,at,archive,trace) {
+function article(key,at,archive,trace,folded=false) {
   const [title,text,kind,place,item]=entries[key]
   const seen=trace??at
-  const detail=archive?kind+' · '+place+' · '+(rainIntensity(seen)>0?'Regen':'Trocken')+'<br>'+conditions(seen)+'<br>':''
+  const detail=archive?(folded?'':kind+' · '+place+' · ')+(rainIntensity(seen)>0?'Regen':'Trocken')+'<br>'+conditions(seen)+'<br>':''
   const date=trace===undefined?stamp(at):'Spur · '+stamp(trace)+'<br>Nachgeholt · '+stamp(at)
   let image=archive?drawing(key)||albumDrawing(key):''
   if(archive && kind==='Karten') image=sketch(key)
   if(archive && kind==='Skizzen' && !image) image='<div class="comparison">'+sketch(key)+
-    '<details><summary>Seekarte danebenlegen</summary>'+sketch('map')+'</details></div>'
+    '<details id="compare-'+key+'"><summary>Seekarte danebenlegen</summary>'+sketch('map')+'</details></div>'
   const name=key==='herb'?plants[calendar(at).season]:item
-  return '<article><small>'+detail+date+'</small><h3>'+(archive?name:title)+'</h3>'+image+'<p>'+text.split('\n\n').join('</p><p>')+'</p></article>'
+  const heading=archive?name:title
+  const body=image+'<p>'+text.split('\n\n').join('</p><p>')+'</p>'
+  if(folded) {
+    const caption=archive?kind+' · '+place:stamp(at)
+    return '<details class="record" data-entry="'+key+'" id="record-'+key+'"><summary><b>'+heading+'</b><span>'+caption+'</span></summary>'+
+      '<article>'+(archive||trace!==undefined?'<small>'+detail+date+'</small>':'')+body+'</article></details>'
+  }
+  return '<article data-entry="'+key+'"><small>'+detail+date+'</small><h3>'+heading+'</h3>'+body+'</article>'
 }
 
 export function createJournal(state,{view,save,bell}) {
   const dialog=$('logbook'), records=$('records')
   const navigation=dialog.querySelector('.book-tabs')
   const tabs=navigation.querySelectorAll('[data-page]')
-  let page, last, category='Alle', rang=false, year
-  let season, slot, sheet, place='', condition=''
+  let page, last, rang=false
+  const reading=state.reading ?? readingState()
+  const {filters}=reading
+  let {year,season,slot,sheet,archiveSheet}=reading
+  if(reading.page==='volumes' && !state.workshop?.bound.includes(year) ||
+     reading.page==='surveys' && state.journal?.coast===undefined) reading.page='diary'
+  const reader=createReader(dialog,reading,markTabs,save)
   const story=()=>state.journal??{}
+  const activeHint=()=>nextClue(state) ?? nextStep(state)?.key
   function times() {
     const dated={arrival:0,...story()}
     const w=state.workshop
@@ -140,21 +163,109 @@ export function createJournal(state,{view,save,bell}) {
     return Object.entries(dated).filter(([key])=>Object.hasOwn(entries,key)).reverse().sort((a,b)=>b[1]-a[1])
   }
 
-  function hint() {
-    const next=nextClue(state)
-    if(!next) return chapterHint(state,view.inside)
+  function markTabs(unread,mark) {
+    const pages=new Set()
+    for(const [key] of times()) {
+      if(!unread(key)) continue
+      if(key.startsWith('catch')) pages.add('book')
+      else if(Object.hasOwn(findEntries,key)) pages.add('album')
+      else if(isWork(key)) pages.add('log')
+      else {
+        pages.add('diary')
+        if(entries[key][2]) pages.add('archive')
+      }
+    }
+    if(state.workshop?.plans.some((p,i)=>p.finished!==null && unread('plan-'+i))) pages.add('log')
+    const newSketches=state.surveys.some((_,i)=>unread('survey-'+i))
+    if(newSketches) pages.add('archive')
+    const sketches=records.querySelector('[data-action=surveys]')
+    if(sketches) mark(sketches,newSketches)
+    const sheets=[...records.querySelectorAll('#sheet option')]
+    for(const option of sheets) option.label=(unread('survey-'+option.value)?'• ':'')+option.text
+    const shelf=records.querySelector('#archive-sketches > summary')
+    if(shelf) mark(shelf,sheets.some(option=>unread('survey-'+option.value)))
+    for(const tab of tabs) mark(tab,pages.has(tab.dataset.page))
+    for(const tab of records.querySelectorAll('.season-tabs button')) {
+      const items=album(story(),Number(tab.dataset.action.at(-1)))
+      mark(tab,items.some(f=>story()[f.key]!==undefined && unread(f.key)))
+    }
+  }
+
+  function hintText(next) {
+    const step=chapterStep(next)
+    if(step) return {title:step.chapter,text:step.text,condition:step.condition}
     let [title,text,label]=steps[next]
     if(next==='tide') title+=' · '+stamp(highWater(story().three))
     if(next==='return' && !view.inside) {
       label='Zurück in die Stube'
       text='Kehre in die Wärterstube zurück und schau nach, was die Katze entdeckt hat.'
     }
+    return {title,text,label}
+  }
+
+  function hint() {
+    const next=nextClue(state)
+    if(!next) return chapterHint(state,view.inside)
+    const {title,text,label}=hintText(next)
     return '<div class="lead"><h3>'+title+'</h3><p>'+text+'</p>'+(label?button('follow',label):'')+'</div>'
   }
 
-  function notes(work) {
-    const isWork=key=>everyday.includes(key) || key==='bench' || Object.hasOwn(state.workshop?.pieces??{},key)
-    return times().filter(([key])=>!key.startsWith('catch') && isWork(key)===work)
+  // Only render keys from this watch. Backups never supply markup or titles.
+  function bookmarkSources() {
+    const sources=new Map()
+    for(const [key,at] of times()) {
+      sources.set(key,()=>article(key,at,!!entries[key][2],story()[traceKey(key)],true))
+    }
+    state.surveys.forEach((s,i)=>sources.set('survey-'+i,()=>surveyCard(state,i)))
+    state.workshop?.plans.forEach((p,i)=>{
+      if(p.finished!==null) sources.set('plan-'+i,()=>planEntry(p,i))
+    })
+    const next=activeHint()
+    for(const {keys} of storyChapters) {
+      for(const key of keys) {
+        if(key==='arrival') continue
+        const current=key===next
+        if(!current && story()[key]===undefined) continue
+        sources.set('hint-'+key,()=>{
+          const {title,text,condition}=hintText(key)
+          return '<article data-hint="hint-'+key+'"><small>Hinweis · '+(current?'Aktuell':stamp(story()[key]))+
+            '</small><h3>'+title+'</h3><p>'+text+'</p>'+(condition?'<p class="when">'+condition+'</p>':'')+
+            (current?button('show-hint','Zur aktuellen Spur'):'')+'</article>'
+        })
+      }
+    }
+    return sources
+  }
+  if(reading.bookmarks.length) {
+    const sources=bookmarkSources()
+    reading.bookmarks=reading.bookmarks.filter(key=>sources.has(key))
+  }
+
+  function bookmarkList() {
+    const sources=bookmarkSources()
+    return reading.bookmarks.map(key=>sources.get(key)?.()).join('') ||
+      '<p class="empty">Hier liegen deine Lesezeichen. Tippe auf das Leseband neben einem Eintrag oder Hinweis, um ihn hier wiederzufinden.</p>'
+  }
+
+  function storyNotes() {
+    const dated={arrival:0,...story()}
+    let latest=true
+    return storyChapters.slice().reverse().map(({title,keys})=>{
+      const notes=keys.filter(key=>dated[key]!==undefined).reverse().map(key=>{
+        const note=article(key,dated[key],false,dated[traceKey(key)],!latest)
+        latest=false
+        return note
+      }).join('')
+      return notes?'<h3 class="chapter" id="chapter-'+keys[0]+'" tabindex="-1">'+title+'</h3>'+notes:''
+    }).join('')
+  }
+
+  function isWork(key) {
+    return everyday.includes(key) || key==='bench' || Object.hasOwn(state.workshop?.pieces??{},key)
+  }
+
+  function workNotes() {
+    return times().filter(([key])=>isWork(key))
       .map(([key,at])=>article(key,at,false,story()[traceKey(key)])).join('')
   }
 
@@ -183,21 +294,24 @@ export function createJournal(state,{view,save,bell}) {
   }
 
   function readVolume(n) {
+    const resume=year===n
     year=n
-    open('volumes')
-    $('volume').focus()
+    open('volumes',resume)
+    $('volume').focus({preventScroll:true})
   }
   records.onchange=e=>{
-    const {id,value}=e.target
+    const {id,value,checked}=e.target
     if(id==='volume') return readVolume(Number(value))
-    if(id==='sheet') sheet=Number(value)
-    else if(id==='place') place=value
-    else if(id==='condition') condition=value
+    if(id==='sheet') {
+      if(page==='archive') archiveSheet=Number(value)
+      else sheet=Number(value)
+    }
+    else if(Object.hasOwn(filters,id)) {
+      filters[id]=id==='includeBooks'?checked:value
+      if(!filters.includeBooks && filters.category==='Fische') filters.category=''
+    }
     else return
-    const scroll=dialog.scrollTop
-    open(page)
-    $(id).focus({preventScroll:true})
-    dialog.scrollTop=scroll
+    refreshPage(true)
   }
 
   function filter(id,label,values,selected) {
@@ -205,25 +319,86 @@ export function createJournal(state,{view,save,bell}) {
       values.map(v=>'<option'+(v===selected?' selected':'')+'>'+v+'</option>').join('')+'</select>'
   }
 
-  function archive() {
-    const finds=times().filter(([key])=>entries[key][2])
-    const kinds=['Alle','Karten','Skizzen','Fundstücke','Fische','Muscheln','Pflanzen','Briefe','Träume','Sternbilder']
-    const filters=kinds.map(k=>'<button type="button" aria-pressed="'+(k===category)+'" data-kind="'+k+'">'+k+'</button>').join('')
+  function archiveControls() {
+    const kinds=['Karten','Skizzen','Fundstücke','Muscheln','Pflanzen','Briefe','Träume','Sternbilder']
+    if(filters.includeBooks) kinds.push('Fische')
     const locations=[...new Set(Object.values(entries).map(e=>e[3]).filter(Boolean))].sort()
-    const selects=filter('place','Alle Fundorte',locations,place)+
-      filter('condition','Alle Bedingungen',[...seasons,...tides,...moons,'Regen','Trocken'],condition)
-    function matches(kind,location,seen) {
-      if(category!=='Alle' && category!==kind || place && place!==location) return false
-      if(!condition) return true
-      const c=calendar(seen)
-      return [seasons[c.season],tides[c.tide],moons[c.phase],rainIntensity(seen)>0?'Regen':'Trocken'].includes(condition)
-    }
-    const list=finds.filter(([key,at])=>matches(entries[key][2],entries[key][3],story()[traceKey(key)]??at))
-    const indices=state.surveys.flatMap((s,i)=>matches('Skizzen',surveySubject(i,s.side).place,s.seen)?[i]:[]).reverse()
-    const articles=list.map(([key,at])=>article(key,at,true,story()[traceKey(key)])).join('')
-    return catchLink(state)+collectionLink(state)+'<div class="filters">'+filters+'</div><div class="archive-filter">'+selects+'</div>'+
-      (surveyShelf(state,indices,sheet)+articles||'<p class="empty">Zu dieser Auswahl gibt es noch keine Funde.</p>')
+    const conditions=[...seasons,...tides,...moons,'Regen','Trocken']
+    if(!kinds.includes(filters.category)) filters.category=''
+    if(!locations.includes(filters.place)) filters.place=''
+    if(!conditions.includes(filters.condition)) filters.condition=''
+    const {category,place,condition,includeBooks}=filters
+    const selects=filter('category','Alle Arten',kinds,category)+filter('place','Alle Fundorte',locations,place)+
+      filter('condition','Alle Bedingungen',conditions,condition)
+    const active=[category,place,condition,includeBooks?'Alle Bücher':''].filter(Boolean)
+    return '<div class="archive-search" role="search" aria-label="Archiv">'+
+      '<label><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="6"/><path d="M12 12l6 6"/></svg>'+
+      '<input id="archive-search" type="search" maxlength="120" autocomplete="off" enterkeyhint="search" aria-label="Archiv durchsuchen" placeholder="Archiv durchsuchen"></label>'+
+      '<button type="button" data-filter="unreadOnly">Ungelesen</button>'+
+      '<button type="button" data-filter="bookmarkedOnly"><span class="ribbon" aria-hidden="true"></span>Mit Lesezeichen</button></div>'+
+      '<div class="archive-options"><details id="archive-filters"><summary>Filter'+(active.length?' ('+active.length+')':'')+'</summary>'+
+      '<div class="archive-filter">'+selects+'</div><label><input id="includeBooks" type="checkbox"'+
+      (includeBooks?' checked':'')+'>Fänge und Sammelfunde einbeziehen</label></details>'+
+      (active.length?'<div class="archive-criteria">'+active.join(' · ')+'</div>':'')+
+      '<div class="archive-tools"><strong id="archive-count" role="status"></strong>'+
+      '<button type="button" data-action="reset-filters" aria-label="Zurücksetzen" title="Zurücksetzen">'+
+      '<svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v6h6M3 9a7 7 0 1 1 1 5"/></svg>'+
+      '<span>Zurücksetzen</span></button></div></div><div id="archive-results"></div>'
   }
+
+  function renderArchive(keepReading=false) {
+    const results=$('archive-results')
+    const open=keepReading ? new Set([...results.querySelectorAll('details[open][data-entry], #archive-sketches[open] [data-entry]')]
+      .map(el=>el.dataset.entry)) : undefined
+    const matches=archiveMatcher(reading,open)
+    const list=times().filter(([key,at])=>{
+      const [title,text,kind,place,item]=entries[key]
+      if(!kind || !filters.includeBooks && fromBooks(key)) return false
+      const name=key==='herb'?plants[calendar(at).season]:item
+      return matches(key,kind,place,story()[traceKey(key)]??at,name,title,text)
+    })
+    const indices=state.surveys.flatMap((s,i)=>{
+      const {name,text,place}=surveySubject(i,s.side)
+      return matches('survey-'+i,'Skizzen',place,s.seen,'Küstenskizzen',name,text,'Jahr '+yearOf(s.at))?[i]:[]
+    }).reverse()
+    const count=list.length+indices.length
+    const active=Object.values(filters).some(Boolean)
+    $('archive-count').textContent=count+(count===1?' Fund':' Funde')
+    records.querySelector('[data-action=reset-filters]').hidden=!active
+    for(const button of records.querySelectorAll('[data-filter]')) button.setAttribute('aria-pressed',filters[button.dataset.filter])
+    const sketches=indices.length?'<details class="record" id="archive-sketches"><summary><b>Küstenskizzen</b><span>'+
+      indices.length+(indices.length===1?' Blatt':' Blätter')+'</span></summary>'+surveyShelf(state,indices,archiveSheet)+'</details>':''
+    const articles=list.map(([key,at])=>article(key,at,true,story()[traceKey(key)],true)).join('')
+    const empty=active?'Keine Funde für diese Auswahl.':'Hier bewahre ich Fundstücke aus der Geschichte und meine Küstenskizzen auf.'
+    results.innerHTML=sketches+articles||'<p class="empty">'+empty+'</p>'
+  }
+
+  // Keep the search field mounted while typing, including on touch keyboards.
+  function updateResults(keepReading=false) {
+    remember()
+    renderArchive(keepReading)
+    addRibbons($('archive-results'),reading.bookmarks)
+    reader.restore('archive')
+    reader.decorate()
+  }
+
+  records.oninput=e=>{
+    if(e.target.id!=='archive-search') return
+    filters.query=e.target.value
+    updateResults()
+  }
+  records.onkeydown=e=>{
+    if(e.target.id==='archive-search' && e.key==='Enter' && !e.isComposing) {
+      e.preventDefault()
+      e.target.blur()
+    }
+  }
+  records.addEventListener('toggle',e=>{
+    const el=e.target
+    if(page!=='archive' || !filters.unreadOnly || el.open || !el.matches('.record')) return
+    const key=el.dataset.entry ?? el.querySelector('[data-entry]')?.dataset.entry
+    if(reading.read.includes(key)) updateResults(true)
+  },true)
 
   function inspect(id) {
     const next=nextClue(state)
@@ -245,26 +420,78 @@ export function createJournal(state,{view,save,bell}) {
     return '<h3>'+(glass?'Durch das Fensterglas':'Vom Steg aus')+'</h3><p>'+sight+'</p>'+choice+'<p id="answer" role="status"></p>'
   }
 
-  function open(which) {
+  function remember() {
+    if(!dialog.open || !(books.includes(page) || tools.includes(page) || page==='history')) return
+    reader.remember(page)
+    Object.assign(reading,{year,season,slot,sheet,archiveSheet})
+    state.reading=reading
+  }
+  // Capture geometry before the native dialog is hidden, including Escape.
+  dialog.addEventListener('beforetoggle',event=>{
+    if(event.newState==='closed') {
+      remember()
+      save()
+    }
+  })
+  window.addEventListener('pagehide',remember)
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden) remember() })
+
+  function open(which,resume=true) {
+    remember()
     page=which
+    if(books.includes(page)) reading.page=page
+    if(page==='album') season??=calendar(state.elapsed).season
     const history=page==='history'
     navigation.hidden=history
-    const parent=['album','surveys','book'].includes(page)?'archive':page==='volumes'?'log':page
+    $('reading-tools').hidden=!(books.includes(page) || tools.includes(page))
+    for(const key of tools) $(key).setAttribute('aria-pressed',page===key)
+    $('bookmark-count').textContent=reading.bookmarks.length || ''
+    const parent=page==='surveys'?'album':page==='volumes'?'log':page
     for(const tab of tabs) tab.setAttribute('aria-pressed',tab.dataset.page===parent)
     $('entries').hidden=!history
     records.hidden=history
-    const titles={history:'Inselchronik',diary:'Mein Tagebuch',log:'Logbuch',archive:'Archiv',book:'Fangbuch',volumes:'Gebundene Jahrgänge',album:'Sammelbuch',surveys:'Küstenskizzen'}
+    const titles={history:'Inselchronik',diary:'Geschichte',log:'Logbuch',archive:'Archiv',book:'Fangbuch',volumes:'Gebundene Jahrgänge',album:'Sammelbuch',surveys:'Küstenskizzen',timeline:'Kapitelübersicht',bookmarks:'Lesezeichen'}
     $('logbook-title').lastChild.textContent=titles[page]??'Beobachtung'
-    if(page==='diary') records.innerHTML=catchLink(state)+hint()+collectionLink(state)+notes(false)
+    if(page==='diary') {
+      records.innerHTML=hint()+storyNotes()
+      const lead=records.querySelector('.lead')
+      lead.tabIndex=-1
+      const key=activeHint()
+      if(key) lead.dataset.hint='hint-'+key
+    }
+    else if(page==='timeline') records.innerHTML=timeline(storyChapters,story())
+    else if(page==='bookmarks') records.innerHTML=bookmarkList()
     else if(page==='album') records.innerHTML=collectionPage(state,view.inside,season,slot,article)
     else if(page==='surveys') records.innerHTML=surveyPage(state,view.inside,sheet)
-    else if(page==='book') records.innerHTML=catchBook(state)
-    else if(page==='log') records.innerHTML=workshopLog()+crossings()+notes(true)||'<p class="empty">Hier schreibe ich auf, was ich auf der Insel baue und was mir bei der Arbeit zum ersten Mal gelingt.</p>'
+    else if(page==='book') records.innerHTML=catchBook(state,firstCatches)
+    else if(page==='log') records.innerHTML=workshopLog()+crossings()+workNotes()||'<p class="empty">Hier schreibe ich auf, was ich auf der Insel baue und was mir bei der Arbeit zum ersten Mal gelingt.</p>'
     else if(page==='volumes') records.innerHTML=volume()
-    else if(page==='archive') records.innerHTML=archive()
+    else if(page==='archive') {
+      records.innerHTML=archiveControls()
+      $('archive-search').value=filters.query
+      renderArchive()
+    }
     else if(!history) records.innerHTML=inspect(page)
+    if(!history) addRibbons(records,reading.bookmarks)
     if(!dialog.open) dialog.showModal()
     dialog.scrollTop=0
+    if(resume) reader.restore(page)
+    remember()
+    reader.decorate()
+  }
+
+  // Time and inventory changes should not close a note or move the reader.
+  function refreshPage(controlsChanged=false) {
+    const focused=document.activeElement
+    const inside=records.contains(focused)
+    if(page==='archive' && !controlsChanged) updateResults(true)
+    else open(page)
+    if(inside && !focused.isConnected) {
+      const {action}=focused.dataset
+      const target=focused.matches('summary')?$(focused.parentElement.id)?.querySelector('summary'):
+        action?records.querySelector('[data-action="'+action+'"]'):$(focused.id)
+      target?.focus({preventScroll:true})
+    }
   }
 
   function refresh() {
@@ -281,18 +508,13 @@ export function createJournal(state,{view,save,bell}) {
     $('cat-clue').hidden=next!=='cat'
     const target=steps[next]?.[3]
     for(const el of document.querySelectorAll('.clue')) el.classList.toggle('marked',el.id===target)
-    $('journal').classList.toggle('marked',next ? next!=='tide' : available(state,nextStep(state)) ||
-      albumStatus(state).some(p=>p.traces.length) || surveyChoices(state).some(c=>c.seen!==undefined))
-    if(dialog.open && (['diary','log','book','archive','album','surveys'].includes(page) || !next && ['map','glass','arch','cup'].includes(page) || page==='glass' && next==='glass')) {
-      const scroll=dialog.scrollTop
-      const {action,kind}=document.activeElement.dataset
-      const focused=records.contains(document.activeElement)?document.activeElement.id:''
-      const expanded=[...records.querySelectorAll('details[open]')].map(el=>el.closest('article')?.querySelector('h3').textContent)
-      open(page)
-      for(const el of records.querySelectorAll('details')) el.open=expanded.includes(el.closest('article')?.querySelector('h3').textContent)
-      if(action||kind) records.querySelector(action?'[data-action="'+action+'"]':'[data-kind="'+kind+'"]')?.focus({preventScroll:true})
-      else if(focused) $(focused)?.focus({preventScroll:true})
-      dialog.scrollTop=scroll
+    const storyReady=next ? next!=='tide' : available(state,nextStep(state))
+    const albumReady=albumStatus(state).some(p=>p.traces.length) || surveyChoices(state).some(c=>c.seen!==undefined)
+    $('journal').classList.toggle('marked',storyReady || albumReady)
+    navigation.querySelector('[data-page=diary]').classList.toggle('marked',storyReady)
+    navigation.querySelector('[data-page=album]').classList.toggle('marked',albumReady)
+    if(dialog.open && (['diary','log','book','archive','album','surveys',...tools].includes(page) || !next && ['map','glass','arch','cup'].includes(page) || page==='glass' && next==='glass')) {
+      refreshPage()
     }
   }
 
@@ -317,29 +539,70 @@ export function createJournal(state,{view,save,bell}) {
     refresh()
   })
   for(const tab of tabs) tab.onclick=()=>open(tab.dataset.page)
+  for(const key of tools) $(key).onclick=()=>open(page===key?reading.page:key)
   for(const el of document.querySelectorAll('.clue')) el.onclick=()=>open(el.id)
-  $('journal').onclick=()=>open('diary')
+  $('journal').onclick=()=>open(reading.page)
   $('version').onclick=()=>open('history')
   records.onclick=e=>{
-    const {action,kind}=e.target.closest('button')?.dataset??{}
-    if(kind) {
-      category=kind
-      open('archive')
-      records.querySelector('[aria-pressed=true]').focus()
+    const target=e.target.closest('button')
+    const {action,pin,chapter,filter}=target?.dataset??{}
+    if(filter) {
+      filters[filter]=!filters[filter]
+      updateResults()
+      return
+    }
+    if(pin) {
+      const list=reading.bookmarks
+      const index=list.indexOf(pin)
+      if(index<0) list.unshift(pin)
+      else list.splice(index,1)
+      if(page==='bookmarks') {
+        open(page)
+        const next=list[index] ?? list.at(-1)
+        const focus=next?$('pin-'+next):$('bookmarks')
+        focus.focus()
+      } else {
+        setRibbon(target,index<0)
+        $('bookmark-count').textContent=list.length || ''
+        if(page==='archive' && filters.bookmarkedOnly && index>=0) {
+          updateResults(true)
+          records.querySelector('[data-filter=bookmarkedOnly]').focus()
+        }
+      }
+      remember()
+      save()
+      return
+    }
+    if(chapter!==undefined || action==='show-hint') {
+      const current=action==='show-hint' || target.hasAttribute('aria-current')
+      open('diary')
+      const destination=current?records.querySelector('.lead'):$('chapter-'+storyChapters[chapter].keys[0])
+      destination.focus({preventScroll:true})
+      destination.scrollIntoView({block:'start'})
+      return
+    }
+    if(action==='reset-filters') {
+      Object.assign(filters,readingState().filters)
+      open('archive',false)
+      $('archive-filters').querySelector('summary').focus()
     } else if(action==='follow') follow()
-    else if(action==='album' || action?.startsWith('season-')) {
-      season=action==='album'?calendar(state.elapsed).season:Number(action.at(-1))
-      slot=undefined
+    else if(action==='album') {
       open('album')
+      dialog.querySelector('[data-page=album]').focus({preventScroll:true})
+    }
+    else if(action?.startsWith('season-')) {
+      season=Number(action.at(-1))
+      slot=undefined
+      open('album',false)
       records.querySelector('.season-tabs [aria-pressed=true]').focus()
     }
     else if(action==='surveys') {
       open('surveys')
-      dialog.querySelector('[data-page=archive]').focus()
+      dialog.querySelector('[data-page=album]').focus({preventScroll:true})
     }
     else if(action?.startsWith('slot-')) {
       slot=Number(action.at(-1))
-      open('album')
+      open('album',false)
       $('specimen').focus()
     }
     else if(action==='relocate') {
@@ -361,16 +624,16 @@ export function createJournal(state,{view,save,bell}) {
       $('sheet').focus()
       $('sheet').scrollIntoView({block:'start'})
     }
-    else if(action==='volumes') readVolume(state.workshop.bound.at(-1))
+    else if(action==='volumes') readVolume(state.workshop.bound.includes(year)?year:state.workshop.bound.at(-1))
     else if(action==='book' || action==='release' && releaseFish(state)) {
       if(action==='release') save()
       open('book')
-      dialog.querySelector('[data-page=archive]').focus()
+      dialog.querySelector('[data-page=book]').focus({preventScroll:true})
     }
     else if(action==='move') {
       $('enter').click()
-      open('diary')
-      records.querySelector('.lead button')?.focus()
+      open('diary',false)
+      records.querySelector('.lead [data-action]')?.focus()
     }
     else if(action==='retry') $('attempt').textContent=nextStep(state).retry
     else if(action==='wrong') $('answer').textContent='Ich sehe noch einmal genau hin, vom oberen Rand des Bogens bis hinunter zu den Wellen.'
@@ -378,7 +641,7 @@ export function createJournal(state,{view,save,bell}) {
       state.journal.inside=view.inside
       save()
       refresh()
-      open('diary')
+      open('diary',false)
       dialog.querySelector('[data-page=diary]').focus()
     }
   }

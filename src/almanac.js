@@ -84,12 +84,7 @@ export function conditions(at) {
   return [seasons[c.season], moons[c.phase], tides[c.tide]].join(' · ')
 }
 
-export function catchLink(state) {
-  return '<button type="button" class="catch-link" data-action="book"><span>' + conditions(state.elapsed) +
-    '</span><strong>Fangbuch ›</strong></button>'
-}
-
-export function catchBook(state) {
+export function catchBook(state, firstCatches) {
   const at = state.elapsed, c = calendar(at)
   const next = nextWindow(at, x => x.tide !== c.tide)
   const midnight = nextWindow(at, x => x.phase !== c.phase)
@@ -98,17 +93,20 @@ export function catchBook(state) {
   let html = '<div class="lead"><small>' + conditions(at) + '</small><h3>Jetzt am Steg · ' +
     species[c.fish] + '</h3><p>Welche Art du fängst, entscheidet sich beim Einholen der Leine. Dein erster Fang jeder Art bleibt im Buch, auch wenn du den Fisch wieder freilässt.</p></div>'
   if (state.fish === capacity(state,'fish')) html += '<p>Dein Korb ist voll. Lass einen Fisch frei, wenn du weiterangeln möchtest.</p>' + button('release','1 Fisch freilassen')
-  html += '<dl class="forecast">' + [
+  html += '<details id="fishing-calendar"><summary>Gezeiten, Mond und Jahreszeiten</summary><dl class="forecast">' + [
     [tides[calendar(next).tide], next], [moons[calendar(midnight).phase], midnight], [seasons[calendar(season).season], season],
   ].map(([label, t]) => '<dt>' + label + '</dt><dd>' + stamp(t) + '</dd>').join('') + '</dl>' +
     '<p>Von 19 bis 1 Uhr herrscht Hochwasser. Um 22 Uhr steht das Wasser am höchsten. Um 1 Uhr setzt die Ebbe ein. Von 7 bis 13 Uhr ist Niedrigwasser, dann setzt die Flut ein.</p><p>Die Mondphase wechselt um Mitternacht. Jede Jahreszeit dauert fünf Inseltage.</p>' +
-    '<h3>Meine Fänge · ' + count + ' / ' + species.length + '</h3>'
+    '</details><h3>Meine Fänge · ' + count + ' / ' + species.length + '</h3>'
   for (const [i, name] of species.entries()) {
     const found = state.journal?.[fishKey(i)]
     const when = found !== undefined ? 'Erster Fang · ' + stamp(found) :
       i === c.fish ? 'Jetzt am Steg' : 'Ab ' + stamp(nextWindow(at, x => x.fish === i))
-    html += '<div class="species' + (i === c.fish ? ' biting' : '') + '"><b>' + (found !== undefined ? '✓ ' : '') +
-      name + '</b> · ' + seasons[Math.floor(i/2)] + (i%2 ? ' · 01–13 Uhr' : ' · 13–01 Uhr') + '<small>' + when + '</small></div>'
+    const row = '<b>' + (found !== undefined ? '✓ ' : '') + name + '</b> · ' + seasons[Math.floor(i/2)] +
+      ' · <span class="hours">' + (i%2 ? '01–13 Uhr' : '13–01 Uhr') + '</span><small>' + when + '</small>'
+    const style = ' class="species' + (i === c.fish ? ' biting' : '') + '"'
+    html += found === undefined ? '<div' + style + '>' + row + '</div>' :
+      '<details data-entry="' + fishKey(i) + '" id="first-' + i + '"' + style + '><summary>' + row + '</summary><p>' + firstCatches[name] + '</p></details>'
   }
   return html
 }
@@ -122,7 +120,7 @@ function stars(key) {
 
 export function drawing(key) {
   if (key === 'rubbing') return stars(key)
-  if (patterns[key]) return stars(key) + '<details><summary>Mit dem Abdruck vergleichen</summary>' + stars('rubbing') + '</details>'
+  if (patterns[key]) return stars(key) + '<details id="compare-' + key + '"><summary>Mit dem Abdruck vergleichen</summary>' + stars('rubbing') + '</details>'
   return ''
 }
 
@@ -148,7 +146,7 @@ export function chapterHint(state, inside) {
   else if (time !== undefined) {
     if (inside !== step.inside) html += button('move', inside ? 'Hinaus zum Steg' : 'In die Stube')
     else {
-      if (step.key === 'ruins') html += stars('rubbing') + '<details><summary>Die beiden Sternbilder ansehen</summary>Himmelstreppe' +
+      if (step.key === 'ruins') html += stars('rubbing') + '<details id="both-stars"><summary>Die beiden Sternbilder ansehen</summary>Himmelstreppe' +
         stars('ladder') + 'Kiel' + stars('keel') + '</details>'
       if (step.other) html += button('retry',step.other[0])
       html += button(step.key, step.key === 'herb' ? plants[calendar(state.elapsed).season] + ' pressen' : step.label)

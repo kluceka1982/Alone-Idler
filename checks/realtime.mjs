@@ -67,6 +67,7 @@ export async function realtime(page, seed, ready) {
   }
   await page.reload()
   await ready(page)
+  assert.equal(await page.evaluate(()=>stageApp.stage.children.find(g=>g.label==='room').visible),inside)
   compare(await page.evaluate(()=>watch.state),inside)
   compare(await page.evaluate(()=>readSave()),inside)
   const mean=frames*1000/(duration-remaining)

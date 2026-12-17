@@ -129,11 +129,16 @@
             </details>
             <details><summary>Wärterstube und Tagebuch</summary>
               <p>Sieh dir zuerst die alte Seekarte rechts vom Fenster an. Messingfarbene Rauten weisen auf Spuren hin. Mit dem Fernrohr schaust du zum Felsbogen. „Zurück zum Steg“ bringt dich zu deinem letzten Bildausschnitt.</p>
-              <p>Öffne das Tagebuch über die Leiste oder das Buch auf dem Schreibtisch. Oben findest du einen Hinweis zur nächsten Beobachtung. Im Logbuch stehen deine Arbeiten und Ausbauten. Im Archiv kannst du Funde nach Art, Ort und Bedingungen filtern.</p>
+              <p>Öffne das Tagebuch über die Leiste oder das Buch auf dem Schreibtisch. Unter „Story“ findest du die nächste Spur und kannst die bisherigen Kapitel nachlesen. Im Logbuch stehen deine Arbeiten und Ausbauten.</p>
+              <p>Jedes Buch merkt sich deine letzte Lesestelle. Eine kleine goldene Feder zeigt ungelesene Einträge an. Sie verschwindet, sobald der Text einen Moment lang zu sehen war.</p>
+              <p>Wähle unter „Kapitelübersicht“ ein Bild, um zu den Notizen eines Kapitels oder zur aktuellen Spur zu springen. Auf schmalen Bildschirmen heißt die Übersicht „Kapitel“.</p>
+              <p>Mit dem Leseband neben einem Eintrag oder Hinweis setzt du ein Lesezeichen. Unter „Lesezeichen“ findest du alle markierten Seiten. Tippe erneut auf das rote Band, um die Markierung zu entfernen.</p>
+              <p>Im Archiv kannst du nach Namen, Fundorten und Wörtern aus deinen Notizen suchen. „Ungelesen“ und „Mit Lesezeichen“ lassen sich kombinieren. Der runde Pfeil setzt die Suche und alle Filter zurück.</p>
+              <p>Unter „Filter“ kannst du Art, Fundort und Bedingungen wählen und auch Fänge und Sammelfunde einbeziehen.</p>
               <p>Über die Versionsnummer neben dem Spieltitel öffnest du die Inselchronik.</p>
             </details>
             <details><summary>Fangbuch, Sammelbuch und Küstenskizzen</summary>
-              <p>Tagebuch und Archiv führen zum Fangbuch und zum Sammelbuch. Im Fangbuch siehst du die Fangzeiten. Welche Art du angelst, entscheidet sich beim Einholen der Leine.</p>
+              <p>Fangbuch und Sammelbuch haben eigene Reiter im Tagebuch. Im Fangbuch siehst du die Fangzeiten und kannst deine Notizen zum ersten Fang jeder Art nachlesen. Welche Art du angelst, entscheidet sich beim Einholen der Leine.</p>
               <p>Wähle im Sammelbuch eine Jahreszeit und einen der acht Plätze. Dort steht, wann und wo du suchen kannst. Außer bei Fischen bleibt eine Spur erhalten, sobald alle Bedingungen zum ersten Mal erfüllt sind. Eine Raute zeigt an, dass du ihr nachgehen kannst.</p>
               <p>Vergleiche am Ofen die Löcher in der Flaschenpost mit den Sternbildern. Für jede vollständige Seite hängt eine Glasperle an der Seekarte.</p>
               <p>Hast du die zweite Küste entdeckt, kannst du sie einmal pro Inseljahr zeichnen. Wähle dafür den Blick vom Steg oder aus dem Fenster.</p>
@@ -171,9 +176,18 @@
           <button class="close" aria-label="Schließen"></button>
           <h2 id="logbook-title">Logbuch</h2>
           <div class="book-tabs" role="group" aria-label="Aufzeichnungen">
-            <button type="button" data-page="diary">Tagebuch</button>
-            <button type="button" data-page="log">Logbuch</button>
+            <button type="button" data-page="diary">Story</button>
             <button type="button" data-page="archive">Archiv</button>
+            <button type="button" data-page="log">Logbuch</button>
+            <button type="button" data-page="book">Fangbuch</button>
+            <button type="button" data-page="album">Sammelbuch</button>
+          </div>
+          <div id="reading-tools" hidden>
+            <button type="button" id="timeline" aria-label="Kapitelübersicht" aria-controls="records">
+              <svg aria-hidden="true" viewBox="0 0 20 18" fill="none" stroke="currentColor"><path d="M1 2h6l3 2 3-2h6v13h-6l-3 2-3-2H1zM10 4v13M3 6h4m-4 3h4m6-3h4m-4 3h4"/></svg>
+              <span>Kapitel<span class="wide-label">übersicht</span></span>
+            </button>
+            <button type="button" id="bookmarks" aria-controls="records"><span class="ribbon" aria-hidden="true"></span>Lesezeichen <span id="bookmark-count"></span></button>
           </div>
           <section id="records"></section>
           <div id="entries"></div>
