@@ -415,11 +415,13 @@ async function endurance(page) {
   advance(expected,result.initial.savedAt)
   assert.deepEqual(result.initial,expected)
   for (let i=0;i<5;i++) advance(expected,expected.savedAt+OFFLINE_LIMIT)
-  // Only sightings at the sampled instants are visible in this accelerated
-  // watch. Keep the independent, batched calculation of economic progress.
-  for(let at=result.initial.elapsed+DAY/12;at<=expected.elapsed;at+=DAY/12) {
+  // The pane can hide an encounter. Require the first outdoor sighting at
+  // the latest and only accept earlier entries on an actual indoor sample.
+  for(let i=1;i<=1200;i++) {
+    const at=result.initial.elapsed+i*DAY/12
     const key=visibleWonder(at)
-    if(key) expected.journal[key]??=at
+    const inside=i%4===1 || i%4===2
+    if(key && (!inside || result.final.journal[key]===at)) expected.journal[key]??=at
   }
   assert.deepEqual(result.final,expected)
   assert.equal(expected.fish,60750)
@@ -429,6 +431,34 @@ async function endurance(page) {
   await ready(page)
   assert.deepEqual(await page.evaluate(()=>readSave()),expected)
   console.log('OK',page.viewportSize(),'100 island days, 600 switches, 20 saves, reload and batched rewards')
+}
+
+async function checkSightings(page) {
+  const observations=await page.evaluate(()=>{
+    const app=window.stageApp
+    app.stop()
+    app.ticker.maxFPS=0
+    const click=id=>document.getElementById(id).click()
+    const seen=at=>{
+      window.now=at
+      watch.tick()
+      app.ticker.update(app.ticker.lastTime+100)
+      if(window.frame.wonder?.key!=='migration') throw Error('Expected passing flock')
+      return readSave().journal.migration??null
+    }
+    click('plus')
+    click('plus')
+    for(let i=0;i<12;i++) app.canvas.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight'}))
+    const offscreen=seen(970000)
+    click('enter')
+    const pastWindow=seen(1006000)
+    click('exit')
+    click('zoom')
+    const visible=seen(1006500)
+    return [offscreen,pastWindow,visible,seen(1007000)]
+  })
+  assert.deepEqual(observations,[null,null,1006500,1006500])
+  console.log('OK',page.viewportSize(),'flock outside zoom, past window and visible on coast')
 }
 
 async function reloadShower(page,at,kind) {
@@ -507,6 +537,9 @@ async function acceptance() {
   await layout()
   await keyboard()
   for (const size of sizes) {
+    const birds=await open(...size)
+    await checkSightings(birds.page)
+    await birds.close()
     const weather=await open(...size)
     await reloadShower(weather.page,90000,'rain')
     await reloadLightning(weather.page)

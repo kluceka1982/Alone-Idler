@@ -5,6 +5,7 @@ import { weatherAt } from '../game/weather.js'
 import { stormSky } from './squall.js'
 import { createWonderSky } from './wonders.js'
 import { summerCoast } from './seasons.js'
+import { seasonStrength } from '../seasons.js'
 
 const cloudBanks = [
   { altitude:0.72, depth:0.42, speed:0.75, seed:640,
@@ -81,18 +82,58 @@ function mist(width, near) {
   return repeat(p,width)
 }
 
+// In sea fog, wisps rise as high as the lantern. Mask the warm shaft by
+// the moving banks themselves so that clear gaps stay dark.
+function fogLight(layer,width,horizon,distant,close) {
+  const p=surface(width,horizon+44)
+  const glow=layer(p)
+  const {ctx}=p
+  return ({light,lampX,lampY,fog,sky},far,near)=>{
+    glow.alpha=fog*light.power*light.exposure*(1-0.65*sky.daylight)
+    if(!glow.alpha) return
+    ctx.clearRect(0,0,width,p.canvas.height)
+    ctx.drawImage(distant.canvas,far.x,far.y)
+    ctx.drawImage(close.canvas,near.x,near.y)
+    ctx.drawImage(close.canvas,near.x,lampY-34)
+    ctx.drawImage(distant.canvas,far.x,lampY-5)
+    ctx.drawImage(close.canvas,near.x,lampY+27)
+    ctx.save()
+    ctx.globalCompositeOperation='source-in'
+    ctx.translate(lampX+light.startX,lampY+light.startY)
+    ctx.rotate(light.rotation)
+    const r=light.diameter/2, end=light.length
+    const soft=p.gradient(-r,r,[[0,'#ffd18100'],[0.5,'#fff1c4ef'],[1,'#ffd18100']])
+    ctx.fillStyle=soft
+    ctx.beginPath()
+    ctx.moveTo(0,-r*0.08)
+    ctx.lineTo(end,-r)
+    ctx.lineTo(end,r)
+    ctx.lineTo(0,r*0.08)
+    ctx.fill()
+    ctx.globalCompositeOperation='destination-in'
+    const fade=ctx.createLinearGradient(0,0,end,0)
+    fade.addColorStop(0,'#ffffff')
+    fade.addColorStop(1,'#ffffff00')
+    ctx.fillStyle=fade
+    ctx.fillRect(0,-r,end,2*r)
+    ctx.restore()
+    glow.texture.source.update()
+  }
+}
+
 // One smooth gust drives the trees, sea, air and ambient sound together.
-export function coastalWeather(elapsed,motion,lightning=true,season=calendar(elapsed).season) {
+export function coastalWeather(elapsed,motion,lightning=true,date=calendar(elapsed)) {
   const weather = weatherAt(elapsed)
   const { wind:mean,storm } = weather
   const t = elapsed/1000
   const pulse = (1+Math.sin(t*0.52+0.74*Math.sin(t*0.26)))/2
-  const gust=season===2 ? 1+0.24*weather.clouds**2 : 1
+  const strength=seasonStrength(date)
+  const gust=date.season===2 ? 1+strength*0.24*weather.clouds**2 : 1
   const wind = Math.min(1,mean*gust*(motion?0.78+0.96*pulse**3:1))
   const swell = motion ? (1+Math.sin(t*1.52+0.38*Math.sin(t*0.57)))/2 : 0.5
   const surf=(0.25+0.75*wind)*(swell+(1-swell)*storm*0.52)
   const flash=motion && lightning ? weather.flash ?? 0 : 0
-  return { ...weather, flash, wind, meanWind:mean*gust, swell, surf }
+  return { ...weather, flash, wind, meanWind:mean*gust, swell, surf, seasonStrength:strength }
 }
 
 export function sunlight(hour, extension=0) {
@@ -146,15 +187,18 @@ export function atmosphere(layer, {w:width,h:height,horizon,moonX,moonY}, mapped
     [0,'#d7e8ee00'],[0.34,'#c0d3dcb0'],[0.56,'#d1e0e6ff'],[0.65,'#bacee0db'],[1,'#93b7cd00'],
   ]),0,0,width,height)
   const blanket=layer(haze)
-  const far = layer(mist(width,false),0,horizon-33)
+  const distant=mist(width,false), close=mist(width,true)
+  const far = layer(distant,0,horizon-33)
   const rocks = layer(offshoreRocks(width),0,horizon)
-  const near = layer(mist(width,true),0,horizon-6)
+  const near = layer(close,0,horizon-6)
+  const illuminate=fogLight(layer,width,horizon,distant,close)
   return frame => {
     const {driftTime,sky,shift,wind,rain,clouds,fog}=frame
     squall(frame)
-    wonderSky(frame)
+    const sight=wonderSky(frame)
     grey.alpha=sky.daylight*clouds**2*0.85
-    dark.alpha=clouds**2*(1-sky.daylight*((season===2?0.74:0.88)-rain*0.38))
+    const autumn=season===2 ? frame.seasonStrength : 0
+    dark.alpha=clouds**2*(1-sky.daylight*(0.88-0.14*autumn-rain*0.38))
     for (const [i,bank] of banks.entries()) {
       const cover=Math.min(1,Math.max(0,clouds*2.35-i*0.48))
       bank.day.x = bank.dusk.x = drift(driftTime,bank.speed,width,shift.x*bank.speed*0.12)-width
@@ -171,5 +215,7 @@ export function atmosphere(layer, {w:width,h:height,horizon,moonX,moonY}, mapped
     near.y = horizon-6+Math.round(shift.y*0.7)
     far.alpha = Math.min(1,0.22+sky.mist)
     near.alpha = Math.min(1,sky.mist*(0.85+wind*0.25))
+    illuminate(frame,far,near)
+    return sight
   }
 }

@@ -20,12 +20,12 @@ import { beam, createWaves, animate, drawSignals, shoreline } from './art/motion
 import { createSceneFrame, viewport } from './sceneFrame.js'
 import { createLayers } from './layers.js'
 
-export async function createScene(canvas, state, controls, ambience) {
+export async function createScene(canvas, state, controls, ambience, observe) {
   const app = new Application()
   await app.init({ canvas, preference: 'canvas', antialias: false, background: '#121a39' })
   app.ticker.maxFPS = 24
   let world, ray, glow, sea, shore, land, water, tint, daylight, lastAppearance
-  let sun, moon, moonPixels, moonPhase, updateWeather, updateShadows, updateSnow
+  let sun, moon, moonPixels, moonPhase, updateWeather, updateShadows, updateGround
   let cutter, cutting
   let forest, trees, front, particles, buildings, shade, gallery, landing, mirror
   const fireflies = createFireflies()
@@ -35,7 +35,7 @@ export async function createScene(canvas, state, controls, ambience) {
   const stepCat = createCat(calendar(state.elapsed).day)
   let room, inside, bearings
   const { camera } = frame
-  const { layer, placeBeam, clear, showRoom } = createLayers(app.stage)
+  const { layer, placeBeam, clear, showRoom, inSight } = createLayers(app.stage)
   const game = canvas.parentElement
   game.addEventListener('pointermove', event => {
     if (event.pointerType !== 'mouse' || !state.motion || event.buttons || event.target !== canvas) return
@@ -92,7 +92,7 @@ export async function createScene(canvas, state, controls, ambience) {
       for (const plane of [base.land,base.house,base.glass,base.front]) mirror.ctx.drawImage(plane.canvas,0,0)
     }
     reflectIsland()
-    updateSnow=current=>{
+    updateGround=current=>{
       if(!base.settle?.(current)) return false
       for(const sprite of [buildings,gallery,landing]) sprite.texture.source.update()
       reflectIsland()
@@ -119,6 +119,7 @@ export async function createScene(canvas, state, controls, ambience) {
   resize.observe(canvas)
 
   rebuild()
+  let lastProbe=-Infinity
   app.ticker.add(ticker => {
     if (!world) return
     if (appearance() !== lastAppearance) rebuild()
@@ -164,9 +165,9 @@ export async function createScene(canvas, state, controls, ambience) {
     sun.alpha = sky.sunAlpha*sky.direct
     sun.position.set(Math.round(world.w*sky.sunX),
       Math.round(world.horizon-16-(world.horizon-16-world.noonY)*sky.elevation))
-    updateWeather(current)
+    const sight=updateWeather(current)
     if (!inside) {
-      const changed=updateSnow(current)
+      const changed=updateGround(current)
       if(trees.sway(current.wind*(1+current.storm))) forest.texture.source.update()
       if(updateShadows(current,changed)) land.texture.source.update()
     }
@@ -179,8 +180,8 @@ export async function createScene(canvas, state, controls, ambience) {
     if (state.buoys || state.provisions) shipping(sea,world,current,state)
     const lights=signals(state,inside)
     if(lights) drawSignals(sea,world,bearings,lights,time)
-    drawRain(sea,world,time,rain,0,current.wind,current.particleStep)
-    drawRain(sea,world,time,rain,1,current.wind,current.particleStep)
+    drawRain(sea,world,current,0)
+    drawRain(sea,world,current,1)
     drawSnow(sea,world,current,0)
     drawSnow(sea,world,current,1)
     water.texture.source.update()
@@ -212,10 +213,16 @@ export async function createScene(canvas, state, controls, ambience) {
         drawKeeper(front,world,current,pose)
       }
       fireflies(front,world,time,brightness,cutter.visible ? pose : null)
-      drawRain(front,world,time,rain,2,current.wind,current.particleStep)
+      drawRain(front,world,current,2)
       drawSnow(front,world,current,2)
       particles.texture.source.update()
     }
     ambience(current,pose,inside,cat.action)
+    const {wonder}=current
+    if(wonder?.alpha>=0.5 && journal[wonder.key]===undefined &&
+       Math.abs(state.elapsed-lastProbe)>=200 && !document.hidden && !document.querySelector('dialog[open]')) {
+      lastProbe=state.elapsed
+      if(inSight(world,current,sight,controls)) observe(wonder.key)
+    }
   })
 }

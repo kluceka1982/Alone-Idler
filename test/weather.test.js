@@ -31,6 +31,35 @@ test('fronts blend continuously across many days with short showers and multi-da
   assert.ok(new Set(wet).size>=10 && new Set(dry).size>=10)
 })
 
+test('spring showers shorten, summer favours thunder and autumn favours gales',()=>{
+  const changes=[0,0,0]
+  for(let at=0;at<yearEnd(10);at+=12000) {
+    const now=weatherAt(at), old=weatherAt(at,true)
+    const {season}=calendar(at)
+    if(season===0 && now.rain<old.rain) changes[0]++
+    if(season===1 && now.thunderstorm>old.thunderstorm) changes[1]++
+    if(season===2 && now.storm>old.storm) changes[2]++
+    assert.equal(now.fog,old.fog)
+    assert.equal(now.snow,old.snow)
+  }
+  assert.ok(changes.every(count=>count>0))
+})
+
+test('only a passing gale or thunderstorm gives the eaves eight quiet seconds',()=>{
+  for(const time of [90000,220000,3400000,3482000,26550000]) assert.equal(weatherAt(time).stillness,0)
+  for(const start of [3400000,3750000]) {
+    let seconds=0
+    for(let at=start;at<start+180000;at+=1000) {
+      const {stillness,rain,drips}=weatherAt(at)
+      if(stillness!==1) continue
+      assert.equal(rain,0)
+      assert.ok(drips>0)
+      seconds++
+    }
+    assert.equal(seconds,8)
+  }
+})
+
 test('the first shower is preceded by a darker sky and rising wind and surf',()=>{
   const scene=createSceneFrame(), view=viewport(1440,900)
   const shot=elapsed=>scene.step(0,view,{...newGame(0),motion:false,elapsed})

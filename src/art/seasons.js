@@ -91,7 +91,7 @@ export function driftLeaves(p,world,frame,near) {
   p.ctx.restore()
 }
 
-export function driftwood(p,world,{time,date,motion,swell,sky}) {
+export function driftwood(p,world,{time,date,motion,swell,sky,seasonStrength}) {
   if(date.season!==2) return
   // A branch comes in on the tide, then drifts out on the ebb. Its passage
   // uses the island clock, so resuming the game cannot reset it at the pier.
@@ -105,7 +105,7 @@ export function driftwood(p,world,{time,date,motion,swell,sky}) {
   const roll=Math.round(Math.sin(time*1.6))
   p.ctx.save()
   p.ctx.translate(Math.round(x),y)
-  p.ctx.globalAlpha=Math.min(1,phase*18,(0.55-phase)*18)*(0.6+0.4*sky.daylight)
+  p.ctx.globalAlpha=seasonStrength*Math.min(1,phase*18,(0.55-phase)*18)*(0.6+0.4*sky.daylight)
   p.oval('#162132',0,1,16,1)
   p.line('#301e22',-12,-2+roll,10,-3-roll,4)
   p.line('#986043',-11,-2+roll,10,-3-roll,2)

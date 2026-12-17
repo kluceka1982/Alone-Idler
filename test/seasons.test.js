@@ -5,6 +5,7 @@ import { seasonalEffects } from '../src/seasons.js'
 import { driftLeaves, driftwood, seasonalLight } from '../src/art/seasons.js'
 import { islandSounds } from '../src/ambience.js'
 import { weatherAt } from '../src/game/weather.js'
+import { DAY, yearEnd } from '../src/game/calendar.js'
 
 const view=viewport(1440,900)
 function frame(seconds,motion=false,ms=0) {
@@ -28,6 +29,26 @@ test('seasonal light and animal calls follow the weather even with motion disabl
   assert.ok(frame(26550).seasonal.hush>frame(21580).seasonal.hush)
   for(const t of [2115,11100,8759,21580]) {
     assert.deepEqual(frame(t,true,985).seasonal,frame(t).seasonal)
+  }
+})
+
+test('wind and seasonal sights and sounds fade continuously across all four midnights',()=>{
+  for(let season=0;season<4;season++) {
+    const midnight=(yearEnd(3)+season*5*DAY)/1000
+    for(const motion of [true,false]) {
+      const before=frame(midnight-0.001,motion), after=frame(midnight,motion)
+      assert.equal(after.date.season,season)
+      assert.equal(after.seasonStrength,0)
+      assert.ok(Math.abs(after.meanWind-before.meanWind)<0.0001)
+      assert.ok(Math.abs(after.wind-before.wind)<0.001)
+      for(const key of Object.keys(after.seasonal)) {
+        assert.ok(Math.abs(after.seasonal[key]-before.seasonal[key])<0.0001,key)
+      }
+      for(const dir of [-1,1]) {
+        assert.equal(frame(midnight+dir*60,motion).seasonStrength,0.5)
+        assert.equal(frame(midnight+dir*120,motion).seasonStrength,1)
+      }
+    }
   }
 })
 

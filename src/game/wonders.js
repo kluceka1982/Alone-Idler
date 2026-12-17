@@ -8,12 +8,12 @@ export const wonders = {
   heatLightning: {
     name:'Wetterleuchten', place:'Horizont', hint:'Vor einem Sommergewitter', chance:100,
     text:'Hinter dem Felsbogen nahm die unterste Wolke für einen Augenblick die Farbe von Flieder an. Ich hielt den Atem an und lauschte. Bis hierher drang nur das leise Schlagen der Wellen.',
-    fits:({season,at,w})=>season===1 && w.fog<0.1 && !w.rain && w.thunderstorm<0.6 && weatherAt(at+45000).thunderstorm>0.5,
+    fits:({season,at,w,weather})=>season===1 && w.fog<0.1 && !w.rain && w.thunderstorm<0.6 && weather(at+45000).thunderstorm>0.5,
   },
   redSky: {
     name:'Feuerroter Himmel', place:'Horizont', hint:'Wenn die Wolken bei Sonnenuntergang aufreißen', chance:53,
     text:'Unter den Wolken blieb ein schmaler Spalt offen. Das Rot lief bis zu mir herüber, und als ich die Hand auf die Fensterbank legte, waren sogar meine Fingernägel rot.',
-    fits:({dusk,dry,w,at})=>dry && dusk>=-1.6 && dusk<0.25 && w.clouds<0.7 && weatherAt(at-45000).clouds>w.clouds+0.1,
+    fits:({dusk,dry,w,at,weather})=>dry && dusk>=-1.6 && dusk<0.25 && w.clouds<0.7 && weather(at-45000).clouds>w.clouds+0.1,
   },
   rainbow: {
     name:'Regenbogen', place:'Horizont', hint:'Sonne nach einem Schauer', chance:45,
@@ -57,23 +57,23 @@ export const wonders = {
   },
 }
 
-function conditions(at) {
+function conditions(at,weather) {
   const {hours,extension,season,phase,night}=calendar(at)
-  const w=weatherAt(at)
+  const w=weather(at)
   const light=daylightAt(hours,extension)
   const dark=night && light.moonAlpha===1
   const dry=!w.rain && !w.snow && !w.storm && !w.thunderstorm && w.fog<0.1
-  return {at,w,season,phase,dry,night:dark,clearNight:dark && dry && w.clouds<0.17,
+  return {at,w,weather,season,phase,dry,night:dark,clearNight:dark && dry && w.clouds<0.17,
     sun:light.sunAlpha>0.5,dawn:hours-5+extension,dusk:hours-19-extension}
 }
 
 // Sample one bounded interval, even when resuming after years away. Leave
 // room on both ends for a gentle fade and keep at most one sight in view.
 const span=180000
-function plan(index) {
+function plan(index,weather) {
   const rand=random(Math.imul(index,0x9e3779b1)^0x712e5593)
   const samples=[]
-  for(let at=index*span;at<=(index+1)*span;at+=2000) samples.push(conditions(at))
+  for(let at=index*span;at<=(index+1)*span;at+=2000) samples.push(conditions(at,weather))
   for(const [key,{chance,fits}] of Object.entries(wonders)) {
     if(rand(1,100)>chance) continue
     for(let i=0;i<samples.length;i++) {
@@ -89,17 +89,26 @@ function plan(index) {
   }
 }
 
+function schedule(index,weather) {
+  const sight=plan(index,weather)
+  if(sight && index>0) {
+    const previous=plan(index-1,weather)
+    if(previous && sight.start-previous.end<90000) return
+  }
+  return sight
+}
+
 let lastIndex, sight
 export function wonderAt(elapsed) {
   const index=Math.floor(elapsed/span)
   if(index!==lastIndex) {
-    sight=plan(index)
-    if(sight && index>0) {
-      const previous=plan(index-1)
-      if(previous && sight.start-previous.end<90000) sight=undefined
-    }
+    sight=schedule(index,weatherAt)
     lastIndex=index
   }
+  return appearance(sight,elapsed)
+}
+
+function appearance(sight,elapsed) {
   if(!sight || elapsed<=sight.start || elapsed>=sight.end) return
   const {key,start,end}=sight
   const u=Math.min(1,(elapsed-start)/5000,(end-elapsed)/5000)
@@ -111,9 +120,16 @@ export function visibleWonder(elapsed) {
   return sight && sight.alpha>=0.5 ? sight.key : undefined
 }
 
-export function rememberWonder(state) {
-  const key=visibleWonder(state.elapsed)
-  if(!key || state.journal?.[key]!==undefined) return false
+// Old saves carry a date, not the version of the weather model. Accept only
+// a real sighting on one of the two timelines, including its fade threshold.
+export function validMemory(key,at) {
+  if(visibleWonder(at)===key) return true
+  const old=schedule(Math.floor(at/span),t=>weatherAt(t,true))
+  return old?.key===key && appearance(old,at)?.alpha>=0.5
+}
+
+export function rememberWonder(state,key) {
+  if(!key || state.journal?.[key]!==undefined || visibleWonder(state.elapsed)!==key) return false
   state.journal??={}
   state.journal[key]=state.elapsed
   return true

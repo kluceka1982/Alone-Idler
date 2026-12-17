@@ -52,6 +52,21 @@ export function projectBeacon(time, width, light, lens) {
   }
 }
 
+// Sample the same taper and lantern rim as the projected beam sprite.
+// Resolve its rotation once for all three precipitation planes.
+export function beamLight(light,lampX,lampY) {
+  const dx=Math.cos(light.rotation), dy=Math.sin(light.rotation)
+  const x0=lampX+light.startX, y0=lampY+light.startY
+  const strength=light.power*light.exposure
+  return (x,y)=>{
+    const u=x-x0, v=y-y0
+    const along=(u*dx+v*dy)/light.length
+    if(!strength || along<0 || along>=1) return 0
+    const radius=light.diameter*(5+58*along)/128
+    return strength*(1-along)*Math.max(0,1-Math.abs(u*dy-v*dx)/radius)
+  }
+}
+
 // The waterline at the tower is 42 pixels below the horizon. At twice
 // that distance on screen every metre of sea projects to twice the width.
 export function waveScale(row) {

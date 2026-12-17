@@ -351,13 +351,21 @@ export function island(layout,lit,pier,plot,building,season) {
     }
   }
   path(front,[[-8,21],[14,38],[42,50],[-19,84]],24)
-  verge(front,season)
-  for(const [x,y] of [[61,13],[15,45],[-19,83]]) {
-    front.rect(ink,x-1,y-22,3,23)
-    front.rect('#a17043',x,y-22,1,20)
-    lantern(front,x,y-23)
+  // Keep the flowers and leaves beneath the lanterns and their glow.
+  const barePath=season===0 || season===2 ? surface(180,64) : null
+  if(barePath) barePath.ctx.drawImage(front.canvas,90-originX,-10-originY)
+  function lightPath(strength) {
+    front.ctx.globalAlpha=strength
+    verge(front,season)
+    front.ctx.globalAlpha=1
+    for(const [x,y] of [[61,13],[15,45],[-19,83]]) {
+      front.rect(ink,x-1,y-22,3,23)
+      front.rect('#a17043',x,y-22,1,20)
+      lantern(front,x,y-23)
+    }
+    jetty(front,layout,pier)
   }
-  jetty(front,layout,pier)
+  lightPath(1)
   if(winter) snowyJetty(front.snow,layout)
   cliff(front,-109,right,x=>Math.max(33,93-x*0.32+4*Math.sin(x/22)),bottom,rand)
   // An inlet between two outcrops below the path.
@@ -390,6 +398,24 @@ export function island(layout,lit,pier,plot,building,season) {
     front.line('#586878',x-size,y,x-5,y-size+4)
     for(let i=0;i<8;i++) front.rect('#a3b8c5',x-size+rand(-6,size),y+rand(0,3),rand(2,7))
   }
+  let lastStrength=1
+  function settleVerge({seasonStrength}) {
+    const strength=Math.round(seasonStrength*64)/64
+    if(strength===lastStrength) return false
+    lastStrength=strength
+    // Repaint just the verges above the sloping foreground rocks.
+    const {ctx}=front
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(-90,10,180,48)
+    ctx.rect(-90,58,134,14)
+    ctx.clip()
+    ctx.clearRect(-90,10,180,64)
+    ctx.drawImage(barePath.canvas,-90,10)
+    lightPath(strength)
+    ctx.restore()
+    return true
+  }
   let lastCover,lastFrost
   function settle({snowCover,frost,sky}) {
     // Cache small changes in depth and cool the snow as daylight fades.
@@ -402,7 +428,7 @@ export function island(layout,lit,pier,plot,building,season) {
     for(const paint of coats) paint(cover,rime)
     return true
   }
-  return { land, house, glass, front, settle:winter ? settle : null,
+  return { land, house, glass, front, settle:winter ? settle : barePath ? settleVerge : null,
     trees:{pixels:trees.pixels, sway:wind=>trees.sway(wind,lastCover)} }
 }
 

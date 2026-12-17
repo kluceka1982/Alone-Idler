@@ -38,13 +38,10 @@ function tick() {
   const wasLit = state.light > 0
   const report = {}
   const gains = advance(state, now, report)
-  // Only the scene currently on display can leave a memory. Never replay
-  // the intervening sightings while catching up after an absence.
-  const memory=!document.hidden && !document.querySelector('dialog[open]') && rememberWonder(state)
   audio.setMusic(calendar(state.elapsed))
   ui.update()
   ui.showGains(gains, offline ? report : null)
-  if (memory || offline || report.finished || report.tide || report.discovery || report.cutters || report.rafts || report.plan) save(state)
+  if (offline || report.finished || report.tide || report.discovery || report.cutters || report.rafts || report.plan) save(state)
   if (!offline && report.discovery) ui.showMessage('Neu im Fangbuch · ' + report.discovery, 3500)
   if (!offline && report.finished) ui.showMessage(supplies[report.finished].name + ' fertig', 5000)
   if (wasLit && !state.light && !offline) ui.showMessage('Das Leuchtfeuer ist aus. Wähle unter „Aufgaben“ die Option „Lampe warten“.',5000)
@@ -133,4 +130,6 @@ document.addEventListener('visibilitychange', () => document.hidden ? pause() : 
 window.addEventListener('pagehide', pause)
 window.addEventListener('pageshow', resume)
 
-createScene(document.querySelector('#scene'),state,view,audio.ambience)
+createScene(document.querySelector('#scene'),state,view,audio.ambience,key=>{
+  if(rememberWonder(state,key)) save(state)
+})

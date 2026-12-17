@@ -12,7 +12,7 @@ test('still drizzle has short visible beads and no splash, steady rain has long 
   function still(amount) {
     const lines=[], splashes=[]
     const p={ctx:{},line:(_,x,y,endX,endY)=>lines.push(y-endY),rect:()=>splashes.push(1)}
-    drawRain(p,world,0,amount,2,0.3)
+    drawRain(p,world,{time:0,rain:amount,wind:0.3},2)
     return { lines,splashes }
   }
   const drizzle=still(0.36), rain=still(1)
@@ -20,6 +20,25 @@ test('still drizzle has short visible beads and no splash, steady rain has long 
   assert.ok(Math.max(...drizzle.lines)<Math.min(...rain.lines))
   assert.ok(rain.splashes.length>0)
   assert.deepEqual(still(0),{lines:[],splashes:[]})
+})
+
+test('only drops in the rotating shaft catch the light after dark',()=>{
+  const world=viewport(1440,848)
+  world.rain=createRain({...world,y:world.horizon})
+  const frame=createSceneFrame().step(14000,world,{elapsed:90000,motion:true,light:100,levels:{lens:5}})
+  function sample(overrides) {
+    const drops=[]
+    const p={ctx:{},line:(color,x,y)=>drops.push({color,x,y,alpha:p.ctx.globalAlpha}),rect(){}}
+    for(let i=0;i<3;i++) drawRain(p,world,{...frame,...overrides},i)
+    assert.equal(p.ctx.globalAlpha,1)
+    return drops
+  }
+  const lit=sample({}), dark=sample({light:{...frame.light,power:0}})
+  assert.deepEqual(sample({sky:{daylight:1}}),dark)
+  const caught=lit.filter((drop,i)=>drop.color!==dark[i].color)
+  assert.ok(caught.length>0 && caught.length<dark.length/2)
+  assert.ok(caught.every(drop=>drop.x<frame.lampX && drop.alpha>dark[lit.indexOf(drop)].alpha))
+  assert.deepEqual(lit.map(({x,y})=>[x,y]),dark.map(({x,y})=>[x,y]))
 })
 
 test('snow drifts with the wind, catches the beacon and keeps stable subsets at lower density',()=>{
@@ -97,7 +116,7 @@ test('rain and foam use stable subsets and leave the lights and reeds in place',
       const pixels=[]
       const draw=(...args)=>pixels.push(JSON.stringify(args))
       const p={rect:draw,line:draw,glow:draw,poly:draw,ctx:{save(){},restore(){},translate(){},scale(){}}}
-      for(let i=0;i<3;i++) drawRain(p,world,7,1,i,0.55,step)
+      for(let i=0;i<3;i++) drawRain(p,world,{time:7,rain:1,wind:0.55,particleStep:step},i)
       const rain=pixels.splice(0)
       glass(p,7,1,step)
       const drops=pixels.splice(0)

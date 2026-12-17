@@ -1,6 +1,11 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.18.0',
+    title: 'Im Licht des Leuchtfeuers',
+    story: 'Heute Nacht sah ich im Schein der Laterne einzelne Regentropfen golden aufleuchten. Als der Sturm vorüber war, hörte ich eine Weile nur noch die Tropfen, die von der Traufe auf die Stufen fielen.',
+  },
+  {
     version: '0.17.0',
     title: 'Jahreszeiten und Feinschliff',
     story: 'Im Frühling wehte mir eine Blüte aufs offene Buch, und an den langen Sommerabenden schrieb ich beim Zirpen der Grillen. Heute raschelte das erste Laub auf der Treppe. Vom Steg aus sah ich einem Stück Treibholz nach, bis es zwischen den Wellen verschwand.',

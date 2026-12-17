@@ -10,7 +10,7 @@ import { restoreJournal } from '../src/game/watch.js'
 import { createSceneFrame, viewport } from '../src/sceneFrame.js'
 import { albumDrawing, wonderPage } from '../src/album.js'
 
-const dates={migration:970,rainbow:2126,mistSea:5050,redSky:7178,heatLightning:7938,
+const dates={migration:970,rainbow:2095,mistSea:5050,redSky:7178,heatLightning:7938,
   plankton:8759,halo:8922,meteors:11927,whale:14172,aurora:26253}
 
 test('all ten wonders recur in suitable weather with quiet intervals and soft edges',()=>{
@@ -76,15 +76,17 @@ test('only the first visible encounter leaves a dated sketch, independent of sea
   const state=newGame(0)
   advance(state,dates.rainbow*1000)
   assert.equal(state.journal,undefined)
-  assert.ok(rememberWonder(state))
+  assert.equal(rememberWonder(state),false)
+  assert.equal(rememberWonder(state,'whale'),false)
+  assert.ok(rememberWonder(state,'rainbow'))
   assert.deepEqual(state.journal,{rainbow:dates.rainbow*1000})
   state.elapsed=3535000
   assert.equal(wonderAt(state.elapsed).key,'rainbow')
-  assert.equal(rememberWonder(state),false)
+  assert.equal(rememberWonder(state,'rainbow'),false)
   assert.equal(state.journal.rainbow,dates.rainbow*1000)
-  for(const seconds of Object.values(dates)) {
+  for(const [key,seconds] of Object.entries(dates)) {
     state.elapsed=seconds*1000
-    rememberWonder(state)
+    rememberWonder(state,key)
   }
   assert.equal(Object.keys(state.journal).length,10)
   assert.equal(new Set(Object.keys(wonders).map(albumDrawing)).size,10)
@@ -99,4 +101,14 @@ test('only the first visible encounter leaves a dated sketch, independent of sea
   assert.equal(state.journal.halo,undefined)
   assert.equal(state.journal.rainbow,undefined)
   assert.equal(state.journal.whale,dates.whale*1000)
+})
+
+test('the earlier spring rainbow remains valid in 0.17 saves and exported backups',()=>{
+  const state={...newGame(0),elapsed:2200000,journal:{rainbow:2126000}}
+  assert.equal(wonderAt(state.journal.rainbow),undefined)
+  assert.deepEqual(importProgress(exportProgress(state,false),false).journal,state.journal)
+  restoreJournal(state)
+  assert.deepEqual(state.journal,{rainbow:2126000})
+  state.journal.rainbow=2000000
+  assert.equal(importProgress(exportProgress(state,false),false),null)
 })

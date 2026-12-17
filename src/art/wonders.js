@@ -107,7 +107,7 @@ export function createWonderSky(layer,w,y,moonX,moonY) {
     sky.alpha=wonder.alpha
     const animated=motion && (key==='aurora' || key==='meteors' || key==='heatLightning' && lightning)
     const t=animated?wonder.age:0
-    if(!animated && last===key) return
+    if(!animated && last===key) return sky
     last=animated?null:key
     p.ctx.clearRect(0,0,w,y)
     p.ctx.save()
@@ -118,6 +118,7 @@ export function createWonderSky(layer,w,y,moonX,moonY) {
     else horizonLight(p,w,y,t,key==='redSky',animated)
     p.ctx.restore()
     sky.texture.source.update()
+    return sky
   }
 }
 

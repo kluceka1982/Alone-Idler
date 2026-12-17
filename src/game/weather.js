@@ -13,20 +13,25 @@ function winterBounds(seconds) {
   return {year,winter:spring-DAYS_PER_SEASON*daySeconds,spring}
 }
 
-function front(index) {
+function front(index,legacy) {
   const seed = 1319907230 + Math.imul(index, 0x9e3779b1)
   const rand = random(seed ^ (seed >>> 16))
   const start = index * spacing + rand(-jitter,jitter)
   const roll = rand(1,100)
   const fog = roll <= 9 ? 1 : 0
   const precipitation = roll > 85 ? 1 : roll > 69 ? 0.36 : 0
-  // Two rare kinds of heavy rain, keeping the shower dates of older watches.
-  const storm = roll>=89 && roll<=91
-  const thunderstorm = roll>=94 && roll<=96
+  // Classify once per front, so a change of season cannot restart a storm.
+  // Keep the original rolls available when validating pre-0.18 sketches.
+  const season = !legacy && precipitation ? calendar(start*1000).season : -1
+  const storm = roll>=(season===2 ? 86 : 89) && roll<=91
+  const thunderstorm = roll>=94 && roll<=(season===1 ? 99 : 96)
   const clouds = fog ? 0.62 : precipitation ? 0.68 : roll <= 28 ? 0.09 : roll <= 52 ? 0.46 : 0.86
   const wind = fog ? 0.05 : precipitation ? 0.12 + precipitation * 0.24 : rand(10,52)/100
+  const transition=rand(42,84), delay=rand(0,55), length=rand(15,100)/100
+  // Spring showers leave more time for sunshine before the next front.
+  const short=season===0 && !storm && !thunderstorm
   return { start, fog, precipitation, clouds, wind, storm, thunderstorm,
-    transition:rand(42,84), delay:rand(0,55), length:rand(15,100)/100 }
+    transition, delay, length:short ? Math.min(length,0.45) : length }
 }
 
 function smooth(t) {
@@ -90,20 +95,21 @@ function lightning(t,start,end) {
   }
 }
 
-export function weatherAt(elapsed) {
+export function weatherAt(elapsed,legacy=false) {
   const t = elapsed/1000
   let index = Math.floor((t+jitter)/spacing)
-  if (front(index).start > t) index--
-  const current = front(index), previous = front(index-1)
+  let current=front(index,legacy)
+  if (current.start > t) current=front(--index,legacy)
+  const previous = front(index-1,legacy)
   const age = t-current.start
-  const next=front(index+1)
+  const next=front(index+1,legacy)
   const duration = next.start-current.start
   const transition = Math.min(duration*0.32,current.transition)
   const blend = smooth(age/transition)
   const mix = key => previous[key]*(1-blend)+current[key]*blend
   const fog = mix('fog')
   let clouds = mix('clouds'), wind = mix('wind'), rain = 0, snow = 0
-  let storm=0, thunderstorm=0, wet=0, drips=0, bolt
+  let storm=0, thunderstorm=0, wet=0, drips=0, stillness=0, bolt
   // Stone stays wet longer than the eaves drip. A late shower can still
   // leave a sheen in the next front, even after a reload.
   if(previous.precipitation) {
@@ -126,6 +132,10 @@ export function weatherAt(elapsed) {
       const soaked=Math.sqrt(amount)*smooth((t-start)/22)
       wet=Math.max(wet,soaked*smooth(1-(t-end)/105))
       drips=soaked*smooth(1-(t-end)/32)
+      // Eight seconds for the eaves alone, with a slow return of the sea.
+      if(current.storm || current.thunderstorm) {
+        stillness=smooth((t-end+3)/5)*smooth((end+22-t)/12)
+      }
     }
     if(current.storm) storm=bank
     if(current.thunderstorm && !frozen) {
@@ -137,7 +147,7 @@ export function weatherAt(elapsed) {
   // Passing gaps in broken cloud modulate the light, even on dry days.
   clouds += 0.18*Math.sin(t/23+Math.sin(t/41))*Math.max(0,1-Math.abs(clouds-0.46)*4)*(1-fog)
   clouds=Math.min(1,clouds)
-  return { clouds, fog, rain, snow, wind, wet, drips, storm, thunderstorm, ...bolt,
+  return { clouds, fog, rain, snow, wind, wet, drips, stillness, storm, thunderstorm, ...bolt,
     ...winterWeather(elapsed,index,current,next,clouds) }
 }
 

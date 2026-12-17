@@ -297,6 +297,7 @@ export function shoreline(p,world,frame) {
     for(let i=0;i<12;i++) {
       const left=x+i*3, base=y-(x>0?Math.round(i*0.75):0)
       const tip=left+Math.round(wind*3), top=base-rand(2,4)
+      ctx.globalAlpha=frame.seasonStrength??1
       line(['#71924c','#a8a249','#bb6737','#869298'][date.season],left,base,tip,top)
       if(i%3===0) rect(['#ffe37c','#ff9585','#f8ae55','#e0ecf7'][date.season],tip,top,2,2)
       if(frame.frost) {

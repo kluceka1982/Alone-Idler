@@ -1,4 +1,5 @@
 import { random, surface } from './pixels.js'
+import { beamLight } from './perspective.js'
 
 // Measure delivered frames, including drawing, before Pixi caps the simulation delta.
 // Nested subsets keep the surviving particles on their original trajectories.
@@ -48,8 +49,10 @@ function precipitation({ w,h,y },density) {
   })
 }
 
-export function drawRain(p,world,t,amount,index,breeze,step=1) {
+export function drawRain(p,world,frame,index) {
+  const {time:t,rain:amount,wind:breeze,particleStep:step=1,light,lampX,lampY,sky}=frame
   if (!amount) return
+  const beam=light?.power && sky.daylight<1 ? beamLight(light,lampX,lampY) : null
   const plane = planes[index]
   const length = Math.max(1,Math.round(plane.length*amount))
   const wind = 0.12 + 0.32*breeze + 0.025*Math.sin(t*0.6)
@@ -64,7 +67,10 @@ export function drawRain(p,world,t,amount,index,breeze,step=1) {
     const x = (drop.x + world.w - height*wind) % world.w
     if (age < fall) {
       const y = drop.end-height
-      p.line('#c9e6ff',x,y,x-length*wind,y-length)
+      const lit=beam ? beam(x-length*wind/2,y-length/2)*(1-sky.daylight) : 0
+      if(lit) p.ctx.globalAlpha=Math.min(1,opacity+lit*Math.sqrt(amount))
+      p.line(lit>0.1?'#fff5b9':'#c9e6ff',x,y,x-length*wind,y-length)
+      if(lit) p.ctx.globalAlpha=opacity
     } else if (index > 0 && amount > 0.4) {
       p.ctx.globalAlpha = plane.alpha*(amount-0.4)/0.6
       const radius = Math.round((age-fall)*index*8)
@@ -83,8 +89,7 @@ export function drawSnow(p,world,frame,index) {
   if(!snow) return
   const flakes=world.flakes[index]
   const near=index===2
-  const dx=Math.cos(light.rotation), dy=Math.sin(light.rotation)
-  const strength=light.power*light.exposure
+  const beam=beamLight(light,lampX,lampY)
   const brightness=Math.sqrt(snow)
   for(let i=0;i<flakes.length;i+=particleStep) {
     const flake=flakes[i]
@@ -92,11 +97,7 @@ export function drawSnow(p,world,frame,index) {
     const y=(flake.phase*flake.end+time*flake.speed*0.16)%flake.end
     const sway=Math.sin(phase+time*0.86)*(2+index)+Math.sin(time*1.7+phase)*1.5
     const x=(world.w+flake.x+driftTime*flake.speed*0.09+sway)%world.w
-    const u=x-lampX, v=y-lampY
-    const along=u*dx+v*dy-11, across=Math.abs(u*dy-v*dx)
-    const radius=4+light.diameter*0.5*along/light.length
-    const lit=along>0 && along<light.length && across<radius ?
-      strength*(1-along/light.length)*(1-across/radius) : 0
+    const lit=beam(x,y)
     // Thin out a light flurry while retaining a few bright flakes.
     const density=Math.min(1,snow*2.7)*(i%3 ? snow : 1)
     const opacity=(0.47+index*0.19+0.1*Math.sin(phase+time*1.3))*density

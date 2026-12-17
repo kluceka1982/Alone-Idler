@@ -13,7 +13,8 @@ export async function checkAudio(page) {
       [3,false,8800], [3,true,9300], [0,true,8160], [0,false,7200],
     ]
     const starts=changes.map((_,i)=>58+4*i)
-    const duration=starts.at(-1)+5
+    const calm=starts.at(-1)+5
+    const duration=calm+14
     const context=new OfflineAudioContext(1,rate*duration,rate)
     const check=(ok,message)=>{ if(!ok) throw Error(message) }
     const mix=createAudio()
@@ -58,7 +59,7 @@ export async function checkAudio(page) {
       delete context.resume
       const sunny={wind:0.6,surf:0.5,rain:0,sky:{daylight:1}}
       const night={...sunny,rain:1,sky:{daylight:0}}
-      const stops=[7.2,14.4,21.6,36,41,49,53,...starts].map(t=>context.suspend(t))
+      const stops=[7.2,14.4,21.6,36,41,49,53,...starts,calm,calm+2,calm+11].map(t=>context.suspend(t))
       const rendered=context.startRendering()
       for(const [i,stop] of stops.entries()) {
         await stop
@@ -99,6 +100,14 @@ export async function checkAudio(page) {
           mix.ambience({...night,...coastalWeather(630000,true)}, {},false,'sit')
           check(calls.some(b=>b.duration===4) && calls.some(b=>[1.3,1.5].includes(b.duration)),'Missing horn or storm sounds')
           check(mix.effect('bell'),'Feedback disabled in music rest')
+        } else if(i===7+starts.length) {
+          mix.setMusic({season:2,night:false})
+          mix.ambience(seasonal(3464000),{},true,'sleep')
+          check(mix.effect('collect')===false,'Automatic reward interrupted the eaves')
+        } else if(i===8+starts.length) {
+          mix.setLevels({environment:1})
+        } else if(i===9+starts.length) {
+          mix.ambience(seasonal(3500000),{},true,'sleep')
         } else {
           // Change once during the rest, then mid-phrase through the new year.
           const [season,night,ms]=changes[i-7]
@@ -127,6 +136,11 @@ export async function checkAudio(page) {
       for(const start of starts) {
         check(peak(start+2,start+4)>0.01,'Silent seasonal music')
       }
+      check(peak(calm+1,calm+1.9)===0,'Music audible under the last drops')
+      const drops=samples.subarray((calm+2.5)*rate,(calm+10.5)*rate)
+      check(drops.some(x=>Math.abs(x)>0.001) && drops.filter(x=>x===0).length>4*rate,
+        'Expected isolated eaves with silence between drops')
+      check(peak(calm+12,calm+13)>0,'Room did not return after the storm')
     } finally {
       window.AudioContext=Audio
       window.setTimeout=timer

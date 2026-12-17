@@ -16,7 +16,7 @@ export function roomSounds({rain,wind,drips=0,storm=0,thunderstorm=0}) {
 }
 
 export function createAudio() {
-  let context, output, loop, outside, room, coast
+  let context, output, loop, outside, room, coast, background, musicLevel
   const buses = {}
   let song = songFor({season:0,night:false}), track
   const voices = new Set()
@@ -24,6 +24,7 @@ export function createAudio() {
   let sounds, purr, glass, spatter, nextGull, nextCreak, nextShutter
   let whistle, roof, wood, water, eaves, lastThunder, nextGale, nextHorn
   let birds, crickets, rustle, howl
+  let calm=0
 
   function noiseBand(type,frequency,bus=outside,buffer=noise) {
     const source=context.createBufferSource()
@@ -47,23 +48,29 @@ export function createAudio() {
     noise=context.createBuffer(1,context.sampleRate*5,context.sampleRate)
     const samples=noise.getChannelData(0)
     for(let i=0;i<samples.length;i++) samples[i]=Math.random()*2-1
+    // The eaves bypass the post-storm fade. Keep the three user volume
+    // controls independent, including feedback from deliberate actions.
+    musicLevel=context.createGain()
+    musicLevel.connect(output)
     for(const name of ['music','environment','feedback']) {
       const gain=context.createGain()
-      gain.connect(output)
+      gain.connect(name==='music'?musicLevel:output)
       buses[name]=gain
     }
+    background=context.createGain()
+    background.connect(buses.environment)
     outside=context.createBiquadFilter()
     outside.type='lowpass'
     outside.Q.value=-3
     outside.frequency.value=18000
     coast=context.createGain()
-    outside.connect(coast).connect(buses.environment)
+    outside.connect(coast).connect(background)
     room=context.createGain()
     room.gain.value=0
-    room.connect(buses.environment)
+    room.connect(background)
     sea=noiseBand('lowpass',870)
     breeze=noiseBand('bandpass',250)
-    shower=noiseBand('highpass',3200,buses.environment)
+    shower=noiseBand('highpass',3200,background)
     // Short, irregular bursts baked into one loop. No per-spark sound nodes.
     const fire=context.createBuffer(1,context.sampleRate*11,context.sampleRate)
     const crackle=fire.getChannelData(0)
@@ -90,6 +97,17 @@ export function createAudio() {
     eaves=noiseBand('lowpass',2250,buses.environment,sounds.eaves)
   }
 
+  function ramp(gain,value,seconds) {
+    const now=context.currentTime
+    if (gain.cancelAndHoldAtTime) gain.cancelAndHoldAtTime(now)
+    else {
+      const current=gain.value
+      gain.cancelScheduledValues(now)
+      gain.setValueAtTime(current,now)
+    }
+    gain.linearRampToValueAtTime(value,now+seconds)
+  }
+
   function setLevels(levels={}) {
     for(const [key,bus] of Object.entries(buses)) {
       const value=Number(levels[key])
@@ -100,15 +118,7 @@ export function createAudio() {
       if (!loop) {
         gain.cancelScheduledValues(now)
         gain.setValueAtTime(position**2,now)
-      } else {
-        if (gain.cancelAndHoldAtTime) gain.cancelAndHoldAtTime(now)
-        else {
-          const current=gain.value
-          gain.cancelScheduledValues(now)
-          gain.setValueAtTime(current,now)
-        }
-        gain.linearRampToValueAtTime(position**2,now+0.025)
-      }
+      } else ramp(gain,position**2,0.025)
     }
   }
 
@@ -148,10 +158,14 @@ export function createAudio() {
 
   function ambience(frame,pose,inside,catAction) {
     if(!loop) return
-    const {wind,surf,rain,snow=0,fog=0,sky,storm=0,thunderstorm=0,thunder,drips=0,seasonal}=frame
+    const {wind,surf,rain,snow=0,fog=0,sky,storm=0,thunderstorm=0,thunder,drips=0,seasonal,stillness=0}=frame
     const levels=roomSounds(frame)
     const now=context.currentTime
     const hush=seasonal?.hush??0
+    if(calm!==stillness) {
+      calm=stillness
+      for(const bus of [background,musicLevel]) ramp(bus.gain,1-stillness,0.12)
+    }
     fade(outside.frequency,inside?660:18000*(1-hush)**3,0.21)
     const quiet=Math.max(0.91*levels.lull,hush)
     fade(coast.gain,(inside?0.28:1)*(1-quiet),0.22)
@@ -287,7 +301,8 @@ export function createAudio() {
   }
 
   function effect(kind) {
-    if (!loop) return false
+    // Automatic task rewards can arrive in the middle of the quiet spell.
+    if (!loop || (kind==='collect' && calm>0)) return false
     if(kind==='bell') {
       for(const pitch of [74,86,93]) note(pitch,context.currentTime,4,0.038,0.012,'sine',buses.feedback)
       return true

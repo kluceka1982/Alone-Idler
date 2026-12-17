@@ -98,5 +98,10 @@ export function setupView(startInside=false) {
     place('desk',book,desk-8,58,27)
     place('bench',station.x,station.y+12,62,43)
   }
-  return {positionDoor,arrange,onChange(fn){onChange=fn},get inside(){ return !$('entry').hidden }}
+  function visibleArea({w,h}) {
+    const left=(0.5-(0.5+x/view.clientWidth)/zoom)*w
+    const top=(0.5-(0.5+y/view.clientHeight)/zoom)*h
+    return [Math.round(left),Math.round(top),Math.round(w/zoom),Math.round(h/zoom)]
+  }
+  return {positionDoor,arrange,visibleArea,onChange(fn){onChange=fn},get inside(){ return !$('entry').hidden }}
 }
