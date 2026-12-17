@@ -1,6 +1,11 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.20.9',
+    title: 'Kupfer im Abendlicht',
+    story: 'Vom Steg aus habe ich heute die schmalen Nähte im Kupferdach glänzen sehen. Unten lag das Wohnhaus schon im Schatten, und hinter den Scheiben des Gewächshauses konnte ich jedes Blatt erkennen.',
+  },
+  {
     version: '0.20.8',
     title: 'Sterne aus Wolle',
     story: 'Über den Fensterbögen und den feinen Zeilen im Buch ist es spät geworden. Oben habe ich noch einen Stern nachgestickt, genau dort, wo sich die Wolldecke über meinen Knien hebt.',

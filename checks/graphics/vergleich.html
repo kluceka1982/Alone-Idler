@@ -18,6 +18,7 @@
   .crop:focus-visible { outline:2px solid #ffcb78; outline-offset:3px }
   .crop { display:block; position:relative; overflow:hidden; background:#172639; border:1px solid #44515a }
   img { position:absolute; image-rendering:pixelated }
+  #buildings { display:block; max-width:100%; width:auto; margin:1em 0; position:static }
   fieldset { display:flex; gap:1rem; border:1px solid #645746; padding:.55em 1em .7em }
   legend { color:#b6c3cc; font-size:.85em }
   label { cursor:pointer }
@@ -56,8 +57,25 @@
   </fieldset>
   </div>
 </header>
-<h2>Die Bogenfenster am Turm</h2>
-<section id="coast" aria-label="Turm"></section>
+<h2>Leuchtturm, Wohnhaus und Gewächshaus</h2>
+<section id="coast" aria-label="Gebäude"></section>
+<h2>Weitere Inselansichten in 4×</h2>
+<label>Aufnahme
+  <select id="scene">
+    <option value="night">Nacht</option>
+    <option value="dark">Erloschenes Feuer · ohne Garten</option>
+    <option value="foundation">Beet im Bau</option>
+    <option value="garden">Garten</option>
+    <option value="construction">Gewächshaus im Bau</option>
+    <option value="finished">Fertiges Gewächshaus</option>
+    <option value="summer">Sommertag</option>
+    <option value="autumn">Herbst</option>
+    <option value="fog">Nebel</option>
+    <option value="lightning">Gewitter</option>
+    <option value="snow">Schnee</option>
+  </select>
+</label>
+<img id="buildings" alt="">
 <h2>Das Buch im Lampenlicht</h2>
 <section id="study" aria-label="Schreibtisch"></section>
 <h2>Die Wolldecke im Schlafzimmer</h2>
@@ -66,8 +84,8 @@
 <script>
   const shots={
     coast:{
-      desktop:[271,44,106,82],mobile:[147,186,106,82],
-      reference:['Alone-16bit.png',933,141,365,282],
+      desktop:[160,6,200,180],mobile:[71,148,164,180],
+      reference:['Alone-16bit.png',564,0,680,612],
     },
     study:{
       desktop:[207,123,180,90],mobile:[111,378,144,72],
@@ -80,6 +98,10 @@
   function show() {
     const size=document.querySelector('input:checked').value
     const comparison=document.querySelector('#comparison').value
+    const sceneChoice=document.querySelector('#scene')
+    const buildings=document.querySelector('#buildings')
+    buildings.src='buildings-4x-'+size+'-coast-'+sceneChoice.value+'.png'
+    buildings.alt=sceneChoice.selectedOptions[0].textContent+' · 4×'
     document.body.classList.toggle('pair',comparison!=='all')
     for(const [scene,shot] of Object.entries(shots)) {
       const row=document.getElementById(scene)
@@ -107,7 +129,7 @@
       add('Ausgangsbild · 1×',name,shot[size],width)
       add('Grafikprobe · 2×','preview-'+name,shot[size],width)
       add('Grafikprobe · 3×','preview-3x-'+name,shot[size],width)
-      add('Grafikprobe · 4×','preview-4x-'+name,shot[size],width)
+      add('Grafikprobe · 4×',(scene==='coast'?'buildings-4x-':'preview-4x-')+name,shot[size],width)
       if(shot.reference) {
         const [reference,...crop]=shot.reference
         add('Vorlage','../../Konzept/'+reference,crop,1672)
@@ -123,6 +145,7 @@
   }
   document.querySelector('fieldset').onchange=show
   document.querySelector('#comparison').onchange=show
+  document.querySelector('#scene').onchange=show
   show()
 </script>
 </html>

@@ -1,7 +1,8 @@
-import { garden } from './garden.js'
+import { garden, garden4 } from './garden.js'
 import { verge } from './seasons.js'
-import { random, surface } from './pixels.js'
-import { tower, gallery, cottage, lantern } from './buildings.js'
+import { detailSurface, random, surface } from './pixels.js'
+import { tower, gallery, cottage, lantern, houseShade } from './buildings.js'
+import { tower4, gallery4, cottage4 } from './buildings4.js'
 import { winterPlane, snowCap, snowyRoof, snowyGallery, snowyJetty } from './winter.js'
 
 const ink = '#0c1624'
@@ -428,7 +429,46 @@ export function island(layout,lit,pier,plot,building,season) {
     for(const paint of coats) paint(cover,rime)
     return true
   }
-  return { land, house, glass, front, settle:winter ? settle : barePath ? settleVerge : null,
+  // Only allocate the two small 4× crops when selected. The winter sheets
+  // share the existing cover calculation, including a switch during snowfall.
+  function fineBuildings() {
+    function crop(x,y,w,h) {
+      const p=detailSurface(x,y,w,h,4)
+      p.ctx.translate(-4*x,-4*y)
+      if(winter) {
+        const paint=winterPlane(p,{width:w*4,height:h*4,originX:-4*x,originY:-4*y},false)
+        p.snow.ctx.scale(4,4)
+        coats.push(paint)
+      }
+      return p
+    }
+    const walls=crop(-180,-96,222,124)
+    const chamber=crop(-30,-152,60,66)
+    walls.ctx.save()
+    if(layout.compact) walls.ctx.scale(0.78,1)
+    cottage4(walls)
+    if(!layout.compact) {
+      walls.ctx.save()
+      walls.ctx.scale(4,4)
+      winch(walls)
+      walls.ctx.restore()
+    }
+    if(plot || building) {
+      walls.ctx.translate(-154*4,-16*4)
+      garden4(walls,plot,building,season)
+    }
+    walls.ctx.restore()
+    tower4(walls)
+    gallery4(chamber,lit)
+    const shade=houseShade(walls,{originX:-walls.x,originY:-walls.y,compact:layout.compact},plot,4)
+    if(winter) {
+      snowyRoof(walls.snow,layout.compact,plot===2 || (plot===1 && building))
+      snowyGallery(chamber.snow)
+      lastCover=undefined
+    }
+    return {house:walls,glass:chamber,shade,scale:4}
+  }
+  return { land, house, glass, front, fineBuildings, settle:winter ? settle : barePath ? settleVerge : null,
     trees:{pixels:trees.pixels, sway:wind=>trees.sway(wind,lastCover)} }
 }
 

@@ -7,6 +7,7 @@ import { newGame } from '../src/game/state.js'
 const record=process.argv.includes('--baseline')
 const samples=process.argv.includes('--samples-4x')?4:process.argv.includes('--samples-3x')?3:process.argv.includes('--samples')?2:0
 const bedroomSamples=process.argv.includes('--samples-bedroom')
+const buildingSamples=process.argv.includes('--buildings')
 const samplePrefix=scale=>scale===2?'/preview-':'/preview-'+scale+'x-'
 const quick=process.argv.includes('--quick')
 const dir='checks/graphics'
@@ -74,8 +75,18 @@ async function capture(page,scene,room) {
       flash,snowCover,daylight:sky.daylight,day:date.day,hours:date.hours}
     const controls=['door','arch','map','glass','cat-clue','cup','scope','desk','bench']
       .map(id=>document.getElementById(id).style.cssText)
-    const saveImage=stageApp.renderer.resolution===1 || scene[0]==='rain'
-    return {meta,png:saveImage?canvas.toDataURL().split(',')[1]:'',controls,width:canvas.width,height:canvas.height,
+    let image
+    if(stageApp.renderer.resolution===1 || scene[0]==='rain') image=canvas
+    else if(stageApp.renderer.resolution===4 && room==='coast') {
+      // Keep just the affected part of the coast in the additional fixtures.
+      const garden=scene.length>2 && light
+      const left=canvas.width<360*4?128:164
+      image=document.createElement('canvas')
+      image.width=(left+(garden?-30:36))*4
+      image.height=(garden?58:180)*4
+      image.getContext('2d').drawImage(canvas,(left-frame.x)*4,4*(garden?32:153)-frame.y*4)
+    }
+    return {meta,png:image?image.toDataURL().split(',')[1]:'',controls,width:canvas.width,height:canvas.height,
       state:JSON.stringify(state),frame:JSON.stringify(frame)}
   },{scene,room})
 }
@@ -101,7 +112,9 @@ async function verifySwitch(page) {
         choice.value=String(scale)
         tick()
         const details=group.children.filter(sprite=>sprite.scale.x<=.5 && sprite.visible)
-        if(plane('weather').children[0]!==clouds || details.length!==(scale===1?0:1) ||
+        const buildings=room==='coast' && scale===4
+        const expected=scale===1?0:buildings?2:1 // facade and its daylight mask
+        if(plane('weather').children[0]!==clouds || details.length!==expected ||
           stageApp.renderer.resolution!==scale) throw Error('Scene reset on switch')
         if(scale>1 && !frames.has(scale)) {
           const {x,y,width,height}=details[0]
@@ -131,6 +144,85 @@ async function verifySwitch(page) {
     choice.value=String(measureScale)
     return sleeping.split(',')[1]
   },samples||4)
+}
+
+async function verifyBuildings(page) {
+  await page.evaluate(()=>{
+    const {ticker,stage}=stageApp
+    const plane=name=>stage.children.find(p=>p.label===name)
+    const {state}=sample
+    visit('coast')
+    const saved=structuredClone(state)
+    const choice=document.querySelector('#art-preview')
+    const previous=choice.value
+    const tick=()=>ticker.update(ticker.lastTime+100)
+    const visible=name=>plane(name).children.filter(s=>s.visible)
+    const walls=()=>visible('house')[0].texture.source.resource.toDataURL()
+    choice.value='4'
+    ticker.speed=0
+    Object.assign(state,{elapsed:990000,motion:false,light:100})
+    const stages=new Set()
+    for(const [plot,building] of [[0,false],[0,true],[1,false],[1,true],[2,false]]) {
+      Object.assign(state,{plot,readyAt:building?state.elapsed+10000:null})
+      tick()
+      stages.add(walls())
+    }
+    if(stages.size!==5) throw Error('Missing 4× garden stage')
+    state.elapsed=26820000
+    choice.value='1'
+    tick()
+    choice.value='4'
+    tick()
+    const snow=walls()
+    if(frame.snowCover<.9) throw Error('Expected deep snow')
+    state.elapsed=20590000
+    tick()
+    if(walls()===snow) throw Error('Snow did not thaw')
+    state.elapsed=26820000
+    tick()
+    if(walls()!==snow) throw Error('Snow did not return')
+    Object.assign(state,{elapsed:270000,motion:true})
+    let dry,unlit
+    for(const light of [0,1,50,100,0]) {
+      state.light=light
+      tick()
+      const gallery=visible('gallery')
+      if(gallery.length!==1 || gallery[0].scale.x!==.25) throw Error('Gallery scale')
+      const chamber=gallery[0]
+      const glass=chamber.texture.source.resource
+      const x=4*(frame.lampX-chamber.x),y=4*(frame.lampY-chamber.y)
+      const [red,green]=glass.getContext('2d').getImageData(x,y,1,1).data
+      if((red>240 && green>190)!==!!light) throw Error('Beacon glass brightness')
+      if(!light) {
+        unlit??=glass.toDataURL()
+        if(glass.toDataURL()!==unlit) throw Error('Residual glow')
+      }
+      dry??=walls()
+      if(walls()!==dry || dry===snow) throw Error('Beacon changed facade or left snow')
+      if((visible('halo')[0].alpha>0)!==!!light) throw Error('Beacon halo')
+    }
+    state.light=50
+    ticker.speed=35
+    // Eight 3.5-second steps make one full turn.
+    for(let lens=0;lens<=5;lens++) {
+      state.levels.lens=lens
+      const sides=new Set()
+      for(let i=0;i<8;i++) {
+        tick()
+        const {light,lampX,lampY}=frame
+        const side=light.dz>0?'nearBeam':'farBeam'
+        const [beam]=visible(side)
+        if(!beam || beam.x!==lampX+light.startX || beam.y!==lampY+light.startY ||
+           Math.abs(beam.height-light.diameter)>.001) throw Error('Beam moved off the lens')
+        sides.add(side)
+      }
+      if(sides.size!==2) throw Error('Incomplete rotation')
+    }
+    Object.assign(state,saved)
+    choice.value=previous
+    ticker.speed=0
+    tick()
+  })
 }
 
 // Measure the real capped ticker in steady rain, after twelve warm-up frames.
@@ -200,7 +292,11 @@ try {
           } else {
             const base=originals.get(file)
             assert.deepEqual(info,{...base,width:base.width*preview,height:base.height*preview},file)
-            if(scene[0]==='rain') {
+            if(preview===4 && room==='coast') {
+              const sample=dir+'/buildings-4x-'+file
+              if(buildingSamples) await writeFile(sample,bytes)
+              else assert.ok(bytes.equals(await readFile(sample)),sample)
+            } else if(scene[0]==='rain') {
               const sample=dir+samplePrefix(preview)+file
               if(samples===preview || (bedroomSamples && room==='bedroom')) await writeFile(sample,bytes)
               else assert.ok(bytes.equals(await readFile(sample)),sample)
@@ -214,6 +310,7 @@ try {
       const path=dir+'/preview-4x-'+name+'-bedroom-sleep.png'
       if(samples===4) await writeFile(path,sleeping)
       else assert.ok(sleeping.equals(await readFile(path)),path)
+      await verifyBuildings(page)
     }
     const stats=results.performance[name]=[]
     if(!quick) for(const room of rooms) {

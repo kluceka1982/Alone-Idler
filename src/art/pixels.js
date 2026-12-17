@@ -1,7 +1,6 @@
 export { random } from '../random.js'
 
-// Only the two material studies use finer texels. Their origins stay in
-// logical island coordinates, including when a camera offset is applied.
+// Cropped textures keep their origins in logical coordinates.
 export function detailSurface(x,y,width,height,scale) {
   return { ...surface(width*scale,height*scale), x, y }
 }

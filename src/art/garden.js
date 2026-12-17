@@ -1,3 +1,5 @@
+import { random } from './pixels.js'
+
 const ink = '#131d2b'
 
 // The same timber bed remains visible under the glass in the second stage.
@@ -62,4 +64,125 @@ export function garden(p, stage, building = false, season = 0) {
   rect('#ad6038',2,33,49,3)
   rect('#efb667',2,33,49)
   for (const x of [4,24,47]) rect('#542f31',x,34,2,2)
+}
+
+// Quarter-pixel garden. The empty frame and the glazed roof use the same ribs.
+function roofEdge(y) {
+  return Math.round(47+51*Math.sqrt(1-((64-y)/54)**2))
+}
+
+function panes({rect,line,gradient,glow}) {
+  const warmth=gradient(10,125,[[0,'#80583f'],[.35,'#f4af53'],[.65,'#ffd57b'],[1,'#975035']])
+  for(let y=10;y<125;y++) {
+    const r=roofEdge(Math.min(64,y))
+    rect(warmth,106-r,y,r*2)
+    for(const side of [-1,1]) {
+      const x=106+side*r
+      rect('#31475cbb',side===1?x-15:x,y,15)
+      rect('#83b1b680',side===1?x-8:x,y,8)
+    }
+  }
+  glow(111,77,64,'#fff6aca6')
+  for(const x of [30,56,89,116,150,178]) {
+    const y=x<50 || x>165?54:39
+    line('#fff5bca8',x-6,y+5,x+7,y-9,3)
+    line('#fff8d5a6',x+2,y+5,x+11,y-4)
+    rect('#fffde37d',x-6,75,3,23)
+  }
+}
+
+function ribs({rect,line,oval},glass) {
+  const metal=glass?'#cf8746':'#92705a'
+  for(const t of [-1,-.77,-.44,0,.44,.77,1]) {
+    for(let y=10;y<66;y++) {
+      const x=106+t*roofEdge(y)
+      rect(ink,x-2,y,5,3)
+      rect(metal,x-2,y,1,2)
+    }
+    const x=106+t*98
+    rect(ink,x-2,66,5,67)
+    rect(metal,x-2,69,1,59)
+    for(const s of [-1,1]) {
+      if(Math.abs(t+s*.1)>1) continue
+      line(ink,x,82,x+s*10,68,2)
+      line(metal,x,80,x+s*8,68)
+    }
+    rect('#533735',x-3,119,8,7)
+    rect('#edb765',x-2,120,5)
+  }
+  for(const [x,y,w] of [[56,9,101],[19,36,175],[1,63,211],[5,123,202]]) {
+    rect(ink,x,y,w,6)
+    rect(metal,x+1,y+1,w-2,2)
+    if(glass) rect('#ffe4a0',x+4,y+1,w*.62)
+  }
+  for(const x of [61,84,107,130,153]) {
+    rect(ink,x,1,3,10)
+    oval(ink,x+1,2,3)
+    rect('#ffd478',x,0,2,2)
+  }
+  rect(ink,62,3,93,3)
+  rect('#c78945',62,3,92)
+}
+
+function seedlings({rect,oval,line,poly},season) {
+  const rand=random(1290)
+  const flower=['#ffe166','#ff798c','#b296ec','#eff7ff'][season]
+  for(const [x,y] of [[28,101],[58,84],[85,97],[119,87],[149,100],[178,90]]) {
+    for(let i=-1;i<=1;i++) {
+      const a=x+i*rand(8,14),b=y+(i?rand(6,16):0)
+      line(ink,x,125,a,b,3)
+      line('#58602c',x+1,125,a+1,b)
+      for(let j=120;j>b;j-=rand(6,9)) {
+        const c=a+(x-a)*(j-b)/(125-b)
+        const s=rand()?1:-1,d=c+s*rand(7,14),tip=j-rand(3,10)
+        const mid=(c+d)/2
+        poly('#172e2a',c,j+3,c,j-3,mid,tip-2,d,tip,d-s*2,tip+6,mid,j+3)
+        oval(rand()?'#527843':'#30533c',mid,(j+tip)/2,4,3)
+        line('#95ac55',c,j-1,d-s*2,tip+1)
+        rect('#d5ce6d',d-s*3,tip,3)
+      }
+      if(i && rand()) continue
+      oval('#762534',a,b,6,5)
+      for(const [dx,dy] of [[-4,-2],[0,-5],[4,-2],[1,2]]) oval(flower,a+dx,b+dy,3,2)
+      rect('#d1571e',a-2,b-2,5,4)
+      rect('#fff6a1',a-2,b-2,3,2)
+    }
+  }
+}
+
+export function garden4(p,stage,building,season) {
+  const {rect,line,oval}=p
+  const glass=stage===2
+  const rand=random(563)
+  if(glass) panes(p)
+  rect(ink,4,119,205,33)
+  rect('#432632',7,121,199,24)
+  for(let i=0;i<100;i++) rect(rand()?'#975b3c':'#2c2029',rand(9,199),rand(119,132),rand(1,6),2)
+  if(stage) seedlings(p,season)
+  else {
+    line('#614336',17,97,197,97,3)
+    line('#ffdd99',17,96,197,96)
+    for(let a=32;a<194;a+=31) {
+      rect('#975438',a,111,5,17)
+      rect('#eebd83',a,111,5,2)
+    }
+  }
+  if(glass || (stage===1 && building)) ribs(p,glass)
+  for(const x of [13,193]) {
+    rect(ink,x,84,10,62)
+    rect('#9c5331',x+2,86,6,55)
+    rect('#ffc171',x+2,86,2,52)
+    rect('#dca66c',x+1,84,8,3)
+  }
+  for(const y of [130,140]) {
+    rect('#8c4629',7,y,198,9)
+    rect('#e89754',7,y,196,2)
+    rect('#542c2a',7,y+8,198)
+    for(let i=0;i<14;i++) rect('#542c2a99',rand(8,178),y+rand(3,7),rand(5,25))
+  }
+  for(const x of [16,100,191]) {
+    rect(ink,x,129,8,22)
+    rect('#72514a',x+1,130,2,18)
+    for(const y of [133,144]) oval('#f8c071',x+4,y,1)
+  }
 }

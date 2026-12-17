@@ -1,4 +1,4 @@
-# Alone · Grafikproben 0.20.8
+# Alone · Grafikproben 0.20.9
 
 [Direkter Bildvergleich](vergleich.html) · [Konzept](../../Konzept/Alone-Grafik-Upgrade.md) · [Bestehende Browserprüfungen](../README.md)
 
@@ -68,12 +68,21 @@ Die [4×-Messwerte](preview-4x.json) zeigen volle Partikeldichte in allen sechs 
 | [Hochformat · Stube](preview-4x-mobile-study-rain.png) | 23,75 | 2,5 ms |
 | [Hochformat · Schlafzimmer](preview-4x-mobile-bedroom-rain.png) | 23,79 | 2,0 ms |
 
+## Etappe 3 · Leuchtturm und Gebäude in 4×
+
+Die [Nachtansicht](buildings-4x-desktop-coast-night.png) zeigt das Kupferdach, die Galerie, alle drei Turmfenster, das Portal und das Wohnhaus. In der [Ansicht ohne Leuchtfeuer](buildings-4x-mobile-coast-dark.png) bleiben die Fenster und die Türlaterne hell. Der [Bildvergleich](vergleich.html) zeigt auch die Baustellen, das offene Beet und das fertige Gewächshaus. Die [frühere Turmprobe](preview-4x-desktop-coast-rain.png) bleibt erhalten.
+
+Die Fassade und ihre Schattenmaske belegen je 888 × 496 Pixel, die Laternenkammer 240 × 264 Pixel. Sie teilen den Ursprung der Insel. Das Spiel hält das trockene Turmmauerwerk für weitere Aufbauten vor. Die vorhandenen Schneeflächen folgen der Schneehöhe. Für Sichtprüfung und Spiegelung rechnet das Spiel die neuen Flächen auf das logische Raster zurück.
+
+Die 4×-Abnahme in Chrome mit Regen ergab an der Küste 23,76 Bilder/s bei 1440 × 900 und 23,75 Bilder/s im emulierten Hochformat bei 390 × 844. Die Zeichenzeit am 95. Perzentil lag bei 1,8 und 2,0 ms. Die Messung stammt aus `check:acceptance -- --preview-4x`. Ein Test auf einem echten Telefon steht aus.
+
 ## Nachprüfen
 
-- `npm run check:graphics` vergleicht die 52 Ausgangsbilder, je sechs Regenbilder in 2× bis 4× und zwei 4×-Schlafbilder. Der Test prüft Spielzustand, Wetter, Licht, Kameradaten und Trefferflächen in allen vier Durchläufen und misst die Leistung mit 4×. Nach dem Aufwachen muss die ursprüngliche Bettansicht zurückkehren.
+- `npm run check:graphics` vergleicht die 52 Ausgangsbilder, je sechs Regenbilder in 2× bis 4× und zwei 4×-Schlafbilder. Dazu kommen 22 Gebäudeausschnitte. Der Test prüft Spielzustand, Wetter, Licht, Kameradaten und Trefferflächen in allen vier Durchläufen und misst die Leistung mit 4×. Er prüft alle fünf Bauzustände bei angehaltener Uhr, Schnee und Tauwetter, die Kammer bei 0, 1, 50 und 100 % sowie eine Umdrehung pro Linsenstufe. Nach dem Aufwachen muss die ursprüngliche Bettansicht zurückkehren.
 - `npm run check:graphics -- --quick` lässt die Zeitmessung aus. Der Wechseltest prüft bei ruhender Szene die feinen Bildpunkte, die Wiederholbarkeit jeder Stufe, die Anzahl der Grafikobjekte und den Erhalt der Wolkentextur.
 - `npm run check:acceptance -- --preview-4x` aktiviert 4× für den Wetter-, Sichtbarkeits-, Bedienungs- und Dauerlauf. Mit `--preview-3x` läuft die Prüfung in 3×, mit `--preview` in 2× und ohne Zusatz in 1×.
 - `npm run check:bedroom -- --preview-4x` prüft das Schlafzimmer einschließlich Möbeln, Schlaf, Ton und Nachtmodus in 4×.
-- `npm run check:graphics -- --samples-4x` erneuert die 4×-Bilder und deren Messprotokoll. Für 3× heißt der Zusatz `--samples-3x`, für 2× `--samples`. Mit `--samples-bedroom` werden die Regenbilder des Schlafzimmers in allen Probenstufen neu aufgenommen. Die erstmalige Aufnahme mit `--baseline` verlangt ein noch nicht vorhandenes Zielverzeichnis und kann diesen Bestand daher nicht überschreiben.
+- `npm run check:graphics -- --buildings` erneuert nur die 24 Küstenbilder der dritten Etappe mit dem Präfix `buildings-4x-`. Die Regenbilder zeigen die ganze Szene. Die übrigen Bilder zeigen Ausschnitte aus denselben Aufnahmen wie in den [Ausgangsdaten](baseline.json).
+- `npm run check:graphics -- --samples-4x` erneuert die 4×-Innenbilder und das Messprotokoll. Für 3× heißt der Zusatz `--samples-3x`, für 2× `--samples`. Mit `--samples-bedroom` werden die Regenbilder des Schlafzimmers in allen Probenstufen neu aufgenommen. Die erstmalige Aufnahme mit `--baseline` verlangt ein noch nicht vorhandenes Zielverzeichnis und kann diesen Bestand daher nicht überschreiben.
 
 Bei abweichender Chrome-Version kann die PNG-Kodierung abweichen. Unterschiede vor einer Neuaufnahme überprüfen.

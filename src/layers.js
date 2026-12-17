@@ -87,10 +87,13 @@ export function createLayers(stage) {
     ctx.save()
     ctx.globalCompositeOperation='destination-out'
     function cover(sprite) {
-      // The base art already supplies the original silhouette at 1×.
+      // Overlays have a base silhouette. Replacement buildings supply their
+      // own alpha, sampled back onto the logical grid at the camera offset.
       if(!sprite.visible || !sprite.alpha || samples.has(sprite)) return
       ctx.globalAlpha=sprite.alpha
-      ctx.drawImage(sprite.texture.source.resource,sprite.x,sprite.y)
+      const source=sprite.texture.source.resource
+      if(sprite.scale.x===1) ctx.drawImage(source,sprite.x,sprite.y)
+      else ctx.drawImage(source,sprite.x,sprite.y,sprite.width,sprite.height)
     }
     if(sky) {
       const layers=planes.weather.children

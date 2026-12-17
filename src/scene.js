@@ -30,13 +30,13 @@ export async function createScene(canvas, state, controls, ambience, observe) {
   let world, ray, glow, sea, shore, land, water, tint, daylight, lastAppearance
   let sun, moon, moonPixels, moonPhase, updateWeather, updateShadows, updateGround
   let cutter, cutting
-  let forest, trees, front, particles, buildings, shade, gallery, landing, mirror
+  let forest, trees, front, particles, showBuildings, landing, mirror
   const fireflies = createFireflies()
   const frame = createSceneFrame()
   const particleStep = createParticleStep()
   document.addEventListener('visibilitychange',()=>particleStep(0))
   const stepCat = createCat(calendar(state.elapsed).day)
-  let room, inside, bearings, bedroom, upstairs, showTowerDetail
+  let room, inside, bearings, bedroom, upstairs
   const { camera } = frame
   const { layer, detail, placeBeam, clear, showRoom, inSight } = createLayers(app.stage)
   const game = canvas.parentElement
@@ -86,19 +86,51 @@ export async function createScene(canvas, state, controls, ambience, observe) {
     cutting = surface(40,36)
     cutting.ctx.translate(12,32)
     cutter = layer('woodcutter',cutting)
-    buildings = layer('house',base.house)
-    showTowerDetail = detail(buildings,towerDetail)
-    shade = layer('house',houseShade(base.house,layout,state.plot))
-    gallery = layer('gallery',base.glass)
+    function mount({house,glass,shade,scale}) {
+      const walls=layer('house',house)
+      const shadow=layer('house',shade)
+      const chamber=layer('gallery',glass)
+      const sprites=[walls,shadow,chamber]
+      for(const sprite of sprites) sprite.scale.set(1/scale)
+      function place(sprite,pixels,{x,y}) {
+        sprite.position.set(x+(pixels.x??-layout.originX),y+(pixels.y??-layout.originY))
+      }
+      return {walls,chamber,sprites,position(current) {
+        place(walls,house,current)
+        place(shadow,house,current)
+        place(chamber,glass,current)
+        const {sky,rain,storm,thunderstorm,flash}=current
+        shadow.alpha=(0.36*(1-sky.daylight)+0.16*(1-sky.direct)+0.08*rain+
+          0.1*storm+0.15*thunderstorm)*(1-flash*0.6)
+      }}
+    }
+    const original=mount({...base,shade:houseShade(base.house,layout,state.plot),scale:1})
+    const sample=detail(original.walls,towerDetail)
+    let fine,active
     landing = layer('landing',base.front)
     function reflectIsland() {
-      mirror.ctx.clearRect(0,0,layout.width,layout.height)
-      for (const plane of [base.land,base.house,base.glass,base.front]) mirror.ctx.drawImage(plane.canvas,0,0)
+      const {ctx}=mirror
+      ctx.clearRect(0,0,layout.width,layout.height)
+      ctx.drawImage(base.land.canvas,0,0)
+      for(const sprite of [active.walls,active.chamber]) {
+        ctx.drawImage(sprite.texture.source.resource,sprite.x-land.x,sprite.y-land.y,sprite.width,sprite.height)
+      }
+      ctx.drawImage(base.front.canvas,0,0)
     }
-    reflectIsland()
+    showBuildings=(scale,current)=>{
+      if(scale===4) fine??=mount(base.fineBuildings())
+      const next=scale===4?fine:original
+      next.position(current)
+      sample(scale===4?1:scale,current.x,current.y)
+      if(next===active) return
+      for(const sprite of original.sprites) sprite.visible=next===original
+      if(fine) for(const sprite of fine.sprites) sprite.visible=next===fine
+      active=next
+      reflectIsland()
+    }
     updateGround=current=>{
       if(!base.settle?.(current)) return false
-      for(const sprite of [buildings,gallery,landing]) sprite.texture.source.update()
+      for(const sprite of [active.walls,active.chamber,landing]) sprite.texture.source.update()
       reflectIsland()
       return true
     }
@@ -140,9 +172,7 @@ export async function createScene(canvas, state, controls, ambience, observe) {
     }
     world.x = current.x
     world.y = current.y
-    for (const sprite of [land,buildings,shade,gallery,landing]) sprite.position.set(current.landX,current.landY)
-    shade.alpha=(0.36*(1-sky.daylight)+0.16*(1-sky.direct)+0.08*rain+
-      0.1*current.storm+0.15*current.thunderstorm)*(1-current.flash*0.6)
+    for (const sprite of [land,landing]) sprite.position.set(current.landX,current.landY)
     forest.position.set(current.x-48,current.landY)
     if (inside !== controls.inside || upstairs !== controls.bedroom) {
       inside = controls.inside
@@ -160,9 +190,9 @@ export async function createScene(canvas, state, controls, ambience, observe) {
     // continue on their original grid.
     const resolution = controls.detailScale
     if(app.renderer.resolution!==resolution) app.renderer.resize(world.w,world.h,resolution)
-    if(!inside) showTowerDetail(resolution,current.x,current.y)
-    else if(upstairs) bedroom.showDetail(resolution,0,0,current.sleeping)
-    else room.showDetail(resolution)
+    showBuildings(resolution,current)
+    if(upstairs) bedroom.showDetail(resolution,0,0,current.sleeping)
+    else if(inside) room.showDetail(resolution)
     if (!inside) controls.positionDoor(current,world)
     glow.position.set(current.lampX,current.lampY)
     placeBeam(ray,light)

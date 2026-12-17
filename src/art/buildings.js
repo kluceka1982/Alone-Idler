@@ -9,13 +9,15 @@ const towerWindows=[[-12,-82],[7,-52],[14,-23]]
 const cottageWindows=[-120,-91,-62]
 
 // Keep pools of light around inhabited windows as the unlit masonry cools.
-export function houseShade(house,layout,plot) {
-  const {width,height,originX,originY,compact}=layout
+export function houseShade(house,layout,plot,scale=1) {
+  const {originX,originY,compact}=layout
+  const {width,height}=house.canvas
   const shade=surface(width,height)
   const {ctx,rect,glow}=shade
   ctx.drawImage(house.canvas,0,0)
   ctx.globalCompositeOperation='source-in'
   rect('#08152a',0,0,width,height)
+  ctx.scale(scale,scale)
   ctx.translate(originX,originY)
   ctx.globalCompositeOperation='destination-out'
   function pool(x,y,radius) {

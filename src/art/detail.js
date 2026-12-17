@@ -13,37 +13,37 @@ const ivy=['#112129','#26352e','#455435','#848445','#c6ab58']
 function masonry(p,scale) {
   const rand=random(1893)
   const unit=scale/2
-  for(let row=0;row<13;row++) {
-    for(let start=Math.round((-54-rand(0,17))*unit);start<52*unit;) {
+  const full=scale===4
+  const left=full?-64:-54, right=full?64:52
+  for(let row=0;row<(full?24:13);row++) {
+    for(let start=Math.round((left-rand(0,17))*unit);start<right*unit;) {
       const end=start+Math.round(rand(14,32)*unit), tone=rand(-1,1)*0.38
       for(let x=start;x<end;x++) {
-        const t=x/(49*unit)
-        const top=row*5*scale-Math.round(3*scale*t*t)
+        const t=x/((full?41+row*.92:49)*unit)
+        const top=row*5*scale-Math.round(3*scale*(x/(49*unit))**2)
         const shade=Math.min(6,Math.max(0,Math.floor(1.45+6*(t+0.38)**2+tone)))
         for(let dy=0;dy<5*scale;dy++) {
           const y=top+dy
-          if(y<0 || y>=63*scale) continue
-          const radius=(20+Math.floor(y/scale*0.092))*scale
-          // Leave the left edge of the snowy cottage roof uncovered.
-          const roofEdge=scale===4 ? -21 : -19
-          if(x< -radius || x>=radius+scale || (y>41*scale && x<roofEdge*scale && y<51*scale)) continue
+          if(y<0 || y>=(full?115:63)*scale) continue
+          const radius=20*scale+(full?Math.floor(y*.092):Math.floor(y/scale*.092)*scale)
+          if(x< -radius || x>=radius+scale || (!full && y>41*scale && x< -19*scale && y<51*scale)) continue
           const band=row>=5 && row<10
           const palette=band?red:stone
           const joint=(dy===0 || x===start || (dy===1 && x===start+1))
           p.rect(palette[shade],x,y)
           if(joint && rand(0,7)) p.rect(rand()?'#201c2b9c':'#29222c71',x,y)
           else if(dy===1 && rand(0,4)) p.rect('#fff1cd51',x,y)
-          else if(!rand(0,scale===4?50:19)) p.rect(rand()?'#181c2a75':'#ffe6b74e',x,y)
-          if(band && !rand(0,scale===4?136:45)) p.rect(stone[Math.min(6,shade+1)],x,y)
+          else if(!rand(0,full?50:19)) p.rect(rand()?'#181c2a75':'#ffe6b74e',x,y)
+          if(band && !rand(0,full?136:45)) p.rect(stone[Math.min(6,shade+1)],x,y)
           if(scale>=3) {
             if(x===start+1 && dy>1) p.rect('#fff1bd48',x,y)
             if(dy===5*scale-1 || x===end-1) p.rect('#20152c41',x,y)
-            if(!rand(0,scale===4?121:62)) {
+            if(!rand(0,full?121:62)) {
               p.rect('#27243480',x,y,2)
               p.rect('#fff2be78',x,y+1)
             }
           }
-          if(scale===4) {
+          if(full) {
             // Pitted limewash, a bevel on the lower face and chipped corners.
             if(dy===2 && x>start+2 && x<end-3) p.rect('#fff3cf25',x,y)
             if(dy>=17) p.rect('#26182d30',x,y)
@@ -152,24 +152,41 @@ function fineWindow({rect,line,oval,glow},x,y) {
   glow(x,y+9,43,'#ff912a39')
 }
 
+export function towerWall4(p) {
+  p.ctx.save()
+  p.ctx.translate(0,-95*4)
+  for(let y=0;y<460;y++) {
+    const r=83+Math.floor(y*.092)
+    p.rect(ink,-r,y,2*r+4)
+  }
+  masonry(p,4)
+  // Fine branching splits in the red limewash, with a bright exposed lip.
+  const rand=random(324)
+  for(const [x,y,dir] of [[-60,114,1],[-28,148,-1],[9,96,-1],[74,113,-1],[-9,198,1],[-77,169,1],[15,249,-1]]) {
+    for(let i=0;i<16;i++) {
+      const a=x+rand(-8,9),b=y+rand(-1,17),w=rand(1,5)
+      p.rect('#3019258a',a,b,w,rand(1,4))
+      p.rect('#efc58d80',a,b+1,w)
+    }
+    for(const [a,b,c,d] of [[0,0,3,7],[3,7,0,12],[0,12,6,16],[6,16,5,24],[0,12,-7,15]]) {
+      p.line('#2b1624c7',x+a*dir,y+b,x+c*dir,y+d,2)
+      p.line('#efb5779a',x+a*dir+2,y+b,x+c*dir+2,y+d)
+    }
+  }
+  lanternWindow(p,-38,52)
+  lanternWindow(p,38,172)
+  lanternWindow(p,66,288)
+  for(const branch of [[-54,282,13,51],[-49,270,34,32],[-50,277,-13,28],[-39,241,16,16],[-26,250,6,20]]) {
+    leaves(p,...branch)
+  }
+  p.ctx.restore()
+}
+
 export function towerDetail(scale) {
   const p=detailSurface(-25,-95,51,71,scale)
   p.ctx.translate(25*scale,0)
   masonry(p,scale)
-  if(scale===4) {
-    // Fine branching splits in the red limewash, with a bright exposed lip.
-    for(const [x,y,dir] of [[-60,114,1],[-28,148,-1],[9,96,-1],[74,113,-1],[-9,198,1]]) {
-      for(const [a,b,c,d] of [[0,0,3,7],[3,7,0,12],[0,12,6,16],[6,16,5,24],[0,12,-7,15]]) {
-        p.line('#2b1624c7',x+a*dir,y+b,x+c*dir,y+d,2)
-        p.line('#efb5779a',x+a*dir+2,y+b,x+c*dir+2,y+d)
-      }
-    }
-    lanternWindow(p,-38,52)
-    lanternWindow(p,38,172)
-    for(const branch of [[-54,282,13,51],[-49,270,34,32],[-50,277,-13,28],[-39,241,16,16],[-26,250,6,20]]) {
-      leaves(p,...branch)
-    }
-  } else if(scale===3) {
+  if(scale===3) {
     fineWindow(p,-29,39)
     fineWindow(p,29,129)
     leaves(p,-39,211,12,35)
