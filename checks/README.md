@@ -87,7 +87,7 @@ Zusätzlich vergleicht der Browser die beiden Hälften aller acht ziehenden Wolk
 
 Seit Version 0.11.1 enthalten die Prüfsummen der Stube die neue Platzwahl der Katze und die zusammenlaufenden Tropfen. `test/study.test.js` vergleicht die Schlafplätze bei verschiedenen Wetterlagen, Tageszeiten und mit ausgelegtem Webteppich. `test/glass.test.js` prüft das Zusammenlaufen, die Länge der Spuren und die Grenzen jeder Scheibe.
 
-Im Desktop-Durchlauf berechnet Chrome zusätzlich 57 Sekunden Spielton mit einem `OfflineAudioContext`. Der Test prüft die Pause nach vier Akkorden, die Geräusche an der Küste und in der Stube sowie den Glockenschlag bei stummgeschalteter Umgebung.
+Im Desktop-Durchlauf berechnet Chrome zusätzlich 75 Sekunden Spielton mit einem `OfflineAudioContext`. Der Test prüft die Musikpause nach dem Frühlingslied, die Geräusche an der Küste und in der Stube sowie den Glockenschlag bei stummgeschalteter Umgebung. Danach wechselt er in den Sommer und während der Musik weiter durch alle Jahreszeiten bis zum nächsten Frühling.
 
 Nach den Außenbildern prüft derselbe Lauf je zwanzig Hin- und Rückwege mit eingeschaltetem Ton. Der Test vergleicht den Angelauftrag mit durchgehendem Fortschritt, prüft den Regen und die Rückkehr zum verschobenen Ausschnitt bei 150 % und zählt Texturen, Ticker-Listener und neu angelegte Audioknoten. Die Prüfung umfasst auch ein Standbild bei ausgeschalteten Animationen. Die Innenbilder in [study](study) lassen sich getrennt mit `npm run check:scene -- --record-room` erneuern. Die bisherigen Außenbilder bleiben dabei unverändert.
 

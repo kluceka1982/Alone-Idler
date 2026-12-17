@@ -1,6 +1,11 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.11.7',
+    title: 'Vier Lieder für die Wache',
+    story: 'Für jede Jahreszeit habe ich nun ein eigenes Lied. Wenn ich das Herbstlied summe, gehe ich die Turmtreppe ganz von selbst im Dreiertakt hinauf. Im Winter höre ich zwischen zwei hellen Tönen die Wellen an die Pfähle schlagen.',
+  },
+  {
     version: '0.11.6',
     title: 'Freier Blick zum Steg',
     story: 'Ich habe meine Arbeitszettel in eine schmale Reihe unter das Fenster gesteckt. Neben die Zahlen für Holz, Fisch und Münzen ziehe ich jetzt kleine Striche, die mit den Vorräten wachsen. Vom Tisch aus sehe ich wieder bis hinunter zum Steg.',

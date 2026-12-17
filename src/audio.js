@@ -1,10 +1,10 @@
 import { islandSounds } from './ambience.js'
+import { playPhrase } from './music.js'
 
-// Slow open chords with overlapping decays, plus a separate short feedback voice.
 export function createAudio() {
   let context, output, loop, outside, room, coast
   const buses = {}
-  let bar = 0
+  let season = 0, track
   const voices = new Set()
   let sea, breeze, shower, noise, lastCue, muteTimer
   let sounds, purr, glass, nextGull, nextCreak
@@ -145,7 +145,7 @@ export function createAudio() {
     lastCue=cue
   }
 
-  function note(midi, start, duration, level, attack, type = 'sine',bus=buses.music) {
+  function note(midi, start, duration, level, attack, type = 'sine',bus=track) {
     const tone = context.createOscillator()
     const envelope = context.createGain()
     tone.type = type
@@ -160,15 +160,34 @@ export function createAudio() {
     tone.stop(start+duration)
   }
 
-  function music() {
-    const chords = [[50,57,64,69,76],[45,52,61,69,73],[47,54,62,66,74],[43,50,59,64,71]]
-    const chord = chords[bar++ % chords.length]
+  function music(index = 0) {
     const now = context.currentTime
-    chord.slice(0,3).forEach((pitch,i) => note(pitch,now+i*0.18,10,0.07,1.9))
-    note(chord[3],now+1.4,5,0.042,0.09)
-    note(chord[4],now+3.9,4,0.03,0.11)
-    // Let the final chord die away before 24–48 seconds of island sounds alone.
-    loop=setTimeout(music,bar%chords.length?7200:34360+Math.random()*24000)
+    const {next,seconds} = playPhrase(season,index,(pitch,offset,...voice) =>
+      note(pitch,now+offset,...voice))
+    // Leave 24–48 seconds for the island alone after the last note fades.
+    const rest = next===0 ? 24+Math.random()*24 : 0
+    loop = setTimeout(() => music(next),(seconds+rest)*1000)
+  }
+
+  function startTrack() {
+    const nextTrack = context.createGain()
+    if (loop) {
+      clearTimeout(loop)
+      // Fade even the notes already scheduled for later in the old phrase.
+      const now = context.currentTime
+      track.gain.setTargetAtTime(0,now,0.35)
+      nextTrack.gain.setValueAtTime(0,now)
+      nextTrack.gain.setTargetAtTime(1,now,0.35)
+    }
+    track = nextTrack
+    track.connect(buses.music)
+    music()
+  }
+
+  function setSeason(current) {
+    if (season===current) return
+    season = current
+    if (loop) startTrack()
   }
 
   async function enable(on,levels) {
@@ -191,8 +210,7 @@ export function createAudio() {
     output.gain.setTargetAtTime(0.45,context.currentTime,0.06)
     nextGull=context.currentTime+4+Math.random()*5
     nextCreak=context.currentTime+9+Math.random()*6
-    bar=0
-    music()
+    startTrack()
   }
 
   function effect(kind) {
@@ -205,5 +223,5 @@ export function createAudio() {
     pitches.forEach((pitch,i) => note(pitch,context.currentTime+i*0.12,1.1,0.065,0.025,'triangle',buses.feedback))
   }
 
-  return { enable, effect, ambience, setLevels }
+  return { enable, effect, ambience, setLevels, setSeason }
 }

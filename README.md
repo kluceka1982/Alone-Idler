@@ -44,7 +44,9 @@ Nur der freie Platz im Lager kann Ladung aufnehmen. Das Logbuch zählt die Ankü
 
 Bei Regen sammeln sich Tropfen an den Scheiben und laufen gemeinsam bis zur nächsten Sprosse. Die Katze sucht sich je nach Tageslicht, Wetter und Jahreszeit einen Platz am Ofen, auf dem Stuhl, auf dem Teppich oder auf dem Fensterbrett. Den blauen Webteppich mag sie besonders. Manchmal spitzt sie die Ohren und folgt mit den Augen einem Punkt in der Luft.
 
-Mit eingeschaltetem Ton hörst du draußen Möwen und das Knarren des Stegs. In der Stube klingt die See gedämpft. Zwischen den Musikstücken hörst du den Regen am Glas, das Gebälk, den Kessel und das Schnurren der Katze beim Putzen und Schlafen. Musik, Umgebung und Rückmeldungen lassen sich getrennt regeln.
+Jede Jahreszeit hat ein eigenes Lied. Beim Wechsel der Jahreszeit blendet die Musik sanft zum nächsten Stück über. Musik, Umgebung und Rückmeldungen lassen sich getrennt regeln.
+
+Mit eingeschaltetem Ton hörst du draußen Möwen und das Knarren des Stegs. In der Stube klingt die See gedämpft. Zwischen den Musikstücken hörst du den Regen am Glas, das Gebälk, den Kessel und das Schnurren der Katze beim Putzen und Schlafen.
 
 Nach dem Gewächshaus kannst du unter **Ausbau → Werkbank** für 32.000 Holz und 48.000 Münzen die Werkbank bauen. In der Stube öffnet auch ein Klick auf den kleinen Tisch mit dem Schraubstock die Werkbank.
 
@@ -122,7 +124,7 @@ Bei jedem Push auf `main` führt [GitHub Actions](https://github.com/kluceka1982
 | `src/scene.js` | PixiJS-Bühne, Texturen, Skalierung und Animationstakt |
 | `src/art/` | Pixel-Zeichenfunktionen, Landschaft, Gebäude, Bewegung und Symbole |
 | `src/ui.js` | Eingaben, Anzeigen und Rückmeldungen |
-| `src/audio.js`, `src/ambience.js` | Zur Laufzeit erzeugte Musik und Geräusche über die Web Audio API |
+| `src/audio.js`, `src/music.js`, `src/ambience.js` | Zur Laufzeit erzeugte Musik und Geräusche über die Web Audio API |
 | `test/` | Automatisierte Tests für Spiellogik und Spielstände |
 
 Alle Grafiken entstehen lokal im Code. PixiJS setzt die Ebenen mit dem Canvas-Renderer zusammen. Vite bündelt die Schriften Jersey 10 und Nunito aus den Fontsource-Paketen. Das Spiel lädt keine Bilder, Schriften oder Audiodateien von externen Diensten.
