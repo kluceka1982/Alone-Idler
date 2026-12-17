@@ -8,9 +8,33 @@ import { DAY } from '../src/game/calendar.js'
 import { createSceneFrame, viewport } from '../src/sceneFrame.js'
 import { keeperPose } from '../src/art/keeper.js'
 import { bedroomLayout } from '../src/art/bedroom.js'
+import { createCat } from '../src/art/cat.js'
+import { roomLayout } from '../src/art/study.js'
 import { playPhrase, songFor } from '../src/music.js'
 
 const restore = s => importProgress(exportProgress(s,false),false)
+
+test('sleep keeps the cat out of the study and off the coast until the keeper wakes',()=>{
+  const view=viewport(1280,748)
+  const room=roomLayout(view.w,view.h)
+  const scene=createSceneFrame(), step=createCat()
+  const state=newGame(0)
+  const pose=(inside,join=false)=>step(scene.step(100,view,state),room,false,{inside,join,camp:view.layout.camp})
+  state.motion=false
+  assert.equal(pose(true).place,'sill')
+  assert.equal(pose(false,true).place,'camp')
+  toggleSleep(state)
+  assert.equal(pose(false,true),null)
+  assert.equal(pose(true),null)
+  toggleSleep(state)
+  assert.equal(pose(true).place,'sill')
+  state.motion=true
+  advance(state,90000)
+  assert.equal(pose(true),null)
+  assert.equal(pose(false),null)
+  advance(state,570000)
+  assert.ok(pose(true))
+})
 
 test('the armchair stays beside the stove and clear of the bedside table across screen sizes',()=>{
   for(const [width,height] of [[276,284],[320,482],[390,758],[844,338],[1280,748],[1920,1028],[2560,1028]]) {

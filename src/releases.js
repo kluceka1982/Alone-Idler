@@ -1,6 +1,11 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.20.3',
+    title: 'Eine kleine schwarze Kugel',
+    story: 'Wenn ich schlafen gehe, bleibt das Fensterbrett in der Stube leer. Oben im Sessel rollt sich die Katze so klein zusammen, dass ringsum noch die helle Wolldecke zu sehen ist.',
+  },
+  {
     version: '0.20.2',
     title: 'Zwischen zwei Wellen',
     story: 'Heute Nacht habe ich noch eine Weile dem leisen Knistern im Ofen gelauscht. Immer wenn sich die Brandung zurückzog, hörte ich die Katze im Sessel schnurren.',

@@ -205,6 +205,13 @@ export function createJournal(state,{view,save,bell,openFeeding}) {
     if(step) return {title:step.chapter,text:step.text,condition:step.condition}
     let [title,text,label]=steps[next]
     if(next==='tide') title+=' · '+stamp(highWater(story().three))
+    if(state.sleepSince!=null && next==='glass') {
+      text='Sieh durch die Scheibe und vergleiche die Lichter mit deiner Skizze vom Steg.'
+    }
+    if(state.sleepSince!=null && next==='cat') {
+      text='Die Katze schläft im Sessel im Schlafzimmer. Nach dem Aufwachen kannst du sie wieder am Fenster der Wärterstube beobachten.'
+      label='Zum Schlafzimmer'
+    }
     if(next==='return' && !view.inside) {
       label='Zurück in die Stube'
       text='Kehre in die Wärterstube zurück und schau nach, was die Katze entdeckt hat.'
@@ -508,14 +515,15 @@ export function createJournal(state,{view,save,bell,openFeeding}) {
     const next=nextClue(state)
     if(view.inside && next==='glass' && state.sound && !rang) rang=bell()
     const c=calendar(state.elapsed)
-    const key=[next,view.inside,Object.keys(story()).length,c.day,c.tide,c.night,state.levels.pier,state.plot,isFull(state,'fish'),state.cutters,state.rafts,state.workshop?.active,state.surveys.length].join()
+    const sleeping=state.sleepSince!=null
+    const key=[next,view.inside,sleeping,Object.keys(story()).length,c.day,c.tide,c.night,state.levels.pier,state.plot,isFull(state,'fish'),state.cutters,state.rafts,state.workshop?.active,state.surveys.length].join()
     if(key===last) return
     last=key
     const mapped=story().map!==undefined
     $('arch').hidden=!mapped || view.inside
     $('glass').hidden=!mapped
     $('cup').hidden=story().return===undefined || story().cleared===true
-    $('cat-clue').hidden=next!=='cat'
+    $('cat-clue').hidden=next!=='cat' || sleeping
     const target=steps[next]?.[3]
     for(const el of document.querySelectorAll('.clue')) el.classList.toggle('marked',el.id===target)
     const storyReady=next ? next!=='tide' : available(state,nextStep(state))
@@ -523,6 +531,7 @@ export function createJournal(state,{view,save,bell,openFeeding}) {
     $('journal').classList.toggle('marked',storyReady || albumReady)
     navigation.querySelector('[data-page=diary]').classList.toggle('marked',storyReady)
     navigation.querySelector('[data-page=album]').classList.toggle('marked',albumReady)
+    if(dialog.open && sleeping && page==='cat-clue') return open('diary',false)
     if(dialog.open && (['diary','log','book','archive','album','surveys',...tools].includes(page) || !next && ['map','glass','arch','cup'].includes(page) || page==='glass' && next==='glass')) {
       refreshPage()
     }
@@ -533,6 +542,7 @@ export function createJournal(state,{view,save,bell,openFeeding}) {
     if(!steps[next]?.[3]) return
     dialog.close()
     if(next==='return') return $('enter').click()
+    if(next==='cat' && state.sleepSince!=null) return $('to-bedroom').click()
     const target=steps[next][3]
     if(view.bedroom) $('to-study').click()
     if(view.inside!==(target!=='arch')) $('enter').click()

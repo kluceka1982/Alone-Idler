@@ -3,47 +3,46 @@ import { door } from './anchors.js'
 
 const fur='#0a101d', sheen='#212639', rim='#f2ad5c'
 
-// Seen close up on the armchair, tucked behind the tip of her tail.
+// Draw at the scale of the study cat so the single-pixel whiskers stay crisp.
 export function dozingCat({oval,line,poly,rect},time) {
   const breath=Math.round(Math.sin(time*1.6)*0.7)
-  oval('#662132ac',0,1,26,3)
-  oval(rim,5,-10,20,13+breath)
-  oval(fur,5,-9,20,13+breath)
-  oval(sheen,7,-12,16,9+breath)
-  oval('#343043',10,-16-breath,9,3)
-  line('#87523f',3,-21-breath,13,-20-breath)
-  oval(fur,4,-7,15,6)
+  oval('#662132ac',0,1,18,2)
+  oval(rim,4,-7,14,9+breath)
+  oval(fur,4,-6,14,9+breath)
+  oval(sheen,5,-8,11,6+breath)
+  oval('#343043',7,-11-breath,6,2)
+  line('#87523f',2,-15-breath,9,-14-breath)
+  oval(fur,3,-5,10,4)
   // Pointed ears, closed eyes and the warm edge of a cheek.
-  poly(rim,-24,-10,-24,-25,-14,-18,-9,-18,-2,-25,0,-10)
-  poly(fur,-23,-10,-23,-23,-14,-17,-9,-17,-2,-24,0,-10)
-  poly('#ae604c',-21,-15,-22,-21,-16,-16)
-  poly('#8a4743',-8,-16,-3,-21,-3,-13)
-  oval(fur,-13,-9,12,10)
-  oval('#1d1c2b',-14,-10,10,7)
-  line(rim,-25,-11,-24,-6)
-  for(const a of [-20,-11]) {
-    rect('#eeb173',a,-10)
-    rect('#ffd69a',a+1,-9,4)
-    rect('#eeb173',a+5,-10)
+  poly(rim,-17,-7,-17,-18,-10,-13,-6,-13,-1,-18,0,-7)
+  poly(fur,-16,-7,-16,-16,-10,-12,-6,-12,-1,-17,0,-7)
+  poly('#ae604c',-15,-10,-15,-14,-11,-11)
+  poly('#8a4743',-6,-11,-2,-15,-2,-9)
+  oval(fur,-9,-6,8,7)
+  oval('#1d1c2b',-10,-7,7,5)
+  line(rim,-17,-8,-17,-5)
+  for(const a of [-14,-8]) {
+    rect('#eeb173',a,-8)
+    rect('#ffd69a',a+1,-7,3)
+    rect('#eeb173',a+4,-8)
   }
-  rect('#ed9579',-14,-7,3)
-  rect('#c66c57',-13,-6)
+  rect('#ed9579',-10,-5,3)
+  rect('#c66c57',-9,-4)
   for(const d of [-1,1]) {
-    line('#e59b69',-13+d*6,-6,-13+d*15,-8)
-    line('#946753',-13+d*7,-5,-13+d*14,-4)
+    line('#e59b69',-9+d*5,-4,-9+d*11,-5)
+    line('#946753',-9+d*5,-3,-9+d*10,-2)
   }
-  for(const x of [-19,-11]) {
-    oval(fur,x,0,5,3)
-    line('#b97a58',x-3,0,x-1,-1)
+  for(const x of [-13,-7]) {
+    oval(fur,x,0,4,2)
+    line('#b97a58',x-2,0,x-1,-1)
   }
-  for(let i=0;i<27;i++) {
-    const b=-7+Math.round(7*Math.sin(i*Math.PI/37))
-    oval(fur,24-i,b,3)
-    rect(i<17?'#4c4352':'#9a583a',24-i,b-2,1,2)
+  for(let i=0;i<19;i++) {
+    const b=-5+Math.round(5*Math.sin(i*Math.PI/26))
+    oval(fur,17-i,b,2)
   }
-  line('#6c4450',2,-3,14,-3)
-  line('#453545',14,-3,21,-6)
-  line('#c97541',-3,-3,2,-3)
+  line('#6c4450',2,-2,10,-2)
+  line('#453545',10,-2,16,-4)
+  line('#c97541',-2,-2,2,-2)
 }
 
 function position(place,l) {
@@ -98,6 +97,11 @@ export function createCat(day=1) {
     const {time,rain,sky}=frame
     const dt=time-lastTime
     lastTime=time
+    // The bedroom draws its own curled pose. Cancel even a trip in progress.
+    if(frame.sleeping || coast?.bedroom) {
+      trip=0
+      return null
+    }
     if(coast && (trip || coast.join)) {
       const {camp,join,inside}=coast
       if(!frame.motion || inside) trip=join?1:0

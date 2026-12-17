@@ -192,20 +192,21 @@ export async function createScene(canvas, state, controls, ambience, observe) {
     water.texture.source.update()
     const pose = keeperPose(state,world.layout,time,controls.feeding,current.fire)
     const clue = inside && lights===2 && journal.cat===undefined
-    const cat = upstairs ? {action:'sleep'} : stepCat(current,world.roomLayout,state.workshop?.pieces.rug?.shown,{
-      camp:world.layout.camp,join:pose.atFire && !clue,inside,
+    const cat = stepCat(current,world.roomLayout,state.workshop?.pieces.rug?.shown,{
+      camp:world.layout.camp,join:pose.atFire && !clue,inside,bedroom:upstairs,
     })
+    const roomCat=cat?.place==='camp'?null:cat
     if (upstairs) {
       bedroom.draw(current,state.workshop?.pieces)
     } else if (inside) {
       const {pane}=room.layout
-      if(clue) {
+      if(clue && roomCat) {
         const lookingRight=state.journal.shore!==undefined
         // Keep the clue on the sill even while the cat reacts to thunder.
-        Object.assign(cat,{x:pane.x+Math.round(pane.width*0.72),y:pane.bottom,dir:lookingRight?1:-1})
-        if(!cat.reacting) cat.action=lookingRight?'sit':'watch'
+        Object.assign(roomCat,{x:pane.x+Math.round(pane.width*0.72),y:pane.bottom,dir:lookingRight?1:-1})
+        if(!roomCat.reacting) roomCat.action=lookingRight?'sit':'watch'
       }
-      room.draw(current,cat.place==='camp'?null:cat,journal.return!==undefined && !journal.cleared,journal,state.workshop)
+      room.draw(current,roomCat,journal.return!==undefined && !journal.cleared,journal,state.workshop)
     } else {
       const brightness = current.date.season===3 ? 0 : moon.alpha*Math.max(0,1-rain*2)
       front.ctx.clearRect(0,0,world.w,world.h)
@@ -223,13 +224,13 @@ export async function createScene(canvas, state, controls, ambience, observe) {
       } else {
         drawKeeper(front,world,current,pose)
       }
-      if(cat.place==='camp') drawCoastCat(front,world,cat,time)
+      if(cat?.place==='camp') drawCoastCat(front,world,cat,time)
       fireflies(front,world,time,brightness,cutter.visible ? pose : null)
       drawRain(front,world,current,2)
       drawSnow(front,world,current,2)
       particles.texture.source.update()
     }
-    ambience(current,pose,inside,cat.place==='camp'?null:cat.action,upstairs)
+    ambience(current,pose,inside,roomCat?.action,upstairs)
     const {wonder}=current
     if(!upstairs && wonder?.alpha>=0.5 && journal[wonder.key]===undefined &&
        Math.abs(state.elapsed-lastProbe)>=200 && !document.hidden && !document.querySelector('dialog[open]')) {
