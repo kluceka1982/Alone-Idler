@@ -77,8 +77,9 @@ header {
 .brand { margin-right: auto; text-shadow: 0 3px #0b1133 }
 .game-title { display: flex; align-items: center; gap: 10px }
 h1 { font: 400 clamp(36px,3.45vw,55px)/0.94 var(--display); white-space: nowrap }
-#version {
+.game-title button {
   pointer-events: auto;
+  white-space: nowrap;
   gap: 5px;
   padding: 0 7px;
   min-height: 28px;
@@ -89,8 +90,12 @@ h1 { font: 400 clamp(36px,3.45vw,55px)/0.94 var(--display); white-space: nowrap 
   font-size: 13px;
   font-weight: 800;
 }
-#version svg, #version:hover, .close:hover { color: var(--gold) }
-#version:hover { border-color: var(--gold) }
+.game-title svg, .game-title button:hover, .close:hover { color: var(--gold) }
+.game-title button:hover { border-color: var(--gold) }
+@media (max-width: 640px) {
+  #about span { display: none }
+  #about { padding: 0; width: 28px }
+}
 #clock { margin: 9px 0 0 2px; gap: 10px; font-size: 16px; color: #edf2ff; font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px #081322, 0 2px #081322 }
 #clock svg { color: var(--gold); width: 20px; height: 20px }
 #clock i { width: 4px; height: 4px; background: #9faed9 }
@@ -484,6 +489,31 @@ dialog :is(button,input,summary,select):focus-visible, #cards button:focus-visib
 #entries h3 span { color: var(--gold); font-size: 23px; white-space: nowrap }
 #entries p { line-height: 1.6 }
 
+.project-info {
+  display: grid;
+  grid-template-columns: 42% 1fr;
+  align-items: center;
+  gap: var(--gutter);
+}
+.project-info img {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--brass);
+  border-radius: 5px;
+}
+.project-info h3:first-child { margin: 0; font-size: 40px }
+.project-info h3 + p { margin-top: 4px }
+.techstack { text-wrap: balance }
+.project-info .copyright {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--edge);
+  color: var(--muted);
+}
+@media (max-width: 559px) {
+  .project-info { grid-template-columns: 1fr; gap: 12px }
+  .project-info img { width: min(100%, 210px); justify-self: center }
+}
 
 @media (max-width: 1080px) {
   .toolbar { padding-inline: 8px; font-size: 15px }

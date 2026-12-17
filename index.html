@@ -35,6 +35,7 @@
           <div class="game-title">
             <h1>Alone</h1>
             <button id="version" aria-haspopup="dialog" aria-controls="logbook" title="Inselchronik öffnen"></button>
+            <button id="about" aria-haspopup="dialog" aria-controls="project" aria-label="Über das Projekt" title="Über das Projekt"><span>Über das Projekt</span></button>
           </div>
           <div id="clock"></div>
         </div>
@@ -65,6 +66,24 @@
         <div id="cards" class="frame" hidden></div>
         <div id="toast" class="frame" role="status" hidden></div>
       </section>
+      <dialog id="project" class="frame" aria-labelledby="project-title">
+        <form method="dialog">
+          <button class="close" aria-label="Schließen"></button>
+          <h2 id="project-title">Über das Projekt</h2>
+          <div class="project-info">
+            <img src="./src/art/glowish-coding.png" width="702" height="760" loading="lazy" alt="GlowishCoding – a bready game experiment">
+            <div>
+              <h3>Alone</h3>
+              <p>Dieses ruhige Idle-Spiel begleitet dich auf dem zweiten Bildschirm. Du wirfst die Angel aus und arbeitest weiter. Beim nächsten Blick zur Insel ist es Abend und das Licht deines Turms streicht über die Wellen.</p>
+              <h3>Techstack</h3>
+              <p class="techstack">JavaScript, HTML, CSS, PixiJS, Web&nbsp;Audio&nbsp;API und Vite</p>
+              <p class="copyright">© 2026 Philipp Kluck</p>
+            </div>
+          </div>
+          <button class="done">Zurück zur Insel</button>
+        </form>
+      </dialog>
+
       <dialog id="guide" class="frame" aria-labelledby="dialog-title">
         <form method="dialog">
           <button class="close" aria-label="Schließen"></button>

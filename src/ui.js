@@ -30,6 +30,8 @@ export function createUI(state, actions) {
   const version = 'v' + releases[0].version
   $('#version').innerHTML = glyph('book') + version
   $('#version').setAttribute('aria-label', version + ' – Inselchronik öffnen')
+  $('#about').insertAdjacentHTML('afterbegin', glyph('info'))
+  $('#about').onclick = () => $('#project').showModal()
   $('#logbook-title').insertAdjacentHTML('afterbegin', icon('lantern'))
   $('#entries').innerHTML = releases.map(entry =>
     `<article data-version="${entry.version}">

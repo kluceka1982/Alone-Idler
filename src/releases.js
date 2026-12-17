@@ -1,6 +1,16 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.15.2',
+    title: 'Eine Ziffer in Tinte',
+    story: 'Beim ersten Licht fiel mir auf, dass ich mich in der Jahreszahl neben meinem Namen um zehn Jahre vertan hatte. Mit der feinen Feder habe ich aus der Eins eine Zwei gemacht.',
+  },
+  {
+    version: '0.15.1',
+    title: 'Auf dem Vorsatzblatt',
+    story: 'Heute habe ich vorn in die Chronik ein paar Zeilen über die Insel geschrieben und meinen Namen daruntergesetzt. Während die Tinte trocknete, strich der Schein des Turms über das Blatt.',
+  },
+  {
     version: '0.15.0',
     title: 'Zuflucht im Turm',
     story: 'Beim ersten Donner hob die Katze den Kopf und sah mich mit großen Augen an. Noch ehe das Grollen über der See verklungen war, hatte sie sich vor dem Ofen wieder eingerollt. Ich blieb am Tisch sitzen, bis ein schmaler Streifen Sonne über die offene Seite fiel.',
