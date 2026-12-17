@@ -1018,13 +1018,17 @@ dialog :is(button,input,summary,select):focus-visible, #cards button:focus-visib
   #crafts .offer { clear: both }
 }
 
-/* Keep menus, text and the light gauge out of the night wash. */
+/* Keep the island clock separate from the optional sleep filter. */
 #scene { transition: filter 3s ease }
 .night #scene { filter: brightness(.91) }
-.asleep #scene { filter: brightness(.85) saturate(.94) }
-#view:has(#bedroom:not([hidden])) #scene { filter: brightness(1) }
-.night #view:has(#bedroom:not([hidden])) #scene { filter: brightness(.93) }
-.asleep #view:has(#bedroom:not([hidden])) #scene { filter: brightness(.90) }
+.asleep #scene { filter: brightness(.85) saturate(.94); transition-duration: 1.4s }
+:where(#view:has(#bedroom:not([hidden]))) #scene { filter: brightness(1) }
+.night :where(#view:has(#bedroom:not([hidden]))) #scene { filter: brightness(.93) }
+.asleep :where(#view:has(#bedroom:not([hidden]))) #scene { filter: brightness(.90) }
+.dimmed #scene { filter: brightness(.52) saturate(.48) }
+/* Soften the fixed controls less than the scene to keep text legible. */
+header, .toolbar, #bed-tools { transition: filter 1.4s ease }
+.dimmed :is(header, .toolbar, #bed-tools) { filter: brightness(.82) saturate(.78) }
 #view:has(#bedroom:not([hidden])) ~ #panel #toast { bottom: calc(100% + 100px) }
 .asleep .card { transition: none }
 .asleep .card:enabled:hover { transform: none }
@@ -1054,6 +1058,22 @@ dialog :is(button,input,summary,select):focus-visible, #cards button:focus-visib
 #rest-toggle, #sleep, #decorate[aria-expanded=true], #placements [aria-pressed=true] {
   background: #573825; box-shadow: inset 0 0 0 1px #ce9252, inset 0 -3px #37242c; color: #ffda92;
 }
+.night-mode { white-space: nowrap }
+.night-mode svg { width: 18px; height: 18px; color: #b7c8f5 }
+.night-mode::after {
+  content: ''; width: 24px; height: 12px; margin-left: 2px; border: 1px solid #7990aa;
+  background: linear-gradient(#bdcde0 0 0) 2px center / 8px 8px no-repeat #0a1626;
+  border-radius: 3px;
+}
+#bedroom .night-mode[aria-pressed=true], .rest-row .night-mode[aria-pressed=true] {
+  background: #303650; color: #ffdf9a;
+  box-shadow: inset 0 0 0 1px #caa867, inset 0 -3px #181d36;
+}
+.night-mode[aria-pressed=true] svg { color: var(--gold) }
+.night-mode[aria-pressed=true]::after {
+  border-color: #eabe79; background-color: #795532;
+  background-image: linear-gradient(#ffe7ac 0 0); background-position: right 2px center;
+}
 #bedroom {
   position: absolute; inset: auto 0 10px; display: flex; flex-direction: column-reverse;
   align-items: center; gap: 6px; margin: auto; width: fit-content; max-width: calc(100% - 12px);
@@ -1070,6 +1090,9 @@ dialog :is(button,input,summary,select):focus-visible, #cards button:focus-visib
 #placements small { font: 700 13px 'Nunito Variable',sans-serif; white-space: nowrap; margin: 0 }
 #placements .piece { margin: 0; width: 43px }
 #bed-bench { width: 100%; margin-top: 7px }
+@media (min-width: 681px) and (max-width: 740px) {
+  #bed-tools button { padding-inline: 8px; font-size: 20px }
+}
 @media (max-width: 680px) {
   #workshop .book-tabs { display: grid; grid-template-columns: 1fr 1fr }
   .rest-row button { flex: 1; padding-inline: 5px; font-size: 20px }
@@ -1077,10 +1100,23 @@ dialog :is(button,input,summary,select):focus-visible, #cards button:focus-visib
   #bed-tools { gap: 4px; justify-content: center; padding: 6px }
   #bed-status { display: flex; align-items: center; justify-content: center; width: 100%; gap: 12px }
   #bed-tools button { font-size: 19px; padding: 6px; flex: 1 }
+  #bed-tools #night-mode { gap: 4px; padding-inline: 4px }
+  .asleep #bed-status { display: grid; gap: 0; min-width: 0; width: auto; padding: 0 4px }
+  .asleep #bed-tools button { flex: auto; white-space: nowrap }
+  .asleep #bed-status strong { font-size: 20px }
+  .asleep #bed-status span { font-size: 13px }
   #to-bedroom { font-size: 18px; padding: 8px }
   #placements button { flex-direction: row; justify-content: start; min-width: 250px }
   #placements small { margin-left: auto }
   #placements .piece { width: 30px }
+}
+@media (max-width: 559px) {
+  .asleep #bed-tools { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)) }
+  .asleep #bed-tools button { grid-column: span 2 }
+  .asleep #bed-tools #night-mode, .asleep #bed-status { grid-column: span 3 }
+}
+@media (max-width: 359px) {
+  #night-mode svg { display: none }
 }
 @media (max-height: 470px) {
   #bedroom { bottom: 2px }
@@ -1092,6 +1128,7 @@ dialog :is(button,input,summary,select):focus-visible, #cards button:focus-visib
   #cards[data-layout=tasks] .card { min-height: 60px }
   .rest-row { display: grid; grid-template-columns: repeat(2,1fr); gap: 5px }
   .rest-row div, .rest-row label { grid-column: 1 / -1 }
+  .rest-row .night-mode { grid-column: 1 / -1 }
   .rest-row label { min-height: 28px }
   .rest-row small { font-size: 13px }
   .stock-actions { grid-template-columns: 1fr 1fr }

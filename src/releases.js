@@ -1,6 +1,16 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.20.5',
+    title: 'Ein Schimmer im Dunkeln',
+    story: 'Vor dem Einschlafen habe ich das Licht heruntergedreht. Das Rot des Teppichs ist kaum noch zu erkennen, und auf dem Messingknauf am Bett liegt ein warmer Schimmer.',
+  },
+  {
+    version: '0.20.4',
+    title: 'Zwei Skizzen im Lampenschein',
+    story: 'Heute Abend habe ich zwei Skizzen nebeneinandergelegt, den Turm vom Steg aus und die Stube am Fenster. Mit einem Stück gelber Kreide habe ich auf beiden Blättern die Stellen markiert, an denen das Licht auf den Stein fällt.',
+  },
+  {
     version: '0.20.3',
     title: 'Eine kleine schwarze Kugel',
     story: 'Wenn ich schlafen gehe, bleibt das Fensterbrett in der Stube leer. Oben im Sessel rollt sich die Katze so klein zusammen, dass ringsum noch die helle Wolldecke zu sehen ist.',

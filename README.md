@@ -73,6 +73,8 @@ Pro Tätigkeit kannst du ein offenes Vorhaben haben. Nur das aktive zählt weite
 
 Im Schlafzimmer döst die Katze im Sessel am Ofen. Beides gehört zur Grundausstattung. Das Ofenfeuer verbraucht kein Holz und hat keinen Einfluss auf die Erholung. Mit ausgeschalteter Bewegung ruhen auch Flammen, Dampf und Katze.
 
+Während der Wärter schläft, kannst du im Schlafzimmer oder unter **Aufgaben** den **Nachtmodus** umschalten. Er dimmt die Szene und reduziert die Farbsättigung in allen Ansichten. Beim Aufwachen endet die Abdunklung. Die Einstellung bleibt lokal für den nächsten Schlaf gespeichert.
+
 Arbeit verbraucht in 16 Minuten eine volle Energieleiste. Ohne Aufgabe ruht der Wärter am Turm oder am Lagerfeuer und erholt sich im gleichen Tempo. Schlaf ist eine Form dieser Pause und füllt dieselbe Leiste in vier Minuten. Auch bei leerer Leiste kannst du alle Aufgaben ohne Abzüge ausführen. Die Spielzeit, die Schlafdauer und die Energie werden zusammen fortgeschrieben, auch bei bis zu acht Stunden Abwesenheit.
 
 Die Automatik unter **Aufgaben** greift von 21 bis 5 Uhr Inselzeit, wenn keine Arbeit läuft und das Lagerfeuer keinen Brennvorrat mehr hat. Wer selbst aufsteht oder eine Aufgabe übernimmt, bleibt für den Rest der Nacht wach. Um 5 Uhr oder bei 10 % Leuchtkraft ohne Ölreserve wacht der Wärter auf. Mit **Lampe warten** übernimmst du dann die Wartung. Ölverbrauch, Einnahmen und Schiffe folgen während des Schlafs den üblichen Regeln.

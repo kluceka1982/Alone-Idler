@@ -77,6 +77,14 @@ export function createUI(state, actions) {
     update()
   }
   $('#sleep').onclick = changeSleep
+  const nightMode = $('#night-mode')
+  nightMode.insertAdjacentHTML('afterbegin',glyph('moon'))
+  nightMode.onclick = () => {
+    if (state.sleepSince == null) return
+    state.nightMode = state.nightMode !== true
+    actions.save()
+    update()
+  }
   $('#tasks').innerHTML = glyph('tasks') + 'Aufgaben'
   $('#upgrades').innerHTML = glyph('hammer') + 'Ausbau'
 
@@ -253,7 +261,13 @@ export function createUI(state, actions) {
       '<div class="rest-row"><div><strong id="rest-status"></strong><small id="rest-hint"></small></div>' +
       '<label><input id="auto-sleep" type="checkbox"> Automatisch 21–5 Uhr</label>' +
       '<button id="rest-toggle"></button><button id="visit-bed">'+glyph('moon')+'Schlafzimmer</button></div>')
-    if (data === tasks) $('#auto-sleep').onchange = e => actions.automatic(e.target.checked)
+    if (data === tasks) {
+      $('#auto-sleep').onchange = e => actions.automatic(e.target.checked)
+      const toggle = nightMode.cloneNode(true)
+      toggle.id = 'rest-night-mode'
+      toggle.onclick = nightMode.onclick
+      $('#rest-toggle').before(toggle)
+    }
     if (data === tasks && state.workshop?.active != null) cards.insertAdjacentHTML('beforeend',
       '<button class="coast-info" id="active-plan" aria-haspopup="dialog"><strong></strong><span></span></button>')
     lastInventory = lastService = lastFire = null
@@ -424,6 +438,15 @@ export function createUI(state, actions) {
     }
     document.documentElement.classList.toggle('asleep',sleeping)
     document.documentElement.classList.toggle('night',isNight(state.elapsed))
+    const dim = sleeping && state.nightMode === true
+    document.documentElement.classList.toggle('dimmed',dim)
+    // The tasks menu copies the bedroom switch when it opens.
+    if (lastTask !== current || nightMode.getAttribute('aria-pressed') !== String(dim)) {
+      for (const toggle of document.querySelectorAll('.night-mode')) {
+        toggle.hidden = !sleeping
+        toggle.setAttribute('aria-pressed',String(dim))
+      }
+    }
     if (actions.view.bedroom) {
       write('#bed-status strong',status)
       write('#bed-status span',level)

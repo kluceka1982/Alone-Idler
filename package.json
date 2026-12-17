@@ -2,7 +2,7 @@
   "name": "alone",
   "private": true,
   "type": "module",
-  "version": "0.20.3",
+  "version": "0.20.5",
   "scripts": {
     "dev": "vite",
     "build": "vite build --base=./",
