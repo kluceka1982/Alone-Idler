@@ -4,6 +4,7 @@ export async function checkAudio(page) {
   await page.evaluate(async ()=>{
     const {createAudio}=await import('/src/audio.js')
     const {coastalWeather}=await import('/src/art/weather.js')
+    const {createSceneFrame,viewport}=await import('/src/sceneFrame.js')
     const rate=24000
     // [season, night, phrase duration in ms] across dusk, midnight and dawn.
     const changes=[
@@ -16,6 +17,19 @@ export async function checkAudio(page) {
     const context=new OfflineAudioContext(1,rate*duration,rate)
     const check=(ok,message)=>{ if(!ok) throw Error(message) }
     const mix=createAudio()
+    const scene=createSceneFrame(), view=viewport(1440,900)
+    const seasonal=elapsed=>scene.step(0,view,{elapsed,motion:false,light:90,levels:{lens:2}})
+    const gains=[]
+    const createGain=context.createGain.bind(context)
+    context.createGain=()=>{
+      const node=createGain()
+      const target=node.gain.setTargetAtTime.bind(node.gain)
+      node.gain.setTargetAtTime=(value,...args)=>{
+        gains.push(value)
+        return target(value,...args)
+      }
+      return node
+    }
     const calls=[]
     const source=context.createBufferSource.bind(context)
     context.createBufferSource=()=>{
@@ -52,8 +66,13 @@ export async function checkAudio(page) {
           check(delay===7200,'Spring phrase timing')
           phrase()
           if(i===2) {
-            mix.ambience(sunny,{},false,'sit')
+            const morning={...sunny,seasonal:seasonal(2115000).seasonal}
+            mix.ambience(morning,{},false,'sit')
             check(new Set(calls).size===2,'Missing gull or pier creak')
+            check(gains.includes(morning.seasonal.birds*0.041),'Missing spring birds')
+            const count=gains.length
+            mix.ambience(morning,{},false,'sit')
+            check(gains.length===count,'Identical frame restarted the audio ramps')
           }
         } else if(i===3) {
           check(delay>=34540 && delay<=58540,'Missing music rest')
@@ -83,6 +102,12 @@ export async function checkAudio(page) {
         } else {
           // Change once during the rest, then mid-phrase through the new year.
           const [season,night,ms]=changes[i-7]
+          const frame=seasonal([2115000,8759000,19105000,26550000][season])
+          gains.length=0
+          mix.ambience(frame,{},false,'sit')
+          if(i===8) check(gains.includes(frame.seasonal.crickets*0.047),'Missing summer crickets')
+          if(i===10) check(gains.includes(frame.seasonal.howl*0.13) && gains.includes(frame.seasonal.rustle*0.15),'Missing autumn wind or leaves')
+          if(i===12) check(gains.includes(1-frame.seasonal.hush),'Missing winter hush')
           mix.setMusic({season,night})
           check(Math.abs(delay-ms)<0.001,'Wrong seasonal tempo')
           const pending=phrase

@@ -1,4 +1,5 @@
 import { garden } from './garden.js'
+import { verge } from './seasons.js'
 import { random, surface } from './pixels.js'
 import { tower, gallery, cottage, lantern } from './buildings.js'
 import { winterPlane, snowCap, snowyRoof, snowyGallery, snowyJetty } from './winter.js'
@@ -350,6 +351,7 @@ export function island(layout,lit,pier,plot,building,season) {
     }
   }
   path(front,[[-8,21],[14,38],[42,50],[-19,84]],24)
+  verge(front,season)
   for(const [x,y] of [[61,13],[15,45],[-19,83]]) {
     front.rect(ink,x-1,y-22,3,23)
     front.rect('#a17043',x,y-22,1,20)

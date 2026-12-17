@@ -4,6 +4,7 @@ import { createServer } from 'vite'
 import { newGame } from '../src/game/state.js'
 import { advance, clock, OFFLINE_LIMIT } from '../src/game/rules.js'
 import { DAY } from '../src/game/calendar.js'
+import { visibleWonder } from '../src/game/wonders.js'
 import { setTimeout as wait } from 'node:timers/promises'
 import { realtime } from './realtime.mjs'
 
@@ -266,7 +267,8 @@ async function matrix(page) {
     for (const [elapsed,weather] of [[990000,'sun'],[90000,'rain'],[630000,'fog'],[270000,'night'],
       [11220000,'drizzle'],[13920000,'overcast'],[1170000,'broken'],
       [3400000,'storm'],[3746840,'lightning'],[220000,'drips'],
-      [20590000,'frost'],[26550000,'snow'],[26820000,'cover']]) {
+      [20590000,'frost'],[26550000,'snow'],[26820000,'cover'],
+      [2115000,'petals'],[11100000,'heat'],[8759000,'plankton'],[16755000,'leaves'],[21580000,'stars']]) {
       for (const light of [0,1,100]) for (const motion of [false,true]) {
         Object.assign(s,{elapsed,light,motion})
         const frames=[]
@@ -278,12 +280,13 @@ async function matrix(page) {
           const t=window.frame.time
           tick()
           tick()
-          const {time,sky,rain,clouds,fog,storm,thunderstorm,flash,wet,drips,snow,snowCover,frost}=window.frame
+          const {time,sky,rain,clouds,fog,storm,thunderstorm,flash,wet,drips,snow,snowCover,frost,seasonal,wonder}=window.frame
           check(({sun:sky.daylight===1 && clouds<0.2 && !rain, rain:rain===1, fog:fog===1 && !rain,
             drizzle:rain>0 && rain<0.5, overcast:clouds>0.8 && !rain, broken:clouds>0.3 && clouds<0.7 && !rain,
             storm:storm===1, lightning:thunderstorm===1 && (flash>0)===motion, drips:!rain && wet>0 && drips>0,
             frost:frost>0.8 && !snowCover, snow:snow===1 && !rain && !drips, cover:!snow && snowCover>0.9,
-            night:!sky.daylight && !rain})[weather],'Weather mismatch')
+            night:!sky.daylight && !rain,petals:seasonal.petals>0,heat:seasonal.heat>0.5,
+            plankton:wonder?.key==='plankton',leaves:seasonal.leaves>0,stars:seasonal.stars>0.5})[weather],'Weather mismatch')
           check(plane('room').visible===inside && plane('island').visible!==inside,'View mismatch')
           const beam=plane('farBeam').children[0]??plane('nearBeam').children[0]
           check((beam.alpha>0)===(light>0) && (plane('halo').children[0].alpha>0)===(light>0),'Lamp mismatch')
@@ -297,7 +300,7 @@ async function matrix(page) {
     }
     return count
   })
-  assert.equal(count,156)
+  assert.equal(count,216)
   console.log('OK',page.viewportSize(),count,'weather × light × motion × view')
 }
 
@@ -412,6 +415,12 @@ async function endurance(page) {
   advance(expected,result.initial.savedAt)
   assert.deepEqual(result.initial,expected)
   for (let i=0;i<5;i++) advance(expected,expected.savedAt+OFFLINE_LIMIT)
+  // Only sightings at the sampled instants are visible in this accelerated
+  // watch. Keep the independent, batched calculation of economic progress.
+  for(let at=result.initial.elapsed+DAY/12;at<=expected.elapsed;at+=DAY/12) {
+    const key=visibleWonder(at)
+    if(key) expected.journal[key]??=at
+  }
   assert.deepEqual(result.final,expected)
   assert.equal(expected.fish,60750)
   assert.equal(expected.light,0)

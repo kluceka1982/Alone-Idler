@@ -30,6 +30,61 @@ function gull(context) {
   return buffer
 }
 
+// Two spring birds trade short phrases. Integrating the pitch keeps the
+// rising whistles and trills continuous between adjacent samples.
+function birds(context) {
+  const {buffer,add}=sample(context,19)
+  for(const [start,pitch,strength] of [[0.4,2140,1],[2,2790,0.6],[8.6,2470,0.8],[14.2,1890,0.72]]) {
+    for(const [offset,length,from,to] of [[0,0.16,0.72,1.1],[0.2,0.09,1,1.32],[0.32,0.19,1.26,0.76]]) {
+      let phase=0
+      add(start+offset,length,(t,u)=>{
+        phase+=tau/rate*pitch*(from+(to-from)*u+0.052*Math.sin(135*t))
+        return strength*Math.sin(Math.PI*u)**2*(Math.sin(phase)+0.12*Math.sin(phase*2))
+      })
+    }
+  }
+  return buffer
+}
+
+function crickets(context) {
+  const {buffer,add}=sample(context,11)
+  for(const [pitch,gap,start] of [[3920,0.83,0.1],[4550,1.29,0.49]]) {
+    for(let at=start;at<10.7;at+=gap+Math.random()*0.32) {
+      const gain=0.16+Math.random()*0.3
+      for(let j=0;j<4;j++) add(at+0.039*j,0.029,(t,u)=>
+        gain*Math.sin(Math.PI*u)**2*Math.sin(tau*t*(pitch+65*u)))
+    }
+  }
+  return buffer
+}
+
+function rustle(context) {
+  const {buffer,add}=sample(context,8)
+  for(let i=0;i<440;i++) {
+    let last=0
+    const level=0.08+0.42*Math.random()**3
+    add(Math.random()*7.8,0.025+0.16*Math.random(),(t,u)=>{
+      const next=noise()
+      const scrape=next-last
+      last=next
+      return level*scrape*Math.sin(Math.PI*u)**2
+    })
+  }
+  return buffer
+}
+
+function howl(context) {
+  const {buffer,add}=sample(context,12)
+  let phase=0,air=0
+  add(0,12,(t,u)=>{
+    air+=0.04*(noise()-air)
+    const swell=Math.sin(Math.PI*u)**2
+    phase+=tau/rate*(132+64*swell+12*Math.sin(3*t)+18*air)
+    return swell*(0.29*Math.sin(phase)+0.13*Math.sin(phase*1.52)+air)
+  })
+  return buffer
+}
+
 function creak(context,pitch,length) {
   const {buffer,add}=sample(context,length)
   let phase=0, friction=0
@@ -156,6 +211,7 @@ function drops(context,count,pitch,length) {
 
 export function islandSounds(context) {
   return {
+    birds:birds(context), crickets:crickets(context), rustle:rustle(context), howl:howl(context),
     gull:gull(context), pier:creak(context,192,0.85), timber:creak(context,116,1.4),
     kettle:simmer(context), glass:patter(context), purr:purr(context),
     thunder:thunder(context), whistle:whistle(context), rope:creak(context,276,1.5),

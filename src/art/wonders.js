@@ -171,7 +171,19 @@ function flock(p,w,y,u,t,autumn) {
   }
 }
 
-export function drawWonder(p,{w,h,horizon:y},{wonder,motion,date}) {
+// A summer sea can have hundreds of lights. Reuse six pixel stamps rather
+// than allocating and rasterising a radial gradient for every wave.
+const plankton=[]
+function sparkle(p,x,y,r) {
+  if(!plankton[r]) {
+    const stamp=surface(r*2,r*2)
+    stamp.glow(r,r,r,'#008affb0')
+    plankton[r]=stamp.canvas
+  }
+  p.ctx.drawImage(plankton[r],Math.round(x)-r,Math.round(y)-r)
+}
+
+export function drawWonder(p,{w,h,horizon:y},{wonder,motion,date,particleStep=1}) {
   if(!wonder) return
   const {key,alpha}=wonder
   const u=motion?wonder.progress:0.33, t=motion?wonder.age:0
@@ -194,13 +206,16 @@ export function drawWonder(p,{w,h,horizon:y},{wonder,motion,date}) {
       const row=rand(3,h-y)
       const x=rand(0,w)+Math.sin(t*0.7+i)*3
       const wave=y+row+Math.sin(t+row*0.4+x/15)*2
+      const radius=blue?rand(3,8):0
+      const width=blue?rand(1,3):rand(3,15)
+      if(i%particleStep) continue
       const pulse=0.55+0.45*Math.sin(t*1.35+row+x/16)
       p.ctx.globalAlpha=alpha*pulse*(blue?1:0.68*(1-row/(h-y)))
       if(blue) {
-        p.glow(x,wave,rand(3,8),'#008affb0')
+        sparkle(p,x,wave,radius)
         p.rect('#aafffb',x,wave)
       }
-      p.rect(reflection,x+1,wave,blue?rand(1,3):rand(3,15))
+      p.rect(reflection,x+1,wave,width)
     }
   }
   p.ctx.restore()

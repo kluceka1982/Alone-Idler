@@ -1,6 +1,11 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.17.0',
+    title: 'Jahreszeiten und Feinschliff',
+    story: 'Im Frühling wehte mir eine Blüte aufs offene Buch, und an den langen Sommerabenden schrieb ich beim Zirpen der Grillen. Heute raschelte das erste Laub auf der Treppe. Vom Steg aus sah ich einem Stück Treibholz nach, bis es zwischen den Wellen verschwand.',
+  },
+  {
     version: '0.16.0',
     title: 'Wunder der Insel',
     story: 'Heute sah ich weit draußen eine breite Schwanzflosse aus der See ragen. Bis ich den Bleistift gefunden hatte, war das Wasser wieder glatt. Im Sammelbuch habe ich dem Wal eine ganze Seite gelassen.',

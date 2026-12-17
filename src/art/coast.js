@@ -23,8 +23,8 @@ function cliffs(p, width, horizon, rand) {
   }
 }
 
-export function disc(crescent = false, phase = 0) {
-  const p = surface(68,68)
+export function disc(crescent = false, phase = 0, p = surface(68,68)) {
+  p.ctx.clearRect(0,0,68,68)
   if (crescent && phase === 1) return p
   const offset = phase === 2 ? -5 : 5
   p.glow(34,34,33,'#ffdb9970')

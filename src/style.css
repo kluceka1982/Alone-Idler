@@ -618,6 +618,9 @@ dialog :is(button,input,summary,select):focus-visible, #cards button:focus-visib
 @media (max-width: 380px) {
   .wallet { --slot: 3px; font-size: 14px }
 }
+@media (max-width: 340px) {
+  .wallet { --slot: 2px; font-size: 12px }
+}
 
 #preferences > label { min-height: 44px; color: #ffe6b4 }
 .volumes {

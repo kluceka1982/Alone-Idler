@@ -113,6 +113,21 @@ try {
     await page.waitForFunction(()=>gameState.sound && window.audioNodes>0)
     await checkStudy(page,name)
     await checkWinter(page,name)
+    await page.evaluate(()=>{
+      const {elapsed}=gameState
+      function tick(at) {
+        gameState.elapsed=at
+        app.ticker.update(app.ticker.lastTime+100)
+      }
+      tick(269900)
+      const group=label=>app.stage.children.find(item=>item.label===label)
+      const clouds=group('weather').children[0].texture
+      const moon=()=>group('sky').children[2].texture.source.resource.toDataURL()
+      const before=moon()
+      tick(270000)
+      if(clouds!==group('weather').children[0].texture || before===moon()) throw Error('Midnight must only repaint the moon')
+      tick(elapsed)
+    })
     await page.click('#sound')
     await page.waitForFunction(()=>!gameState.sound)
     results[name] = await page.evaluate(async () => {

@@ -1,6 +1,7 @@
 import { beaconExposure, createCamera, projectBeacon } from './art/perspective.js'
 import { calendar } from './game/calendar.js'
 import { wonderAt } from './game/wonders.js'
+import { seasonalEffects } from './seasons.js'
 import { coastalWeather, sunlight } from './art/weather.js'
 import { coastLayout, LAMP_X, LAMP_Y, moonFraction } from './art/anchors.js'
 
@@ -22,7 +23,8 @@ export function createSceneFrame() {
 
   function step(deltaMS, view, state) {
     // Movement pauses independently of the clock driving daylight and showers.
-    const weather = coastalWeather(state.elapsed,state.motion,state.lightning)
+    const date = calendar(state.elapsed)
+    const weather = coastalWeather(state.elapsed,state.motion,state.lightning,date.season)
     const { clouds,fog,rain,snow,wind } = weather
     if (state.motion) {
       time += deltaMS / 1000
@@ -31,7 +33,6 @@ export function createSceneFrame() {
     const shift = camera.step(deltaMS,view.w,state.motion)
     const x = view.layout.centre+shift.x, y = view.horizon+shift.y
     const light = projectBeacon(time,view.w,state.light,state.levels.lens)
-    const date = calendar(state.elapsed)
     const hour = date.hours
     const extension = date.extension
     const night = Math.max(0, Math.min(0.5, (Math.abs(12-hour)-8-extension)*0.25))
@@ -39,11 +40,12 @@ export function createSceneFrame() {
     // Keep twilight and moon phase independent of how much light gets through.
     sky.direct = (1-clouds**2)*(1-fog)
     sky.moonlight = sky.moonAlpha * [0.45,0,0.45,1][date.phase]
-    sky.mist = Math.min(1,sky.mist+rain*0.36+snow*0.48+fog)
+    const seasonal=seasonalEffects(date,sky,weather)
+    sky.mist = Math.min(1,sky.mist+rain*0.36+snow*0.48+fog+seasonal.haze)
     light.exposure=beaconExposure(sky,1-sky.direct)
     sky.shadowAlpha *= sky.direct
     return {
-      wonder:wonderAt(state.elapsed), lightning:state.lightning!==false,
+      seasonal, wonder:wonderAt(state.elapsed), lightning:state.lightning!==false,
       ...weather, motion:state.motion, time, driftTime, hour, date, sky, light, shift, x, y,
       tintAlpha: night + (0.65-night)*(0.12*clouds+rain*0.52+snow*0.17),
       landX: x-view.layout.originX, landY: y-view.layout.originY,

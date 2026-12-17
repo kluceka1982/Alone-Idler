@@ -1,9 +1,10 @@
 import { random, surface } from './pixels.js'
 import { headlands, offshoreRocks } from './coast.js'
-import { daylightAt } from '../game/calendar.js'
+import { calendar, daylightAt } from '../game/calendar.js'
 import { weatherAt } from '../game/weather.js'
 import { stormSky } from './squall.js'
 import { createWonderSky } from './wonders.js'
+import { summerCoast } from './seasons.js'
 
 const cloudBanks = [
   { altitude:0.72, depth:0.42, speed:0.75, seed:640,
@@ -81,16 +82,17 @@ function mist(width, near) {
 }
 
 // One smooth gust drives the trees, sea, air and ambient sound together.
-export function coastalWeather(elapsed,motion,lightning=true) {
+export function coastalWeather(elapsed,motion,lightning=true,season=calendar(elapsed).season) {
   const weather = weatherAt(elapsed)
   const { wind:mean,storm } = weather
   const t = elapsed/1000
   const pulse = (1+Math.sin(t*0.52+0.74*Math.sin(t*0.26)))/2
-  const wind = motion ? Math.min(1,mean*(0.78+0.96*pulse**3)) : mean
+  const gust=season===2 ? 1+0.24*weather.clouds**2 : 1
+  const wind = Math.min(1,mean*gust*(motion?0.78+0.96*pulse**3:1))
   const swell = motion ? (1+Math.sin(t*1.52+0.38*Math.sin(t*0.57)))/2 : 0.5
   const surf=(0.25+0.75*wind)*(swell+(1-swell)*storm*0.52)
   const flash=motion && lightning ? weather.flash ?? 0 : 0
-  return { ...weather, flash, wind, swell, surf }
+  return { ...weather, flash, wind, meanWind:mean*gust, swell, surf }
 }
 
 export function sunlight(hour, extension=0) {
@@ -111,7 +113,7 @@ export function drift(time, speed, width, offset=0) {
   return (Math.round(time*speed+offset) % width + width) % width
 }
 
-export function atmosphere(layer, {w:width,h:height,horizon,moonX,moonY}, mapped) {
+export function atmosphere(layer, {w:width,h:height,horizon,moonX,moonY}, mapped,season) {
   // Silver cloud cover replaces the blue of both sky and sea. The two
   // palettes crossfade with daylight, including at the waterline.
   function veil(colors,water) {
@@ -136,7 +138,9 @@ export function atmosphere(layer, {w:width,h:height,horizon,moonX,moonY}, mapped
   })
   const squall=stormSky(layer,width,horizon)
   const wonderSky=createWonderSky(layer,width,horizon,moonX,moonY)
-  const coast=layer(headlands(width,mapped),0,horizon-50)
+  const cliffs=headlands(width,mapped)
+  const shimmer=season===1?summerCoast(layer,cliffs,width,horizon):null
+  const coast=shimmer?null:layer(cliffs,0,horizon-50)
   const haze=surface(width,height)
   haze.rect(haze.gradient(horizon-115,horizon+82,[
     [0,'#d7e8ee00'],[0.34,'#c0d3dcb0'],[0.56,'#d1e0e6ff'],[0.65,'#bacee0db'],[1,'#93b7cd00'],
@@ -150,15 +154,16 @@ export function atmosphere(layer, {w:width,h:height,horizon,moonX,moonY}, mapped
     squall(frame)
     wonderSky(frame)
     grey.alpha=sky.daylight*clouds**2*0.85
-    dark.alpha=clouds**2*(1-sky.daylight*(0.88-rain*0.38))
+    dark.alpha=clouds**2*(1-sky.daylight*((season===2?0.74:0.88)-rain*0.38))
     for (const [i,bank] of banks.entries()) {
       const cover=Math.min(1,Math.max(0,clouds*2.35-i*0.48))
       bank.day.x = bank.dusk.x = drift(driftTime,bank.speed,width,shift.x*bank.speed*0.12)-width
       bank.day.alpha = cover*sky.daylight*(0.86-0.34*clouds-0.35*rain)
       bank.dusk.alpha = cover*(0.85-0.64*sky.daylight*(1-clouds))
     }
-    coast.alpha=1-fog
-    blanket.alpha=fog*(0.62+0.38*sky.daylight)
+    if(shimmer) shimmer(frame)
+    else coast.alpha=1-fog
+    blanket.alpha=(fog+(1-fog)*frame.seasonal.haze)*(0.62+0.38*sky.daylight)
     far.x = drift(driftTime,1.1,width,shift.x*0.2)-width
     rocks.position.set(Math.round(shift.x*0.55),horizon+Math.round(shift.y*0.55))
     rocks.alpha=1-fog*0.78

@@ -23,6 +23,7 @@ export function createAudio() {
   let sea, breeze, shower, noise, lastCue, muteTimer
   let sounds, purr, glass, spatter, nextGull, nextCreak, nextShutter
   let whistle, roof, wood, water, eaves, lastThunder, nextGale, nextHorn
+  let birds, crickets, rustle, howl
 
   function noiseBand(type,frequency,bus=outside,buffer=noise) {
     const source=context.createBufferSource()
@@ -74,6 +75,10 @@ export function createAudio() {
     }
     noiseBand('lowpass',2400,room,fire).gain.value=0.34
     sounds=islandSounds(context)
+    birds=noiseBand('highpass',1150,outside,sounds.birds)
+    crickets=noiseBand('bandpass',4200,outside,sounds.crickets)
+    rustle=noiseBand('lowpass',3900,outside,sounds.rustle)
+    howl=noiseBand('lowpass',560,outside,sounds.howl)
     noiseBand('lowpass',2900,room,sounds.kettle).gain.value=0.11
     glass=noiseBand('highpass',640,room,sounds.glass)
     spatter=noiseBand('lowpass',3100,room,sounds.spatter)
@@ -132,32 +137,46 @@ export function createAudio() {
     source.start()
   }
 
+  // The scene paints faster than the island clock. Leave existing audio
+  // ramps running while their target is unchanged, including silent seasons.
+  const targets=new Map()
+  function fade(param,value,seconds) {
+    if(targets.get(param)===value) return
+    targets.set(param,value)
+    param.setTargetAtTime(value,context.currentTime,seconds)
+  }
+
   function ambience(frame,pose,inside,catAction) {
     if(!loop) return
-    const {wind,surf,rain,snow=0,snowCover=0,frost=0,fog=0,sky,storm=0,thunderstorm=0,thunder,drips=0}=frame
+    const {wind,surf,rain,snow=0,fog=0,sky,storm=0,thunderstorm=0,thunder,drips=0,seasonal}=frame
     const levels=roomSounds(frame)
     const now=context.currentTime
-    outside.frequency.setTargetAtTime(inside?660:18000,now,0.21)
-    const quiet=Math.max(0.91*levels.lull,0.48*snow,0.32*snowCover,0.23*frost)
-    coast.gain.setTargetAtTime((inside?0.28:1)*(1-quiet),now,0.22)
-    room.gain.setTargetAtTime(inside?1-0.8*levels.lull:0,now,0.26)
-    purr.gain.setTargetAtTime(catAction==='sleep'?0.21:catAction==='wash'?0.1:0,now,catAction==='startle'?0.06:0.3)
-    glass.gain.setTargetAtTime(levels.glass,now,0.25)
-    glass.frequency.setTargetAtTime(1400-960*rain,now,0.24)
-    spatter.gain.setTargetAtTime(levels.spatter,now,0.18)
-    spatter.frequency.setTargetAtTime(1900+1600*wind,now,0.2)
-    sea.gain.setTargetAtTime((0.09+0.32*surf)*(1-0.32*fog),now,0.22)
-    sea.frequency.setTargetAtTime(550+1450*surf-210*fog,now,0.12)
-    breeze.gain.setTargetAtTime(0.04+wind*0.28,now,0.22)
-    breeze.frequency.setTargetAtTime(160+wind*350,now,0.17)
-    shower.gain.setTargetAtTime(rain*(inside?0.035:0.067),now,0.25)
-    shower.frequency.setTargetAtTime(4800-1600*rain,now,0.25)
-    roof.gain.setTargetAtTime(levels.roof,now,0.28)
-    wood.gain.setTargetAtTime(rain*0.27,now,0.25)
-    water.gain.setTargetAtTime(rain*0.15,now,0.25)
-    eaves.gain.setTargetAtTime(drips*(0.31-0.22*rain),now,0.45)
-    whistle.gain.setTargetAtTime(Math.max(0,wind-0.58)*0.46+storm*0.09,now,0.35)
-    whistle.frequency.setTargetAtTime(280+wind*245,now,0.28)
+    const hush=seasonal?.hush??0
+    fade(outside.frequency,inside?660:18000*(1-hush)**3,0.21)
+    const quiet=Math.max(0.91*levels.lull,hush)
+    fade(coast.gain,(inside?0.28:1)*(1-quiet),0.22)
+    fade(birds.gain,(seasonal?.birds??0)*0.041,0.8)
+    fade(crickets.gain,(seasonal?.crickets??0)*0.047,1.3)
+    fade(rustle.gain,(seasonal?.rustle??0)*0.15,0.3)
+    fade(howl.gain,(seasonal?.howl??0)*0.13,0.65)
+    fade(room.gain,inside?1-0.8*levels.lull:0,0.26)
+    fade(purr.gain,catAction==='sleep'?0.21:catAction==='wash'?0.1:0,catAction==='startle'?0.06:0.3)
+    fade(glass.gain,levels.glass,0.25)
+    fade(glass.frequency,1400-960*rain,0.24)
+    fade(spatter.gain,levels.spatter,0.18)
+    fade(spatter.frequency,1900+1600*wind,0.2)
+    fade(sea.gain,(0.09+0.32*surf)*(1-0.32*fog),0.22)
+    fade(sea.frequency,550+1450*surf-210*fog,0.12)
+    fade(breeze.gain,0.04+wind*0.28,0.22)
+    fade(breeze.frequency,160+wind*350,0.17)
+    fade(shower.gain,rain*(inside?0.035:0.067),0.25)
+    fade(shower.frequency,4800-1600*rain,0.25)
+    fade(roof.gain,levels.roof,0.28)
+    fade(wood.gain,rain*0.27,0.25)
+    fade(water.gain,rain*0.15,0.25)
+    fade(eaves.gain,drips*(0.31-0.22*rain),0.45)
+    fade(whistle.gain,Math.max(0,wind-0.58)*0.46+storm*0.09,0.35)
+    fade(whistle.frequency,280+wind*245,0.28)
     if(thunder!=null && thunder!==lastThunder) {
       playSample(sounds.thunder,outside)
       lastThunder=thunder
@@ -177,7 +196,7 @@ export function createAudio() {
     // Audio time keeps running with reduced motion. Changing views doesn't
     // restart the wait or leave a queue of calls to replay after a pause.
     if(now>=nextGull) {
-      if(sky.daylight>0.1 && rain<0.7 && !snow && wind<0.65 && fog<0.7 && storm+thunderstorm<0.25) playSample(sounds.gull,outside)
+      if(!hush && sky.daylight>0.1 && rain<0.7 && !snow && wind<0.65 && fog<0.7 && storm+thunderstorm<0.25) playSample(sounds.gull,outside)
       nextGull=now+18+Math.random()*34
     }
     if(now>=nextCreak && levels.lull<0.25 && (wind>0.45 || surf>0.4 || now-nextCreak>5)) {

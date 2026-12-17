@@ -13,6 +13,7 @@ import { island, islandShadows } from './art/island.js'
 import { houseShade } from './art/buildings.js'
 import { atmosphere } from './art/weather.js'
 import { drawWonder } from './art/wonders.js'
+import { driftLeaves, driftwood, seasonalLight } from './art/seasons.js'
 import { createFireflies, createParticleStep, createRain, createSnow, drawRain, drawSnow } from './art/particles.js'
 import { drawKeeper, drawWoodcutter, keeperPose } from './art/keeper.js'
 import { beam, createWaves, animate, drawSignals, shoreline } from './art/motion.js'
@@ -24,7 +25,7 @@ export async function createScene(canvas, state, controls, ambience) {
   await app.init({ canvas, preference: 'canvas', antialias: false, background: '#121a39' })
   app.ticker.maxFPS = 24
   let world, ray, glow, sea, shore, land, water, tint, daylight, lastAppearance
-  let sun, moon, updateWeather, updateShadows, updateSnow
+  let sun, moon, moonPixels, moonPhase, updateWeather, updateShadows, updateSnow
   let cutter, cutting
   let forest, trees, front, particles, buildings, shade, gallery, landing, mirror
   const fireflies = createFireflies()
@@ -57,11 +58,13 @@ export async function createScene(canvas, state, controls, ambience) {
     clear()
     layer('sky',landscape(w,h,y))
     daylight = layer('sky',landscape(w,h,y,true))
-    moon = layer('sky',disc(true,date.phase),view.moonX,view.moonY)
+    moonPhase=date.phase
+    moonPixels=disc(true,moonPhase)
+    moon = layer('sky',moonPixels,view.moonX,view.moonY)
     moon.anchor.set(0.5)
     sun = layer('sky',disc())
     sun.anchor.set(0.5)
-    updateWeather = atmosphere((...args) => layer('weather',...args),view,state.journal?.coast!==undefined)
+    updateWeather = atmosphere((...args) => layer('weather',...args),view,state.journal?.coast!==undefined,date.season)
     const wash = surface(w,h)
     wash.rect(wash.gradient(0,y,[[0,'#07152288'],[0.6,'#162a4299'],[0.92,'#30445bde'],[1,'#162941aa']]),0,0,w,h)
     tint = layer('weather',wash)
@@ -108,8 +111,11 @@ export async function createScene(canvas, state, controls, ambience) {
   }
 
   const appearance = () => [state.light>0,state.levels.pier>0,state.plot,state.readyAt!==null,
-    calendar(state.elapsed).day,state.journal?.coast].join()
-  const resize = new ResizeObserver(rebuild)
+    calendar(state.elapsed).season,state.journal?.coast].join()
+  const resize = new ResizeObserver(()=>{
+    const next=viewport(canvas.clientWidth,canvas.clientHeight,state.levels.pier)
+    if(next && (next.w!==world?.w || next.h!==world?.h)) rebuild()
+  })
   resize.observe(canvas)
 
   rebuild()
@@ -119,6 +125,13 @@ export async function createScene(canvas, state, controls, ambience) {
     const current = frame.step(ticker.deltaMS,world,state)
     current.particleStep = particleStep(state.motion && ticker.started && !document.hidden ? ticker.elapsedMS : 0)
     const { time, light, rain, sky } = current
+    // At midnight the moon alone changes. Keep the cloud banks, weather,
+    // island and room textures alive until the season actually turns.
+    if(current.date.phase!==moonPhase) {
+      moonPhase=current.date.phase
+      disc(true,moonPhase,moonPixels)
+      moon.texture.source.update()
+    }
     world.x = current.x
     world.y = current.y
     for (const sprite of [land,buildings,shade,gallery,landing]) sprite.position.set(current.landX,current.landY)
@@ -158,7 +171,9 @@ export async function createScene(canvas, state, controls, ambience) {
       if(updateShadows(current,changed)) land.texture.source.update()
     }
     animate(sea,world,mirror.canvas,current)
+    seasonalLight(sea,world,current)
     drawWonder(sea,world,current)
+    driftLeaves(sea,world,current,false)
     const journal=state.journal??{}
     west(sea,world,current,journal)
     if (state.buoys || state.provisions) shipping(sea,world,current,state)
@@ -184,6 +199,8 @@ export async function createScene(canvas, state, controls, ambience) {
       const brightness = current.date.season===3 ? 0 : moon.alpha*Math.max(0,1-rain*2)
       front.ctx.clearRect(0,0,world.w,world.h)
       shoreline(front,world,current)
+      driftwood(front,world,current)
+      driftLeaves(front,world,current,true)
       strand(front,world,current,journal)
       cutter.visible = pose.task==='wood'
       if (cutter.visible) {
