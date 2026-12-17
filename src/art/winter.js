@@ -1,0 +1,108 @@
+import { random, surface } from './pixels.js'
+import { chimney, door, LAMP_Y } from './anchors.js'
+
+// Draw on the same local pixel grid as the masonry, wood and grass.
+// Only winter needs the extra canvases. Keep the unpainted original for thaw.
+export function winterPlane(p,layout,rime) {
+  const {width,height,originX,originY}=layout
+  function sheet() {
+    const layer=surface(width,height)
+    layer.ctx.translate(originX,originY)
+    return layer
+  }
+  p.snow=sheet()
+  if(rime) p.frost=sheet()
+  const bare=surface(width,height)
+  let saved=false
+  return (cover,frost)=>{
+    if(!saved) {
+      bare.ctx.drawImage(p.canvas,0,0)
+      saved=true
+    }
+    const {ctx}=p
+    ctx.save()
+    ctx.resetTransform()
+    ctx.clearRect(0,0,width,height)
+    ctx.drawImage(bare.canvas,0,0)
+    if(p.frost && frost) {
+      ctx.globalAlpha=frost
+      ctx.drawImage(p.frost.canvas,0,0)
+    }
+    ctx.globalAlpha=cover
+    ctx.drawImage(p.snow.canvas,0,0)
+    ctx.restore()
+  }
+}
+
+// Broken blue undersides and a narrow bright lip on windswept ledges.
+export function snowCap(p,x,y,width,depth=2) {
+  const rand=random(641+x*71+y*157)
+  for(let i=0;i<width;) {
+    const span=Math.min(width-i,rand(2,7))
+    const top=y-depth+rand(0,1)
+    p.rect('#8da9c5',x+i,top,span,y-top+1)
+    p.rect('#d1e4ee',x+i,top,span,Math.max(1,y-top))
+    if(rand(0,3)) p.rect('#f4fbff',x+i,top,span)
+    i+=span
+  }
+}
+
+export function snowyRoof(p,compact,greenhouse) {
+  const {ctx,rect,poly,line}=p
+  const rand=random(387)
+  ctx.save()
+  if(compact) ctx.scale(0.78,1)
+  poly('#a3bed4',-145,-22,-123,-48,-26,-49,-26,-22)
+  poly('#d6e8f1',-142,-24,-123,-48,-44,-49,-66,-30,-112,-24)
+  for(let i=0;i<6;i++) {
+    const y=-47+i*4
+    for(let x=-122-i*3;x<-34;x+=rand(6,13)) {
+      rect(rand()?'#eff9ff':'#8ba7c0',x,y+rand(0,2),rand(3,8))
+      if(!rand(0,3)) rect('#687e99',x-1,y+3,rand(2,4))
+    }
+  }
+  snowCap(p,-143,-22,114,3)
+  snowCap(p,-123,-47,96)
+  // Snow parts around the two warm chimney bases.
+  for(const [x,y] of [[-111,-53],[chimney.x,chimney.y]]) {
+    ctx.clearRect(x-5,y,11,18)
+    snowCap(p,x-5,y+17,12,1)
+    snowCap(p,x-6,y,4,1)
+    snowCap(p,x+3,y,4,1)
+  }
+  if(greenhouse) snowCap(p,-141,-14,27)
+  else snowCap(p,-86,9,29)
+  ctx.restore()
+  line('#a6bdd8',door.x-15,-7,door.x,-18,2)
+  line('#a6bdd8',door.x,-18,door.x+14,-7,2)
+  line('#eefaff',door.x-15,-8,door.x,-19)
+  line('#dcebf6',door.x,-19,door.x+14,-8)
+}
+
+export function snowyGallery(p) {
+  const y=LAMP_Y
+  p.poly('#9ebad2',-21,y-14,-15,y-21,-4,y-26,4,y-26,16,y-21,22,y-14)
+  p.poly('#e3f2f7',-21,y-14,-15,y-21,-4,y-26,2,y-26,7,y-16)
+  p.line('#f9fffc',-19,y-17,-5,y-26)
+  snowCap(p,-21,y-13,43)
+  snowCap(p,-27,y+6,55)
+  snowCap(p,-27,y+15,54,1)
+}
+
+export function snowyJetty(p,{end,lampPost}) {
+  const rand=random(410)
+  for(let x=end+4;x<-25;x+=5) {
+    p.rect('#a4bfd4',x,81,5,rand(1,3))
+    p.rect('#e3f2f8',x,81,rand(2,5))
+    p.rect('#c1d9e7',x-3,87,rand(1,4))
+  }
+  for(let x=end;x<-34;x+=28) {
+    snowCap(p,x-1,73,7)
+    if(x+28<-34) for(let j=5;j<28;j++) {
+      if(rand(0,4)) p.rect('#dfedf7',x+j,76+4*Math.sin(j*Math.PI/28))
+    }
+  }
+  snowCap(p,lampPost-14,44,18)
+  for(const x of [-55,-42]) snowCap(p,x-5,67,11)
+  snowCap(p,-84,67,11)
+}

@@ -12,7 +12,7 @@ import { landscape, disc } from './art/coast.js'
 import { island, islandShadows } from './art/island.js'
 import { houseShade } from './art/buildings.js'
 import { atmosphere } from './art/weather.js'
-import { createFireflies, createParticleStep, createRain, drawRain } from './art/particles.js'
+import { createFireflies, createParticleStep, createRain, createSnow, drawRain, drawSnow } from './art/particles.js'
 import { drawKeeper, drawWoodcutter, keeperPose } from './art/keeper.js'
 import { beam, createWaves, animate, drawSignals, shoreline } from './art/motion.js'
 import { createSceneFrame, viewport } from './sceneFrame.js'
@@ -23,7 +23,7 @@ export async function createScene(canvas, state, controls, ambience) {
   await app.init({ canvas, preference: 'canvas', antialias: false, background: '#121a39' })
   app.ticker.maxFPS = 24
   let world, ray, glow, sea, shore, land, water, tint, daylight, lastAppearance
-  let sun, moon, updateWeather, updateShadows
+  let sun, moon, updateWeather, updateShadows, updateSnow
   let cutter, cutting
   let forest, trees, front, particles, buildings, shade, gallery, landing, mirror
   const fireflies = createFireflies()
@@ -48,12 +48,14 @@ export async function createScene(canvas, state, controls, ambience) {
     const view = viewport(width,height,state.levels.pier)
     if (!view) return
     const { w,h,horizon: y } = view
-    world = { ...view, roomLayout: roomLayout(w,h), waves: createWaves(w,h-y,view.layout.centre), rain: createRain({ w,h,y }) }
+    const date=calendar(state.elapsed)
+    world = { ...view, roomLayout: roomLayout(w,h), waves: createWaves(w,h-y,view.layout.centre) }
+    if(date.season===3) world.flakes=createSnow({w,h,y})
+    else world.rain=createRain({w,h,y})
     app.renderer.resize(w,h)
     clear()
     layer('sky',landscape(w,h,y))
     daylight = layer('sky',landscape(w,h,y,true))
-    const date=calendar(state.elapsed)
     moon = layer('sky',disc(true,date.phase),view.moonX,view.moonY)
     moon.anchor.set(0.5)
     sun = layer('sky',disc())
@@ -81,7 +83,17 @@ export async function createScene(canvas, state, controls, ambience) {
     shade = layer('house',houseShade(base.house,layout,state.plot))
     gallery = layer('gallery',base.glass)
     landing = layer('landing',base.front)
-    for (const plane of [base.land,base.house,base.glass,base.front]) mirror.ctx.drawImage(plane.canvas,0,0)
+    function reflectIsland() {
+      mirror.ctx.clearRect(0,0,layout.width,layout.height)
+      for (const plane of [base.land,base.house,base.glass,base.front]) mirror.ctx.drawImage(plane.canvas,0,0)
+    }
+    reflectIsland()
+    updateSnow=current=>{
+      if(!base.settle?.(current)) return false
+      for(const sprite of [buildings,gallery,landing]) sprite.texture.source.update()
+      reflectIsland()
+      return true
+    }
     const halo = surface(75,75)
     halo.glow(37,37,37,'#ffbb3c70')
     halo.glow(37,37,12,'#fff78bb0')
@@ -112,7 +124,6 @@ export async function createScene(canvas, state, controls, ambience) {
     shade.alpha=(0.36*(1-sky.daylight)+0.16*(1-sky.direct)+0.08*rain+
       0.1*current.storm+0.15*current.thunderstorm)*(1-current.flash*0.6)
     forest.position.set(current.x-48,current.landY)
-    if (!controls.inside && trees.sway(current.wind*(1+current.storm))) forest.texture.source.update()
     if (inside !== controls.inside) {
       inside = controls.inside
       if (inside) {
@@ -140,7 +151,11 @@ export async function createScene(canvas, state, controls, ambience) {
     sun.position.set(Math.round(world.w*sky.sunX),
       Math.round(world.horizon-16-(world.horizon-16-world.noonY)*sky.elevation))
     updateWeather(current)
-    if (!inside && updateShadows(current)) land.texture.source.update()
+    if (!inside) {
+      const changed=updateSnow(current)
+      if(trees.sway(current.wind*(1+current.storm))) forest.texture.source.update()
+      if(updateShadows(current,changed)) land.texture.source.update()
+    }
     animate(sea,world,mirror.canvas,current)
     const journal=state.journal??{}
     west(sea,world,current,journal)
@@ -149,6 +164,8 @@ export async function createScene(canvas, state, controls, ambience) {
     if(lights) drawSignals(sea,world,bearings,lights,time)
     drawRain(sea,world,time,rain,0,current.wind,current.particleStep)
     drawRain(sea,world,time,rain,1,current.wind,current.particleStep)
+    drawSnow(sea,world,current,0)
+    drawSnow(sea,world,current,1)
     water.texture.source.update()
     const pose = keeperPose(state,world.layout,time)
     const cat = stepCat(current,world.roomLayout,state.workshop?.pieces.rug?.shown)
@@ -161,7 +178,7 @@ export async function createScene(canvas, state, controls, ambience) {
       }
       room.draw(current,cat,journal.return!==undefined && !journal.cleared,journal,state.workshop)
     } else {
-      const brightness = moon.alpha*Math.max(0,1-rain*2)
+      const brightness = current.date.season===3 ? 0 : moon.alpha*Math.max(0,1-rain*2)
       front.ctx.clearRect(0,0,world.w,world.h)
       shoreline(front,world,current)
       strand(front,world,current,journal)
@@ -176,6 +193,7 @@ export async function createScene(canvas, state, controls, ambience) {
       }
       fireflies(front,world,time,brightness,cutter.visible ? pose : null)
       drawRain(front,world,time,rain,2,current.wind,current.particleStep)
+      drawSnow(front,world,current,2)
       particles.texture.source.update()
     }
     ambience(current,pose,inside,cat.action)

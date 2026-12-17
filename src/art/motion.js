@@ -204,7 +204,7 @@ export function animate(p, world, shore, frame) {
     p.oval('#eecbce',source+drift,y+chimney.y-age*(5-wind-3*storm),2+Math.floor(age+storm*age),2)
     ctx.globalAlpha = 1
   }
-  ctx.globalAlpha=1-Math.max(storm,thunderstorm)
+  ctx.globalAlpha=1-Math.max(storm,thunderstorm,frame.snow)
   for(const [dx,dy,i] of [[-0.18,-62,0],[-0.22,-68,1],[-0.25,-58,2]]) {
     const left = Math.round(x-shift.x*0.5+(dx-0.1)*w+Math.sin(t*0.15+i*0.6)*11)
     const top = Math.round(y-shift.y*0.5+dy+Math.cos(t*0.5+i)*2)
@@ -299,7 +299,13 @@ export function shoreline(p,world,frame) {
       const tip=left+Math.round(wind*3), top=base-rand(2,4)
       line(['#71924c','#a8a249','#bb6737','#869298'][date.season],left,base,tip,top)
       if(i%3===0) rect(['#ffe37c','#ff9585','#f8ae55','#e0ecf7'][date.season],tip,top,2,2)
-      if(date.season===3) rect('#c3d7de',left,base,4)
+      if(frame.frost) {
+        ctx.globalAlpha=frame.frost
+        line('#d6effb',left,base,tip,top)
+        rect('#f2fdff',tip-1,top-1,2)
+        rect('#c3d7de',left,base,4)
+        ctx.globalAlpha=1
+      }
     }
   }
   const warmth=(1-sky.daylight*0.78)*(0.85+0.15*Math.sin(time*3))

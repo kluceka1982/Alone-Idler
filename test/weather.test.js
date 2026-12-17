@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { drift, sunlight } from '../src/art/weather.js'
 import { weatherAt, rainIntensity } from '../src/game/weather.js'
-import { DAY } from '../src/game/calendar.js'
+import { calendar, DAY, yearEnd } from '../src/game/calendar.js'
 import { newGame } from '../src/game/state.js'
 import { advance } from '../src/game/rules.js'
 import { createSceneFrame, viewport } from '../src/sceneFrame.js'
@@ -12,7 +12,7 @@ test('fronts blend continuously across many days with short showers and multi-da
   let start=0, previous=weatherAt(0)
   for(let elapsed=1000;elapsed<=20*DAY;elapsed+=1000) {
     const now=weatherAt(elapsed)
-    for(const key of ['clouds','fog','rain','wind','storm','thunderstorm','wet','drips']) {
+    for(const key of ['clouds','fog','rain','snow','snowCover','frost','wind','storm','thunderstorm','wet','drips']) {
       assert.ok(now[key]>=0 && now[key]<=1)
       assert.ok(Math.abs(now[key]-previous[key])<0.11,key+' jumped at '+elapsed)
     }
@@ -45,16 +45,45 @@ test('the first shower is preceded by a darker sky and rising wind and surf',()=
 test('offline progress, resize, a fresh scene and archive lookups share island weather',()=>{
   const state={...newGame(0),motion:true}
   const scene=createSceneFrame(), view=viewport(1440,900)
-  for(const elapsed of [90000,220000,630000,990000,1980000,3400000,3746840,3750000,11220000,13920000]) {
+  for(const elapsed of [90000,220000,630000,990000,1980000,3400000,3746840,3750000,11220000,13920000,20590000,21000000,26550000,26820000]) {
     advance(state,elapsed)
     const outside=scene.step(1234,view,state)
     const reloaded=createSceneFrame().step(0,viewport(390,844),structuredClone(state))
-    for(const key of ['sky','rain','fog','clouds','wind','surf','swell','storm','thunderstorm','wet','drips','flash','boltX','thunder']) {
+    for(const key of ['sky','rain','snow','snowCover','frost','fog','clouds','wind','surf','swell','storm','thunderstorm','wet','drips','flash','boltX','thunder']) {
       assert.deepEqual(outside[key],reloaded[key])
     }
     assert.equal(rainIntensity(elapsed),outside.rain)
     const still=scene.step(100,view,{...state,motion:false})
-    for(const key of ['sky','rain','fog','clouds']) assert.deepEqual(still[key],outside[key])
+    for(const key of ['sky','rain','snow','snowCover','frost','fog','clouds']) assert.deepEqual(still[key],outside[key])
+  }
+})
+
+test('frost precedes the first snow and retreats by day, snow builds up and outlasts the flakes',()=>{
+  const night=weatherAt(20590000), morning=weatherAt(21000000), noon=weatherAt(21240000)
+  assert.ok(night.frost>0.8 && night.frost>morning.frost && morning.frost>noon.frost)
+  assert.equal(night.snow+night.snowCover,0)
+  assert.ok(morning.snow>0 && morning.snowCover>0)
+  assert.equal(noon.snow,0)
+  assert.ok(noon.snowCover>morning.snowCover)
+  assert.ok(weatherAt(21450000).snowCover<noon.snowCover)
+  const heavy=weatherAt(26550000)
+  assert.equal(heavy.snow,1)
+  assert.equal(heavy.snowCover,1)
+  assert.equal(heavy.wet+heavy.drips+heavy.rain,0)
+})
+
+test('only winter brings snow and ice, even across fronts spanning a change of season',()=>{
+  for(const year of [1,2,3,4,5,6,7,8,313]) {
+    const spring=yearEnd(year)
+    const winter=spring-5*DAY
+    for(let at=winter-180000;at<=spring+180000;at+=5000) {
+      const {snow,snowCover,frost,rain,thunderstorm}=weatherAt(at)
+      if(calendar(at).season!==3) assert.equal(snow+snowCover+frost,0)
+      else assert.equal(rain,0)
+      if(snow) assert.equal(thunderstorm,0)
+    }
+    assert.ok(weatherAt(spring-1000).snowCover<0.001)
+    assert.ok(weatherAt(winter+1000).frost<0.001)
   }
 })
 

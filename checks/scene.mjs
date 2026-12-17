@@ -1,5 +1,6 @@
 import { migrate } from '../src/game/state.js'
 import { checkStudy } from './study.mjs'
+import { checkWinter } from './winter.mjs'
 import { checkAudio } from './audio.mjs'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
@@ -111,6 +112,7 @@ try {
     await page.click('#sound')
     await page.waitForFunction(()=>gameState.sound && window.audioNodes>0)
     await checkStudy(page,name)
+    await checkWinter(page,name)
     await page.click('#sound')
     await page.waitForFunction(()=>!gameState.sound)
     results[name] = await page.evaluate(async () => {

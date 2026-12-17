@@ -1,10 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createParticleStep, createRain, drawRain } from '../src/art/particles.js'
+import { createParticleStep, createRain, createSnow, drawRain, drawSnow } from '../src/art/particles.js'
 import { createGlassRain } from '../src/art/glass.js'
 import { shoreline } from '../src/art/motion.js'
 import { roomLayout } from '../src/art/study.js'
-import { viewport } from '../src/sceneFrame.js'
+import { createSceneFrame, viewport } from '../src/sceneFrame.js'
 
 test('still drizzle has short visible beads and no splash, steady rain has long streaks', () => {
   const world = { w: 312, h: 654, y: 335 }
@@ -20,6 +20,28 @@ test('still drizzle has short visible beads and no splash, steady rain has long 
   assert.ok(Math.max(...drizzle.lines)<Math.min(...rain.lines))
   assert.ok(rain.splashes.length>0)
   assert.deepEqual(still(0),{lines:[],splashes:[]})
+})
+
+test('snow drifts with the wind, catches the beacon and keeps stable subsets at lower density',()=>{
+  const world=viewport(1440,900)
+  world.flakes=createSnow({...world,y:world.horizon})
+  const frame=createSceneFrame().step(14000,world,{elapsed:26550000,motion:true,light:100,levels:{lens:2}})
+  function sample(overrides) {
+    const pixels=[]
+    const p={ctx:{},rect:(...args)=>pixels.push(JSON.stringify(args))}
+    for(let i=0;i<3;i++) drawSnow(p,world,{...frame,...overrides},i)
+    assert.equal(p.ctx.globalAlpha,1)
+    return pixels
+  }
+  const still=sample({})
+  assert.deepEqual(still,sample({}))
+  assert.notDeepEqual(still,sample({driftTime:1}))
+  const dim=sample({light:{...frame.light,power:0}})
+  assert.ok(still.some(pixel=>pixel.includes('#fff5b9')))
+  assert.ok(!dim.some(pixel=>pixel.includes('#fff5b9')))
+  const reduced=sample({particleStep:4})
+  assert.ok(reduced.length>0 && reduced.length<still.length)
+  assert.ok(reduced.every(pixel=>still.includes(pixel)))
 })
 
 test('near rain falls faster and lands below the island', () => {

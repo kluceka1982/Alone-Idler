@@ -1,9 +1,17 @@
 import { random } from '../random.js'
+import { calendar, DAY, DAYS_PER_SEASON, yearEnd, yearOf } from './calendar.js'
 
-// Each front starts in its own window. Only the two neighbouring fronts
-// matter, even when looking up an old journal entry or returning years later.
+// Each front starts in its own window, so even after years away we can
+// jump directly to the current weather and a short history of snowfall.
 const spacing = 360
 const jitter = 105
+const daySeconds = DAY/1000
+
+function winterBounds(seconds) {
+  const year=yearOf(seconds*1000)
+  const spring=yearEnd(year)/1000
+  return {year,winter:spring-DAYS_PER_SEASON*daySeconds,spring}
+}
 
 function front(index) {
   const seed = 1319907230 + Math.imul(index, 0x9e3779b1)
@@ -11,13 +19,13 @@ function front(index) {
   const start = index * spacing + rand(-jitter,jitter)
   const roll = rand(1,100)
   const fog = roll <= 9 ? 1 : 0
-  const rain = roll > 85 ? 1 : roll > 69 ? 0.36 : 0
+  const precipitation = roll > 85 ? 1 : roll > 69 ? 0.36 : 0
   // Two rare kinds of heavy rain, keeping the shower dates of older watches.
   const storm = roll>=89 && roll<=91
   const thunderstorm = roll>=94 && roll<=96
-  const clouds = fog ? 0.62 : rain ? 0.68 : roll <= 28 ? 0.09 : roll <= 52 ? 0.46 : 0.86
-  const wind = fog ? 0.05 : rain ? 0.12 + rain * 0.24 : rand(10,52)/100
-  return { start, fog, rain, clouds, wind, storm, thunderstorm,
+  const clouds = fog ? 0.62 : precipitation ? 0.68 : roll <= 28 ? 0.09 : roll <= 52 ? 0.46 : 0.86
+  const wind = fog ? 0.05 : precipitation ? 0.12 + precipitation * 0.24 : rand(10,52)/100
+  return { start, fog, precipitation, clouds, wind, storm, thunderstorm,
     transition:rand(42,84), delay:rand(0,55), length:rand(15,100)/100 }
 }
 
@@ -28,9 +36,42 @@ function smooth(t) {
 
 function shower(front,next) {
   const duration=next.start-front.start
-  const start=Math.min(duration*0.32,front.transition)+Math.min(front.delay,duration*0.1)
-  const end=start+36+(duration-start-72)*front.length
-  return {start:front.start+start,end:front.start+end}
+  const delay=Math.min(duration*0.32,front.transition)+Math.min(front.delay,duration*0.1)
+  const start=front.start+delay
+  const end=front.start+(delay+36+(duration-delay-72)*front.length)
+  // Keep a single kind of precipitation per shower. A front spanning a
+  // season boundary tapers to zero on the side containing its midpoint.
+  const mid=(start+end)/2
+  const {winter,spring,year}=winterBounds(mid)
+  if(mid>=winter) return {start:Math.max(winter,start),end:Math.min(spring,end),snow:true}
+  return {start:Math.max(yearEnd(year-1)/1000,start),end:Math.min(winter,end),snow:false}
+}
+
+function winterWeather(elapsed,index,current,next,clouds) {
+  const {season,hours}=calendar(elapsed)
+  if(season!==3) return {frost:0,snowCover:0}
+  const t=elapsed/1000
+  const {winter,spring}=winterBounds(t)
+  const thaw=smooth((spring-t)/180)
+  // The coldest hours are just before dawn. Clear nights bring more rime.
+  const night=(1+Math.cos((hours-3)*Math.PI/12))/2
+  const frost=thaw*smooth((t-winter)/120)*(0.18+0.82*night)*(1-0.28*clouds)
+  // Each fall leaves a layer for up to one island day. Reconstruct the
+  // layers without storing an accumulator or advancing a hidden scene.
+  let cover=0
+  const earliest=Math.max(t-daySeconds,winter)
+  for(let i=index;next.start>earliest;i--) {
+    if(current.precipitation) {
+      const {start,end,snow}=shower(current,next)
+      if(snow && t>start) {
+        const depth=Math.min(1,(Math.min(t,end)-start)*Math.sqrt(current.precipitation)/115)
+        cover+=depth*smooth(1-(t-end)/daySeconds)
+      }
+    }
+    next=current
+    current=front(i-1)
+  }
+  return {frost,snowCover:Math.min(1,cover)*thaw}
 }
 
 // Each strike has a quiet interval on either side. Use island timestamps
@@ -61,28 +102,33 @@ export function weatherAt(elapsed) {
   const blend = smooth(age/transition)
   const mix = key => previous[key]*(1-blend)+current[key]*blend
   const fog = mix('fog')
-  let clouds = mix('clouds'), wind = mix('wind'), rain = 0
+  let clouds = mix('clouds'), wind = mix('wind'), rain = 0, snow = 0
   let storm=0, thunderstorm=0, wet=0, drips=0, bolt
   // Stone stays wet longer than the eaves drip. A late shower can still
   // leave a sheen in the next front, even after a reload.
-  if(previous.rain) {
-    const since=t-shower(previous,current).end
-    wet=Math.sqrt(previous.rain)*smooth(1-since/105)
+  if(previous.precipitation) {
+    const last=shower(previous,current)
+    if(!last.snow) wet=Math.sqrt(previous.precipitation)*smooth(1-(t-last.end)/105)
   }
 
-  if (current.rain) {
+  if (current.precipitation) {
     // The sea and cloud ceiling change first. Allow time for the sky to
     // lift again after even the shortest shower.
-    const {start,end}=shower(current,next)
+    const {start,end,snow:frozen}=shower(current,next)
     const bank = smooth((t-start+36)/34)*smooth((end+34-t)/34)
-    clouds += bank*(0.1+0.22*current.rain)
-    wind += bank*0.18*current.rain
-    rain = current.rain*smooth((t-start)/14)*smooth((end-t)/18)
-    const soaked=Math.sqrt(current.rain)*smooth((t-start)/22)
-    wet=Math.max(wet,soaked*smooth(1-(t-end)/105))
-    drips=soaked*smooth(1-(t-end)/32)
+    const amount=current.precipitation
+    clouds += bank*(0.1+0.22*amount)
+    wind += bank*0.18*amount
+    const intensity=amount*smooth((t-start)/14)*smooth((end-t)/18)
+    if(frozen) snow=intensity
+    else {
+      rain=intensity
+      const soaked=Math.sqrt(amount)*smooth((t-start)/22)
+      wet=Math.max(wet,soaked*smooth(1-(t-end)/105))
+      drips=soaked*smooth(1-(t-end)/32)
+    }
     if(current.storm) storm=bank
-    if(current.thunderstorm) {
+    if(current.thunderstorm && !frozen) {
       thunderstorm=bank
       bolt=lightning(t,start,end)
     }
@@ -90,7 +136,14 @@ export function weatherAt(elapsed) {
   wind+=0.34*storm+0.12*thunderstorm
   // Passing gaps in broken cloud modulate the light, even on dry days.
   clouds += 0.18*Math.sin(t/23+Math.sin(t/41))*Math.max(0,1-Math.abs(clouds-0.46)*4)*(1-fog)
-  return { clouds:Math.min(1,clouds), fog, rain, wind, wet, drips, storm, thunderstorm, ...bolt }
+  clouds=Math.min(1,clouds)
+  return { clouds, fog, rain, snow, wind, wet, drips, storm, thunderstorm, ...bolt,
+    ...winterWeather(elapsed,index,current,next,clouds) }
 }
 
 export const rainIntensity = elapsed => weatherAt(elapsed).rain
+
+export function weatherLabel(elapsed) {
+  const {rain,snow,frost}=weatherAt(elapsed)
+  return snow ? 'Schneefall' : rain ? 'Regen' : frost>=0.5 ? 'Frost' : 'Trocken'
+}

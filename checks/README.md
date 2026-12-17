@@ -4,10 +4,17 @@
 
 `npm run check:acceptance` startet Chrome mit einem lokalen Vite-Server und isolierten Spielständen. `npm run check:acceptance -- --quick` lässt die Zeitmessung und den Dauerlauf aus.
 
-- Je 48 Kombinationen auf Desktop und im emulierten Hochformat decken Sonne, Regen, Nebel und Nacht, Küste und Stube, 0, 1 und 100 % Licht sowie beide Bewegungseinstellungen ab. Geprüft werden Wetterwerte, sichtbare Ebenen, Lichtkegel, Lichtschein, Bildänderungen bei laufender Animation und unveränderte Pixel im Standbild bei fester Spielzeit.
+- Je 156 Kombinationen auf Desktop und im emulierten Hochformat decken 13 Wetter- und Lichtsituationen, Küste und Stube, 0, 1 und 100 % Licht sowie beide Bewegungseinstellungen ab. Geprüft werden Wetterwerte, sichtbare Ebenen, Lichtkegel, Lichtschein, Bildänderungen bei laufender Animation und unveränderte Pixel im Standbild bei fester Spielzeit.
+- Bei Regen und Schneefall vergleicht der Test die Wetterwerte nach Zoomen, Betreten der Stube, Neuladen und Hinausgehen. Dazu gehören auch Frost und die Höhe der Schneedecke.
 - An Tag 6251 mit großen Vorräten werden die Höhe der Menüleiste und die Platzierung der Anzeigen bei 16 Fenstergrößen von 320 × 568 bis 1920 × 1080 geprüft. Bei 568 × 320 muss die Seekarte in der Stube unterhalb der Vorratsanzeige frei bleiben. Dazu kommen Ziehen per Touch, Ansichtswechsel, Tastaturfokus, Escape und die Bedienung mit ausgeschalteten Animationen.
 - Zwei echte Tabs wechseln viermal den Vordergrund. Die Prüfung wartet auf den Sichtbarkeitswechsel des Browsers und versetzt die Uhr um neun Stunden, null Sekunden, eine Sekunde und 16 Sekunden. Der Vergleich mit der Spielrechnung umfasst die Achtstundengrenze, das Tagesdatum, Restzeiten, Fänge, Münzen, die Flut und das Neuladen.
 - Der Zeitraffer durchläuft je Größe 100 Inseltage in Schritten von zwei Spielstunden mit 600 Ansichtswechseln. Er prüft die Anzahl der Ticker-Einträge und Grafikobjekte, vergleicht 20 Zwischenstände mit dem Browserspeicher und den Endstand nach dem Neuladen mit fünf gebündelten Achtstundenberechnungen.
+
+### Winter auf der Insel
+
+`npm run check:scene -- --screenshots` prüft die wachsende Schneedecke auf dem Dach, Eisblumen am Fenster und ruhende Flocken bei reduzierter Bewegung. Die Winterbilder für beide Größen liegen als `alone-*.png` im temporären Verzeichnis.
+
+Im ersten Inseljahr liegt an Tag 16 um 02:40 Uhr Raureif auf dem Gras. An Tag 20 um 06:00 Uhr schneit es kräftig. Um 10:30 Uhr hat der Schneefall aufgehört und das Dach ist noch weiß.
 
 ### Partikeldichte und Messung bei Regen mit Version 0.11.3
 

@@ -3,7 +3,7 @@ import { album, albumStatus, findEntries, firstTrace } from './game/collections.
 import { surveyChoices, surveySubject } from './game/surveys.js'
 import { button, conditions, stamp } from './almanac.js'
 import { panorama, specimen, starPlate } from './art/album.js'
-import { rainIntensity } from './game/weather.js'
+import { weatherLabel } from './game/weather.js'
 
 function locationButton(inside) {
   return button('relocate',inside?'Hinaus zum Steg':'In die Stube')
@@ -72,7 +72,7 @@ export function surveyCard(state,index) {
   const sheet=state.surveys[index]
   const subject=surveySubject(index,sheet.side)
   const date=sheet.seen===sheet.at?stamp(sheet.at):'Spur · '+stamp(sheet.seen)+'<br>Nachgeholt · '+stamp(sheet.at)
-  return '<article data-entry="survey-'+index+'"><small>Skizzen · '+subject.place+' · '+(rainIntensity(sheet.seen)>0?'Regen':'Trocken')+
+  return '<article data-entry="survey-'+index+'"><small>Skizzen · '+subject.place+' · '+weatherLabel(sheet.seen)+
     '<br>'+conditions(sheet.seen)+'<br>'+date+'</small><h3>'+subject.name+'</h3>'+
     panorama(sheet,subject)+'<p>'+subject.text+'</p></article>'
 }

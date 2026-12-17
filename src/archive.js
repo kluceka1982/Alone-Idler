@@ -1,5 +1,5 @@
 import { calendar, moons, seasons, tides } from './game/calendar.js'
-import { rainIntensity } from './game/weather.js'
+import { weatherLabel } from './game/weather.js'
 
 // Accept both "Küste" and "Kueste", also on keyboards without umlauts.
 function normalize(text) {
@@ -18,7 +18,7 @@ export function archiveMatcher({filters,read,bookmarks},open=new Set()) {
     if(unreadOnly && seen.has(key) && !open.has(key)) return false
     if(condition) {
       const c=calendar(at)
-      if(![seasons[c.season],tides[c.tide],moons[c.phase],rainIntensity(at)>0?'Regen':'Trocken'].includes(condition)) return false
+      if(![seasons[c.season],tides[c.tide],moons[c.phase],weatherLabel(at)].includes(condition)) return false
     }
     if(!words.length) return true
     const haystack=normalize([kind,location,...text].join(' '))

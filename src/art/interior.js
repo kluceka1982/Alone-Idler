@@ -1,5 +1,5 @@
 import { random, surface } from './pixels.js'
-import { createGlassRain } from './glass.js'
+import { createGlassRain, createWinterGlass } from './glass.js'
 import { study } from './study.js'
 import { drawCat } from './cat.js'
 import { keepsakes } from './discoveries.js'
@@ -140,6 +140,7 @@ export function createInterior(layout,layer) {
   const {pane}=layout
   const window=surface(pane.width,pane.height)
   const drawDrops=createGlassRain(pane)
+  const drawWinter=createWinterGlass(pane)
   const drops=layer('room',window,pane.x,pane.y)
   const walls=surface(layout.w,layout.h)
   const furniture=layer('room',walls)
@@ -156,6 +157,7 @@ export function createInterior(layout,layer) {
         previous=appearance
       }
       glass(window,pane,frame,drawDrops)
+      drawWinter(window,frame)
       drops.texture.source.update()
       light(front,layout,frame)
       keepsakes(front,layout,journal)

@@ -22,7 +22,7 @@ export function createSceneFrame() {
   function step(deltaMS, view, state) {
     // Movement pauses independently of the clock driving daylight and showers.
     const weather = coastalWeather(state.elapsed,state.motion,state.lightning)
-    const { clouds,fog,rain,wind } = weather
+    const { clouds,fog,rain,snow,wind } = weather
     if (state.motion) {
       time += deltaMS / 1000
       driftTime += deltaMS / 1000 * (0.32+2.2*wind)
@@ -38,12 +38,12 @@ export function createSceneFrame() {
     // Keep twilight and moon phase independent of how much light gets through.
     sky.direct = (1-clouds**2)*(1-fog)
     sky.moonlight = sky.moonAlpha * [0.45,0,0.45,1][date.phase]
-    sky.mist = Math.min(1,sky.mist+rain*0.36+fog)
+    sky.mist = Math.min(1,sky.mist+rain*0.36+snow*0.48+fog)
     light.exposure=beaconExposure(sky,1-sky.direct)
     sky.shadowAlpha *= sky.direct
     return {
       ...weather, time, driftTime, hour, date, sky, light, shift, x, y,
-      tintAlpha: night + (0.65-night)*(0.12*clouds+rain*0.52),
+      tintAlpha: night + (0.65-night)*(0.12*clouds+rain*0.52+snow*0.17),
       landX: x-view.layout.originX, landY: y-view.layout.originY,
       lampX: x+LAMP_X, lampY: y+LAMP_Y,
     }

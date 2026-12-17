@@ -117,12 +117,13 @@ export function createAudio() {
     source.start()
   }
 
-  function ambience({wind,surf,rain,fog=0,sky,storm=0,thunderstorm=0,thunder,drips=0},pose,inside,catAction) {
+  function ambience({wind,surf,rain,snow=0,snowCover=0,frost=0,fog=0,sky,storm=0,thunderstorm=0,thunder,drips=0},pose,inside,catAction) {
     if(!loop) return
     const now=context.currentTime
     outside.frequency.setTargetAtTime(inside?660:18000,now,0.21)
     const lull=drips*(1-rain)*(1-Math.max(storm,thunderstorm))
-    coast.gain.setTargetAtTime((inside?0.28:1)*(1-0.58*lull),now,0.22)
+    const quiet=Math.max(0.58*lull,0.48*snow,0.32*snowCover,0.23*frost)
+    coast.gain.setTargetAtTime((inside?0.28:1)*(1-quiet),now,0.22)
     room.gain.setTargetAtTime(inside?1:0,now,0.26)
     purr.gain.setTargetAtTime(catAction==='sleep'?0.21:catAction==='wash'?0.1:0,now,0.3)
     glass.gain.setTargetAtTime(rain*(0.14+0.18*wind),now,0.25)
@@ -153,7 +154,7 @@ export function createAudio() {
     // Audio time keeps running with reduced motion. Changing views doesn't
     // restart the wait or leave a queue of calls to replay after a pause.
     if(now>=nextGull) {
-      if(sky.daylight>0.1 && rain<0.7 && wind<0.65 && fog<0.7 && storm+thunderstorm<0.25) playSample(sounds.gull,outside)
+      if(sky.daylight>0.1 && rain<0.7 && !snow && wind<0.65 && fog<0.7 && storm+thunderstorm<0.25) playSample(sounds.gull,outside)
       nextGull=now+18+Math.random()*34
     }
     if(now>=nextCreak && (wind>0.45 || surf>0.4 || now-nextCreak>5)) {

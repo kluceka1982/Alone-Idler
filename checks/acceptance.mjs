@@ -265,7 +265,8 @@ async function matrix(page) {
     let count=0
     for (const [elapsed,weather] of [[990000,'sun'],[90000,'rain'],[630000,'fog'],[270000,'night'],
       [11220000,'drizzle'],[13920000,'overcast'],[1170000,'broken'],
-      [3400000,'storm'],[3746840,'lightning'],[220000,'drips']]) {
+      [3400000,'storm'],[3746840,'lightning'],[220000,'drips'],
+      [20590000,'frost'],[26550000,'snow'],[26820000,'cover']]) {
       for (const light of [0,1,100]) for (const motion of [false,true]) {
         Object.assign(s,{elapsed,light,motion})
         const frames=[]
@@ -277,10 +278,11 @@ async function matrix(page) {
           const t=window.frame.time
           tick()
           tick()
-          const {time,sky,rain,clouds,fog,storm,thunderstorm,flash,wet,drips}=window.frame
+          const {time,sky,rain,clouds,fog,storm,thunderstorm,flash,wet,drips,snow,snowCover,frost}=window.frame
           check(({sun:sky.daylight===1 && clouds<0.2 && !rain, rain:rain===1, fog:fog===1 && !rain,
             drizzle:rain>0 && rain<0.5, overcast:clouds>0.8 && !rain, broken:clouds>0.3 && clouds<0.7 && !rain,
             storm:storm===1, lightning:thunderstorm===1 && (flash>0)===motion, drips:!rain && wet>0 && drips>0,
+            frost:frost>0.8 && !snowCover, snow:snow===1 && !rain && !drips, cover:!snow && snowCover>0.9,
             night:!sky.daylight && !rain})[weather],'Weather mismatch')
           check(plane('room').visible===inside && plane('island').visible!==inside,'View mismatch')
           const beam=plane('farBeam').children[0]??plane('nearBeam').children[0]
@@ -295,7 +297,7 @@ async function matrix(page) {
     }
     return count
   })
-  assert.equal(count,120)
+  assert.equal(count,156)
   console.log('OK',page.viewportSize(),count,'weather × light × motion × view')
 }
 
@@ -420,17 +422,17 @@ async function endurance(page) {
   console.log('OK',page.viewportSize(),'100 island days, 600 switches, 20 saves, reload and batched rewards')
 }
 
-async function reloadShower(page) {
+async function reloadShower(page,at,kind) {
   const sample=()=>page.evaluate(()=>{
-    const {rain,clouds,wind,fog,surf}=window.frame
-    return {rain,clouds,wind,fog,surf}
+    const {rain,clouds,wind,fog,surf,snow,frost,snowCover}=window.frame
+    return {rain,clouds,wind,fog,surf,snow,frost,snowCover}
   })
-  await page.evaluate(()=>{
-    sessionStorage.setItem('now','90000')
-    window.now=90000
+  await page.evaluate(at=>{
+    sessionStorage.setItem('now',String(at))
+    window.now=at
     watch.tick()
-  })
-  await page.waitForFunction(()=>window.frame.rain===1)
+  },at)
+  await page.waitForFunction(kind=>window.frame[kind]===1,kind)
   const weather=await sample()
   await page.locator('#plus').click()
   await page.locator('#enter').click()
@@ -442,6 +444,10 @@ async function reloadShower(page) {
   await page.locator('#exit').click()
   await page.waitForFunction(()=>!stageApp.stage.children.find(g=>g.label==='room').visible)
   assert.deepEqual(await sample(),weather)
+  console.log('OK',page.viewportSize(),kind,'through zoom, room and reload')
+}
+
+async function reloadLightning(page) {
   await page.evaluate(()=>{
     sessionStorage.setItem('now','3746840')
     window.now=3746840
@@ -459,7 +465,7 @@ async function reloadShower(page) {
   assert.equal(await page.locator('#lightning').isChecked(),false)
   await page.locator('#lightning').check()
   await page.waitForFunction(()=>window.frame.flash>0)
-  console.log('OK',page.viewportSize(),'shower through zoom, room and reload')
+  console.log('OK',page.viewportSize(),'lightning setting through reload')
 }
 
 // Cover the end of the long session in the quick check too, including a
@@ -492,9 +498,13 @@ async function acceptance() {
   await layout()
   await keyboard()
   for (const size of sizes) {
-    const rain=await open(...size)
-    await reloadShower(rain.page)
-    await rain.close()
+    const weather=await open(...size)
+    await reloadShower(weather.page,90000,'rain')
+    await reloadLightning(weather.page)
+    await weather.page.reload()
+    await ready(weather.page)
+    await reloadShower(weather.page,26550000,'snow')
+    await weather.close()
     const reload=await open(...size)
     await reloadViews(reload.page)
     await reload.close()

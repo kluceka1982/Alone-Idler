@@ -2,7 +2,8 @@
 export const DAY = 1440000
 const hour = 60000
 const start = 19.5 * hour
-export const DAYS_PER_YEAR = 20
+export const DAYS_PER_SEASON = 5
+export const DAYS_PER_YEAR = 4 * DAYS_PER_SEASON
 export const yearOf = elapsed => Math.floor((elapsed + start) / (DAYS_PER_YEAR * DAY)) + 1
 export const yearEnd = year => year * DAYS_PER_YEAR * DAY - start
 const extensions = [0, 1.5, 0, -1.5]
@@ -20,7 +21,7 @@ export function calendar(elapsed) {
   const day = Math.floor(date / DAY)
   const hours = date % DAY / hour
   const tide = Math.floor((hours + 5) / 6) % 4
-  const season = Math.floor(day / 5) % 4
+  const season = Math.floor(day / DAYS_PER_SEASON) % 4
   const phase = day % 4
   const night = hours >= 21 || hours < 5
   const fish = season * 2 + Number(tide === 1 || tide === 2)

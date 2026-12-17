@@ -1,4 +1,76 @@
-import { random } from './pixels.js'
+import { random, surface } from './pixels.js'
+
+// Each crystal grows from a fixed corner. Shorten its branches from the
+// tips on warm afternoons, leaving the central bearings visible.
+function iceFlowers(p,{width,height,cols,rows},cold) {
+  const {ctx,rect,line}=p
+  const rand=random(7201)
+  ctx.clearRect(0,0,width,height)
+  for(let row=0;row<rows;row++) for(let col=0;col<cols;col++) {
+    const left=Math.round(col*width/cols)+(col?2:0)
+    const right=Math.round((col+1)*width/cols)-(col===cols-1?1:3)
+    const top=Math.round(row*height/rows)+(row?3:0)
+    const bottom=Math.round((row+1)*height/rows)-1
+    for(const sx of [-1,1]) for(const sy of [-1,1]) {
+      const x=sx===1?left:right, y=sy===1?top:bottom
+      const rim=(x===0 || x===width-1 || y===0 || y===height-1)
+      const size=Math.min(24,(right-left)*0.63,(bottom-top)*0.56)
+      const reach=size*(rim?1:0.54)*rand(45,100)/100
+      p.glow(x,y,reach+5,rim?'#aed9ecac':'#add7e861')
+      for(let i=0;i<reach;i++) {
+        const depth=rand(1,4)*(1-i/reach)
+        rect('#d3f0fc75',x+sx*i,y,1,sy*depth)
+        rect('#d3f0fc75',x,y+sy*i,sx*depth)
+      }
+      if(!rim && rand()) continue
+      const angle=rand(25,65)*Math.PI/180
+      const dx=sx*Math.cos(angle), dy=sy*Math.sin(angle)
+      const length=reach*cold
+      line('#e1faff',x,y,x+dx*length,y+dy*length)
+      for(let j=2;j<length;j+=3) {
+        const a=x+dx*j, b=y+dy*j
+        const tip=Math.min(j*0.68,(length-j)*0.72)
+        for(const sign of [-1,1]) {
+          const u=dx-sign*dy*0.65, v=dy+sign*dx*0.65
+          line('#e8fcffcc',a,b,a+u*tip,b+v*tip)
+          if(tip>3) rect('#f6ffff',a+u*tip,b+v*tip)
+        }
+      }
+    }
+  }
+}
+
+export function createWinterGlass(pane) {
+  const {width,height}=pane
+  let ice,last
+  return (p,{frost,snow,time,driftTime,particleStep=1})=>{
+    if(snow) {
+      // Nearby flakes pass between the reframed sea and the glass itself.
+      const rand=random(634)
+      for(let i=0;i<width*height/820;i++) {
+        const speed=rand(19,38), phase=rand(0,628)/100
+        const y=(rand(0,height)+time*speed)%(height+6)-3
+        const x=(width+rand(0,width)+driftTime*speed*0.57+6*Math.sin(phase+time))%width
+        if(i%particleStep) continue
+        p.ctx.globalAlpha=Math.sqrt(snow)*(0.74+0.16*Math.sin(phase+time))
+        p.rect('#f5fcff',x,y,2,2)
+        if(i%3===0) {
+          p.rect('#f2faff',x-1,y,4)
+          p.rect('#f2faff',x,y-1,1,4)
+        }
+      }
+    }
+    if(frost) {
+      ice??=surface(width,height)
+      const cold=Math.round(Math.sqrt(frost)*48)/48
+      if(cold!==last) iceFlowers(ice,pane,cold)
+      last=cold
+      p.ctx.globalAlpha=Math.sqrt(frost)
+      p.ctx.drawImage(ice.canvas,0,0)
+    }
+    p.ctx.globalAlpha=1
+  }
+}
 
 // Each run starts with a bead held to the glass and a smaller one below it.
 // Solve the collision from scene time so a hidden room needs no particle ticks.

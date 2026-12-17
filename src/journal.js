@@ -7,7 +7,7 @@ import { isFull, releaseFish } from './game/rules.js'
 import { available, chapters, chapterStep, nextStep, investigate, plants, traceKey } from './game/chapters.js'
 import { button, catchBook, chapterHint, conditions, discoveries, drawing, stamp } from './almanac.js'
 import { everyday, highWater, nextClue, observe, signals } from './game/watch.js'
-import { rainIntensity } from './game/weather.js'
+import { weatherLabel } from './game/weather.js'
 import { books, readingState } from './game/reading.js'
 import { createReader } from './reader.js'
 import { addRibbons, setRibbon, timeline } from './notebook.js'
@@ -123,7 +123,7 @@ function sketch(key) {
 function article(key,at,archive,trace,folded=false) {
   const [title,text,kind,place,item]=entries[key]
   const seen=trace??at
-  const detail=archive?(folded?'':kind+' · '+place+' · ')+(rainIntensity(seen)>0?'Regen':'Trocken')+'<br>'+conditions(seen)+'<br>':''
+  const detail=archive?(folded?'':kind+' · '+place+' · ')+weatherLabel(seen)+'<br>'+conditions(seen)+'<br>':''
   const date=trace===undefined?stamp(at):'Spur · '+stamp(trace)+'<br>Nachgeholt · '+stamp(at)
   let image=archive?drawing(key)||albumDrawing(key):''
   if(archive && kind==='Karten') image=sketch(key)
@@ -323,7 +323,7 @@ export function createJournal(state,{view,save,bell}) {
     const kinds=['Karten','Skizzen','Fundstücke','Muscheln','Pflanzen','Briefe','Träume','Sternbilder']
     if(filters.includeBooks) kinds.push('Fische')
     const locations=[...new Set(Object.values(entries).map(e=>e[3]).filter(Boolean))].sort()
-    const conditions=[...seasons,...tides,...moons,'Regen','Trocken']
+    const conditions=[...seasons,...tides,...moons,'Regen','Trocken','Schneefall','Frost']
     if(!kinds.includes(filters.category)) filters.category=''
     if(!locations.includes(filters.place)) filters.place=''
     if(!conditions.includes(filters.condition)) filters.condition=''

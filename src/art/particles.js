@@ -32,11 +32,14 @@ const planes = [
   { speed: 158, length: 10, alpha: 0.52, density: 2650, from: 49, to: 105 },
 ]
 
-export function createRain({ w,h,y }) {
+export const createRain = view => precipitation(view,1)
+export const createSnow = view => precipitation(view,2.4)
+
+function precipitation({ w,h,y },density) {
   const rand = random(602)
   return planes.map(plane => {
     const bottom = Math.min(h,y+plane.to)
-    return Array.from({ length: Math.ceil(w*bottom/plane.density) }, () => ({
+    return Array.from({ length: Math.ceil(w*bottom*density/plane.density) }, () => ({
       x: rand(0,w-1),
       end: rand(y+plane.from,bottom),
       speed: plane.speed*rand(88,112)/100,
@@ -71,6 +74,47 @@ export function drawRain(p,world,t,amount,index,breeze,step=1) {
     }
   }
   p.ctx.globalAlpha = 1
+}
+
+// Reuse the seeded depth planes. Drift time integrates the wind so gusts
+// change the speed of a flake without displacing it across the whole sky.
+export function drawSnow(p,world,frame,index) {
+  const {time,driftTime,snow,particleStep=1,light,lampX,lampY}=frame
+  if(!snow) return
+  const flakes=world.flakes[index]
+  const near=index===2
+  const dx=Math.cos(light.rotation), dy=Math.sin(light.rotation)
+  const strength=light.power*light.exposure
+  const brightness=Math.sqrt(snow)
+  for(let i=0;i<flakes.length;i+=particleStep) {
+    const flake=flakes[i]
+    const phase=flake.phase*2*Math.PI
+    const y=(flake.phase*flake.end+time*flake.speed*0.16)%flake.end
+    const sway=Math.sin(phase+time*0.86)*(2+index)+Math.sin(time*1.7+phase)*1.5
+    const x=(world.w+flake.x+driftTime*flake.speed*0.09+sway)%world.w
+    const u=x-lampX, v=y-lampY
+    const along=u*dx+v*dy-11, across=Math.abs(u*dy-v*dx)
+    const radius=4+light.diameter*0.5*along/light.length
+    const lit=along>0 && along<light.length && across<radius ?
+      strength*(1-along/light.length)*(1-across/radius) : 0
+    // Thin out a light flurry while retaining a few bright flakes.
+    const density=Math.min(1,snow*2.7)*(i%3 ? snow : 1)
+    const opacity=(0.47+index*0.19+0.1*Math.sin(phase+time*1.3))*density
+    p.ctx.globalAlpha=Math.min(1,opacity+lit*brightness)*Math.min(1,(flake.end-y)/8)
+    const color=lit>0.15?'#fff5b9':near?'#f4fcff':'#d6ecfa'
+    if(near && i%5===0) {
+      p.rect(color,x-1,y,3)
+      p.rect(color,x,y-1,1,3)
+      if(lit>0.15) {
+        p.rect('#fff1aa80',x-2,y,5)
+        p.rect('#fff1aa80',x,y-2,1,5)
+      }
+    } else {
+      const size=near || (index===1 && i%4===0) ? 2 : 1
+      p.rect(color,x,y,size,size)
+    }
+  }
+  p.ctx.globalAlpha=1
 }
 
 export function createFireflies() {

@@ -1,6 +1,7 @@
 import { garden } from './garden.js'
 import { random, surface } from './pixels.js'
 import { tower, gallery, cottage, lantern } from './buildings.js'
+import { winterPlane, snowCap, snowyRoof, snowyGallery, snowyJetty } from './winter.js'
 
 const ink = '#0c1624'
 const pines = [[41,9,64],[68,-4,108],[91,-9,82],[115,-22,106],[149,-33,94],[166,-35,105]]
@@ -35,28 +36,35 @@ function pine(p,x,y,h,rand,distant) {
         rect(needles[1],a-2,b,4,rand(1,3))
         if(rand()) rect(needles[2],a-2,b,rand(1,3))
         if(!distant && sign<0 && !rand(0,6)) rect('#778353',a-2,b-1,2)
+        if(p.snow && (j+top)%5) {
+          p.snow.rect(distant?'#50677e':'#7994b0',a-2,b,4,2)
+          p.snow.rect(distant?'#849fb8':'#c7dfed',a-2,b-1,4,2)
+          if(!distant && j%3) p.snow.rect('#edf8fc',a-2,b-1,3)
+        }
       }
     }
   }
 }
 
 // Paint each tree once. The trunk stays rooted while the upper boughs bend.
-function forest(layout,rand) {
+function forest(layout,rand,winter) {
   const trees=[]
   const right=layout.width-layout.originX
   function plant(x,y,h,distant=false) {
     const tree=surface(96,h+12)
+    if(winter) tree.snow=surface(96,h+12)
     pine(tree,48,h+5,h,rand,distant)
     trees.push({x,y,h,tree})
   }
   for(let x=45;x<right+20;x+=10) plant(x,-8,rand(28,66),true)
   for(const [x,y,h] of pines) plant(x,y,h)
   const pixels=surface(right+48,layout.originY+20)
-  let last
-  function sway(wind) {
+  let last,lastCover
+  function sway(wind,cover=0) {
     const bend=Math.round(8*wind)
-    if(last===bend) return false
+    if(last===bend && lastCover===cover) return false
     last=bend
+    lastCover=cover
     const ctx=pixels.ctx
     ctx.clearRect(0,0,pixels.canvas.width,pixels.canvas.height)
     for(const {tree,x,y,h} of trees) {
@@ -64,6 +72,11 @@ function forest(layout,rand) {
       for(let row=0;row<h+12;row+=4) {
         const shift=Math.round(bend*(h/110)*Math.max(0,1-row/(h*0.8))**2)
         ctx.drawImage(tree.canvas,0,row,96,4,x+shift,top+row,96,4)
+        if(cover) {
+          ctx.globalAlpha=cover
+          ctx.drawImage(tree.snow.canvas,0,row,96,4,x+shift,top+row,96,4)
+          ctx.globalAlpha=1
+        }
       }
     }
     return true
@@ -75,6 +88,13 @@ function grass(p,x,y,w,rand) {
   for(let i=0;i<w;i++) {
     const tuft=Math.round(1.6*Math.sin((x+i)*0.46)+Math.sin(i))
     const top=y+rand(-2,1)+tuft
+    if(p.frost) {
+      p.frost.rect('#94b3c9',x+i,top-1,1,3)
+      p.frost.rect('#def4fa',x+i,top-2,2)
+      p.snow.rect('#88a4c1',x+i,top-2,1,6)
+      p.snow.rect('#cfdfeb',x+i,top-3,1,5)
+      p.snow.rect('#f3faff',x+i,top-3,2)
+    }
     p.rect('#162629',x+i,top,1,rand(3,8))
     p.rect(rand()?'#434b30':'#333f32',x+i,top,1,rand(2,5))
     if(rand(0,3)) p.rect(rand()?'#727747':'#576037',x+i,top-1,2,rand(1,2))
@@ -151,10 +171,12 @@ function path(p,points,width) {
       const [a,b]=rail[i-1]
       p.line(ink,a,b+dy,x,y+dy,2)
       p.line('#ae8052',a,b+dy,x,y+dy)
+      if(p.snow && dy===-7) p.snow.line('#e6f4fb',a,b+dy-1,x,y+dy-1)
     }
     p.rect(ink,x,y-9,3,11)
     p.rect('#926843',x,y-8,1,9)
     p.rect('#e7c28c',x,y-9,2)
+    if(p.snow) snowCap(p.snow,x-1,y-9,5)
   }
 }
 
@@ -281,7 +303,9 @@ export function island(layout,lit,pier,plot,building,season) {
     return p
   }
   const land=plane(), house=plane(), glass=plane(), front=plane()
-  const trees=forest(layout,rand)
+  const winter=season===3
+  const coats=winter ? [land,house,glass,front].map(p=>winterPlane(p,layout,p===land || p===front)) : []
+  const trees=forest(layout,rand,winter)
   cliff(land,28,right,x=>10-Math.min(60,x*0.34),bottom,rand)
   woodlot(land,layout.clearing)
   path(land,[[right+12,-39],[93,-23],[138,-6],[28,22]],13)
@@ -290,6 +314,7 @@ export function island(layout,lit,pier,plot,building,season) {
     for(let row=21;row<waterline;row++) {
       land.ctx.clearRect(-originX,row,originX-123-Math.round((row-21)*0.25),1)
     }
+    if(winter) for(const p of [land.snow,land.frost]) p.ctx.clearRect(-originX,11,originX-123,waterline)
   }
   cliff(land,-92,right,x=>43-0.09*x,waterline-4,rand)
   cliff(land,-62,right,x=>64-0.17*x,waterline,rand)
@@ -304,9 +329,14 @@ export function island(layout,lit,pier,plot,building,season) {
   house.ctx.restore()
   tower(house)
   gallery(glass,lit)
+  if(winter) {
+    snowyRoof(house.snow,layout.compact,plot===2 || (plot===1 && building))
+    snowyGallery(glass.snow)
+  }
   for(const [x,y,length] of [[-98,43,94],[-67,65,68],[48,30,94]]) {
     for(let i=0;i<length;i+=8) {
       const row=y-(x>0?Math.round(i/4):0)
+      if(winter) snowCap(front.snow,x+i,row,8)
       for(let j=0;j<3;j++) {
         const left=x+i+(j%2)*4
         front.rect(ink,left,row+j*4,8,4)
@@ -326,6 +356,7 @@ export function island(layout,lit,pier,plot,building,season) {
     lantern(front,x,y-23)
   }
   jetty(front,layout,pier)
+  if(winter) snowyJetty(front.snow,layout)
   cliff(front,-109,right,x=>Math.max(33,93-x*0.32+4*Math.sin(x/22)),bottom,rand)
   // An inlet between two outcrops below the path.
   const {inlet}=layout
@@ -344,9 +375,10 @@ export function island(layout,lit,pier,plot,building,season) {
     const start=-100+Math.floor((y-128)*0.58)
     cliff(front,start,right,x=>y-Math.floor((x-start)*0.23+10*Math.sin(x/17+y)),bottom,rand)
   }
+  const ledges=winter ? [front,front.snow,front.frost] : [front]
   for(let y=121;y<bottom;y++) {
     const left=-128+Math.floor((y-121)*0.58+6*Math.cos(y/8))
-    front.ctx.clearRect(-originX,y,originX+left,1)
+    for(const plane of ledges) plane.ctx.clearRect(-originX,y,originX+left,1)
   }
   for(let y=128;y<bottom+14;y+=7) {
     const x=-126+Math.floor((y-128)*0.58)+rand(-15,8)
@@ -356,15 +388,28 @@ export function island(layout,lit,pier,plot,building,season) {
     front.line('#586878',x-size,y,x-5,y-size+4)
     for(let i=0;i<8;i++) front.rect('#a3b8c5',x-size+rand(-6,size),y+rand(0,3),rand(2,7))
   }
-  return { land, house, glass, front, trees }
+  let lastCover,lastFrost
+  function settle({snowCover,frost,sky}) {
+    // Cache small changes in depth and cool the snow as daylight fades.
+    const light=0.66+0.34*sky.daylight
+    const cover=Math.round(Math.sqrt(snowCover)*light*64)/64
+    const rime=Math.round(frost*light*64)/64
+    if(cover===lastCover && rime===lastFrost) return false
+    lastCover=cover
+    lastFrost=rime
+    for(const paint of coats) paint(cover,rime)
+    return true
+  }
+  return { land, house, glass, front, settle:winter ? settle : null,
+    trees:{pixels:trees.pixels, sway:wind=>trees.sway(wind,lastCover)} }
 }
 
 export function islandShadows(base,shore,layout) {
   const mask=surface(layout.width,layout.height)
   let lastMinute
-  return ({hour,sky,clouds,fog,driftTime}) => {
+  return ({hour,sky,clouds,fog,driftTime},force=false) => {
     const minute=Math.floor(hour*60)
-    if(minute===lastMinute) return false
+    if(!force && minute===lastMinute) return false
     lastMinute=minute
     const ctx=shore.ctx
     ctx.clearRect(0,0,layout.width,layout.height)
