@@ -5,6 +5,9 @@ import { newGame } from '../src/game/state.js'
 import { advance, clock, OFFLINE_LIMIT } from '../src/game/rules.js'
 import { DAY } from '../src/game/calendar.js'
 import { setTimeout as wait } from 'node:timers/promises'
+import { realtime } from './realtime.mjs'
+
+const realTime=process.argv.includes('--realtime')
 
 const seed = {
   ...newGame(0), motion: true, plot: 2, store: 5, oil: 29, light: 100,
@@ -12,10 +15,12 @@ const seed = {
   journal: { map: 0, three: 0, inside: false },
 }
 
-function setup(data) {
+function setup(data,realTime) {
   const key='licht-ueber-der-see:v1'
+  if(realTime) data.savedAt=Date.now()
   if (!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify(data))
   window.readSave=()=>JSON.parse(localStorage.getItem(key))
+  if(realTime) return
   window.now=Number(sessionStorage.getItem('now')??0)
   Date.now=()=>window.now
   window.visibility=[]
@@ -24,13 +29,13 @@ function setup(data) {
 
 // Expose the real ticker and simulation only to the local check.
 const server = await createServer({
-  server: { host: '127.0.0.1', port: 0 },
+  server: { host: '127.0.0.1', port: 0, watch:null, hmr:false },
   plugins: [{
     name: 'acceptance',
     transform(code, id) {
-      if (id.endsWith('/src/main.js')) return '('+setup+')('+JSON.stringify(seed)+')\n'+code+'\nwindow.watch = { state, ui, tick, save }'
+      if (id.endsWith('/src/main.js')) return '('+setup+')('+JSON.stringify(seed)+','+realTime+')\n'+code+'\nwindow.watch = { state, ui, tick, save }'
       if (id.endsWith('/src/scene.js')) return code.replace('const app = new Application()', 'const app = window.stageApp = new Application()')
-        .replace('ambience(current,pose,inside)', 'window.frame = current; ambience(current,pose,inside)')
+        .replace('ambience(current,pose,inside,cat.action)', 'window.frame = current; $&')
     },
   }],
 })
@@ -130,21 +135,32 @@ async function layout() {
     Object.assign(watch.state,{elapsed:6250*1440000,wood:108888,fish:58888,coins:228888})
     watch.ui.update()
   })
-  for(const [width,height] of [[320,568],[360,720],[381,700],[390,844],[541,720],[568,320],[600,320],[844,390],[871,720],[900,600],[1081,720],[1440,900]]) {
+  const sizes=[[320,568],[360,720],[381,700],[390,844],[541,720],[560,320],[568,320],[600,320],
+    [720,900],[826,720],[844,390],[871,720],[900,600],[1081,720],[1440,900],[1920,1080]]
+  for(const [width,height] of sizes) {
     await page.setViewportSize({width,height})
     const result=await page.evaluate(()=>{
       const box=el=>el.getBoundingClientRect()
       const failures=[]
-      for (const el of document.querySelectorAll('header,.toolbar,.toolbar button,#clock,.wallet')) {
+      for (const el of document.querySelectorAll('header,.toolbar,.toolbar button,#clock,.wallet,.wallet span')) {
         if (!el.offsetWidth) continue
         const {left,right,top,bottom}=box(el)
         if (el.scrollWidth>el.clientWidth+1 || left<0 || right>innerWidth+1 || bottom>innerHeight+1) failures.push(el.id||el.className)
         if (el.matches('button') && (bottom-top<40 || !el.contains(document.elementFromPoint((left+right)/2,(top+bottom)/2)))) failures.push(el.id+' hit area')
       }
+      const bounds=selector=>box(document.querySelector(selector))
+      if (bounds('.wallet').left < bounds('.brand').right) failures.push('inventory overlaps title or clock')
+      if (bounds('#panel').height > (innerWidth>=720 || innerWidth>=560 && innerHeight<=500 ? 54 : 88)) failures.push('toolbar height')
       return failures
     })
     assert.deepEqual(result,[],width+' × '+height)
   }
+  await page.setViewportSize({width:568,height:320})
+  await page.tap('#enter')
+  await page.waitForFunction(()=>document.querySelector('#map').style.left)
+  assert.ok(await page.evaluate(()=>document.querySelector('.wallet').getBoundingClientRect().bottom <=
+    document.querySelector('#map').getBoundingClientRect().top),'inventory covers chart')
+  await page.tap('#exit')
   await page.setViewportSize({width:390,height:844})
   await page.tap('#plus')
   const cdp=await page.context().newCDPSession(page)
@@ -170,7 +186,7 @@ async function layout() {
   await page.keyboard.press('Enter')
   assert.equal(await page.textContent('#work'),'Keine Aufgabe')
   assert.ok(await page.locator('#tasks:focus-visible').count())
-  console.log('OK header and controls at 12 sizes, late game, touch drag, view and task')
+  console.log('OK header and controls at',sizes.length,'sizes, late game, touch drag, view and task')
   await close()
 }
 
@@ -273,6 +289,37 @@ async function matrix(page) {
   console.log('OK',page.viewportSize(),count,'weather × light × motion × view')
 }
 
+// Force slow delivery without changing the game rules or relying on a given CPU.
+async function particleCheck(page) {
+  const steps=await page.evaluate(async ()=>{
+    const app=window.stageApp
+    window.now=90000
+    watch.tick()
+    if(window.innerWidth<500) document.querySelector('#enter').click()
+    app.ticker.speed=0
+    const next=()=>new Promise(resolve=>app.ticker.addOnce(()=>resolve(window.frame),null,-100))
+    const first=await next()
+    const state=JSON.stringify(watch.state)
+    const original=app.canvas.toDataURL()
+    const steps=[first.particleStep]
+    app.ticker.maxFPS=15
+    const deadline=performance.now()+50000
+    while(steps.length<5) {
+      const current=await next()
+      if(performance.now()>deadline) throw Error('Particle steps: '+steps)
+      if(current.particleStep===steps.at(-1)) continue
+      steps.push(current.particleStep)
+      if(current.particleStep===4) app.ticker.maxFPS=24
+      if(JSON.stringify(current.light)!==JSON.stringify(first.light) || current.rain!==1 ||
+          JSON.stringify(watch.state)!==state) throw Error('Changed light, rain or progress')
+      if((app.canvas.toDataURL()===original)!==(current.particleStep===1)) throw Error('Particle image mismatch')
+    }
+    return steps
+  })
+  assert.deepEqual(steps,[1,2,4,2,1])
+  console.log('OK',page.viewportSize(),'15 → 24 fps, reduced particles and restored original pixels')
+}
+
 // Measure the live Pixi ticker while game time advances through steady rain.
 async function performanceCheck(page) {
   const results=await page.evaluate(async ()=>{
@@ -363,13 +410,13 @@ async function endurance(page) {
   console.log('OK',page.viewportSize(),'100 island days, 600 switches, 20 saves, reload and batched rewards')
 }
 
-try {
-  browser=await chromium.launch({channel:'chrome', args:['--enable-precise-memory-info'],
-    ignoreDefaultArgs:['--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--disable-background-timer-throttling']})
+const sizes=[[1440,900,false],[390,844,true]]
+
+async function acceptance() {
   await background()
   await layout()
   await keyboard()
-  for (const size of [[1440,900,false],[390,844,true]]) {
+  for (const size of sizes) {
     const {page,close}=await open(...size)
     await matrix(page)
     await close()
@@ -378,8 +425,24 @@ try {
       await performanceCheck(run.page)
       await endurance(run.page)
       await run.close()
+      const slow=await open(...size)
+      await particleCheck(slow.page)
+      await slow.close()
     }
   }
+}
+
+try {
+  browser=await chromium.launch({channel:'chrome', args:['--enable-precise-memory-info'],
+    ignoreDefaultArgs:['--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--disable-background-timer-throttling']})
+  if(realTime) {
+    console.log('Chrome',browser.version())
+    await Promise.all(sizes.map(async size=>{
+      const {page,close}=await open(...size)
+      await realtime(page,seed,ready)
+      await close()
+    }))
+  } else await acceptance()
 } finally {
   await browser?.close()
   await server.close()

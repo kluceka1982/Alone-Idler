@@ -81,7 +81,7 @@ export function setupView(startInside=false) {
     $('door').style.width=21/w*100+'%'
     $('door').style.height=29/h*100+'%'
   }
-  function arrange({w,h,scope,pane,desk,book,chart,second},world,bearings) {
+  function arrange({w,h,scope,pane,desk,book,chart,second,station},world,bearings) {
     function place(id,x,y,width,height) {
       const style=$(id).style
       style.left=x/w*100+'%'
@@ -96,6 +96,7 @@ export function setupView(startInside=false) {
     place('cup',second,desk-9,24,26)
     place('scope',scope,pane.bottom-5,49,20)
     place('desk',book,desk-8,58,27)
+    place('bench',station.x,station.y+12,62,43)
   }
   return {positionDoor,arrange,onChange(fn){onChange=fn},get inside(){ return !$('entry').hidden }}
 }

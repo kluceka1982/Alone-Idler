@@ -1,5 +1,29 @@
 import { random, surface } from './pixels.js'
 
+// Measure delivered frames, including drawing, before Pixi caps the simulation delta.
+// Nested subsets keep the surviving particles on their original trajectories.
+export function createParticleStep() {
+  let step=1, elapsed=0, frames=0, slow=0, fast=0
+  return ms=>{
+    if (!(ms>0 && ms<500)) {
+      elapsed=frames=slow=fast=0
+      return step
+    }
+    elapsed+=ms
+    frames++
+    if (elapsed<2000) return step
+    const fps=1000*frames/elapsed
+    elapsed=frames=0
+    slow=fps<21 ? slow+1 : 0
+    fast=fps>=23 ? fast+1 : 0
+    if (slow===2 || fast===6) {
+      step=slow ? Math.min(4,step*2) : Math.max(1,step/2)
+      slow=fast=0
+    }
+    return step
+  }
+}
+
 // Use game time for the weather so reloading or returning offline keeps the shower.
 export function rainIntensity(elapsed) {
   const seconds = elapsed / 1000
@@ -32,12 +56,14 @@ export function createRain({ w,h,y }) {
   })
 }
 
-export function drawRain(p,world,t,amount,index,breeze) {
+export function drawRain(p,world,t,amount,index,breeze,step=1) {
   if (!amount) return
   const { length,alpha } = planes[index]
   const wind = 0.12 + 0.32*breeze + 0.025*Math.sin(t*0.6)
   p.ctx.globalAlpha = alpha*amount
-  for (const drop of world.rain[index]) {
+  const drops=world.rain[index]
+  for (let i=0;i<drops.length;i+=step) {
+    const drop=drops[i]
     const fall = drop.end/drop.speed
     const age = (t + drop.phase*(fall+0.32)) % (fall+0.32)
     const height = Math.max(0,drop.end-age*drop.speed)

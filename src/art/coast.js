@@ -7,7 +7,7 @@ function cliffs(p, width, horizon, rand) {
     for (let layer = 0; layer < 3; layer++) {
       const length = width * ([0.37, 0.255, 0.135][layer] + rand(-4, 3) / 100)
       let noise = 0
-      const color = ['#aa7399','#665688','#333867'][layer]
+      const color = ['#7b8490','#535f75','#344358'][layer]
       for (let i = 0; i < length; i++) {
         const t = 1 - i / length
         if (i % 3 === 0) noise = noise * 0.76 + rand(-2, 2)
@@ -45,7 +45,7 @@ export function landscape(width, height, horizon, day = false) {
   const sky = day ? [
     [0,'#1b406c'],[0.4,'#5089bc'],[0.7,'#89c7de'],[1,'#ffe1ac'],
   ] : [
-    [0,'#111e31'],[0.35,'#253852'],[0.7,'#506581'],[0.91,'#b58680'],[1,'#efae76'],
+    [0,'#0e1b2b'],[0.35,'#1c2e41'],[0.7,'#41576b'],[0.91,'#7c7e85'],[1,'#e3a673'],
   ]
   rect(p.gradient(0,horizon,sky), 0, 0, width, horizon)
   for (let i = 0; i < width * horizon / 430; i++) {
@@ -65,16 +65,15 @@ export function landscape(width, height, horizon, day = false) {
 
   // Bands of reflected sky break up into cooler, longer ripples in the foreground.
   rect(p.gradient(horizon, height, day ? [
-    [0,'#8bc2cd'],[0.08,'#5795b0'],[0.32,'#29567a'],[1,'#142d54'],
+    [0,'#8bc2cd'],[0.08,'#5795b0'],[0.32,'#285773'],[1,'#102842'],
   ] : [
-    [0,'#9f7775'],[0.05,'#566078'],[0.15,'#354861'],[0.36,'#1b3851'],
-    [0.65,'#142d54'],[1,'#0c1936'],
+    [0,'#596978'],[0.05,'#425365'],[0.15,'#273b50'],[0.36,'#172f44'],
+    [0.65,'#102637'],[1,'#091927'],
   ]), 0,horizon,width,height-horizon)
   for (let y = 0; y < height-horizon; y++) {
     for (let i = 0; i < width/7; i++) {
       const x = rand(-16, width)
-      const shine = Math.abs(x - width*0.68 + rand(-18,18)) < 22 || Math.abs(x - width*0.215 + rand(-18,18)) < 12
-      const color = y < 25 && shine ? (day ? '#ccf6ff2e' : '#ffba965e') : rand() ? '#95bbee21' : '#101f5424'
+      const color = rand() ? '#91b2c51c' : '#0815253d'
       rect(color,x,horizon+y,rand(1, 4+Math.floor(y/8)),y>60 ? rand(1,2) : 1)
     }
   }
@@ -98,12 +97,15 @@ export function headlands(width, mapped) {
   const x = archX(width)
   for(let i=-49;i<=49;i++) {
     const t=Math.abs(i)
-    const top=5+Math.floor(t*t/52)+rand(-2,2)
+    const top=5+Math.floor(t*t/52+4*Math.sin(i/8))+rand(-2,2)
     const bottom=t<19 ? 14+Math.floor(24*(1-Math.sqrt(1-(i/19)**2))) : 52
     if(top>=bottom) continue
-    p.rect(t>32?'#354159':'#273650',x+i,top,1,bottom-top)
-    p.rect('#60657a',x+i,top,1,rand(1,5))
-    if(t>=19 && !rand(0,3)) p.rect('#192e49',x+i,top+6,1,rand(6,23))
+    p.rect(t>32?'#384859':'#29394c',x+i,top,1,bottom-top)
+    p.rect('#536174',x+i,top,1,rand(1,4))
+    if(t>=21 && !rand(0,3)) {
+      p.line('#1d2c3d',x+i,top+4,x+i-3,Math.min(50,top+rand(9,24)),2)
+      p.line('#455467',x+i-1,top+3,x+i-3,top+9)
+    }
   }
   return p
 }

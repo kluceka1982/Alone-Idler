@@ -1,6 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createRain, rainIntensity } from '../src/art/particles.js'
+import { createParticleStep, createRain, drawRain, rainIntensity } from '../src/art/particles.js'
+import { createGlassRain } from '../src/art/glass.js'
+import { shoreline } from '../src/art/motion.js'
+import { roomLayout } from '../src/art/study.js'
+import { viewport } from '../src/sceneFrame.js'
 
 test('showers fade in and out with dry intervals across a game day', () => {
   for (let start=0; start<1440000; start+=240000) {
@@ -29,4 +33,65 @@ test('near rain falls faster and lands below the island', () => {
     assert.ok(rain[i].every(drop => drop.speed > speed && drop.end > end))
   }
   assert.ok(rain[2].every(drop => drop.end > world.y+46))
+})
+
+function sample(step,ms,count) {
+  let result
+  for(let i=0;i<count;i++) result=step(ms)
+  return result
+}
+
+test('only sustained slow frames reduce density, recovery needs longer stable windows',()=>{
+  const step=createParticleStep()
+  assert.equal(sample(step,80,49),1)
+  assert.equal(step(80),2)
+  assert.equal(sample(step,80,50),4)
+  assert.equal(sample(step,80,100),4)
+  assert.equal(sample(step,40,299),4)
+  assert.equal(step(40),2)
+  assert.equal(sample(step,40,300),1)
+  assert.equal(sample(step,40,300),1)
+})
+
+test('pauses, a single rebuild and a 60 Hz display at the 24 fps cap do not thin the scene',()=>{
+  const step=createParticleStep()
+  for(const gap of [0,500,3600000]) {
+    assert.equal(sample(step,80,49),1)
+    assert.equal(step(gap),1)
+  }
+  for(let i=0;i<600;i++) assert.equal(step(i===10 ? 180 : i%2 ? 50 : 100/3),1)
+  assert.equal(sample(step,80,50),2)
+  assert.equal(sample(step,45,450),2)
+  assert.equal(step(0),2)
+})
+
+test('rain and foam use stable subsets and leave the lights and reeds in place',()=>{
+  for(const [width,height] of [[1440,900],[390,844]]) {
+    const world=viewport(width,height,5)
+    world.rain=createRain({...world,y:world.horizon})
+    const glass=createGlassRain(roomLayout(world.w,world.h).pane)
+    function render(step) {
+      const pixels=[]
+      const draw=(...args)=>pixels.push(JSON.stringify(args))
+      const p={rect:draw,line:draw,glow:draw,poly:draw,ctx:{save(){},restore(){},translate(){},scale(){}}}
+      for(let i=0;i<3;i++) drawRain(p,world,7,1,i,0.55,step)
+      const rain=pixels.splice(0)
+      glass(p,7,1,step)
+      const drops=pixels.splice(0)
+      shoreline(p,{...world,x:0,y:0},{time:7,wind:0.55,surf:0.8,swell:0.5,
+        sky:{daylight:0},rain:1,date:{drop:2,season:0},particleStep:step})
+      const fixed=pixels.filter(x=>/#ffb14f|#71924c|#ffe9a688/.test(x))
+      return {rain,drops,foam:pixels,fixed}
+    }
+    const full=render(1), half=render(2), quarter=render(4)
+    for(const key of ['rain','drops','foam']) {
+      assert.ok(quarter[key].length>0)
+      for(const [a,b] of [[full,half],[half,quarter]]) {
+        assert.ok(a[key].length>b[key].length)
+        const all=new Set(a[key])
+        assert.ok(b[key].every(x=>all.has(x)))
+        assert.deepEqual(b.fixed,a.fixed)
+      }
+    }
+  }
 })

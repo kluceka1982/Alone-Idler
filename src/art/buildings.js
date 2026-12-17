@@ -1,35 +1,69 @@
 import { chimney, door, LAMP_Y } from './anchors.js'
-import { random } from './pixels.js'
+import { random, surface } from './pixels.js'
 
 const ink = '#111724'
 const brass = '#e39b53'
-const stone = ['#e1c49b','#c4ab90','#ac9886','#91857e','#706d71','#565968']
-const paint = ['#b46049','#a04a3a','#893f35','#72342f','#582d30','#432735']
+const stone = ['#e3c9a5','#c1af9b','#ac9d8b','#90857d','#6d7077','#4c5362']
+const paint = ['#9e4c3b','#873931','#723233','#592b30','#482531','#34202a']
+const towerWindows=[[-12,-82],[7,-52],[14,-23]]
+const cottageWindows=[-120,-91,-62]
+
+// Keep pools of light around inhabited windows as the unlit masonry cools.
+export function houseShade(house,layout,plot) {
+  const {width,height,originX,originY,compact}=layout
+  const shade=surface(width,height)
+  const {ctx,rect,glow}=shade
+  ctx.drawImage(house.canvas,0,0)
+  ctx.globalCompositeOperation='source-in'
+  rect('#08152a',0,0,width,height)
+  ctx.translate(originX,originY)
+  ctx.globalCompositeOperation='destination-out'
+  function pool(x,y,radius) {
+    glow(x,y,radius,'#ffffffff')
+    glow(x,y,radius*0.65,'#ffffffff')
+  }
+  for(const [x,y] of towerWindows) pool(x+2,y+4,18)
+  pool(9,-2,32)
+  pool(-12,-34,29)
+  if(compact) ctx.scale(0.78,1)
+  for(const x of cottageWindows) pool(x+5,-1,25)
+  if(plot===2) pool(-128,3,44)
+  return shade
+}
 
 function windowLight(p,x,y,w,h) {
   const {rect,oval,glow} = p
-  oval(ink,x+Math.floor(w/2),y,Math.floor(w/2)+2,4)
+  const centre=x+Math.floor(w/2)
+  oval('#736257',centre,y,Math.floor(w/2)+3,6)
+  oval('#d7ba92',centre,y,Math.floor(w/2)+3,5)
+  oval(ink,centre,y,Math.floor(w/2)+2,4)
   rect(ink,x-2,y,w+4,h+1)
   rect('#c16a31',x,y-1,w,h+1)
   rect('#ffbc4c',x+1,y,w-2,h)
   rect('#ffe398',x+1,y+1,w-2,h-2)
+  rect('#ffeab0',x+1,y-2,w-2,2)
+  rect('#fff4ab',x+1,y+2,1,h-3)
+  if(w>7) for(const dx of [2,w-3]) rect('#683326',x+dx,y-1,1,h)
   rect('#542f29',x+Math.floor(w/2),y-1,1,h+1)
   for(let i=2;i<h;i+=4) rect('#532f29',x,y+i,w)
   rect(ink,x-3,y+h,w+6,2)
   rect('#ad8965',x-2,y+h,w+3)
-  glow(x+w/2,y+h/2,h+6,'#ffb03d48')
+  glow(x+w/2,y+h/2,h+6,'#ffb03d35')
 }
 
 export function lantern(p,x,y) {
   const {rect,glow,poly} = p
   rect(ink,x-4,y-4,9,10)
   poly(ink,x-6,y-4,x,y-9,x+7,y-4)
+  rect(ink,x-1,y-10,3,3)
+  rect('#ffd9a1',x-1,y-9)
+  rect('#38252b',x-3,y+5,7,2)
   rect(brass,x-3,y-5,6)
   rect('#ff932f',x-3,y-3,7,7)
   rect('#fff4ab',x-2,y-2,5,6)
   for(const i of [-2,2]) rect('#884427',x+i,y-3,1,7)
-  glow(x,y,21,'#ff932766')
-  glow(x,y,9,'#ffb5368c')
+  glow(x,y,23,'#ff93274c')
+  glow(x,y,8,'#ffb53660')
 }
 
 export function tower(p) {
@@ -44,12 +78,19 @@ export function tower(p) {
       const row = y+Math.round(3*t*t)+100
       const colors = row>=32 && row<58 ? paint : stone
       rect(colors[shade],x,y)
-      if ((row%5===0 || (x+Math.floor(row/5)*7)%12===0) && rand(0,4)) rect('#201c293d',x,y)
-      else if(!rand(0,48)) rect(rand()?'#30293769':'#ffe6b860',x,y,rand(1,3))
+      const joint=(x+Math.floor(row/5)*7)%12===0
+      if ((row%5===0 || joint) && rand(0,5)) rect(joint?'#1a192b86':'#201c2957',x,y)
+      else if(row%5===1 && rand()) rect('#ffedd337',x,y)
+      else if(!rand(0,18)) rect(rand()?'#24213588':'#ffe6b873',x,y,rand(1,2))
     }
   }
   rect('#16182777',-20,-95,41,7)
-  for (const [x,y] of [[-12,-82],[7,-52],[14,-23]]) windowLight(p,x,y,5,9)
+  for(let i=0;i<32;i++) {
+    const y=rand(-88,13), x=rand(-19,18)
+    line('#231d2e83',x,y,x-1,y+rand(1,3))
+    rect('#fdd6a477',x-2,y+2)
+  }
+  for (const [x,y] of towerWindows) windowLight(p,x,y,5,9)
   rect(ink,-29,16,60,5)
   rect('#796967',-29,16,60)
   const x = door.x
@@ -63,6 +104,15 @@ export function tower(p) {
   poly(ink,x-15,-6,x,-17,x+16,-6,x+15,-4,x-15,-4)
   poly('#98765a',x-10,-6,x,-13,x+11,-6)
   line('#ffe3a2',x-13,-7,x,-16)
+  for(const a of [-10,9]) {
+    rect('#594235',x+a,-4,2,6)
+    rect('#f2cd88',x+a,-4,1,5)
+  }
+  for(let i=0;i<3;i++) {
+    rect(ink,x-10-i,18+i*2,21+2*i,2)
+    rect('#d0b694',x-10-i,18+i*2,20+2*i)
+  }
+  ivy(p,-24,18,44)
   lantern(p,9,-2)
   glow(8,3,26,'#ff9b3044')
 }
@@ -72,18 +122,23 @@ export function gallery(p,lit) {
   p.ctx.save()
   p.ctx.translate(0,LAMP_Y)
   rect(ink,-18,-12,37,29)
-  rect(lit?'#bc5620':'#303547',-16,-10,33,23)
+  rect(lit?'#9c401d':'#303547',-16,-10,33,23)
   if (lit) {
     oval('#f49726',0,1,15,10)
     oval('#ffd75d',0,1,10,9)
-    oval('#fff9ca',0,0,6,8)
+    oval('#fff9ca',0,0,5,7)
+    for(let i=-6;i<=6;i+=3) rect('#fff9cf88',-14,i,27)
+    for(const x of [-14,-9,8,13]) rect('#fff5b9aa',x,-8,1,11)
   }
   for(const x of [-16,-11,-5,5,11,16]) rect(ink,x,-11,1,25)
   for(const y of [-7,6]) rect('#5b3325',-17,y,35)
   poly(ink,-22,-12,-15,-20,-4,-25,4,-25,16,-20,23,-12)
-  poly('#9c5035',-19,-13,-13,-20,0,-24,14,-19,20,-13)
+  poly('#893e2d',-19,-13,-13,-20,0,-24,14,-19,20,-13)
   poly('#57303a',2,-24,13,-19,20,-13,7,-13)
-  for(const x of [-14,-7,0,7,14]) line(ink,x,-13,x*0.45,-22)
+  for(const x of [-14,-7,0,7,14]) {
+    line(ink,x,-13,x*0.45,-22)
+    if(x<=0) line('#f29b55',x+1,-14,x*0.45+1,-20)
+  }
   line('#ffba69',-18,-14,-9,-21)
   rect(ink,-21,-13,43,3)
   rect(brass,-19,-12,22)
@@ -95,8 +150,29 @@ export function gallery(p,lit) {
   rect(ink,-27,11,55)
   rect(ink,-28,15,57,4)
   rect('#63606a',-26,16,48)
+  rect('#f5b367',-24,6,11)
+  for(const x of [-23,-14,-8,1,10,19]) {
+    rect('#32303a',x,12,4,3)
+    rect('#8d7259',x,12,3)
+    rect('#a48666',x,17)
+  }
   for(let x=-23;x<25;x+=6) poly(ink,x,18,x+5,18,x+2,24)
   p.ctx.restore()
+}
+
+function ivy(p,x,base,height) {
+  const rand=random(480+x)
+  for(let i=0;i<height;i++) {
+    const a=x+Math.floor(4*Math.sin(i/6)+i/7)
+    const y=base-i
+    p.rect('#243029',a,y,2,2)
+    const reach=rand(-9,6)
+    if(!rand(0,5)) p.line('#192228',a,y,a+reach,y-6)
+    const b=a+Math.round(reach*(1-i/height))
+    p.rect('#142329',b,y,4,3)
+    p.rect(rand()?'#415036':'#283a31',b,y,3,2)
+    if(!rand(0,2)) p.rect('#97934e',b,y-1,2)
+  }
 }
 
 export function cottage(p) {
@@ -106,7 +182,11 @@ export function cottage(p) {
   rect('#a49281',-134,-24,114,43)
   for(let y=-23;y<19;y+=4) {
     for(let x=-133;x<-20;x+=9) {
-      rect(rand()?'#d1b894':'#bfa78f',x+(y%8),y,8,3)
+      const a=x+(y%8)
+      rect(['#c4b095','#baa993','#c3ad94'][rand(0,2)],a,y,8,3)
+      rect('#695e57',a,y,1,rand(1,3))
+      rect('#ffe2bb99',a+1,y,rand(1,5))
+      if(rand()) rect('#3a323865',a+rand(1,6),y+2,2)
     }
   }
   rect('#31263377',-134,-25,114,8)
@@ -116,6 +196,8 @@ export function cottage(p) {
     for(let x=-121-i*3;x<-21;x+=8) {
       rect(rand()?'#364350':'#2a3646',x,y,8,3)
       rect(rand()?'#64717a':'#505c69',x,y,7)
+      line('#151e2c',x+1,y,x-1,y+3)
+      rect('#bcb4926b',x+2,y+2,rand(1,5))
       if(!rand(0,6)) rect('#bc946e',x,y,3)
     }
   }
@@ -123,23 +205,27 @@ export function cottage(p) {
   for(const x of [-111,chimney.x]) {
     const y=x===chimney.x?chimney.y:-53
     rect(ink,x-5,y,11,18)
-    for(let i=0;i<5;i++) rect('#887264',x-4,y+2+i*3,9,2)
+    for(let i=0;i<5;i++) {
+      rect('#70635d',x-4,y+2+i*3,9,2)
+      rect('#aa9276',x-4,y+2+i*3,6,2)
+      rect('#503e38',x-3+(i%2)*3,y+2+i*3,1,2)
+    }
+    for(const offset of [-4,2]) {
+      rect(ink,x+offset,y-5,4,6)
+      rect('#a35132',x+offset,y-4,2,4)
+    }
     rect(ink,x-6,y,13,3)
     rect('#b58866',x-5,y+1,9)
   }
-  for(const x of [-120,-91,-62]) {
+  for(const x of cottageWindows) {
     for(const dx of [-8,13]) {
       rect(ink,x+dx,-10,6,19)
       rect('#793a33',x+dx+1,-9,4,17)
+      for(let j=-7;j<9;j+=3) rect('#45242c',x+dx+1,j,4)
     }
     windowLight(p,x,-8,11,15)
   }
-  for(const x of [-129,-43,-39,-34]) {
-    for(let i=0;i<66;i++) {
-      const y=rand(-15,18)
-      rect(rand()?'#243b37':'#47533c',x+rand(-4,4)+Math.floor(y/4),y,3,3)
-    }
-  }
+  for(const x of [-131,-44,-38]) ivy(p,x,18,rand(29,46))
   rect(ink,-87,14,31,3)
   for(const x of [-85,-60]) rect(ink,x,11,2,9)
   for(const y of [9,12,14]) rect('#9e6843',-86,y,29,2)

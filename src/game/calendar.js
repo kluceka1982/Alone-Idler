@@ -2,6 +2,9 @@
 export const DAY = 1440000
 const hour = 60000
 const start = 19.5 * hour
+export const DAYS_PER_YEAR = 20
+export const yearOf = elapsed => Math.floor((elapsed + start) / (DAYS_PER_YEAR * DAY)) + 1
+export const yearEnd = year => year * DAYS_PER_YEAR * DAY - start
 const extensions = [0, 1.5, 0, -1.5]
 export const seasons = ['Frühling', 'Sommer', 'Herbst', 'Winter']
 export const moons = ['Abnehmender Mond', 'Neumond', 'Zunehmender Mond', 'Vollmond']
@@ -54,7 +57,7 @@ export function nextBoundary(at) {
 }
 
 export function nextWindow(at, matches) {
-  const end = at + 20 * DAY
+  const end = at + DAYS_PER_YEAR * DAY
   for (let t = at; t <= end; t = nextBoundary(t)) {
     if (matches(calendar(t))) return t
   }

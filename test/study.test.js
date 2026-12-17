@@ -44,14 +44,43 @@ test('resize and a frozen animation clock preserve the current route',()=>{
   }
 })
 
-test('the cat lingers near the stove longer on a wet night',()=>{
-  const dry=createCat(), wet=createCat()
-  let sunnySleep=0, rainySleep=0
-  for(let i=0;i<600;i++) {
-    const a=wet(evening(i/10),desktop)
-    const b=dry({time:i/10,rain:0,sky:{daylight:1}},desktop)
-    if(a.action==='sleep' && a.y>desktop.floor) rainySleep++
-    if(b.action==='sleep' && b.y>desktop.floor) sunnySleep++
+test('weather, daylight, winter and the woven rug influence the choice of bed',()=>{
+  function naps({rain=0,daylight=1,season=1,woven=false}={}) {
+    const step=createCat()
+    const beds={hearth:0,rug:0,sill:0,chair:0}
+    let last
+    for(let time=0;time<3600;time+=0.5) {
+      const {place,action}=step({time,rain,sky:{daylight},date:{season}},desktop,woven)
+      if(action==='sleep' && last!==action) beds[place]++
+      last=action
+    }
+    return beds
   }
-  assert.ok(rainySleep>sunnySleep && sunnySleep>0)
+  const sunny=naps()
+  for(const n of Object.values(sunny)) assert.ok(n>0)
+  for(const weather of [{rain:1},{daylight:0},{season:3}]) {
+    assert.ok(naps(weather).hearth>sunny.hearth)
+  }
+  assert.equal(naps({rain:1}).sill,0)
+  assert.ok(naps({woven:true}).rug>sunny.rug)
+})
+
+test('the occasional gaze follows a point without moving the paws or depending on frame rate',()=>{
+  const fine=createCat(), coarse=createCat()
+  const focus=new Set()
+  let last
+  for(let i=0;i<240*24;i++) {
+    const frame=evening(i/24)
+    const pose=fine(frame,desktop)
+    if(i%24===0) assert.deepEqual(coarse(frame,desktop),pose)
+    if(pose.action==='gaze') {
+      focus.add(pose.focus)
+      if(last.action==='gaze') {
+        assert.deepEqual([pose.x,pose.y],[last.x,last.y])
+        assert.ok(pose.focus>last.focus)
+      }
+    }
+    last=pose
+  }
+  assert.ok(focus.size>24 && focus.size<24*30)
 })

@@ -1,4 +1,5 @@
 import { garden as drawGarden } from './garden.js'
+import { buoy, raft } from './shipping.js'
 import { surface } from './pixels.js'
 
 const ink = '#0c1027'
@@ -139,6 +140,16 @@ function lens(p) {
 }
 
 const painters = {
+  buoy(p) {
+    p.ctx.scale(2,2)
+    buoy(p,8,13,true)
+    p.rect('#75c8e8',2,15,12)
+  },
+  raft(p) {
+    raft(p,14,22)
+    p.rect('#75c8e8',6,26,21,2)
+    p.rect('#419aca',10,29,14)
+  },
   wood(p) { log(p,5,13); log(p,12,14); log(p,8,8) },
   coins(p) { coin(p,12,8); coin(p,7,11) },
   store(p) {

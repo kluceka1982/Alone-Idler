@@ -3,22 +3,38 @@ import { random, surface } from './pixels.js'
 import { tower, gallery, cottage, lantern } from './buildings.js'
 
 const ink = '#0c1624'
-const pines = [[38,9,65],[62,-4,90],[83,-9,80],[107,-22,105],[137,-33,82],[158,-35,105]]
+const pines = [[41,9,64],[68,-4,108],[91,-9,82],[115,-22,106],[149,-33,94],[166,-35,105]]
 
-function pine(p,x,y,h,rand) {
-  const {rect,poly,line} = p
-  line(ink,x,y,x-5,y-h+3,3)
-  line('#584239',x,y,x-4,y-h+28)
-  for(let i=0;i<h*0.68;i+=4) {
-    const top = y-h+i
+function pine(p,x,y,h,rand,distant) {
+  const {rect,poly,line}=p
+  const bark=distant?'#162535':'#4a3733'
+  const needles=distant?['#172733','#1f333c','#2b4046']:['#0b1922','#1b3030','#39493b']
+  const lean=rand(-6,9)
+  const trunk=i=>x+Math.round(lean*(1-i/h)+2*Math.sin(i/15))
+  for(let i=0;i<=h;i++) {
+    const w=1+Math.floor(i/26)
+    const left=trunk(i)-Math.floor(w/2)
+    rect(ink,left,y-h+i,w+1)
+    if(i>22) rect(bark,left,y-h+i,w-1)
+    if(!distant && i>30 && rand(0,4)) rect(rand()?'#9b6946':'#73503a',left,y-h+i)
+  }
+  // Old shore pines carry most of their foliage on wind-swept lateral limbs.
+  for(let i=0;i<h*0.68;i+=rand(5,10)) {
     for(const sign of [-1,1]) {
-      const w = sign*rand(4,8+Math.floor(i/3))
-      const left = x-5+Math.round(i/20)
-      poly(ink,left,top,left+w,top+12,left,top+8)
-      for(let j=0;j<Math.abs(w);j+=2) {
-        const yy = top+Math.round(j*10/Math.abs(w))+rand(-2,1)
-        rect('#122c33',left+sign*j,yy,4,rand(3,8))
-        rect(rand()?'#224339':'#344e43',left+sign*j,yy,3,2)
+      if(i>10 && !rand(0,4)) continue
+      const root=trunk(i), top=y-h+i+rand(0,4)
+      const reach=rand(5,9)+Math.round(i*rand(14,32)/100)
+      const end=root+sign*reach
+      const drop=rand(2,7)+Math.floor(i/9)
+      line(ink,root,top+3,end,top+drop,2)
+      if(!distant && i>30) line(bark,root,top+4,end-sign*4,top+drop)
+      poly(needles[0],root,top+1,end,top+drop-2,end-sign*4,top+drop+2,root,top+4)
+      for(let j=rand(0,Math.floor(i/6));j<reach;j+=2) {
+        const a=root+sign*j, b=top+Math.round(drop*j/reach)+rand(-3,1)
+        rect(needles[0],a-2,b,5,rand(3,6))
+        rect(needles[1],a-2,b,4,rand(1,3))
+        if(rand()) rect(needles[2],a-2,b,rand(1,3))
+        if(!distant && sign<0 && !rand(0,6)) rect('#778353',a-2,b-1,2)
       }
     }
   }
@@ -28,12 +44,12 @@ function pine(p,x,y,h,rand) {
 function forest(layout,rand) {
   const trees=[]
   const right=layout.width-layout.originX
-  function plant(x,y,h) {
+  function plant(x,y,h,distant=false) {
     const tree=surface(96,h+12)
-    pine(tree,48,h+5,h,rand)
+    pine(tree,48,h+5,h,rand,distant)
     trees.push({x,y,h,tree})
   }
-  for(let x=45;x<right+20;x+=9) plant(x,-8,rand(36,87))
+  for(let x=45;x<right+20;x+=10) plant(x,-8,rand(28,66),true)
   for(const [x,y,h] of pines) plant(x,y,h)
   const pixels=surface(right+48,layout.originY+20)
   let last
@@ -57,53 +73,123 @@ function forest(layout,rand) {
 
 function grass(p,x,y,w,rand) {
   for(let i=0;i<w;i++) {
-    const top=y+rand(-2,1)
-    p.rect('#1c3231',x+i,top,1,rand(3,8))
-    p.rect(rand()?'#4c623c':'#334c36',x+i,top,1,rand(2,5))
-    if(!rand(0,3)) p.rect(rand()?'#a89752':'#779349',x+i,top-1,2,2)
+    const tuft=Math.round(1.6*Math.sin((x+i)*0.46)+Math.sin(i))
+    const top=y+rand(-2,1)+tuft
+    p.rect('#162629',x+i,top,1,rand(3,8))
+    p.rect(rand()?'#434b30':'#333f32',x+i,top,1,rand(2,5))
+    if(rand(0,3)) p.rect(rand()?'#727747':'#576037',x+i,top-1,2,rand(1,2))
+    if(!rand(0,5)) p.rect('#c1a961',x+i,top-2,rand(1,2))
+    if(!rand(0,8)) {
+      for(let j=2;j<rand(6,14);j+=2) {
+        p.rect('#283730',x+i-j/4,top+j,3,3)
+        p.rect('#687042',x+i-j/4,top+j,2)
+      }
+    }
   }
 }
 
 function cliff(p,start,end,edge,bottom,rand) {
-  const {rect,poly,line} = p
+  const {rect,poly,line}=p
+  for(let x=start;x<end;x++) {
+    const y=Math.round(edge(x))+2
+    rect('#0c1724',x,y,1,bottom-y)
+  }
   for(let x=end;x>start;) {
-    const w=rand(7,17), y=Math.round(edge(x)), lean=rand(8,21)
-    poly(ink,x-w,y,x+2,y,x+2,bottom,x-w-lean,bottom,x-w-lean,y+38)
-    const face=rand()?'#30394a':'#273244'
-    poly(face,x-w,y,x,y,x-3,y+15,x-lean,bottom,x-w-lean,bottom,x-w-lean,y+35)
-    poly('#172235',x-3,y+6,x+1,y,x-lean+3,bottom,x-w-lean+2,bottom)
-    line('#586070',x-w,y+1,x-w-lean,y+36,2)
-    for(let i=0;i<20;i++) rect(rand()?'#101e3066':'#82909744',x-rand(0,w)-7,rand(y+3,bottom),2,rand(2,7))
-    grass(p,x-w,y,w+1,rand)
+    const w=rand(9,21), y=Math.round(edge(x))+rand(-2,2)
+    const lean=rand(7,18), knee=Math.min(bottom,y+rand(12,30))
+    const left=x-w, foot=left-lean
+    const light=rand()?'#465264':'#394656'
+    const facet=rand()?'#263444':'#202c3b'
+    const toe=foot-Math.round((bottom-knee)*0.32)
+    poly('#08121e',left,y,x+3,y,toe+w+4,bottom,toe-6,bottom,foot,knee)
+    poly(facet,left,y,x-1,y,x-5,knee,toe+w,bottom,toe,bottom,foot,knee)
+    poly(light,left,y,x-4,y,left-2,y+9,foot+5,knee,foot,knee)
+    poly('#101c29',x-3,y+3,x,y,toe+w+3,bottom,toe+4,bottom,x-9,knee)
+    line('#78808a',left,y+1,left-4,y+7)
+    line('#535f69',left-4,y+7,foot,knee)
+    // Broken seams, pale chips on the exposed facet and a cool undercut.
+    for(let i=0;i<w*2;i++) {
+      const row=rand(y+3,bottom)
+      const dx=Math.round(lean*Math.min(1,(row-y)/(knee-y))+Math.max(0,row-knee)*0.32)
+      const u=rand(0,w-2)
+      const a=left+u-dx
+      rect(u<5?'#b9c9cd60':'#08121c80',a,row,rand(1,3),rand(1,5))
+      if(i%11===0) {
+        line('#0a1525a8',a-2,row,a+5,row-2)
+        rect('#83898877',a+1,row-2,3)
+      }
+    }
+    line('#667386',left+2,y+2,foot+3,knee)
+    if(knee+10<bottom) {
+      poly('#364459',foot,knee,foot+7,knee-3,toe+3,bottom,toe,bottom)
+      line('#202d3f',foot,knee,toe,bottom,2)
+    }
+    grass(p,left,y,w+1,rand)
     x-=w-2
   }
 }
 
 function path(p,points,width) {
-  const rand = random(92)
+  const rand=random(92)
+  const rail=[]
   for(let i=1;i<points.length;i++) {
     const [x,y]=points[i-1], [xx,yy]=points[i]
     for(let j=0;j<=yy-y;j++) {
-      const left=Math.round(x+(xx-x)*j/(yy-y))-width/2
-      p.rect('#292631',left-2,y+j,width+5,4)
-      p.rect(j%3?'#947561':'#e0b17a',left,y+j,width,2)
-      p.rect('#69534a',left+rand(1,width-4),y+j,rand(2,5))
-      p.rect('#555260',left-4,y+j,4,3)
-      p.rect('#928779',left-4,y+j,4)
-      if(j%9===0) {
-        p.rect(ink,left+width,y+j-7,2,10)
-        p.rect('#ac8360',left+width,y+j-7,2,2)
-      }
+      const left=Math.round(x+(xx-x)*j/(yy-y)-width/2)
+      const row=y+j
+      p.rect('#171e29',left-4,row,width+7,5)
+      p.rect(j%3===0?'#d1b18b':j%3===1?'#8f7868':'#514950',left,row,width,2)
+      p.rect('#463f42',left+rand(1,width-4),row,rand(1,4))
+      p.rect('#424455',left-4,row,4,3)
+      p.rect('#948579',left-4,row,4)
+      if(j%3===0) p.rect('#f7d8a1',left+rand(0,5),row,rand(4,8))
+      if(j%8===0) rail.push([left+width,row])
     }
+  }
+  for(const [i,[x,y]] of rail.entries()) {
+    if(i>0) for(const dy of [-7,-3]) {
+      const [a,b]=rail[i-1]
+      p.line(ink,a,b+dy,x,y+dy,2)
+      p.line('#ae8052',a,b+dy,x,y+dy)
+    }
+    p.rect(ink,x,y-9,3,11)
+    p.rect('#926843',x,y-8,1,9)
+    p.rect('#e7c28c',x,y-9,2)
   }
 }
 
 function barrel(p,x,y) {
   p.rect(ink,x-6,y-14,13,15)
   for(let i=-5;i<6;i+=2) p.rect(i<0?'#97603c':'#613f31',x+i,y-13,2,13)
-  for(const i of [-11,-4]) p.rect('#262333',x-6,y+i,13,2)
+  for(let i=-5;i<5;i+=3) p.rect('#352932',x+i,y-12,1,13)
+  for(const i of [-11,-4]) {
+    p.rect('#1b1b25',x-6,y+i,13,2)
+    p.rect('#ad9581',x-5,y+i,5)
+  }
   p.oval('#38292a',x,y-14,6,2)
   p.rect('#d19559',x-5,y-15,9)
+}
+
+function winch(p) {
+  const {rect,line,oval}=p
+  for(const x of [-161,-147]) {
+    rect(ink,x,3,4,19)
+    rect('#744733',x+1,4,2,15)
+  }
+  line(ink,-174,-2,-144,5,3)
+  line('#875538',-174,-2,-144,5)
+  line(ink,-174,-2,-158,14,2)
+  line('#714430',-174,-1,-159,15)
+  line(ink,-173,0,-173,16)
+  oval(ink,-173,17,2,3)
+  rect('#c49a63',-174,16,2)
+  for(let x=-154;x<=-145;x+=2) {
+    oval(ink,x,11,4,6)
+    oval('#ae865e',x,11,3,5)
+    oval('#543d33',x+1,11,3,4)
+  }
+  oval(ink,-143,11,3,5)
+  rect('#ac7e59',-144,10,2,2)
 }
 
 function jetty(p,layout,pier) {
@@ -143,10 +229,13 @@ function jetty(p,layout,pier) {
   lantern(p,lamp-13,54)
   if(pier) lantern(p,end+3,68)
   for(const x of [-55,-42]) barrel(p,x,82)
-  for(const x of [-88,-77]) {
-    rect(ink,x,72,13,11)
-    for(let j=0;j<12;j+=3) rect('#945b36',x+j,72,1,10)
-    for(let j=0;j<10;j+=3) rect('#c3854d',x,72+j,12)
+  for(const [x,y] of [[-86,78],[-93,83],[-80,84]]) {
+    poly(ink,x-1,y,x-1,y-6,x+2,y-11,x+12,y-11,x+16,y-6,x+16,y)
+    for(let j=0;j<15;j+=3) {
+      line('#c08754',x+j,y-1,x+j,y-6)
+      line('#e1ad72',x+j,y-6,x+2+j*0.72,y-10)
+    }
+    for(const dy of [-1,-4,-7,-10]) rect('#97623c',x+1,y+dy,13)
   }
 }
 
@@ -196,12 +285,18 @@ export function island(layout,lit,pier,plot,building,season) {
   cliff(land,28,right,x=>10-Math.min(60,x*0.34),bottom,rand)
   woodlot(land,layout.clearing)
   path(land,[[right+12,-39],[93,-23],[138,-6],[28,22]],13)
-  cliff(land,layout.compact?-122:-164,right,()=>21,waterline-7,rand)
-  cliff(land,-92,right,()=>42,waterline-4,rand)
-  cliff(land,-62,right,()=>64,waterline,rand)
+  cliff(land,layout.compact?-114:-164,right,x=>21+Math.max(0,(-x-148)*0.1),waterline-7,rand)
+  if(layout.compact) {
+    for(let row=21;row<waterline;row++) {
+      land.ctx.clearRect(-originX,row,originX-123-Math.round((row-21)*0.25),1)
+    }
+  }
+  cliff(land,-92,right,x=>43-0.09*x,waterline-4,rand)
+  cliff(land,-62,right,x=>64-0.17*x,waterline,rand)
   house.ctx.save()
   if(layout.compact) house.ctx.scale(0.78,1)
   cottage(house)
+  if(!layout.compact) winch(house)
   if (plot || building) {
     house.ctx.translate(-154,-16)
     garden(house,plot,building,season)
@@ -215,8 +310,11 @@ export function island(layout,lit,pier,plot,building,season) {
       for(let j=0;j<3;j++) {
         const left=x+i+(j%2)*4
         front.rect(ink,left,row+j*4,8,4)
-        front.rect(rand()?'#4b4c52':'#57555a',left,row+j*4,7,3)
-        front.rect(j?'#737076':'#b59a74',left,row+j*4,7)
+        const top=row+j*4
+        front.rect(['#474953','#575759','#373d49'][rand(0,2)],left,top,7,3)
+        front.rect(j?'#777477':'#c3ab84',left,top,rand(4,7))
+        front.rect('#99918a',left,top+1,1,rand(1,2))
+        front.rect('#151b25a1',left+rand(2,5),top+2,2)
       }
       if(!rand(0,2)) grass(front,x+i,row,7,rand)
     }
@@ -228,11 +326,23 @@ export function island(layout,lit,pier,plot,building,season) {
     lantern(front,x,y-23)
   }
   jetty(front,layout,pier)
-  cliff(front,-109,right,x=>Math.max(33,91-x*0.32),bottom,rand)
+  cliff(front,-109,right,x=>Math.max(33,93-x*0.32+4*Math.sin(x/22)),bottom,rand)
+  // An inlet between two outcrops below the path.
+  const {inlet}=layout
+  if(inlet!==null) {
+    front.poly('#142739',inlet-58,132,inlet+13,81,inlet+22,108,inlet+19,135)
+    for(let i=0;i<32;i++) {
+      const x=inlet+rand(-43,14)
+      const y=rand(93,131)
+      if((135-y)*1.3>61+x-inlet) continue
+      front.rect('#385267',x,y,rand(3,14))
+    }
+    cliff(front,inlet+15,right,x=>Math.max(60,102-(x-inlet)*0.55),bottom,rand)
+  }
   // Sloping foreground ledges continue past the lower edge in portrait views.
   for(let y=149;y<bottom;y+=rand(29,48)) {
     const start=-100+Math.floor((y-128)*0.58)
-    cliff(front,start,right,x=>y-Math.floor((x-start)*0.23+7*Math.sin(x/17)),bottom,rand)
+    cliff(front,start,right,x=>y-Math.floor((x-start)*0.23+10*Math.sin(x/17+y)),bottom,rand)
   }
   for(let y=121;y<bottom;y++) {
     const left=-128+Math.floor((y-121)*0.58+6*Math.cos(y/8))

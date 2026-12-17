@@ -1,10 +1,14 @@
 import { createJournal } from './journal.js'
+import { createWorkshop, planProgress } from './workshop.js'
 import { firstWindow, nextStep } from './game/chapters.js'
+import { albumStatus } from './game/collections.js'
+import { surveyChoices } from './game/surveys.js'
 import { setupMenu } from './menu.js'
 import { glyph, icon } from './art/icons.js'
 import { releases } from './releases.js'
-import { tasks, upgrades, cost, canBuy, clock, income, reward, MAX_LEVEL, isFull } from './game/rules.js'
-import { capacity, oilSlots, quote, supplies, MAX_STORE, HOUR } from './game/supplies.js'
+import { tasks, upgrades, cost, canBuy, clock, income, reward, MAX_LEVEL, isFull, untilArrival } from './game/rules.js'
+import { capacity, oilSlots, quote, supplies, services, MAX_STORE, HOUR, SERVICE_SHIFT } from './game/supplies.js'
+import { DAY } from './game/calendar.js'
 
 const labels = { wood: 'Holz', fish: 'Fisch', coins: 'Münzen' }
 const format = new Intl.NumberFormat('de-DE', { notation: 'compact', maximumFractionDigits: 1 })
@@ -13,12 +17,13 @@ const $ = selector => document.querySelector(selector)
 
 export function createUI(state, actions) {
   let tab, opener, lastTask, section = 'gear', summaryUntil = 0
-  let lastTime, lastInventory, lastMeter, timer
+  let lastTime, lastInventory, lastMeter, lastService, timer
   const cards = $('#cards')
   const resources = Object.keys(labels)
   $('.wallet').innerHTML = resources.map(key =>
     `<span id="${key}">${icon(key)}<b></b></span>`).join('')
   $('#settings').innerHTML = glyph('settings')
+  $('#dialog-title').insertAdjacentHTML('afterbegin', glyph('settings'))
   $('#sun').innerHTML = icon('lantern')
   $('#journal').insertAdjacentHTML('afterbegin',glyph('book'))
   for (const button of document.querySelectorAll('dialog .close')) button.innerHTML = glyph('close')
@@ -31,7 +36,8 @@ export function createUI(state, actions) {
       <h3>${entry.title} <span>v${entry.version}</span></h3>
       <p>${entry.story}</p>
     </article>`).join('')
-  const refreshJournal=createJournal(state,actions)
+  const { refresh: refreshJournal, readVolume } = createJournal(state,actions)
+  const shop = createWorkshop(state,actions,prices,readVolume)
   $('#tasks').innerHTML = glyph('tasks') + 'Aufgaben'
   $('#upgrades').innerHTML = glyph('hammer') + 'Ausbau'
 
@@ -53,11 +59,17 @@ export function createUI(state, actions) {
       if (report.used) notes.push(report.used + (report.used === 1 ? ' Kanne verbraucht' : ' Kannen verbraucht'))
       if (report.filled) notes.push(report.filled === 'wood' ? 'Holzlager voll' : 'Fischkorb voll')
       if (report.lostCoins) notes.push('Geldbeutel voll')
+      if (report.cutters || report.rafts) notes.push('Küstendienst · ' + report.cutters + ' Kutter, ' +
+        report.rafts + (report.rafts === 1 ? ' Floß' : ' Flöße'))
       if (!state.light) notes.push('Licht aus')
       if (report.finished) notes.push(supplies[report.finished].name + ' fertig')
+      if (report.plan) notes.push('Vorhaben erfüllt · Ein neuer Wimpel am Fenster')
       const first = firstWindow(state, nextStep(state))
-      if (report.tide || (first > state.elapsed - report.duration && first <= state.elapsed)) notes.push('Neue Spur im Tagebuch')
+      const recent = t => t>state.elapsed-report.duration && t<=state.elapsed
+      if (report.tide || recent(first)) notes.push('Neue Spur im Tagebuch')
       else if (report.discovery) notes.push('Neu im Fangbuch · ' + report.discovery)
+      else if (albumStatus(state).some(p=>p.traces.some(recent))) notes.push('Sammelbuch · Spur verfügbar')
+      else if (surveyChoices(state).some(c=>recent(c.first))) notes.push('Neues Motiv für eine Küstenskizze')
       const title = 'Abwesenheit · ' + duration(report.duration) + (report.capped ? ' angerechnet' : '')
       closeMenu()
       summaryUntil = Date.now() + 7000
@@ -89,21 +101,31 @@ export function createUI(state, actions) {
   }
 
   function renderCards() {
-    const data = tab === 'tasks' ? tasks : section === 'gear' ? upgrades : supplies
+    cards.dataset.layout = tab === 'tasks' ? tab : section
+    const data = tab === 'tasks' ? tasks : { gear: upgrades, supplies, coast: services }[section]
     const switcher = tab === 'tasks' ? '' :
       '<div class="sections"><button data-section="gear" aria-pressed="' + (section === 'gear') + '">Ausrüstung</button>' +
-      '<button data-section="supplies" aria-pressed="' + (section === 'supplies') + '">Insel & Vorräte</button></div>'
-    cards.innerHTML = switcher + Object.entries(data).map(([key, item]) =>
+      '<button data-section="supplies" aria-pressed="' + (section === 'supplies') + '">Insel & Vorräte</button>' +
+      '<button data-section="coast" aria-pressed="' + (section === 'coast') + '">Küste</button>' +
+      '<button data-section="workshop" aria-haspopup="dialog">Werkbank</button></div>'
+    const intro = data === services ?
+      '<div class="coast-info"><h3>Küstendienst</h3><p id="routes"></p></div>' : ''
+    cards.innerHTML = switcher + intro + Object.entries(data).map(([key, item]) =>
       `<button class="card" data-key="${key}">
         ${icon(item.icon,'large')}
         <span class="info">
           <span class="name">${item.name}<small></small></span>
-          ${data === supplies ? '<span class="benefit"></span>' : item.benefit ? '<span class="benefit">' + item.benefit + '</span>' : ''}
+          ${data === tasks ? '' : '<span class="benefit">' + (item.benefit ?? '') + '</span>'}
+          ${data === services ? '<span class="arrival"></span>' : ''}
           <span class="details"></span>
         </span>
         <span class="progress"></span>
       </button>`).join('')
-    lastInventory = null
+    if (data === services) cards.insertAdjacentHTML('beforeend',
+      '<p class="coast-note">Ein Kauf reicht für 20 Fahrten. Kutter und Flöße können gleichzeitig unterwegs sein. Was nicht ins Lager passt, bleibt an Bord.</p>')
+    if (data === tasks && state.workshop?.active != null) cards.insertAdjacentHTML('beforeend',
+      '<button class="coast-info" id="active-plan" aria-haspopup="dialog"><strong></strong><span></span></button>')
+    lastInventory = lastService = null
     update()
     cards.scrollTop = 0
   }
@@ -122,7 +144,7 @@ export function createUI(state, actions) {
     card.disabled = full
     card.classList.toggle('active',active)
     card.setAttribute('aria-pressed',active)
-    card.title = full ? fullText : active ? name+' stoppen' : name+' wiederholen'
+    card.title = full ? fullText : active ? 'Aufgabe beenden · '+name : 'Aufgabe beginnen · '+name
     card.querySelector('.details').innerHTML = full ? fullText :
       `<span>+${reward(state,key)} ${unit}</span><span class="duration">${glyph('clock')} ${secs} s</span>`
   }
@@ -147,8 +169,8 @@ export function createUI(state, actions) {
     let badge, benefit
     if (key === 'store') {
       badge = 'St. ' + state.store + ' / ' + MAX_STORE
-      benefit = state.store === MAX_STORE ? 'Alle Lager ausgebaut' :
-        '3× Platz für Holz, Fisch und Münzen'
+      benefit = state.store === MAX_STORE ? 'Lager vollständig ausgebaut' :
+        'Dreimal so viel Platz im Lager'
     } else if (key === 'oil') {
       badge = state.oil + ' / ' + oilSlots[state.plot]
       benefit = blocked ? 'Je Kanne 16 min 40 s Licht' :
@@ -166,8 +188,34 @@ export function createUI(state, actions) {
     card.querySelector('.details').innerHTML = building ? 'Noch ' + duration(remaining) : blocked || prices(costs)
   }
 
+  function serviceCards() {
+    const id = [lastInventory, state.light > 0, Math.ceil(state.buoys/1000), Math.ceil(state.provisions/1000)].join()
+    if (lastService === id) return
+    lastService = id
+    $('#routes').textContent = state.store < MAX_STORE ? 'Ab Lagerstufe 5 kannst du Kutter und Flöße versorgen.' :
+      state.light ? 'Solange das Licht brennt, legt für jeden aktiven Dienst alle 24 Minuten ein Schiff an.' : 'Die Schiffe warten, bis das Leuchtfeuer wieder brennt.'
+    for (const card of cards.querySelectorAll('.card')) {
+      const key = card.dataset.key
+      const {cargo, load} = services[key]
+      const {available, costs, blocked} = quote(state,key)
+      const reserve = state[key], next = untilArrival(reserve)
+      const ship = key === 'buoys' ? 'Kutter' : 'Floß'
+      card.disabled = !available
+      card.classList.toggle('active', reserve > 0)
+      card.style.setProperty('--progress', (1 - next / DAY) * 100 + '%')
+      card.querySelector('small').textContent = reserve ? duration(reserve) + ' übrig' : ''
+      card.querySelector('.benefit').textContent = ship + ' · +' + load + ' ' + labels[cargo] + ' je Fahrt'
+      const secs = Math.ceil(next / 1000)
+      const countdown = Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2,'0')
+      const arrival = reserve ? (state.light ? 'Ankunft in ' + countdown + ' min' : 'Fahrt pausiert') : 'Außer Dienst'
+      card.querySelector('.arrival').textContent = arrival + (isFull(state,cargo) ? ' · Lager voll' : '')
+      card.querySelector('.details').innerHTML = blocked || '<span>+' + duration(SERVICE_SHIFT) + '</span>' + prices(costs)
+    }
+  }
+
   function update() {
     refreshJournal()
+    shop.refresh()
     const time = clock(state)
     // A capped return jumps exactly 20 island days at the same time of day.
     if (time.day !== lastTime?.day || time.time !== lastTime?.time || time.sun !== lastTime?.sun) {
@@ -181,16 +229,19 @@ export function createUI(state, actions) {
       lastInventory = inventory
       for (const k of resources) {
         const node = $('#' + k)
-        node.title = `${state[k]} von ${capacity(state,k)} ${labels[k]}`
+        const limit = capacity(state,k)
+        node.title = `${state[k]} von ${limit} ${labels[k]}`
+        node.style.setProperty('--stock', state[k] / limit * 100 + '%')
         node.classList.toggle('full', isFull(state, k))
         node.setAttribute('aria-label', node.title)
         node.querySelector('b').textContent = count(state[k])
       }
-      if (tab === 'upgrades') {
+      if (tab === 'upgrades' && section !== 'coast') {
         const refresh = section === 'gear' ? upgradeCard : supplyCard
         for (const card of cards.querySelectorAll('.card')) refresh(card,card.dataset.key)
       }
     }
+    if (tab === 'upgrades' && section === 'coast') serviceCards()
     const meter = [state.light, state.levels.lens, state.oil, isFull(state, 'coins')].join()
     if (lastMeter !== meter) {
       lastMeter = meter
@@ -198,15 +249,28 @@ export function createUI(state, actions) {
       $('.status').setAttribute('aria-label','Leuchtkraft '+state.light+' %, Einnahmen erklären')
       $('.status').classList.toggle('low', state.light <= 20)
       $('.status').title = isFull(state, 'coins') ? 'Geldbeutel voll' :
-        state.light ? '+' + income(state) + ' Münzen alle 10 s · ' + state.oil + ' Kannen in Reserve' : 'Lampe warten, um wieder Münzen zu verdienen'
+        state.light ? '+' + income(state) + ' Münzen alle 10 s · ' + state.oil + (state.oil === 1 ? ' Kanne in Reserve' : ' Kannen in Reserve') : 'Mit „Lampe warten“ entzündest du das Licht und verdienst wieder Münzen.'
     }
-    if (tab === 'tasks') for (const card of cards.children) taskCard(card,card.dataset.key)
+    if (tab === 'tasks') {
+      for (const card of cards.querySelectorAll('.card')) taskCard(card,card.dataset.key)
+      const link = $('#active-plan')
+      if (link) {
+        const w = state.workshop
+        const plan = w.plans[w.active]
+        const id = Math.floor(state.elapsed/1000) + '/' + w.active
+        if (link.dataset.status !== id) {
+          link.dataset.status = id
+          link.firstChild.textContent = plan ? 'Vorhaben · ' + plan.title : 'Vorhaben erfüllt'
+          link.lastChild.textContent = plan ? planProgress(plan) : 'Zur Werkbank'
+        }
+      }
+    }
     const task = tasks[state.task]
     if (lastTask !== state.task) {
       lastTask = state.task
       $('#current').title = task?.name ?? 'Aufgabe wählen'
       $('#current').classList.toggle('idle',!task)
-      $('#work').innerHTML = task ? icon(task.icon)+task.name : 'Keine Aufgabe'
+      $('#work').innerHTML = task ? icon(task.icon)+task.name : glyph('tasks')+'Keine Aufgabe'
     }
     $('.meter span').style.width = (task ? state.progress/(task.seconds*10) : 0)+'%'
   }
@@ -221,7 +285,7 @@ export function createUI(state, actions) {
 
   const openMenu = setupMenu(state, actions)
   function openGuide(event) {
-    $('#income').textContent = `Du kannst ${capacity(state,'wood')} Holz, ${capacity(state,'fish')} Fisch und ${capacity(state,'coins')} Münzen lagern. Alle 10 Sekunden verliert die Lampe einen Prozentpunkt Leuchtkraft und bringt dir bis zu ${income(state)} Münzen, solange Platz im Geldbeutel ist. „Lampe warten“ endet bei 100 %.`
+    $('#income').textContent = `Du hast Platz für ${capacity(state,'wood')} Holz, ${capacity(state,'fish')} Fisch und ${capacity(state,'coins')} Münzen. Solange die Lampe brennt, verliert sie alle 10 Sekunden einen Prozentpunkt Leuchtkraft. Dafür erhältst du jeweils bis zu ${income(state)} Münzen. Bei vollem Geldbeutel brennt das Licht weiter, bringt aber keine Münzen.`
     openMenu(event.currentTarget.matches('.status'))
   }
 
@@ -247,6 +311,11 @@ export function createUI(state, actions) {
   }
   cards.onclick = e => {
     const button = e.target.closest('button')
+    if (button?.dataset.section === 'workshop' || button?.id === 'active-plan') {
+      closeMenu()
+      shop.open(button.id === 'active-plan' ? 'plans' : 'room')
+      return
+    }
     if (button?.dataset.section) {
       section = button.dataset.section
       renderCards()
@@ -258,7 +327,7 @@ export function createUI(state, actions) {
     if (tab === 'tasks') {
       actions.select(key)
       closeMenu()
-    } else if (section === 'supplies') {
+    } else if (section !== 'gear') {
       actions.purchase(key)
     } else if (actions.purchase(key)) showMessage(upgrades[key].name + ' · Stufe ' + state.levels[key])
     update()

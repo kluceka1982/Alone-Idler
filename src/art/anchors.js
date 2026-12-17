@@ -17,6 +17,7 @@ export function coastLayout(w,h,horizon,pier) {
   return {
     centre, clearing, compact:w<360, originX, originY, width: originX+w-centre+16, height: originY+h-horizon+10,
     end, lampPost:end+Math.round((-end-30)*0.4), waterline: 102,
+    inlet:h-horizon<136?Math.min(88,w-centre-22):null,
   }
 }
 

@@ -2,9 +2,9 @@ import { tasks } from '../game/rules.js'
 import { LAMP_Y } from './anchors.js'
 
 const ink='#101626'
-const coat='#263038'
-const seam='#59605a'
-const rim='#c58a51'
+const coat='#a45b21'
+const seam='#de8c31'
+const rim='#ffd481'
 
 export function keeperPose(state,layout,time) {
   const task=state.task
@@ -83,8 +83,8 @@ function portrait(p,x,y) {
   rect('#747371',-3,6,1,2)
   rect('#c2ac8c',-6,6)
   poly(ink,-7,-1,-5,-5,1,-7,5,-5,6,0)
-  poly('#28303a',-6,-2,-4,-5,2,-6,4,-4,4,-2)
-  line('#6c6559',-5,-4,1,-6)
+  poly('#ae6525',-6,-2,-4,-5,2,-6,4,-4,4,-2)
+  line('#efab42',-5,-4,1,-6)
   rect(rim,-4,-5,3)
   line('#0c111d',-9,0,4,-3,2)
   line('#766047',-9,0,-2,-2)
@@ -130,8 +130,8 @@ export function drawKeeper(p,world,frame,pose) {
   poly(coat,neck,head+2,1,head,5,head+3,7,-8,-4,-8)
   line(seam,1,head+1,5,head+4,2)
   line(rim,2,head,6,head+4)
-  line('#846548',6,head+4,8,-8)
-  rect('#3b4142',4,head+7,2,4)
+  line('#eda23b',6,head+4,8,-8)
+  rect('#774322',4,head+7,2,4)
   rect('#161e29',-3,-8,9)
   poly('#652f2f',neck-1,head+4,4,head+1,3,head+5,neck,head+7)
   line('#9a5340',0,head+3,4,head+1)
@@ -147,9 +147,9 @@ export function drawKeeper(p,world,frame,pose) {
   }
   line(ink,0,head+5,elbowX,elbowY,5)
   line(ink,elbowX,elbowY,handX,handY,4)
-  line('#414744',0,head+5,elbowX,elbowY,3)
-  line('#353b3d',elbowX,elbowY,handX+1,handY,3)
-  line('#8d7352',elbowX,elbowY,handX+1,handY)
+  line('#c0772c',0,head+5,elbowX,elbowY,3)
+  line('#804826',elbowX,elbowY,handX+1,handY,3)
+  line('#ecac50',elbowX,elbowY,handX+1,handY)
   rect('#976248',handX,handY,2,3)
   rect('#d59c6d',handX-1,handY,2)
   ctx.restore()

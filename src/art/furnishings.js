@@ -1,0 +1,145 @@
+import { surface } from './pixels.js'
+
+const ink='#100f19', edge='#e3a65c', brass='#a45b25', cream='#ffe59b'
+const blue='#244565', sea='#4978a0', sky='#9abdd1'
+const colours={ wood:'#b85939', fish:'#457e98', ships:'#866496', lit:'#d79637' }
+
+function bench({rect,line,oval},x,y) {
+  for (const a of [-26,19]) {
+    rect(ink,x+a,y+3,8,33)
+    rect('#79402a',x+a+1,y+4,5,30)
+    rect(edge,x+a+1,y+8,1,25)
+  }
+  rect(ink,x-26,y+20,51,9)
+  rect('#75402a',x-24,y+22,48,5)
+  rect('#bf7136',x-24,y+22,48)
+  rect(ink,x-31,y-2,63,9)
+  rect('#91472a',x-30,y,61,5)
+  rect(edge,x-30,y-1,61,2)
+  rect(cream,x-24,y-1,30)
+  for(const a of [-23,-14,12,22]) rect(ink,x+a,y+2,2,2)
+  // Iron vise, brass screw and a horizontal plane.
+  rect(ink,x+7,y-7,14,20)
+  rect('#515165',x+9,y-6,10,16)
+  rect(sky,x+8,y-6,12,2)
+  line(ink,x+8,y+18,x+21,y+5,3)
+  line(edge,x+9,y+19,x+22,y+6)
+  oval(brass,x+15,y+13,3)
+  oval(cream,x+15,y+12,1)
+  rect(ink,x-24,y-7,24,6)
+  rect('#ab582e',x-22,y-6,20,3)
+  line(ink,x-14,y-11,x-10,y-5,4)
+  line(sky,x-13,y-11,x-9,y-5)
+  oval(edge,x-21,y-8,2)
+  for(let i=0;i<4;i++) oval('#d69253',x-11+i*5,y+20-i%2,3,1)
+}
+
+function ship({line,poly,rect},x,y) {
+  line(ink,x-14,y-6,x+13,y-6,2)
+  poly('#853721',x-13,y-5,x+13,y-5,x+8,y-1,x-10,y-1)
+  rect(edge,x-11,y-5,21)
+  rect(ink,x-9,y-1,17,2)
+  for (const [a,b] of [[-5,-26],[4,-23]]) {
+    line(ink,x+a,y+b,x+a,y-6,2)
+    line(edge,x+a,y+b,x+a,y-6)
+    poly('#ca915c',x+a-1,y+b+2,x+a-8,y-8,x+a-1,y-7)
+    poly('#ffdf9a',x+a-1,y+b+2,x+a-6,y-9,x+a-1,y-9)
+  }
+  poly('#ffedba',x+6,y-21,x+13,y-8,x+6,y-8)
+  rect('#d45335',x-11,y-26,6,3)
+}
+
+function flowers({rect,line,oval},x,y) {
+  for (let i=-3;i<=3;i++) {
+    const a=x+i*4, b=y-16-(i*i+4*i+20)%7
+    line('#41552d',x+i*3,y-6,a,b,2)
+    oval('#7f9141',a-2,b+5,3,2)
+    rect('#d0c063',a-3,b+4,2)
+    oval(ink,a,b,4,3)
+    oval(i%2?'#bd4554':'#ef925d',a,b,3,2)
+    rect('#ffd590',a-1,b-2,2,2)
+  }
+  rect(ink,x-16,y-10,32,10)
+  rect('#9a4832',x-14,y-9,28,8)
+  rect('#dd8851',x-16,y-9,32,2)
+  for(let i=-12;i<=12;i+=4) rect('#662c24',x+i,y-6,1,5)
+}
+
+function curtain({rect},x,y,dir,h) {
+  for(let i=0;i<h;i++) {
+    const t=i/h
+    const width=Math.round(6+14*Math.abs(1-t*1.6))
+    for(let j=0;j<width;j++) {
+      const colour=i>=h-3 || Math.abs(t-0.64)<0.018 ? edge :
+        [ink,blue,sea,sea,blue,'#162a47'][Math.floor(j/width*18)%6]
+      rect(colour,x+j*dir,y+i,1,1+(i===h-1?j%4:0))
+    }
+  }
+}
+
+export function fittings(p,l,w) {
+  const {pane,station,floor,narrow}=l
+  const {rect,poly}=p
+  bench(p,station.x,station.y)
+  const right=pane.x-10, shelf=floor-119
+  if (w.pieces.ship?.shown) {
+    rect('#171523',right-29,shelf-67,29,30)
+    ship(p,right-15,shelf-38)
+  }
+  if (w.bound.length) {
+    const count=Math.min(w.bound.length,narrow?3:6)
+    for (let i=0;i<count;i++) {
+      const x=right-8-i*8
+      rect(ink,x-1,shelf-30,9,30)
+      rect(i%2?'#7b3032':'#315065',x,shelf-29,7,29)
+      for (const dy of [3,6,22,25]) rect(edge,x,shelf-dy,6)
+      rect(cream,x+1,shelf-18,4,6)
+      rect('#9b5031',x+2,shelf-16,2,2)
+    }
+  }
+  if (w.pieces.curtains?.shown) {
+    rect(ink,pane.x-10,pane.y-6,pane.width+20,5)
+    rect(edge,pane.x-9,pane.y-5,pane.width+18)
+    for (const side of [0,1]) {
+      const dir=1-2*side
+      const x=pane.x+side*pane.width
+      curtain(p,x-5*dir,pane.y-3,dir,pane.height)
+      p.oval(brass,x-10*dir,pane.y-4,3)
+      p.oval(cream,x-11*dir,pane.y-5,1)
+    }
+  }
+  if (w.pieces.flowers?.shown) flowers(p,pane.x+pane.width-21,pane.bottom)
+  const flags=w.plans.filter(plan=>plan.finished!==null).sort((a,b)=>a.finished-b.finished)
+    .slice(-Math.floor((pane.width-44)/13))
+  if (!flags.length) return
+  const middle=pane.x+Math.round(pane.width/2)
+  const top=x=>pane.y-2+Math.round(12*Math.sin((x-pane.x)*Math.PI/pane.width))
+  const left=middle-Math.round(flags.length*6.5)
+  for(let x=pane.x;x<=pane.x+pane.width;x++) rect(edge,x,top(x))
+  flags.forEach(({kind},i)=>{
+    const x=left+i*13, y=top(x+6)
+    poly(ink,x,y,x+13,y,x+6,y+16)
+    poly(colours[kind],x+1,y,x+12,y,x+6,y+13)
+    rect(cream,x+5,y+3,3,3)
+  })
+}
+
+const icons={}
+export function furnishingIcon(key) {
+  if (!icons[key]) {
+    const p=surface(36,32)
+    if(key==='curtains') {
+      curtain(p,2,2,1,26)
+      curtain(p,33,2,-1,26)
+      p.rect(edge,0,1,36,2)
+    } else if(key==='rug') {
+      for (const [i,c] of [ink,edge,blue,sea,blue].entries()) p.rect(c,i+1,i+5,34-i*2,22-i*2)
+      for(const x of [10,18,26]) p.poly(cream,x,12,x+4,16,x,20,x-4,16)
+    } else if(key==='bench') {
+      p.ctx.scale(0.55,0.55)
+      bench(p,32,15)
+    } else ({flowers,ship})[key](p,18,29)
+    icons[key]=p.canvas.toDataURL()
+  }
+  return '<img class="piece" alt="" src="'+icons[key]+'">'
+}

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createCamera, projectBeacon, reflectedLight, waveScale } from '../src/art/perspective.js'
+import { beaconExposure, beamAxis, createCamera, projectBeacon, reflectedLight, waveScale } from '../src/art/perspective.js'
 import { MAX_LEVEL } from '../src/game/rules.js'
 
 test('camera eases towards the pointer and returns to center on leave', () => {
@@ -61,4 +61,23 @@ test('wave crests grow from the horizon towards the foreground', () => {
   assert.equal(waveScale(0),0)
   assert.ok(waveScale(10) < waveScale(42))
   assert.ok(waveScale(42) < waveScale(65))
+})
+
+test('low mist follows the centre of the moving reflection for a full turn',()=>{
+  for(let t=0;t<28;t+=0.25) {
+    const beam=projectBeacon(t,485,86,2)
+    for(let distance=34;distance<=306;distance+=34) {
+      const {row,offset}=beamAxis(beam,distance)
+      if(row>0) assert.ok(Math.abs(reflectedLight(beam,offset,row)-beam.power)<1e-10)
+    }
+  }
+})
+
+test('the cone and the water share a bounded exposure in sun, mist and rain',()=>{
+  for(const daylight of [0,0.5,1]) {
+    const clear=beaconExposure({daylight,mist:0},0)
+    const fog=beaconExposure({daylight,mist:1},0)
+    const rain=beaconExposure({daylight,mist:1},1)
+    assert.ok(clear>0 && clear<fog && fog<=rain && rain<=1)
+  }
 })

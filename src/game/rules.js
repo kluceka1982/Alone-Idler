@@ -1,6 +1,7 @@
-import { capacity, finishPlot, HOUR, limits } from './supplies.js'
+import { capacity, finishPlot, HOUR, limits, services } from './supplies.js'
 import { checkTide, record } from './watch.js'
-import { recordCatches } from './calendar.js'
+import { DAY, recordCatches } from './calendar.js'
+import { tally } from './workshop.js'
 export { clock } from './calendar.js'
 
 export const tasks = {
@@ -10,8 +11,8 @@ export const tasks = {
 }
 
 export const upgrades = {
-  axe: { name: 'Bessere Axt', icon: 'axe', benefit: '+2 Holz je Runde', price: { wood: 12, coins: 20 } },
-  pier: { name: 'Fischersteg', icon: 'pier', benefit: '+2 Fisch je Runde', price: { wood: 20, fish: 8 } },
+  axe: { name: 'Bessere Axt', icon: 'axe', benefit: '+2 Holz pro Runde', price: { wood: 12, coins: 20 } },
+  pier: { name: 'Fischersteg', icon: 'pier', benefit: '+2 Fisch pro Runde', price: { wood: 20, fish: 8 } },
   lens: { name: 'Fresnel-Linse', icon: 'lens', benefit: '+2 Münzen alle 10 s', price: { fish: 10, coins: 35 } },
 }
 
@@ -75,11 +76,10 @@ function burn(state, ms, gains, report) {
   const ticks = Math.floor((state.cycle + ms) / 10000)
   const fuel = state.light ? state.light + state.oil * 100 : 0
   const paid = Math.min(ticks, fuel)
-  if (paid === fuel) {
-    report.dark += ms - Math.max(0, paid * 10000 - state.cycle)
-  }
+  const lit = paid === fuel ? Math.max(0, paid * 10000 - state.cycle) : ms
+  report.dark += ms - lit
   state.cycle = (state.cycle + ms) % 10000
-  if (!paid) return
+  if (!paid) return lit
   const used = Math.min(state.oil, 1 + Math.floor((paid - state.light) / 100))
   state.oil -= used
   report.used += used
@@ -88,6 +88,59 @@ function burn(state, ms, gains, report) {
   const added = collect(state, 'coins', earnings)
   gains.coins += added
   report.lostCoins += earnings - added
+  return lit
+}
+
+const routes = Object.entries(services)
+export const untilArrival = reserve => reserve % DAY || DAY
+
+function stopTask(state, key, report) {
+  state.task = null
+  state.progress = 0
+  if (key !== 'light') report.filled = key
+}
+
+// One voyage per island day of burning light. A landing can fill the
+// working store, so apply it after any round ending at the same instant.
+function sail(state, lit, gains, report) {
+  for (const [key, {cargo, load, counter}] of routes) {
+    if (!state[key]) continue
+    state[key] -= lit
+    if (state[key] % DAY) continue
+    state[counter]++
+    report[counter]++
+    tally(state,report,'ships',1,state.elapsed + lit)
+    gains[cargo] += collect(state, cargo, load)
+    if (state.task === cargo && isFull(state, cargo)) stopTask(state, cargo, report)
+  }
+}
+
+function work(state, ms, gains, report) {
+  const key = state.task
+  if (!key) {
+    report.idle += ms
+    return
+  }
+  const duration = tasks[key].seconds * 1000
+  const total = state.progress + ms
+  const rounds = Math.floor(total / duration)
+  const perRound = reward(state, key)
+  const added = collect(state, key, rounds * perRound)
+  gains[key] += added
+  const first = state.elapsed + duration - state.progress
+  const completed = Math.ceil(added / perRound)
+  if (completed) {
+    record(state, key, first)
+    if (key !== 'light') tally(state,report,key,added,first,duration,perRound)
+    if (key === 'fish') {
+      const discovery = recordCatches(state, first, completed, duration)
+      report.discovery ??= discovery
+    }
+  }
+  if (isFull(state, key)) {
+    report.idle += ms - Math.max(0, completed * duration - state.progress)
+    stopTask(state, key, report)
+  } else state.progress = total % duration
 }
 
 export function advance(state, now, report = {}) {
@@ -97,52 +150,22 @@ export function advance(state, now, report = {}) {
   const gains = { wood: 0, fish: 0, light: 0, coins: 0 }
   Object.assign(report, {
     duration: remaining, capped: away > remaining, idle: 0, dark: 0,
-    used: 0, lostCoins: 0, filled: null, discovery: undefined,
+    used: 0, lostCoins: 0, filled: null, discovery: undefined, cutters: 0, rafts: 0, plan: undefined,
   })
 
-  // Only manual maintenance interleaves with payouts (at most six rounds).
-  // At a shared boundary the old light earns its payout first.
-  while (remaining && state.task === 'light') {
-    const duration = tasks.light.seconds * 1000
-    const step = Math.min(remaining, duration - state.progress)
-    burn(state, step, gains, report)
+  // Split only at maintenance rounds and arrivals, even during long absences.
+  while (remaining) {
+    let step = remaining
+    if (state.task === 'light') step = Math.min(step, tasks.light.seconds * 1000 - state.progress)
+    if (state.light) {
+      for (const [key] of routes) if (state[key]) step = Math.min(step, untilArrival(state[key]))
+    }
+    const lit = burn(state, step, gains, report)
+    tally(state,report,'lit',lit,state.elapsed + 1)
+    work(state, step, gains, report)
+    if (lit) sail(state, lit, gains, report)
     remaining -= step
     state.elapsed += step
-    state.progress += step
-    if (state.progress === duration) {
-      state.progress = 0
-      const amount = collect(state, 'light', reward(state, 'light'))
-      gains.light += amount
-      if (amount) record(state, 'light')
-      if (isFull(state, 'light')) state.task = null
-    }
-  }
-
-  if (remaining) {
-    burn(state, remaining, gains, report)
-    const key = state.task
-    if (!key) report.idle = remaining
-    else {
-      const duration = tasks[key].seconds * 1000
-      const total = state.progress + remaining
-      const rounds = Math.floor(total / duration)
-      const perRound = reward(state, key)
-      gains[key] = collect(state, key, rounds * perRound)
-      const first = state.elapsed + duration - state.progress
-      const completed = Math.ceil(gains[key] / perRound)
-      if (completed) {
-        record(state, key, first)
-        if (key === 'fish') report.discovery = recordCatches(state, first, completed, duration)
-      }
-      if (isFull(state, key)) {
-        report.filled = key
-        const working = Math.max(0, completed * duration - state.progress)
-        report.idle = remaining - working
-        state.task = null
-        state.progress = 0
-      } else state.progress = total % duration
-    }
-    state.elapsed += remaining
   }
   report.finished = finishPlot(state)
   report.tide = checkTide(state)

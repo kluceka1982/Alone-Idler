@@ -2,6 +2,7 @@ import { signalLayout } from './art/anchors.js'
 import { signals } from './game/watch.js'
 import { calendar } from './game/calendar.js'
 import { strand, west } from './art/discoveries.js'
+import { shipping } from './art/shipping.js'
 import { roomLayout } from './art/study.js'
 import { createInterior } from './art/interior.js'
 import { createCat } from './art/cat.js'
@@ -9,8 +10,9 @@ import { Application } from 'pixi.js'
 import { surface } from './art/pixels.js'
 import { landscape, disc } from './art/coast.js'
 import { island, islandShadows } from './art/island.js'
+import { houseShade } from './art/buildings.js'
 import { atmosphere } from './art/weather.js'
-import { createFireflies, createRain, drawRain } from './art/particles.js'
+import { createFireflies, createParticleStep, createRain, drawRain } from './art/particles.js'
 import { drawKeeper, drawWoodcutter, keeperPose } from './art/keeper.js'
 import { beam, createWaves, animate, drawSignals, shoreline } from './art/motion.js'
 import { createSceneFrame, viewport } from './sceneFrame.js'
@@ -23,10 +25,12 @@ export async function createScene(canvas, state, controls, ambience) {
   let world, ray, glow, sea, shore, land, water, tint, daylight, lastAppearance
   let sun, moon, updateWeather, updateShadows
   let cutter, cutting
-  let forest, trees, front, particles, buildings, gallery, landing, mirror
+  let forest, trees, front, particles, buildings, shade, gallery, landing, mirror
   const fireflies = createFireflies()
   const frame = createSceneFrame()
-  const stepCat = createCat()
+  const particleStep = createParticleStep()
+  document.addEventListener('visibilitychange',()=>particleStep(0))
+  const stepCat = createCat(calendar(state.elapsed).day)
   let room, inside, bearings
   const { camera } = frame
   const { layer, placeBeam, clear, showRoom } = createLayers(app.stage)
@@ -56,7 +60,7 @@ export async function createScene(canvas, state, controls, ambience) {
     sun.anchor.set(0.5)
     updateWeather = atmosphere((...args) => layer('weather',...args),w,y,state.journal?.coast!==undefined)
     const wash = surface(w,h)
-    wash.rect(wash.gradient(0,y,[[0,'#10194a33'],[0.57,'#10194a55'],[1,'#10194a']]),0,0,w,h)
+    wash.rect(wash.gradient(0,y,[[0,'#07152288'],[0.6,'#162a4299'],[0.92,'#30445bde'],[1,'#162941aa']]),0,0,w,h)
     tint = layer('weather',wash)
     sea = surface(w,h)
     water = layer('water',sea)
@@ -74,6 +78,7 @@ export async function createScene(canvas, state, controls, ambience) {
     cutting.ctx.translate(12,32)
     cutter = layer('woodcutter',cutting)
     buildings = layer('house',base.house)
+    shade = layer('house',houseShade(base.house,layout,state.plot))
     gallery = layer('gallery',base.glass)
     landing = layer('landing',base.front)
     for (const plane of [base.land,base.house,base.glass,base.front]) mirror.ctx.drawImage(plane.canvas,0,0)
@@ -99,10 +104,12 @@ export async function createScene(canvas, state, controls, ambience) {
     if (!world) return
     if (appearance() !== lastAppearance) rebuild()
     const current = frame.step(ticker.deltaMS,world,state)
+    current.particleStep = particleStep(state.motion && ticker.started && !document.hidden ? ticker.elapsedMS : 0)
     const { time, shift, light, hour, rain, sky } = current
     world.x = current.x
     world.y = current.y
-    for (const sprite of [land,buildings,gallery,landing]) sprite.position.set(current.landX,current.landY)
+    for (const sprite of [land,buildings,shade,gallery,landing]) sprite.position.set(current.landX,current.landY)
+    shade.alpha=0.36*(1-sky.daylight)+0.12*rain
     forest.position.set(current.x-48,current.landY)
     if (!controls.inside && trees.sway(current.wind)) forest.texture.source.update()
     if (inside !== controls.inside) {
@@ -122,7 +129,7 @@ export async function createScene(canvas, state, controls, ambience) {
     ray.position.set(glow.x + light.startX, glow.y + light.startY)
     ray.width = light.length
     ray.height = light.diameter
-    ray.alpha = light.power * (0.82 + 0.18*light.dz - 0.53*light.facing)
+    ray.alpha = light.power * light.exposure * (0.91 + 0.09*light.dz - 0.48*light.facing)
     glow.scale.set(0.7 + 0.45*light.power + 0.85*light.facing)
     glow.alpha = light.power * (0.86 + 0.14*light.dz)
     tint.alpha = current.tintAlpha
@@ -131,18 +138,19 @@ export async function createScene(canvas, state, controls, ambience) {
     sun.alpha = sky.sunAlpha*(1-rain*0.85)
     sun.position.set(Math.round(world.w*sky.sunX),
       Math.round(world.horizon-16-(world.horizon-16-world.noonY)*sky.elevation))
-    updateWeather(time,sky,shift,current.wind)
+    updateWeather(time,sky,shift,current.wind,rain)
     if (!inside && updateShadows(hour,sky)) land.texture.source.update()
     animate(sea,world,mirror.canvas,current)
     const journal=state.journal??{}
     west(sea,world,current,journal)
+    if (state.buoys || state.provisions) shipping(sea,world,current,state)
     const lights=signals(state,inside)
     if(lights) drawSignals(sea,world,bearings,lights,time)
-    drawRain(sea,world,time,rain,0,current.wind)
-    drawRain(sea,world,time,rain,1,current.wind)
+    drawRain(sea,world,time,rain,0,current.wind,current.particleStep)
+    drawRain(sea,world,time,rain,1,current.wind,current.particleStep)
     water.texture.source.update()
     const pose = keeperPose(state,world.layout,time)
-    const cat = stepCat(current,world.roomLayout)
+    const cat = stepCat(current,world.roomLayout,state.workshop?.pieces.rug?.shown)
     if (inside) {
       const {pane}=room.layout
       if(lights===2 && state.journal.cat===undefined) {
@@ -150,7 +158,7 @@ export async function createScene(canvas, state, controls, ambience) {
         Object.assign(cat,{x:pane.x+Math.round(pane.width*0.72),y:pane.bottom,
           dir:lookingRight?1:-1,action:lookingRight?'sit':'watch'})
       }
-      room.draw(current,cat,journal.return!==undefined && !journal.cleared,journal)
+      room.draw(current,cat,journal.return!==undefined && !journal.cleared,journal,state.workshop)
     } else {
       const brightness = sky.moonAlpha*Math.max(0,1-rain*2)
       front.ctx.clearRect(0,0,world.w,world.h)
@@ -166,9 +174,9 @@ export async function createScene(canvas, state, controls, ambience) {
         drawKeeper(front,world,current,pose)
       }
       fireflies(front,world,time,brightness,cutter.visible ? pose : null)
-      drawRain(front,world,time,rain,2,current.wind)
+      drawRain(front,world,time,rain,2,current.wind,current.particleStep)
       particles.texture.source.update()
     }
-    ambience(current,pose,inside)
+    ambience(current,pose,inside,cat.action)
   })
 }

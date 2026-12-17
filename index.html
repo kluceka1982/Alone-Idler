@@ -25,6 +25,7 @@
           <button id="cup" class="spot clue" title="Teetasse" aria-label="Teetasse untersuchen" hidden></button>
           <button id="scope" class="spot" aria-label="Fernrohr – zum Felsbogen" title="Zum Felsbogen"></button>
           <button id="desk" class="spot" aria-label="Schreibtisch – Tagebuch öffnen" title="Tagebuch" aria-haspopup="dialog"></button>
+          <button id="bench" class="spot" aria-label="Werkbank öffnen" title="Werkbank" aria-haspopup="dialog" hidden></button>
           <button id="exit" class="frame">Zurück zum Steg</button>
         </div>
       </div>
@@ -76,7 +77,7 @@
           <section id="preferences" role="tabpanel" aria-labelledby="preferences-tab">
             <label><input id="audio" type="checkbox"> Musik und Geräusche</label>
             <div class="volumes">
-              <p id="muted-hint">Ton aus. Zum Anhören „Musik und Geräusche“ einschalten.</p>
+              <p id="muted-hint">Schalte „Musik und Geräusche“ ein, um die Lautstärke beim Einstellen zu hören.</p>
               <label>Musik <input type="range" data-volume="music"></label>
               <label>Umgebung <input type="range" data-volume="environment"></label>
               <label>Rückmeldungen <input type="range" data-volume="feedback"></label>
@@ -91,8 +92,9 @@
               <dt>Spielzeit</dt><dd id="play-time"></dd>
               <dt>Inseltag</dt><dd id="island-day"></dd>
             </dl>
-            <p class="offline-note">Die Spielzeit enthält bis zu 8 Stunden Fortschritt pro Abwesenheit.</p>
+            <p class="offline-note">Bei jeder Rückkehr zählen bis zu 8 Stunden deiner Abwesenheit zur Spielzeit.</p>
             <h3>Sicherung</h3>
+            <p>Mit „Exportieren“ speicherst du eine Kopie deiner Wache als Datei. Mit „Importieren“ lädst du eine solche Kopie wieder ins Spiel.</p>
             <div class="backup-actions">
               <button type="button" id="export-save">Exportieren</button>
               <button type="button" id="import-save">Importieren</button>
@@ -102,10 +104,40 @@
             <button type="button" id="reset-save" class="danger">Spielstand zurücksetzen</button>
           </section>
           <section id="help" role="tabpanel" aria-labelledby="help-tab" hidden>
-            <details open><summary>Leuchtfeuer und Vorräte</summary><p id="income"></p><p>Unter „Ausbau“ → „Insel &amp; Vorräte“ bereitest du mit einem Klick so viele Kannen Lampenöl wie möglich vor. Jede kostet 10 Holz und 5 Fisch und hält das brennende Licht weitere 16 Minuten und 40 Sekunden am Leben. Ist die Lampe schon aus, wähle „Lampe warten“.</p></details>
-            <details><summary>Aufgaben und Ausbau</summary><p>Eine Aufgabe wiederholt sich, bis der jeweilige Vorrat voll ist. Klicke erneut zum Stoppen oder wähle eine andere Aufgabe. Beim Wechsel verfällt die laufende Runde.</p><p>Mit Holz, Fisch und Münzen kannst du unter „Ausbau“ deine Ausrüstung und die Insel verbessern. Ab Lagerstufe 2 kannst du das Gartenbeet anlegen, ab Stufe 4 das Gewächshaus bauen. Beide Projekte laufen neben deiner Aufgabe weiter, auch in deiner Abwesenheit.</p></details>
-            <details><summary>Ansicht und Steuerung</summary><p>Mit + und − zoomst du. Ziehe das vergrößerte Bild oder nutze dort die Pfeiltasten. Die Prozentzahl setzt die Ansicht zurück. Über das Türsymbol gelangst du in den Turm und zurück.</p></details>
-            <details><summary>Wärterstube und Tagebuch</summary><p>In der Wärterstube öffnet das Buch auf dem Schreibtisch dein Tagebuch. Beginne mit der alten Seekarte rechts vom Fenster. Messingfarbene Rauten markieren Spuren. Das Fernrohr zeigt dir den Felsbogen. Mit „Zurück zum Steg“ kehrst du zu deinem letzten Ausschnitt zurück.</p></details>
+            <details open><summary>Leuchtfeuer und Vorräte</summary>
+              <p id="income"></p>
+              <p>Unter „Aufgaben“ kannst du mit „Lampe warten“ die Leuchtkraft wieder auf 100 % bringen. Ist das Licht schon erloschen, zündest du es damit wieder an.</p>
+              <p>Unter „Ausbau“ → „Insel &amp; Vorräte“ füllst du mit einem Klick so viele Kannen Lampenöl, wie Platz und Vorräte erlauben. Eine Kanne kostet 10 Holz und 5 Fisch. Kurz bevor das Licht erlischt, kommt automatisch die nächste Kanne zum Einsatz. Sie reicht für weitere 16 Minuten und 40 Sekunden.</p>
+            </details>
+            <details><summary>Aufgaben und Ausbau</summary>
+              <p>Wähle eine Aufgabe. Sie wiederholt sich, bis der Vorrat voll ist oder die Lampe ihre volle Leuchtkraft erreicht. Wähle dieselbe Aufgabe erneut, um sie zu stoppen. Beim Anhalten oder Wechseln geht der Fortschritt der laufenden Runde verloren.</p>
+              <p>Unter „Ausbau“ verbesserst du mit Holz, Fisch und Münzen deine Ausrüstung und vergrößerst das Lager. Ab Lagerstufe 2 kannst du ein Gartenbeet anlegen, ab Stufe 4 ein Gewächshaus bauen. Währenddessen läuft deine Aufgabe weiter.</p>
+              <p>Auch wenn du das Spiel schließt, geht die Arbeit auf der Insel weiter. Bei deiner Rückkehr werden bis zu acht Stunden angerechnet.</p>
+            </details>
+            <details><summary>Küstendienst</summary>
+              <p>Ab Lagerstufe 5 findest du unter „Ausbau“ → „Küste“ zwei Dienste. Setze Leuchttonnen für die Kutter, die Fisch bringen. Mit Proviant versorgst du die Flößer, die Holz liefern. Du kannst beide Dienste neben deiner Aufgabe nutzen, auch während deiner Abwesenheit.</p>
+              <p>Ein Kauf reicht für acht Stunden mit brennendem Leuchtfeuer. Pro Dienst kannst du bis zu 16 Stunden im Voraus bezahlen. Alle 24 Minuten legt ein Schiff des jeweiligen Dienstes an. Erlischt das Licht, pausieren die Fahrten, bis es wieder brennt.</p>
+              <p>Was nicht ins Lager passt, bleibt an Bord. Im Logbuch zählt jede Ankunft, auch bei vollem Lager. Ins Fangbuch kommen nur Fische, die du selbst geangelt hast.</p>
+            </details>
+            <details><summary>Werkbank und eigene Vorhaben</summary>
+              <p>Sobald das Gewächshaus steht, kannst du unter „Ausbau“ → „Werkbank“ deinen Arbeitsplatz einrichten. Jedes Stück für die Stube stellst du einmal her. Danach kannst du es beliebig oft wegräumen und wieder aufstellen.</p>
+              <p>Ein Inseljahr dauert 20 Inseltage. Nach dem Winter kannst du an der Werkbank abgeschlossene Jahrgänge binden. Die Bände findest du im Logbuch.</p>
+              <p>Nach dem ersten Band kannst du dir eigene Ziele setzen. Nur dein aktives Vorhaben zählt weiter, auch wenn du fort bist. Deine jüngsten Erfolge erkennst du an den Wimpeln am Fenster.</p>
+            </details>
+            <details><summary>Ansicht und Steuerung</summary>
+              <p>Mit + und − änderst du die Vergrößerung. Ziehe das Bild oder nutze die Pfeiltasten, um dich umzusehen. Mit der Prozentzahl kehrst du zur Ausgangsansicht zurück. Das Türsymbol wechselt zwischen Steg und Wärterstube.</p>
+            </details>
+            <details><summary>Wärterstube und Tagebuch</summary>
+              <p>Sieh dir zuerst die alte Seekarte rechts vom Fenster an. Messingfarbene Rauten weisen auf Spuren hin. Mit dem Fernrohr schaust du zum Felsbogen. „Zurück zum Steg“ bringt dich zu deinem letzten Bildausschnitt.</p>
+              <p>Öffne das Tagebuch über die Leiste oder das Buch auf dem Schreibtisch. Oben findest du einen Hinweis zur nächsten Beobachtung. Im Logbuch stehen deine Arbeiten und Ausbauten. Im Archiv kannst du Funde nach Art, Ort und Bedingungen filtern.</p>
+              <p>Über die Versionsnummer neben dem Spieltitel öffnest du die Inselchronik.</p>
+            </details>
+            <details><summary>Fangbuch, Sammelbuch und Küstenskizzen</summary>
+              <p>Tagebuch und Archiv führen zum Fangbuch und zum Sammelbuch. Im Fangbuch siehst du die Fangzeiten. Welche Art du angelst, entscheidet sich beim Einholen der Leine.</p>
+              <p>Wähle im Sammelbuch eine Jahreszeit und einen der acht Plätze. Dort steht, wann und wo du suchen kannst. Außer bei Fischen bleibt eine Spur erhalten, sobald alle Bedingungen zum ersten Mal erfüllt sind. Eine Raute zeigt an, dass du ihr nachgehen kannst.</p>
+              <p>Vergleiche am Ofen die Löcher in der Flaschenpost mit den Sternbildern. Für jede vollständige Seite hängt eine Glasperle an der Seekarte.</p>
+              <p>Hast du die zweite Küste entdeckt, kannst du sie einmal pro Inseljahr zeichnen. Wähle dafür den Blick vom Steg oder aus dem Fenster.</p>
+            </details>
           </section>
           <button class="done">Zurück zur Insel</button>
         </form>
@@ -118,6 +150,20 @@
         <p id="confirm-error" role="alert"></p>
         <button id="cancel-save" class="done" autofocus>Abbrechen</button>
         <button id="replace-save" class="danger"></button>
+      </dialog>
+
+      <dialog id="workshop" class="frame" aria-labelledby="workshop-title">
+        <button class="close" aria-label="Schließen"></button>
+        <h2 id="workshop-title">Werkbank</h2>
+        <div id="shop-stock" aria-label="Vorräte"></div>
+        <div class="book-tabs" role="group" aria-label="Werkbank">
+          <button data-shop="room">Einrichtung</button>
+          <button data-shop="years">Jahrgänge</button>
+          <button data-shop="plans">Vorhaben</button>
+        </div>
+        <section id="crafts"></section>
+        <p id="shop-result" role="status"></p>
+        <button class="done">Zurück zur Insel</button>
       </dialog>
 
       <dialog id="logbook" class="frame" aria-labelledby="logbook-title">

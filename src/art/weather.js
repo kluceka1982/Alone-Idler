@@ -3,68 +3,76 @@ import { headlands, offshoreRocks } from './coast.js'
 import { daylightAt } from '../game/calendar.js'
 
 const cloudBanks = [
-  {
-    altitude: 0.48, speed: 0.75,
-    dusk: ['#303c55','#485875','#677289'], day: ['#a4cee2','#c0dced','#e3e1ee'],
-    shapes: [[0.04,3,0.15],[0.33,9,0.07],[0.73,0,0.19]],
-  },
-  {
-    altitude: 0.68, speed: 1.65,
-    dusk: ['#485672','#716d82','#a58584'], day: ['#ccdaea','#dfdfea','#fff3df'],
-    shapes: [[0.04,6,0.22],[0.46,-1,0.1],[0.74,5,0.2]],
-  },
-  {
-    altitude: 0.82, speed: 2.8,
-    dusk: ['#796d80','#aa8183','#e9a47e'], day: ['#f5d9c9','#ffdecc','#fff3df'],
-    shapes: [[0.17,0,0.14],[0.66,4,0.16]],
-  },
+  { altitude:0.72, depth:0.42, speed:0.75, seed:640,
+    dusk:['#897a7c','#6b707c','#555e70','#434f64'], day:['#fff2dc','#e6e7dc','#d0dee1','#a5bed0'] },
+  { altitude:0.47, depth:0.64, speed:1.65, seed:853,
+    dusk:['#66778d','#52647b','#384a62','#2a394f'], day:['#ffefd6','#ebeff0','#c6d9e3','#98b9ce'] },
+  { altitude:0.15, depth:0.8, speed:2.8, seed:154,
+    dusk:['#4b6079','#3a4b63','#24354a','#162434'], day:['#e6f4f4','#c7dce5','#a5c4db','#8aadc9'] },
 ]
 
-// Two identical tiles let each bank cross the entire sky without a visible reset.
-function repeat(p, width) {
-  // Wisps crossing the seam may already have painted into the second tile.
-  p.ctx.clearRect(width,0,width,p.canvas.height)
+// Periodic value noise. Stretch the coarser shapes along the wind and
+// keep the fine breaks in the silver edges on the pixel grid.
+function field(width,rows,scale,rand) {
+  const cols=Math.ceil(width/(scale*2.35))
+  const grid=Array.from({length:Math.ceil(rows/scale)+1},()=>
+    Array.from({length:cols},()=>rand(-100,100)/100))
+  const smooth=t=>t*t*(3-2*t)
+  return (x,y)=>{
+    const u=x*cols/width, v=y/scale
+    const a=Math.floor(u), b=Math.floor(v), c=(a+1)%cols
+    const tx=smooth(u-a), ty=smooth(v-b)
+    const top=grid[b][a]*(1-tx)+grid[b][c]*tx
+    const bottom=grid[b+1][a]*(1-tx)+grid[b+1][c]*tx
+    return top*(1-ty)+bottom*ty
+  }
+}
+
+function repeat(p,width) {
+  p.ctx.globalAlpha=1
   p.ctx.drawImage(p.canvas,0,0,width,p.canvas.height,width,0,width,p.canvas.height)
   return p
 }
 
-function clouds(width, bank, colors) {
-  const p = surface(width*2,48)
-  const [base, shade, rim] = colors
-  const rand = random(2356)
-  for (const [position, offset, fraction] of bank.shapes) {
-    const x = Math.round(position*width), y = 30+offset
-    const size = Math.min(140,Math.round(fraction*width))
-    for (let i=0; i<size; i+=3) {
-      const left = x+i
-      const h = Math.round(Math.sin(Math.PI*i/size)*size*0.15)
-      const w = rand(6,14)
-      const top = y-h+rand(-2,1)
-      p.rect(base,left,top,w,y-top+1)
-      p.rect(shade,left,Math.max(top,y-rand(0,4)),w,rand(2,3))
-      if (rand(0,3)) p.rect(rim,left+rand(-4,4),y+rand(0,2),w)
+function clouds(width,height,bank) {
+  const rand=random(bank.seed)
+  const dusk=surface(width*2,height), day=surface(width*2,height)
+  const fields=[32,14,6,2].map(size=>field(width,height,size,rand))
+  const above=new Float32Array(width*5)
+  for(let y=0;y<height;y++) {
+    let last=-1, left=0
+    for(let x=0;x<width;x++) {
+      const centre=0.5+0.14*Math.sin(2*Math.PI*x/width*2+bank.seed)
+      const depth=0.35-2*Math.abs(y/height-centre)-Math.max(0,1-Math.min(y,height-1-y)/14)
+        +fields[0](x,y)*0.56+fields[1](x,y)*0.3+fields[2](x,y)*0.15+fields[3](x,y)*0.08
+      const at=y%5*width+x
+      const shade=depth<0 ? -1 : above[at]<-0.09 ? 0 : above[at]<0.04 ? 1 : depth<0.27 ? 2 : 3
+      above[at]=depth
+      if(shade===last) continue
+      if(last>=0) {
+        dusk.rect(bank.dusk[last],left,y,x-left)
+        day.rect(bank.day[last],left,y,x-left)
+      }
+      last=shade
+      left=x
     }
-    for (let i=0; i<7; i++) p.rect(rim,x+rand(-10,size),y+rand(3,7),rand(3,16))
+    if(last>=0) {
+      dusk.rect(bank.dusk[last],left,y,width-left)
+      day.rect(bank.day[last],left,y,width-left)
+    }
   }
-  return repeat(p,width)
+  return {dusk:repeat(dusk,width),day:repeat(day,width)}
 }
 
 function mist(width, near) {
   const p = surface(width*2,48)
   const rand = random(near ? 658 : 941)
-  // Repeat the edges of each wisp as well as the entire strip.
-  for (let i=0; i<width/(near ? 37 : 20); i++) {
-    const x = rand(0,width-1), y = rand(17,31)
-    const radius = rand(35,90)
-    const height = rand(5,15)
-    for (const left of [x-width,x,x+width]) {
-      p.ctx.save()
-      p.ctx.translate(left,y)
-      p.ctx.scale(radius/height,1)
-      p.glow(0,0,height,near ? '#d2ebff70' : '#ffe5dc88')
-      p.ctx.restore()
-      p.rect('#fff6ed30',left-radius/2,y+2,radius)
-    }
+  const billow=field(width,48,13,rand), wisp=field(width,48,4,rand)
+  for(let y=0;y<48;y++) for(let x=0;x<width;x+=2) {
+    const density=0.77-Math.abs(y-25)/21+0.28*billow(x,y)+0.13*wisp(x,y)
+    if(density<0.05) continue
+    p.ctx.globalAlpha=Math.min(1,Math.round(density*9)/9)
+    p.rect(near?'#b4d2e886':'#c3d3decd',x,y,Math.min(2,width-x))
   }
   return repeat(p,width)
 }
@@ -97,27 +105,30 @@ export function drift(time, speed, width, offset=0) {
 
 export function atmosphere(layer, width, horizon, mapped) {
   const banks = cloudBanks.map(bank => {
-    const y = Math.round(horizon*bank.altitude)-30
+    const height=Math.round(horizon*bank.depth)
+    const y=Math.round(horizon*bank.altitude-height/2)
+    const atlas=clouds(width,height,bank)
     return {
       speed: bank.speed,
-      dusk: layer(clouds(width,bank,bank.dusk),0,y),
-      day: layer(clouds(width,bank,bank.day),0,y),
+      dusk: layer(atlas.dusk,0,y),
+      day: layer(atlas.day,0,y),
     }
   })
   layer(headlands(width,mapped),0,horizon-50)
-  const far = layer(mist(width,false),0,horizon-26)
+  const far = layer(mist(width,false),0,horizon-33)
   const rocks = layer(offshoreRocks(width),0,horizon)
   const near = layer(mist(width,true),0,horizon-6)
-  return (time,sky,shift,wind) => {
+  return (time,sky,shift,wind,rain) => {
     for (const bank of banks) {
       bank.day.x = bank.dusk.x = drift(time,bank.speed,width,shift.x*bank.speed*0.12+wind*bank.speed)-width
-      bank.day.alpha = sky.daylight
+      bank.day.alpha = sky.daylight*(0.72-0.54*rain)
+      bank.dusk.alpha = (0.64+0.36*rain)*(1-sky.daylight*0.88*(1-rain))
     }
     far.x = drift(time,1.1,width,shift.x*0.2)-width
     rocks.position.set(Math.round(shift.x*0.55),horizon+Math.round(shift.y*0.55))
     near.x = drift(time,3.8,width,shift.x*0.7+wind*5)-width
     near.y = horizon-6+Math.round(shift.y*0.7)
-    far.alpha = sky.mist
+    far.alpha = Math.min(1,0.22+sky.mist)
     near.alpha = Math.min(1,sky.mist*(0.85+wind*0.25))
   }
 }

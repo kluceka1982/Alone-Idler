@@ -1,5 +1,6 @@
 import { DAY } from './calendar.js'
 import { restoreChapters } from './chapters.js'
+import { restoreFinds } from './collections.js'
 
 const order=['map','three','tide','glass','shore','cat','return','cup']
 export const everyday=['wood','fish','light','axe','pier','lens','garden','greenhouse']
@@ -54,6 +55,7 @@ export function restoreJournal(state) {
   }
   for(const key of everyday) if(valid(saved?.[key])) record(state,key,saved[key])
   restoreChapters(state,saved,valid)
+  restoreFinds(state.journal,saved,valid)
   if(state.journal.map!==undefined) state.journal.inside=saved.inside===true
   if(state.journal.cup!==undefined && saved.cleared===true) state.journal.cleared=true
 }

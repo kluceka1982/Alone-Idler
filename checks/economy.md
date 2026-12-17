@@ -1,6 +1,6 @@
-# Wirtschaft im Zeitraffer · 0.7.0
+# Wirtschaft im Zeitraffer · 0.9.0
 
-`npm run check:economy` spielt drei frische Wachen mit den Spielregeln aus `src/game`. Die Simulation springt von Besuch zu Besuch. Die Messpunkte lösen keine zusätzlichen Käufe oder Aufgabenwechsel aus. Alle Zeiten sind angerechnete Stunden, einschließlich der laufenden Bauzeit. Pro Abwesenheit zählen höchstens acht Stunden.
+`npm run check:economy` spielt fünf frische Wachen mit den Spielregeln aus `src/game`. Die Simulation springt von Besuch zu Besuch. Die Messpunkte lösen keine zusätzlichen Käufe oder Aufgabenwechsel aus. Alle Zeiten sind angerechnete Stunden, einschließlich der laufenden Bauzeit. Pro Abwesenheit zählen höchstens acht Stunden.
 
 ## Ausgangslage vor der Umstellung
 
@@ -13,6 +13,9 @@ Bei jedem Besuch wartet der Wärter eine erloschene Lampe 36 Sekunden lang. Er s
 - **Ohne Ausbau** besucht die Insel alle acht Stunden und kauft auch kein Öl.
 - **Ausrüstung zuerst** besucht die Insel stündlich, kauft alle bezahlbaren Linsen-, Axt- und Stegstufen und dann höchstens eine Lagerstufe.
 - **Lager zuerst** besucht die Insel alle acht Stunden und kauft höchstens eine Lagerstufe vor der Ausrüstung.
+- Die beiden Ausbaupfade laufen zusätzlich **mit Küstendienst**. Ab Lagerstufe 5 kauft der Wärter nach Öl und Ausbau jeweils acht Stunden Leuchttonnen und Flößerproviant, sofern das Geld und die Vorräte reichen und der jeweilige Dienst vor dem nächsten Besuch enden würde.
+
+## Vergleich ohne Küstendienst
 
 Die Erträge sind kumulierte Gutschriften vor Ausgaben, ohne Startbestand. Leerlauf bezeichnet Zeit ohne aktive Aufgabe. Dunkelheit kann sich damit überschneiden. Der letzte Wert zählt Münzen, die wegen eines vollen Geldbeutels verfallen. Der Konsolenbericht enthält auch die verbrauchten Kannen und einzelne Kaufzeitpunkte.
 
@@ -40,4 +43,19 @@ Die Erträge sind kumulierte Gutschriften vor Ausgaben, ohne Startbestand. Leerl
 
 Bei seltenen Besuchen begrenzt anfangs das Öl die Einnahmen. Mit 29 Kannen hält die brennende Lampe auch bei nur einem verbleibenden Lichtpunkt acht Stunden durch. Bei maximaler Ausrüstung passen 74.880 Holz oder 43.200 Fisch sowie 34.560 Münzen aus acht Stunden in die leeren Lager der Stufe 5.
 
-Nach Abschluss beider Projekte verbraucht nur die Ölvorbereitung regelmäßig Holz und Fisch. Sobald der Geldbeutel voll ist, fehlen weitere Ausgaben für Münzen. Das erklärt den hohen Leerlauf und die gleichbleibenden Münzerträge zwischen 500 und 2.500 Stunden. Die Zeitpunkte hängen vom Besuchsrhythmus und der Kaufreihenfolge ab.
+## Mit Küstendienst
+
+Beide Dienste zusammen kosten für acht Stunden 34.560 Münzen, 40.000 Holz und 20.000 Fisch. Bei durchgehendem Licht auf Linsenstufe 5 decken die Einnahmen genau diesen Münzbetrag. Mit ausreichend Lagerplatz liefern 20 Kutter und 20 Flöße im selben Zeitraum 3.000 Fisch und 6.000 Holz zurück. Damit bleiben 34.000 Holz und 17.000 Fisch nachzusammeln, zuzüglich Lampenöl. Das dauert bei voller Ausrüstung rund 6,8 Stunden. Wer nur einen Dienst bezahlt, kann gezielt Überschüsse eines Rohstoffs für den anderen einsetzen.
+
+Die Tabelle zeigt die kumulierten Ausgaben allein für den Küstendienst vor Rücklieferungen. Die Leerlaufzeit zählt wie oben nur Pausen der gewählten Aufgabe. Die Schiffe können in diesen Pausen weiterfahren.
+
+| Besuche | Stunden | Holz ausgegeben | Fisch ausgegeben | Münzen ausgegeben | Kutter / Flöße | Leerlauf (h) | Münzen verfallen |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Stündlich | 100 | 160.000 | 60.000 | 120.960 | 67 / 60 | 53,92 | 161.587 |
+| | 500 | 2.160.000 | 1.060.000 | 1.848.960 | 1.067 / 1.060 | 86,28 | 161.587 |
+| | 2.500 | 12.160.000 | 6.060.000 | 10.488.960 | 6.067 / 6.060 | 293,43 | 161.587 |
+| Alle acht Stunden | 100 | 0 | 0 | 0 | 0 / 0 | 85,82 | 24.891 |
+| | 500 | 1.800.000 | 880.000 | 1.537.920 | 890 / 870 | 162,17 | 40.243 |
+| | 2.500 | 11.800.000 | 5.880.000 | 10.177.920 | 5.890 / 5.870 | 430,50 | 40.243 |
+
+Bei 10 Stunden ist der Küstendienst in beiden Durchläufen noch gesperrt. Die Bauzeiten und die Zeit mit erloschener Lampe bleiben in beiden Vergleichen gleich. Zwischen Stunde 500 und 2.500 verfallen bei regelmäßigem Nachkauf keine weiteren Münzen. Die Ergebnisse hängen vom Aufgabenwechsel und der Kaufreihenfolge ab.

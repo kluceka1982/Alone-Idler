@@ -24,12 +24,12 @@ export function setupMenu(state, actions) {
     const { lastSuccess, failed } = actions.storage
     const age = Math.max(0, Math.floor((Date.now() - lastSuccess) / 1000))
     const relative = age === 0 ? 'gerade eben' : age < 60 ? 'vor ' + age + ' s' : 'vor ' + Math.floor(age / 60) + ' min'
-    $('#last-save').textContent = lastSuccess === null ? 'Noch keine in dieser Sitzung' :
+    $('#last-save').textContent = lastSuccess === null ? 'Seit dem Öffnen noch nicht gespeichert' :
       timeFormat.format(lastSuccess) + ' Uhr · ' + relative
     $('#storage').classList.toggle('failed', failed)
     $('#storage').textContent = failed ?
-      'Speichern fehlgeschlagen. Sichere deinen Fortschritt mit „Exportieren“.' :
-      'Automatisch in diesem Browser gespeichert.'
+      'Speichern fehlgeschlagen. Wähle „Exportieren“, um eine Sicherung auf deinem Gerät zu speichern.' :
+      'Automatisch gespeichert. Dein Spielstand bleibt in diesem Browser.'
     const seconds = Math.floor(state.elapsed / 1000)
     const duration = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
     $('#play-time').textContent = duration.map(n => String(n).padStart(2,'0')).join(':')
@@ -68,7 +68,7 @@ export function setupMenu(state, actions) {
     const slot = actions.trial ? 'Probewache' : 'Wache'
     $('#confirm-title').textContent = imported ? 'Sicherung laden?' : 'Neue ' + slot + ' beginnen?'
     $('#confirm-text').textContent = imported ?
-      'Die Sicherung ersetzt den gesamten Fortschritt deiner aktuellen ' + slot + '.' :
+      'Wenn du die Sicherung lädst, ersetzt sie den gesamten Spielstand deiner aktuellen ' + slot + '.' :
       'Alle Vorräte, Ausbauten, Entdeckungen und Tagebucheinträge deiner aktuellen ' + slot + ' gehen dauerhaft verloren.'
     $('#confirm-error').textContent = ''
     $('#replace-save').textContent = imported ? 'Spielstand ersetzen' : 'Spielstand löschen'
@@ -100,7 +100,7 @@ export function setupMenu(state, actions) {
       if (file.size <= 1024 * 1024) imported = importProgress(await file.text(), actions.trial)
     } catch { /* Invalid JSON or unreadable file. */ }
     if (!imported) {
-      $('#save-error').textContent = 'Diese Datei ist keine gültige Sicherung für ' + (actions.trial ? 'die Probewache.' : 'das Hauptspiel.')
+      $('#save-error').textContent = 'Die Datei lässt sich nicht laden. Du brauchst eine gültige Sicherung für ' + (actions.trial ? 'die Probewache.' : 'das Hauptspiel.')
     } else if ($('#guide').open) ask(imported)
   }
 

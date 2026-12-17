@@ -2,7 +2,7 @@ import './style.css'
 import { setupView } from './view.js'
 import { load, save as persist, replacement } from './game/state.js'
 import { advance, buy, selectTask } from './game/rules.js'
-import { provision, supplies } from './game/supplies.js'
+import { provision, services, supplies } from './game/supplies.js'
 import { createUI } from './ui.js'
 import { createScene } from './scene.js'
 import { createAudio } from './audio.js'
@@ -38,10 +38,11 @@ function tick() {
   const gains = advance(state, now, report)
   ui.update()
   ui.showGains(gains, offline ? report : null)
-  if (offline || report.finished || report.tide || report.discovery) save(state)
+  if (offline || report.finished || report.tide || report.discovery || report.cutters || report.rafts || report.plan) save(state)
   if (!offline && report.discovery) ui.showMessage('Neu im Fangbuch · ' + report.discovery, 3500)
   if (!offline && report.finished) ui.showMessage(supplies[report.finished].name + ' fertig', 5000)
-  if (wasLit && !state.light && !offline) ui.showMessage('Licht aus! Warte die Lampe für weitere Münzen.',5000)
+  if (wasLit && !state.light && !offline) ui.showMessage('Das Leuchtfeuer ist aus. Wähle unter „Aufgaben“ die Option „Lampe warten“.',5000)
+  if (!offline && report.plan) ui.showMessage('Vorhaben erfüllt · Ein neuer Wimpel am Fenster',5000)
   if (gains.light || gains.fish || gains.wood) audio.effect('collect')
 }
 
@@ -70,6 +71,13 @@ const ui = createUI(state, {
   },
   bell: ()=>audio.effect('bell'),
   save: () => save(state),
+  workshop(change, ...args) {
+    tick()
+    if (!change(state,...args)) return false
+    audio.effect('buy')
+    save(state)
+    return true
+  },
   setLevels: audio.setLevels,
   previewFeedback: () => audio.effect('select'),
   toggleAudio: () => setAudio(!state.sound),
@@ -81,7 +89,7 @@ const ui = createUI(state, {
   },
   purchase(key) {
     tick()
-    const purchase = Object.hasOwn(supplies,key) ? provision : buy
+    const purchase = Object.hasOwn(supplies,key) || Object.hasOwn(services,key) ? provision : buy
     if (!purchase(state,key)) return false
     audio.effect('buy')
     save(state)
@@ -98,7 +106,7 @@ if (state.sound) {
   }, { once: true, capture: true })
 }
 if (away > 15000) ui.showGains(initialGains,initialReport)
-if (!save(state)) ui.showMessage('Lokales Speichern nicht verfügbar.',5000)
+if (!save(state)) ui.showMessage('Speichern fehlgeschlagen. Sichere deine Wache unter „Spielstand“ mit „Exportieren“.',5000)
 
 let interval
 function resume() {

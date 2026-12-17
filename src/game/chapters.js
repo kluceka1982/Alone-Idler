@@ -27,14 +27,14 @@ export const chapters = [
     steps: [
       {
         key: 'bottle', window: 'high', label: 'Flaschenpost bergen',
-        text: 'Am äußeren Pfahl treibt etwas im Tang. Mit der langen Leine vom neuen Steg könnte ich es heranziehen.',
+        text: 'Am äußeren Pfahl treibt etwas im Tang. Bei Hochwasser müsste ich es vom ausgebauten Steg aus mit der langen Leine heranziehen können.',
         needs: (s, at) => !s.levels.pier || s.journal.pier > at ? 'Baue den Fischersteg auf Stufe 1 aus.' :
-          !catchSeasons(s.journal, at).size ? 'Fange eine Art für das Fangbuch.' : '',
+          !catchSeasons(s.journal, at).size ? 'Angle am Steg deinen ersten Fisch für das Fangbuch.' : '',
         since: j => Math.max(j.pier ?? 0, j.fish ?? 0),
       },
       {
         key: 'shell', window: 'low', label: 'Die Muschel aus dem Schlick lösen',
-        text: 'Im Brief steht „Wo die Leine den Grund berührt, liegt ein weißes Ohr.“ Bei niedrigem Wasser sehe ich bis auf den Grund.',
+        text: 'Was mag mit dem „weißen Ohr“ im Brief gemeint sein? Bei Niedrigwasser kann ich im Watt nachsehen, wo meine Leine den Grund berührt.',
       },
     ],
   },
@@ -43,17 +43,17 @@ export const chapters = [
     steps: [
       {
         key: 'herb', label: 'Blüte in die Presse legen',
-        text: 'Zwischen den Hälften der Muschel steckt ein Blatt Papier. Im Beet wächst eine Blume mit demselben Duft.',
-        needs: (s, at) => !s.plot || s.journal.garden > at ? 'Lege unter „Insel & Vorräte“ ein Gartenbeet an.' : '',
+        text: 'Zwischen den Schalen der Muschel steckt ein Stück Papier. Es duftet nach Blumen. Ob ich im Gartenbeet eine Blüte finde, die genauso riecht?',
+        needs: (s, at) => !s.plot || s.journal.garden > at ? 'Lege unter „Ausbau“ → „Insel & Vorräte“ ein Gartenbeet an.' : '',
       },
       {
         key: 'dream', inside: true, window: 'night', label: 'Am Ofen die Augen schließen',
-        text: 'Die Blüte liegt zwischen zwei Seiten. Über dem Knistern höre ich eine Feder kratzen.',
+        text: 'Die Blüte liegt in der Presse. Wenn ich am Ofen sitze und die Augen schließe, höre ich zwischen dem Knistern der Scheite wieder das Kratzen einer Feder.',
       },
       {
-        key: 'copies', inside: true, label: 'Die Lichtzahl',
-        text: 'Auf beiden Blättern steht „22 Uhr, West“. Darunter lese ich „drei Lichter“ und „zwei Lichter“. Was hat sich zwischen den Abschriften geändert?',
-        other: ['Die Uhrzeit', 'Die Richtung'], retry: 'Zeit und Richtung stimmen überein. Ich lese die letzte Zeile noch einmal.',
+        key: 'copies', inside: true, label: 'Die Zahl der Lichter',
+        text: 'Beide Abschriften beginnen mit „22 Uhr, West“. Auf einem Blatt folgt „drei Lichter“, auf dem anderen „zwei Lichter“. Was unterscheidet die beiden Abschriften?',
+        other: ['Die Uhrzeit', 'Die Richtung'], retry: 'Auf beiden Blättern steht „22 Uhr, West“. Ich vergleiche noch einmal die Zeilen darunter.',
       },
     ],
   },
@@ -62,11 +62,11 @@ export const chapters = [
     steps: [
       {
         key: 'steps', window: 'low', label: 'Die Stufen freilegen',
-        text: 'Durch beide Blätter hindurch erkenne ich den Umriss einer Treppe. Ihre oberste Stufe liegt genau unter dem Steg.',
+        text: 'Halte ich die Abschriften übereinander ans Licht, erkenne ich eine Treppe. Ihre oberste Stufe liegt genau unter dem Steg. Bei Niedrigwasser will ich dort nachsehen.',
       },
       {
-        key: 'rubbing', window: 'low', label: 'Mit Kohle durchreiben',
-        text: 'Auf dem letzten Stein unter dem Tang sitzen sechs kleine Vertiefungen. Mit Papier und Kohle kann ich sie mit nach oben nehmen.',
+        key: 'rubbing', window: 'low', label: 'Einen Abdruck mit Kohle machen',
+        text: 'Die sechs Mulden im untersten Stein möchte ich so festhalten, wie sie liegen. Dazu brauche ich nur ein Blatt Papier und ein Stück Kohle.',
       },
     ],
   },
@@ -74,18 +74,18 @@ export const chapters = [
     title: 'V · Der Himmel im Stein',
     steps: [
       {
-        key: 'scope', inside: true, label: 'Den Teilkreis am Fernrohr richten',
-        text: 'Die Wasserstände im Fangbuch helfen mir, den schiefen Teilkreis auszurichten. Im Gewächshaus kann ich das beschlagene Glas trocknen.',
-        needs: (s, at) => s.plot < 2 || s.journal.greenhouse > at ? 'Stelle das Gewächshaus fertig.' :
-          catchSeasons(s.journal, at).size < 2 ? 'Trage Fänge aus zwei verschiedenen Jahreszeiten ins Fangbuch ein.' : '',
+        key: 'scope', inside: true, label: 'Das Fernrohr ausrichten',
+        text: 'Der Messingring an meinem Fernrohr sitzt schief. Zum Ausrichten brauche ich die Wasserstände aus dem Fangbuch. Das beschlagene Glas lässt sich im Gewächshaus trocknen.',
+        needs: (s, at) => s.plot < 2 || s.journal.greenhouse > at ? 'Stelle unter „Ausbau“ → „Insel & Vorräte“ das Gewächshaus fertig.' :
+          catchSeasons(s.journal, at).size < 2 ? 'Angle in zwei verschiedenen Jahreszeiten je mindestens einen Fisch für das Fangbuch.' : '',
       },
       {
         key: 'ladder', window: 'dark', label: 'Die Himmelstreppe zeichnen',
-        text: 'Wenn der Mond dunkel bleibt, stehen über dem Bogen sechs Sterne wie die Punkte auf dem Stein.',
+        text: 'Über dem Felsbogen sind mir ein paar Sterne aufgefallen. Bei Neumond will ich ihre Lage mit den sechs Punkten auf meinem Abdruck vergleichen.',
       },
       {
         key: 'keel', window: 'full', label: 'Den Kiel einpeilen',
-        text: 'Im vollen Mondlicht suche ich nach den vier Sternen, die sich wie der Kiel eines Bootes unter die Treppe legen.',
+        text: 'Unter der Himmelstreppe stehen vier Sterne, die mich an den Kiel eines Bootes erinnern. Bei Vollmond will ich vom Steg aus peilen, wohin er weist.',
       },
     ],
   },
@@ -94,16 +94,16 @@ export const chapters = [
     steps: [
       {
         key: 'echo', inside: true, window: 'night', label: 'Mit der Muschel am Ohr einschlafen',
-        text: 'Ich habe beide Himmelszeichnungen unter mein Kopfkissen geschoben. In der Muschel schlägt Wasser gegen Stein.',
+        text: 'Beide Sternzeichnungen liegen unter meinem Kopfkissen. Halte ich die weiße Muschel ans Ohr, höre ich jetzt Wasser gegen Stein schlagen.',
       },
       {
         key: 'ruins', window: 'low', label: 'Die Himmelstreppe',
-        text: 'Ein Tor zwischen zwei Mauerresten. Sechs Mulden führen paarweise aufwärts. Welches Sternbild passt auf den Türstein?',
-        other: ['Der Kiel'], retry: 'Der Kiel hat nur vier Sterne. Auf dem Stein zähle ich sechs Mulden.',
+        text: 'Im Watt steht das Tor aus meinem Traum. Die sechs Mulden im Stein führen paarweise aufwärts. Welches meiner beiden Sternbilder passt dazu?',
+        other: ['Der Kiel'], retry: 'Auf der Zeichnung des Kiels zähle ich vier Sterne. Im Stein sind es sechs Mulden.',
       },
       {
         key: 'coast', inside: true, label: 'Die zweite Küste einzeichnen',
-        text: 'Durch das Tor habe ich den Kiel angepeilt. Lege die beiden Peilungen auf die weiße Stelle der alten Seekarte.',
+        text: 'Durch das Westtor konnte ich den Kiel anpeilen. Jetzt will ich beide Peilungen auf die alte Seekarte übertragen. Wohin führen die Linien auf der weißen Fläche im Westen?',
       },
     ],
   },

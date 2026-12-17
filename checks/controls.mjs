@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
+import { newGame } from '../src/game/state.js'
+import { SERVICE_SHIFT } from '../src/game/supplies.js'
+import { furniture } from '../src/game/workshop.js'
 
 const server=await createServer({server:{host:'127.0.0.1',port:0}})
 await server.listen()
@@ -27,18 +32,42 @@ try {
     await page.waitForFunction(()=>document.querySelector('#door').style.left)
     const press=selector=>mobile?page.tap(selector):page.click(selector)
     const bounds=()=>page.locator('#scene').boundingBox()
+    async function checkMenu(selector, columns) {
+      const layout=await page.locator(selector).evaluate(panel=>{
+        const {left,right,top,bottom,width}=panel.getBoundingClientRect()
+        const cards=[...panel.querySelectorAll('.card')]
+        return {
+          onScreen:left>=0 && right<=innerWidth && top>=0 && bottom<=innerHeight+1,
+          fits:panel.scrollWidth<=panel.clientWidth &&
+            [...panel.querySelectorAll('button,.name,.details')].every(el=>el.scrollWidth<=el.clientWidth+1),
+          columns:new Set(cards.map(el=>el.offsetLeft)).size,
+          width,
+        }
+      })
+      assert.ok(layout.onScreen && layout.fits,selector+' at '+width+' × '+height)
+      if (columns && width<=480) assert.equal(layout.columns,1)
+      if (columns && width>=760) assert.equal(layout.columns,columns)
+      if (width>=1440) assert.ok(layout.width>=640,selector+' on desktop')
+    }
     const initial=await bounds()
     await press('#tasks')
+    await checkMenu('#cards',3)
     await press('[data-key=fish]')
     assert.equal(await page.textContent('#work'),'Fischen')
     assert.deepEqual(await bounds(),initial)
     assert.ok(await page.isHidden('#cards'))
     await press('#upgrades')
+    await checkMenu('#cards',3)
     assert.equal(await page.locator('#cards .card').count(),3)
     await press('[data-section=supplies]')
+    await checkMenu('#cards',2)
     assert.equal(await page.locator('#cards .card').count(),4)
     await press('[data-key=oil]')
     assert.match(await page.textContent('[data-key=oil] small'),/1 \/ 3/)
+    await press('[data-section=coast]')
+    await checkMenu('#cards',2)
+    assert.ok(await page.isDisabled('[data-key=buoys]'))
+    assert.match(await page.textContent('#routes'),/Lagerstufe 5/)
     assert.equal(await page.textContent('#work'),'Fischen')
     await press('[data-section=gear]')
     await page.keyboard.press('Escape')
@@ -76,13 +105,16 @@ try {
     assert.deepEqual(await bounds(),initial)
     await press('#journal')
     assert.ok(await page.isVisible('#logbook'))
+    await checkMenu('#logbook')
     await page.keyboard.press('Escape')
     await press('#settings')
     assert.ok(await page.isVisible('#preferences'))
+    await checkMenu('#guide')
     await press('#help-tab')
     assert.ok(await page.isVisible('#income'))
+    await checkMenu('#guide')
     await press('#save-tab')
-    assert.ok(await page.locator('#guide').evaluate(e=>e.scrollWidth<=e.clientWidth))
+    await checkMenu('#guide')
     assert.match(await page.textContent('#last-save'),/\d\d:\d\d:\d\d Uhr/)
     assert.equal(await page.textContent('#island-day'),'1')
     assert.deepEqual(await page.locator('#game-stats dd').allTextContents().then(values=>values.slice(2)),
@@ -158,6 +190,133 @@ try {
     }
     assert.deepEqual(errors,[])
     console.log('OK',width,height)
+    await page.close()
+  }
+  for (const [width,height] of [[320,568],[1440,900]]) {
+    const mobile=width===320
+    const page=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile})
+    const errors=[]
+    page.on('pageerror',error=>errors.push(error.message))
+    page.setDefaultTimeout(5000)
+    await page.addInitScript(seed=>{
+      const key='licht-ueber-der-see:v1'
+      if (!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify(seed))
+      window.currentSave=()=>JSON.parse(localStorage.getItem(key))
+      const now=Number(sessionStorage.getItem('now')??0)
+      Date.now=()=>now
+    },{...newGame(0), motion:false, plot:2, store:5, wood:100000, fish:50000, coins:100000,
+      oil:29, light:100, levels:{axe:5,lens:5,pier:5}})
+    const press=selector=>mobile?page.tap(selector):page.click(selector)
+    const shot=async label=>{
+      if (process.argv.includes('--screenshots')) await page.screenshot({path:join(tmpdir(),'alone-'+width+'-'+label+'.png')})
+    }
+    await page.goto(server.resolvedUrls.local[0])
+    await page.waitForFunction(()=>document.querySelector('#door').style.left)
+    await press('#upgrades')
+    await press('[data-section=coast]')
+    for (const key of ['buoys','provisions']) {
+      await press('[data-key='+key+']')
+      assert.equal(await page.evaluate(k=>currentSave()[k],key),SERVICE_SHIFT)
+      assert.match(await page.textContent('[data-key='+key+'] .arrival'),/24:00/)
+    }
+    assert.ok(await page.locator('#cards,.card,.name,.details').evaluateAll(nodes=>nodes.every(e=>e.scrollWidth<=e.clientWidth)))
+    await shot('dienst')
+    await page.keyboard.press('Escape')
+    await shot('fahrwasser')
+    await page.evaluate(t=>sessionStorage.setItem('now',String(t)),SERVICE_SHIFT)
+    await page.reload()
+    await page.waitForSelector('#toast')
+    assert.match(await page.textContent('#toast'),/20 Kutter, 20 Flöße/)
+    const {wood,fish,coins}=await page.evaluate(()=>currentSave())
+    assert.deepEqual([wood,fish,coins],[66000,33000,100000])
+    await press('#journal')
+    await press('[data-page=log]')
+    assert.deepEqual(await page.locator('#records dd').allTextContents(),['20','20'])
+    assert.deepEqual(errors,[])
+    console.log('OK',width,height,'coastal services, purchases, deliveries and log')
+    await page.close()
+  }
+  for (const [width,height] of [[320,568],[844,390],[1440,900]]) {
+    const mobile=width<=844
+    const page=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile})
+    const errors=[]
+    page.on('pageerror',error=>errors.push(error.message))
+    page.setDefaultTimeout(5000)
+    await page.addInitScript(seed=>{
+      const key='licht-ueber-der-see:v1'
+      if (!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify(seed))
+      window.currentSave=()=>JSON.parse(localStorage.getItem(key))
+      const now=Number(sessionStorage.getItem('now')??0)
+      Date.now=()=>now
+    },{...newGame(0), elapsed:10*SERVICE_SHIFT, motion:false, plot:2, store:5,
+      wood:120000, fish:60000, coins:240000, oil:29, light:100, levels:{axe:5,lens:5,pier:5},
+      journal:{map:0,inside:false,greenhouse:9*SERVICE_SHIFT}})
+    const press=selector=>mobile?page.tap(selector):page.click(selector)
+    const shot=async label=>{
+      if (process.argv.includes('--screenshots')) await page.screenshot({path:join(tmpdir(),'alone-'+width+'-'+label+'.png')})
+    }
+    const fits=async()=>assert.ok(await page.locator('#workshop,#crafts,#records,.sections').evaluateAll(
+      nodes=>nodes.every(el=>el.scrollWidth<=el.clientWidth)))
+    await page.goto(server.resolvedUrls.local[0])
+    await page.waitForFunction(()=>document.querySelector('#door').style.left)
+    await press('#upgrades')
+    await fits()
+    await press('[data-section=workshop]')
+    await press('[data-buy=bench]')
+    await fits()
+    await shot('werkbank')
+    for (const key of furniture) await press('[data-buy='+key+']')
+    await press('[data-piece=rug]')
+    assert.equal(await page.evaluate(()=>currentSave().workshop.pieces.rug.shown),false)
+    await press('[data-piece=rug]')
+    await press('.visit')
+    await page.waitForFunction(()=>document.querySelector('#bench').style.left)
+    await press('#bench')
+    await press('[data-shop=years]')
+    await page.selectOption('#year','1')
+    await press('[data-buy=binding]')
+    await press('[data-read]')
+    assert.match(await page.textContent('#records'),/Die erste Nacht/)
+    await page.keyboard.press('Escape')
+    await press('#bench')
+    await press('[data-shop=plans]')
+    await page.selectOption('#kind','lit')
+    await page.fill('#title','<b>Mein Licht</b>')
+    await press('#plan button')
+    await press('[data-plan="0"]')
+    await press('[data-plan="0"]')
+    await page.keyboard.press('Escape')
+    await press('#tasks')
+    assert.match(await page.textContent('#active-plan'),/Mein Licht/)
+    await press('#active-plan')
+    await fits()
+    await shot('vorhaben')
+    await page.evaluate(t=>sessionStorage.setItem('now',String(t)),SERVICE_SHIFT)
+    await page.reload()
+    await page.waitForFunction(()=>document.querySelector('#bench').style.left)
+    assert.match(await page.textContent('#toast'),/Vorhaben erfüllt/)
+    await press('#bench')
+    await press('[data-shop=years]')
+    await page.selectOption('#year','11')
+    await press('[data-buy=binding]')
+    await press('[data-read]')
+    await fits()
+    assert.match(await page.textContent('#records'),/Meine Bilanz/)
+    assert.match(await page.textContent('#records'),/Zwei Masten/)
+    await shot('band')
+    await press('[data-page=log]')
+    assert.match(await page.textContent('#records'),/<b>Mein Licht<\/b>/)
+    await press('[data-action=volumes]')
+    await page.selectOption('#volume','1')
+    assert.match(await page.textContent('#records'),/Die erste Nacht/)
+    await page.keyboard.press('Escape')
+    if (process.argv.includes('--screenshots')) {
+      await page.waitForSelector('#toast',{state:'hidden',timeout:8500})
+      await page.focus('#journal')
+    }
+    await shot('stube')
+    assert.deepEqual(errors,[])
+    console.log('OK',width,height,'workbench, furnishings, bindings and personal plan')
     await page.close()
   }
 } finally {

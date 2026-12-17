@@ -5,22 +5,41 @@
 `npm run check:acceptance` startet Chrome mit einem lokalen Vite-Server und isolierten Spielständen. `npm run check:acceptance -- --quick` lässt die Zeitmessung und den Dauerlauf aus.
 
 - Je 48 Kombinationen auf Desktop und im emulierten Hochformat decken Sonne, Regen, Nebel und Nacht, Küste und Stube, 0, 1 und 100 % Licht sowie beide Bewegungseinstellungen ab. Geprüft werden Wetterwerte, sichtbare Ebenen, Lichtkegel, Lichtschein, Bildänderungen bei laufender Animation und unveränderte Pixel im Standbild bei fester Spielzeit.
-- Zwölf Fenstergrößen von 320 × 568 bis 1440 × 900 prüfen die Leisten an Tag 6251 mit großen Vorräten. Dazu kommen Ziehen per Touch, Ansichtswechsel, Tastaturfokus, Escape und die Bedienung mit ausgeschalteten Animationen.
+- An Tag 6251 mit großen Vorräten werden die Höhe der Menüleiste und die Platzierung der Anzeigen bei 16 Fenstergrößen von 320 × 568 bis 1920 × 1080 geprüft. Bei 568 × 320 muss die Seekarte in der Stube unterhalb der Vorratsanzeige frei bleiben. Dazu kommen Ziehen per Touch, Ansichtswechsel, Tastaturfokus, Escape und die Bedienung mit ausgeschalteten Animationen.
 - Zwei echte Tabs wechseln viermal den Vordergrund. Die Prüfung wartet auf den Sichtbarkeitswechsel des Browsers und versetzt die Uhr um neun Stunden, null Sekunden, eine Sekunde und 16 Sekunden. Der Vergleich mit der Spielrechnung umfasst die Achtstundengrenze, das Tagesdatum, Restzeiten, Fänge, Münzen, die Flut und das Neuladen.
 - Der Zeitraffer durchläuft je Größe 100 Inseltage in Schritten von zwei Spielstunden mit 600 Ansichtswechseln. Er prüft die Anzahl der Ticker-Einträge und Grafikobjekte, vergleicht 20 Zwischenstände mit dem Browserspeicher und den Endstand nach dem Neuladen mit fünf gebündelten Achtstundenberechnungen.
 
-### Messung bei Regen mit Version 0.8.1
+### Partikeldichte und Messung bei Regen mit Version 0.11.3
+
+Bei weniger als 21 Bildern pro Sekunde in zwei aufeinanderfolgenden Messfenstern von je zwei Sekunden halbiert das Spiel die Dichte von Regen, Fenstertropfen, kleinen Wellenkämmen und Gischt, bei anhaltender Last bis auf ein Viertel. Sechs Fenster mit mindestens 23 Bildern pro Sekunde erhöhen sie wieder um eine Stufe. Standbilder, verdeckte Tabs und Unterbrechungen ab einer halben Sekunde unterbrechen die Messreihe. Die Stufe gehört nur zur laufenden Ansicht und wird nicht gespeichert.
+
+Der vollständige Browserlauf begrenzt den Ticker zusätzlich vorübergehend auf 15 Bilder pro Sekunde. Bei festgehaltener Szene prüft er beide Stufen, die unveränderte Lichtrichtung, Regenstärke und Spielrechnung und nach Rückkehr zu 24 Bildern pro Sekunde das ursprüngliche Bild Pixel für Pixel. Auf dem Desktop läuft dieser Test am Steg und im Hochformat in der Stube.
 
 Der echte Pixi-Ticker läuft mit der Begrenzung auf 24 Bilder pro Sekunde. Nach zehn Aufwärmbildern werden 360 Intervalle je Ansicht erfasst. Der Test verlangt im Mittel mindestens 23 Bilder pro Sekunde, beim 95. Perzentil weniger als zwei Bildintervalle zwischen Bildern und weniger als ein Bildintervall für das Zeichnen.
 
 | Chrome unter Windows | Ansicht | Bilder/s | Bildabstand p95 | Ticker mit Zeichnen p95 |
 | --- | --- | ---: | ---: | ---: |
-| Desktop 1440 × 900 | Küste | 23,76 | 48,40 ms | 1,50 ms |
-| Desktop 1440 × 900 | Stube | 23,77 | 48,40 ms | 1,30 ms |
-| Hochformat 390 × 844, DPR 3 | Küste | 23,77 | 48,50 ms | 1,60 ms |
-| Hochformat 390 × 844, DPR 3 | Stube | 23,76 | 48,20 ms | 1,60 ms |
+| Desktop 1440 × 900 | Küste | 23,76 | 48,40 ms | 2,40 ms |
+| Desktop 1440 × 900 | Stube | 23,77 | 47,90 ms | 2,50 ms |
+| Hochformat 390 × 844, DPR 3 | Küste | 23,77 | 48,20 ms | 2,90 ms |
+| Hochformat 390 × 844, DPR 3 | Stube | 23,75 | 48,50 ms | 2,80 ms |
 
-Beide Messungen liefen auf demselben Rechner. Die mobile Emulation prüft Auflösung und Touch. Die Leistung eines echten Telefons und eine mehrstündige Sitzung in Echtzeit bleiben offen.
+In einer zusätzlichen Stichprobe mit Chrome 159.0.8154.58 im emulierten Hochformat war die CPU über die Chrome-Entwicklertools um den Faktor sechs verlangsamt. Der Ticker war für 13 Sekunden auf 15 Bilder pro Sekunde begrenzt, während es durchgehend regnete. Die Tabelle zeigt den Median der Zeit für Ticker und Zeichnen je Bild. Die Stufen folgten bei laufender Animation aufeinander, daher sind die Werte Richtwerte.
+
+| Ansicht | Volle Dichte | Hälfte | Viertel |
+| --- | ---: | ---: | ---: |
+| Küste | 14,7 ms | 12,0 ms | 10,4 ms |
+| Stube | 16,2 ms | 9,9 ms | 8,7 ms |
+
+### Echtzeitlauf
+
+`npm run check:realtime` startet zwei isolierte Chrome-Profile auf demselben Windows-Rechner. Nach zwei Sekunden Aufwärmzeit laufen die Wachen zwei Stunden parallel mit eingeschalteter Bewegung, Angelauftrag und Ölvorrat. Spieluhr, Wetter und automatische Speicherung laufen in Echtzeit. Für einen kurzen Probelauf lässt sich die Dauer in Minuten über `ALONE_MINUTES` einstellen.
+
+Vor jedem Wechsel zwischen Steg und Stube vergleicht der Test einmal pro Minute den laufenden und den automatisch gesicherten Stand mit einer jeweils vom Startzeitpunkt aus berechneten Wache. Er prüft Uhrabweichung, Sichtbarkeit, Ticker, Grafikobjekte und nach dem Neuladen nochmals beide Spielstände. Der Mittelwert muss mindestens 23 Bilder pro Sekunde erreichen. Die Speicherstichproben betreffen nur den JavaScript-Heap.
+
+### Offener Gerätenachweis
+
+Die Messungen im Hochformat verwenden Touch-Emulation. Für einen Test auf einem echten Telefon war kein Gerät verfügbar. Bei einer Nachmessung Modell, Betriebssystem und Browserversion festhalten, Regen an der Küste und in der Stube messen und nach Drehen, Zoomen und einem Hintergrundwechsel den Spielstand prüfen.
 
 ## Erste Wache
 
@@ -33,6 +52,12 @@ Für einen manuellen Einstieg bei Hochwasser im Inselhandbuch „Probewache bei 
 `npm run check:chapters` spielt in zwei isolierten Chrome-Profilen ab der zweiten Tasse mit fertigem Gewächshaus. Der Test springt über Spieltage, vergleicht die Szene vor und nach Entdeckungen und öffnet die Sternbilder und die fertige Seekarte. Im Hochformat holt er verpasste Beobachtungen nach und prüft die Datierung im Archiv. Die Uhr wird am Sommerabend und im Winter geprüft. Mit `-- --screenshots` landen zusätzliche Prüfbilder im temporären Verzeichnis.
 
 `npm test` prüft die Zeitgrenzen und simuliert ab einer neuen Wache einminütige Besuche im Abstand von genau einer und acht Stunden. Beide Durchläufe müssen mit regulärem Ausbau und erneuter Übernahme der Sicherung nach jedem Besuch die zweite Küste erreichen.
+
+### Sammelbuch und Küstenskizzen
+
+`npm run check:chapters` füllt anschließend die Frühlingsseite des Sammelbuchs. Die Prüfung umfasst das Nachholen von Spuren, eine falsche und eine passende Zuordnung von Brief und Sternbild, die Wahl zwischen zwei Küstenmotiven, den Jahreswechsel, kombinierte Archivfilter und erneutes Laden.
+
+`test/collections.test.js` prüft alle vier Seiten mit achtstündigen Zeitsprüngen, ältere Spielstände, ungültige Spuren und die Sperre gegen doppelte Einträge. Eine Simulation über 313 Inseljahre vergleicht die Zeichnungen und bindet nachträglich einen Jahrgang.
 
 ## Außenansicht
 
@@ -54,15 +79,25 @@ Nach `npm ci` mit installiertem Google Chrome startet `npm run check:scene` eine
 | Pause | 22:00 | 30,75 s | 80 % | 1 |
 | Parallaxe | 10:30 | 31 s, Maus links oben | 100 % | 5 |
 
-Die ursprünglichen Aufnahmen aus Version 0.1.4 bleiben im Ordner [reference](reference) erhalten. Die Nahansicht aus 0.2.0 liegt in [coast](coast). Die Aufnahmen in [evening](evening) und [study](study) stammen aus der Zeit vor dem Entfernen des Segelboots in 0.5.4. Für die geänderten Wasserstände, Reflexe, Mondphasen und Pflanzen enthält [scene-hashes.json](scene-hashes.json) die SHA-256-Prüfsummen aus 0.8.0 (Chrome 159.0.8154.58). `npm run check:scene -- --record-hashes` aktualisiert sie nach einem vollständigen Durchlauf und behält die historischen PNGs. Eine bewusste Neuaufnahme mit `npm run check:scene -- --record` ersetzt die jeweilige Prüfsumme durch die neue PNG-Datei der Außenansicht. Zusätzlich prüft der Test, dass sich alle vier Bau- und Gartenansichten unterscheiden und die ursprüngliche Ansicht wiederhergestellt werden kann. Andere Chrome-Versionen oder Grafiksysteme können abweichend zeichnen oder kodieren.
+Die ursprünglichen Aufnahmen aus Version 0.1.4 bleiben im Ordner [reference](reference) erhalten. Die Nahansicht aus 0.2.0 liegt in [coast](coast). Die Aufnahmen in [evening](evening) und [study](study) stammen aus der Zeit vor dem Entfernen des Segelboots in 0.5.4. Für die 34 Ansichten von Küste und Stube enthält [scene-hashes.json](scene-hashes.json) die SHA-256-Prüfsummen aus 0.11.6 (Chrome 159.0.8154.58). Durch die niedrigere Menüleiste hat die Szene bei 1440 × 900 nun 848 Pixel Höhe, bei 390 × 844 sind es 758 Pixel. `npm run check:scene -- --record-hashes` aktualisiert sie nach einem vollständigen Durchlauf und behält die historischen PNGs. Eine bewusste Neuaufnahme mit `npm run check:scene -- --record` ersetzt die jeweilige Prüfsumme durch die neue PNG-Datei der Außenansicht. Zusätzlich prüft der Test, dass sich alle vier Bau- und Gartenansichten unterscheiden und die ursprüngliche Ansicht wiederhergestellt werden kann. Andere Chrome-Versionen oder Grafiksysteme können abweichend zeichnen oder kodieren.
+
+Zusätzlich vergleicht der Browser die beiden Hälften aller acht ziehenden Wolken- und Nebeltexturen pixelweise. `test/perspective.test.js` prüft über eine ganze Umdrehung, ob der Lichtschein im niedrigen Nebel der hellsten Stelle der Spiegelung folgt.
 
 ## Wärterstube
+
+Seit Version 0.11.1 enthalten die Prüfsummen der Stube die neue Platzwahl der Katze und die zusammenlaufenden Tropfen. `test/study.test.js` vergleicht die Schlafplätze bei verschiedenen Wetterlagen, Tageszeiten und mit ausgelegtem Webteppich. `test/glass.test.js` prüft das Zusammenlaufen, die Länge der Spuren und die Grenzen jeder Scheibe.
+
+Im Desktop-Durchlauf berechnet Chrome zusätzlich 57 Sekunden Spielton mit einem `OfflineAudioContext`. Der Test prüft die Pause nach vier Akkorden, die Geräusche an der Küste und in der Stube sowie den Glockenschlag bei stummgeschalteter Umgebung.
 
 Nach den Außenbildern prüft derselbe Lauf je zwanzig Hin- und Rückwege mit eingeschaltetem Ton. Der Test vergleicht den Angelauftrag mit durchgehendem Fortschritt, prüft den Regen und die Rückkehr zum verschobenen Ausschnitt bei 150 % und zählt Texturen, Ticker-Listener und neu angelegte Audioknoten. Die Prüfung umfasst auch ein Standbild bei ausgeschalteten Animationen. Die Innenbilder in [study](study) lassen sich getrennt mit `npm run check:scene -- --record-room` erneuern. Die bisherigen Außenbilder bleiben dabei unverändert.
 
 ## Bedienung der Nahansicht
 
 Mit `npm run check:controls` prüft Chrome sechs Größen von 320 × 568 bis 2560 × 1080. Der Test öffnet die Menüs, startet eine Aufgabe, betritt und verlässt den Turm, prüft die Zoomstufen und verschiebt den Ausschnitt. Die kleinen Fenster verwenden Touch-Emulation. Die Zoomstufen vergrößern das laufende Bild. Die PNGs zeigen den unvergrößerten Canvas.
+
+Zwei weitere Durchläufe bei 320 × 568 und 1440 × 900 beginnen mit Lagerstufe 5. Sie kaufen beide Küstendienste, prüfen die Ankunftszeiten und vergleichen nach acht Stunden die Vorräte und die Zahl der Fahrten im Logbuch. Mit `-- --screenshots` werden Menü und Fahrwasser im temporären Verzeichnis gespeichert.
+
+Die Werkbank wird bei 320 × 568, 844 × 390 und 1440 × 900 geprüft. Die Wache richtet die Stube ein, bindet einen alten Jahrgang, pausiert ein eigenes Vorhaben und erreicht das Lichtziel während acht Stunden Abwesenheit. Nach dem Neuladen prüft der Test den zweiten Band, das Logbuch und den Wechsel zwischen den Jahrgängen. Mit `-- --screenshots` entstehen zusätzlich Bilder der Werkbank, des Vorhabens, des Bands und der Stube.
 
 ## Messung bei Regen vor und nach Schritt 02
 

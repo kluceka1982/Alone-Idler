@@ -1,4 +1,5 @@
 import { patterns } from '../game/chapters.js'
+import { completePage, constellations } from '../game/collections.js'
 import { archX } from './anchors.js'
 
 const ink = '#152235'
@@ -7,7 +8,8 @@ const ink = '#152235'
 export function west(p, {w,horizon}, {date}, j) {
   const {rect, line, oval, poly, glow} = p
   const x = archX(w)
-  const stars = date.phase === 1 ? patterns.ladder : date.phase === 3 ? patterns.keel : null
+  const stars = date.phase === 1 ? patterns.ladder : date.phase === 3 ? patterns.keel :
+    date.phase === 2 ? constellations[date.season] : null
   if (stars && date.night && j.scope !== undefined) {
     const y = horizon - 83
     for (const [dx,dy] of stars) {
@@ -48,6 +50,17 @@ export function strand(p, world, {date, time}, j) {
   if (j.cup !== undefined && j.bottle === undefined && date.tide === 0) {
     bottle(p,x-10,y+Math.round(Math.sin(time*2)))
   }
+  if (j.bottle!==undefined && date.tide===0 && j['post'+date.season]===undefined) {
+    const top=y+Math.round(Math.sin(time*2))
+    bottle(p,x-19,top)
+    rect(['#e4ad55','#bd5247','#997ab1','#76aacf'][date.season],x-23,top-13,9,2)
+  }
+  const beach=j['beach'+date.season]!==undefined
+  if (date.tide===1 && j.fish!==undefined && !beach) {
+    oval('#283047',x-24,y+6,10,3)
+    oval(['#ffb394','#7799c0','#e69462','#fff4d5'][date.season],x-24,y+4,5,3)
+    line('#fff0c1',x-27,y+4,x-24,y+2)
+  }
   if (date.tide !== 2) return
   for (const [dx,dy,r] of [[-13,5,11],[-26,9,6],[9,9,10]]) {
     oval('#172335',x+dx,y+dy,r,4)
@@ -57,6 +70,11 @@ export function strand(p, world, {date, time}, j) {
   if (j.bottle !== undefined && j.shell === undefined) {
     oval('#f5dfb2',x-14,y,4,3)
     for (const dx of [-3,0,3]) line('#b47e60',x-14,y+2,x-14+dx,y-2)
+  }
+  if (date.phase===3 && beach && j['rare'+date.season]===undefined) {
+    oval('#743b32',x+9,y+8,7,3)
+    for (const dx of [-5,-3,0,3,5]) line('#ffe3a2',x+9,y+10,x+9+dx,y+4)
+    rect('#fff8d5',x+8,y+5,3,2)
   }
   if (j.copies === undefined) return
   for (let i=0;i<3;i++) {
@@ -96,6 +114,14 @@ export function keepsakes(p, {right,desk,chart,scope,pane}, j) {
     for (const dx of [-4,0,4]) line('#c7865b',right-24,desk-1,right-24+dx,desk-6)
   }
   const {x,y,w} = chart
+  for (let season=0;season<4;season++) {
+    if (!completePage(j,season)) continue
+    const left=x+5+season*8, top=y+chart.h
+    line('#e5b772',left,top,left,top+7)
+    oval(ink,left,top+9,4)
+    oval(['#f8cb57','#dc625f','#ae8bcc','#87bada'][season],left,top+9,3)
+    rect('#fff1ba',left-1,top+7,2,2)
+  }
   if (j.herb !== undefined) {
     line('#405233',x+12,y+23,x+7,y+9,2)
     line('#616436',x+10,y+17,x+16,y+12,2)

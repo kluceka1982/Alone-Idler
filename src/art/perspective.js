@@ -1,5 +1,7 @@
 import { LAMP_X, towerDepth } from './anchors.js'
 
+const depthScale=270
+
 export function createCamera() {
   let x = 0, y = 0, targetX = 0, targetY = 0
   function center() {
@@ -60,10 +62,21 @@ export function reflectedLight(beam, offset, row) {
   if (!beam.power) return 0
   const scale = waveScale(row)
   const x = offset - LAMP_X * scale
-  const z = (scale - 1) * 270
+  const z = (scale - 1) * depthScale
   const along = x * beam.dx + z * beam.dz
   if (along <= 0) return 0
   const across = Math.abs(x * beam.dz - z * beam.dx)
   const radius = 12 * scale + along * beam.spread
   return beam.power * Math.max(0, 1 - across / radius)
+}
+
+export function beamAxis(beam,distance) {
+  const scale=1+beam.dz*distance/depthScale
+  return {offset:LAMP_X*scale+beam.dx*distance,row:towerDepth*scale}
+}
+
+// Haze makes the shaft visible, while direct sunlight reduces its contrast.
+// The same exposure is used for the beam and the glints on the sea.
+export function beaconExposure({daylight,mist},rain) {
+  return 0.82+0.18*mist-0.46*daylight*(1-rain)
 }

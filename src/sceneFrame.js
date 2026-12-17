@@ -1,4 +1,4 @@
-import { createCamera, projectBeacon } from './art/perspective.js'
+import { beaconExposure, createCamera, projectBeacon } from './art/perspective.js'
 import { calendar } from './game/calendar.js'
 import { coastalWeather, sunlight } from './art/weather.js'
 import { rainIntensity } from './art/particles.js'
@@ -35,6 +35,7 @@ export function createSceneFrame() {
     sky.moonlight = sky.moonAlpha * [0.45,0,0.45,1][date.phase]
     const weather = coastalWeather(time,rain)
     sky.mist = Math.min(1,sky.mist+rain*0.36)
+    light.exposure=beaconExposure(sky,rain)
     sky.shadowAlpha *= 1-rain*0.9
     return {
       ...weather, time, hour, date, sky, rain, light, shift, x, y,

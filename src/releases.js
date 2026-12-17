@@ -1,6 +1,51 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.11.6',
+    title: 'Freier Blick zum Steg',
+    story: 'Ich habe meine Arbeitszettel in eine schmale Reihe unter das Fenster gesteckt. Neben die Zahlen für Holz, Fisch und Münzen ziehe ich jetzt kleine Striche, die mit den Vorräten wachsen. Vom Tisch aus sehe ich wieder bis hinunter zum Steg.',
+  },
+  {
+    version: '0.11.5',
+    title: 'Im Schein der Tischlampe',
+    story: 'Heute habe ich die Zettel mit meinen Arbeiten nebeneinander auf dem Tisch ausgebreitet. Die Zahlen habe ich etwas größer geschrieben. Oben am Rand blieb noch Platz für eine kleine Zeichnung vom Turm im Mondlicht.',
+  },
+  {
+    version: '0.11.4',
+    title: 'Zwischen den Zeilen',
+    story: 'Beim Blättern fiel mir die Zeichnung vom Steg in die Hände. Ich habe mich mit der Feder ans Fenster gesetzt und dazugeschrieben, wie oft ich damals die Stufen hinauf und hinuntergegangen bin.',
+  },
+  {
+    version: '0.11.3',
+    title: 'Eine lange Wache',
+    story: 'Ich blieb heute lange am Fenster sitzen. Zwischen den Tropfen wurde der Blick auf den Steg frei, und um die Pfähle trieben nur noch ein paar Flocken Schaum. Mein Licht zog seine Runde wie immer.',
+  },
+  {
+    version: '0.11.2',
+    title: 'Gold im Nebel',
+    story: 'Auf dem Heimweg vom Steg sah ich, wie mein Licht den Nebel über den Wellen für einen Augenblick golden färbte. Oben in der Stube fand ich denselben schmalen Glanz am Henkel des kupfernen Kessels wieder.',
+  },
+  {
+    version: '0.11.1',
+    title: 'Zwei Tropfen',
+    story: 'Heute habe ich zugesehen, wie zwei Tropfen an der Scheibe zusammenliefen. Eine helle Spur blieb bis zur unteren Sprosse. Erst als der Kessel leiser wurde, hörte ich die Katze auf dem Teppich schnurren.',
+  },
+  {
+    version: '0.11.0',
+    title: 'Vier Seiten für ein Jahr',
+    story: 'Ich habe für jede Jahreszeit eine Seite im Sammelbuch freigelassen. Neben der rosa Schale aus dem Watt liegt jetzt ein Brief mit fünf Punkten. Als ich heute Abend aufblickte, fand ich die Schwalbe aus dem Brief über dem Felsbogen wieder.',
+  },
+  {
+    version: '0.10.0',
+    title: 'Der erste Buchrücken',
+    story: 'An der neuen Werkbank habe ich die losen Blätter meines ersten Inseljahres mit gewachstem Garn geheftet. Unter den blauen Vorhängen liegt schon ein frischer Bogen Papier. Darauf habe ich mir vorgenommen, hundert Schiffe am Steg zu begrüßen.',
+  },
+  {
+    version: '0.9.0',
+    title: 'Zwischen den Tonnen',
+    story: 'In der Dämmerung habe ich die beiden Leuchttonnen vor dem Steg ausgebracht. Der erste Kutter fand zwischen ihnen hindurch und ließ mir einen Korb Fisch da. Später gab ich den Flößern Proviant mit und trug ihre Stämme ans Ufer.',
+  },
+  {
     version: '0.8.3',
     title: 'Die Spur im Schlick',
     story: 'Als ich um sieben zum Steg kam, stand das Wasser schon wieder hoch. Die Sommersonne fiel noch auf die Seiten meines Tagebuchs. Dort fand ich die Spur der weißen Muschel im Schlick wieder.',

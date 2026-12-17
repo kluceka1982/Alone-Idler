@@ -1,21 +1,28 @@
-import { MAX_STORE, oilSlots, plots, supplies } from './supplies.js'
+import { MAX_STORE, oilSlots, plots, services, SERVICE_SHIFT, supplies } from './supplies.js'
+import { DAY } from './calendar.js'
 import { restoreJournal, trialWatch } from './watch.js'
 import { tasks, MAX_LEVEL, isFull, limits } from './rules.js'
+import { validWorkshop } from './workshop.js'
+import { validSurveys } from './surveys.js'
 
 const SAVE_KEY = 'licht-ueber-der-see:v1'
 
-const base = { schema: 2, store: 0, oil: 0, plot: 0, readyAt: null }
+const coast = { buoys: 0, provisions: 0, cutters: 0, rafts: 0 }
+const base = { schema: 2, store: 0, oil: 0, plot: 0, readyAt: null, workshop: null, ...coast }
 
 // Original local saves and exported backups had no schema field.
 export function migrate(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return null
   if (data.schema === undefined || data.schema === 1) data = { ...data, ...base }
+  if (data.schema === 2 && Object.keys(coast).every(key => data[key] === undefined)) data = { ...data, ...coast }
+  if (data.workshop === undefined) data = { ...data, workshop: null }
+  if (data.surveys === undefined) data = { ...data, surveys: [] }
   return data.schema === base.schema ? data : null
 }
 
 export function newGame(now) {
   return {
-    ...base, savedAt: now, elapsed: 0, cycle: 0,
+    ...base, savedAt: now, elapsed: 0, cycle: 0, surveys: [],
     wood: 12, fish: 5, coins: 24, light: 80,
     levels: { axe: 0, pier: 0, lens: 0 },
     task: null, progress: 0, sound: false,
@@ -28,6 +35,14 @@ function valid(data) {
       !integer(data.store) || data.store > MAX_STORE ||
       !integer(data.oil) || data.oil > oilSlots[data.plot]) return false
   if (data.store < 2 * data.plot || data.store > 2 * (data.plot + 1)) return false
+  for (const [key, {counter}] of Object.entries(services)) {
+    const remaining = data[key], trips = data[counter]
+    if (!integer(remaining) || remaining > 2 * SERVICE_SHIFT || !integer(trips)) return false
+    if ((remaining || trips) && data.store !== MAX_STORE) return false
+    const underway = (DAY - remaining % DAY) % DAY
+    const sailed = trips * DAY + underway
+    if (sailed > data.elapsed || (sailed + remaining) % SERVICE_SHIFT !== 0) return false
+  }
   if (data.readyAt !== null) {
     const project = supplies[plots[data.plot]]
     if (!project || data.store < project.store || !integer(data.readyAt) ||
@@ -62,7 +77,7 @@ export function importProgress(text, trial) {
     restoreJournal(progress)
     if (Object.keys(data.journal).some(key => progress.journal[key] !== data.journal[key])) return null
   }
-  return stopFullTask(progress)
+  return validSurveys(progress) && validWorkshop(progress) ? stopFullTask(progress) : null
 }
 
 export function replacement(state, now, trial, imported) {
@@ -86,6 +101,8 @@ export function load(now,trial=false,restart=false) {
     const data = migrate(JSON.parse(localStorage.getItem(trial ? SAVE_KEY+':trial' : SAVE_KEY)))
     if (valid(data)) {
       restoreJournal(data)
+      if (!validSurveys(data)) data.surveys = []
+      if (!validWorkshop(data)) data.workshop = null
       return stopFullTask(data)
     }
   } catch { /* Storage may be disabled or a previous save damaged. */ }

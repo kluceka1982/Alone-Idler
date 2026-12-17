@@ -1,10 +1,13 @@
+import { islandSounds } from './ambience.js'
+
 // Slow open chords with overlapping decays, plus a separate short feedback voice.
 export function createAudio() {
-  let context, output, loop, outside, hearth
+  let context, output, loop, outside, room, coast
   const buses = {}
   let bar = 0
   const voices = new Set()
   let sea, breeze, shower, noise, lastCue, muteTimer
+  let sounds, purr, glass, nextGull, nextCreak
 
   function noiseBand(type,frequency,bus=outside,buffer=noise) {
     const source=context.createBufferSource()
@@ -37,7 +40,11 @@ export function createAudio() {
     outside.type='lowpass'
     outside.Q.value=-3
     outside.frequency.value=18000
-    outside.connect(buses.environment)
+    coast=context.createGain()
+    outside.connect(coast).connect(buses.environment)
+    room=context.createGain()
+    room.gain.value=0
+    room.connect(buses.environment)
     sea=noiseBand('lowpass',870)
     breeze=noiseBand('bandpass',250)
     shower=noiseBand('highpass',3200,buses.environment)
@@ -50,7 +57,11 @@ export function createAudio() {
       decay*=0.995
       crackle[i]=(Math.random()*2-1)*(0.025+decay)
     }
-    hearth=noiseBand('lowpass',2400,buses.environment,fire)
+    noiseBand('lowpass',2400,room,fire).gain.value=0.34
+    sounds=islandSounds(context)
+    noiseBand('lowpass',2900,room,sounds.kettle).gain.value=0.11
+    glass=noiseBand('highpass',640,room,sounds.glass)
+    purr=noiseBand('lowpass',580,room,sounds.purr)
   }
 
   function setLevels(levels={}) {
@@ -90,17 +101,39 @@ export function createAudio() {
     source.stop(now+0.3)
   }
 
-  function ambience({wind,surf,rain},pose,inside) {
+  function playSample(buffer,bus) {
+    const source=context.createBufferSource()
+    source.buffer=buffer
+    source.playbackRate.value=0.88+Math.random()*0.24
+    source.connect(bus)
+    voices.add(source)
+    source.onended=()=>voices.delete(source)
+    source.start()
+  }
+
+  function ambience({wind,surf,rain,sky},pose,inside,catAction) {
     if(!loop) return
     const now=context.currentTime
-    const distance=inside?0.28:1
     outside.frequency.setTargetAtTime(inside?660:18000,now,0.21)
-    hearth.gain.setTargetAtTime(inside?0.34:0,now,0.26)
-    sea.gain.setTargetAtTime((0.09+0.32*surf)*distance,now,0.22)
+    coast.gain.setTargetAtTime(inside?0.28:1,now,0.22)
+    room.gain.setTargetAtTime(inside?1:0,now,0.26)
+    purr.gain.setTargetAtTime(catAction==='sleep'?0.21:catAction==='wash'?0.1:0,now,0.3)
+    glass.gain.setTargetAtTime(rain*0.24,now,0.25)
+    sea.gain.setTargetAtTime(0.09+0.32*surf,now,0.22)
     sea.frequency.setTargetAtTime(550+1450*surf,now,0.12)
-    breeze.gain.setTargetAtTime((0.04+wind*0.28)*distance,now,0.22)
+    breeze.gain.setTargetAtTime(0.04+wind*0.28,now,0.22)
     breeze.frequency.setTargetAtTime(160+wind*350,now,0.17)
     shower.gain.setTargetAtTime(rain*(inside?0.083:0.067),now,0.25)
+    // Audio time keeps running with reduced motion. Changing views doesn't
+    // restart the wait or leave a queue of calls to replay after a pause.
+    if(now>=nextGull) {
+      if(sky.daylight>0.1 && rain<0.7) playSample(sounds.gull,outside)
+      nextGull=now+18+Math.random()*34
+    }
+    if(now>=nextCreak && (wind>0.45 || surf>0.4 || now-nextCreak>5)) {
+      playSample(inside?sounds.timber:sounds.pier,inside?room:outside)
+      nextCreak=now+10+Math.random()*21
+    }
     let cue=null
     if(pose.task==='fish' && pose.phase>=0.16 && pose.phase<0.24) cue='cast'
     if(pose.task==='fish' && pose.phase>=0.8 && pose.phase<0.88) cue='reel'
@@ -134,12 +167,14 @@ export function createAudio() {
     chord.slice(0,3).forEach((pitch,i) => note(pitch,now+i*0.18,10,0.07,1.9))
     note(chord[3],now+1.4,5,0.042,0.09)
     note(chord[4],now+3.9,4,0.03,0.11)
+    // Let the final chord die away before 24–48 seconds of island sounds alone.
+    loop=setTimeout(music,bar%chords.length?7200:34360+Math.random()*24000)
   }
 
   async function enable(on,levels) {
     clearTimeout(muteTimer)
     if (!on) {
-      clearInterval(loop)
+      clearTimeout(loop)
       loop = null
       if (output) {
         output.gain.setTargetAtTime(0,context.currentTime,0.035)
@@ -154,8 +189,10 @@ export function createAudio() {
     if (!output) buildMix()
     setLevels(levels)
     output.gain.setTargetAtTime(0.45,context.currentTime,0.06)
+    nextGull=context.currentTime+4+Math.random()*5
+    nextCreak=context.currentTime+9+Math.random()*6
+    bar=0
     music()
-    loop = setInterval(music,7200)
   }
 
   function effect(kind) {

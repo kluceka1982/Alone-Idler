@@ -1,5 +1,6 @@
 import { migrate } from '../src/game/state.js'
 import { checkStudy } from './study.mjs'
+import { checkAudio } from './audio.mjs'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 import { checkFrame, saveHashes } from './frame.mjs'
@@ -72,6 +73,24 @@ try {
       app.ticker.maxFPS = 0
       app.ticker.speed = 0
       app.ticker.update(performance.now())
+      // Check both halves of each scrolling texture, including translucent
+      // fog. The last paint operation must not tint the repeated copy.
+      const weather=app.stage.children.find(group=>group.label==='weather')
+      const width=app.canvas.width
+      const tiles=weather.children.filter(sprite=>sprite.width===2*width)
+      if(tiles.length!==8) throw Error('Missing cloud or mist layers')
+      for(const tile of tiles) {
+        const canvas=tile.texture.source.resource
+        const ctx=canvas.getContext('2d')
+        const pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data
+        if(!pixels.some(Boolean)) throw Error('Empty weather texture')
+        for(let y=0;y<canvas.height;y++) {
+          const row=y*canvas.width*4
+          for(let x=0;x<width*4;x++) {
+            if(pixels[row+x]!==pixels[row+x+width*4]) throw Error('Weather seam')
+          }
+        }
+      }
     },migrate(save))
     let previous = 0
     for (const [key,elapsed,time,light,lens,move,task=save.task,progress=save.progress] of cases) {
@@ -155,6 +174,7 @@ try {
         throw Error('Garden stages missing or outside view changed')
       }
     })
+    if(!mobile) await checkAudio(page)
     await page.close()
   }
   console.log(results)
