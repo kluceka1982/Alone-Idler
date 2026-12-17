@@ -8,7 +8,7 @@ export function clampPan(value,size,zoom) {
   return Math.max(-limit,Math.min(limit,value))
 }
 
-export function setupView(startInside=false) {
+export function setupView(startInside=false,startBedroom=false,saveRoom) {
   const $ = id => document.getElementById(id)
   const world = $('world'), canvas = $('scene'), view = $('view')
   let zoom=1, x=0, y=0, drag, onChange
@@ -60,7 +60,26 @@ export function setupView(startInside=false) {
     apply()
     $('exit').click()
   }
+  function showBedroom(open) {
+    $('bedroom').hidden=!open
+    $('decor').hidden=true
+    $('decorate').setAttribute('aria-expanded',false)
+    if (open !== startBedroom) {
+      startBedroom=open
+      saveRoom?.(open)
+    }
+  }
+  $('to-bedroom').onclick=()=>{
+    if ($('entry').hidden) $('enter').click()
+    showBedroom(true)
+    $('decorate').focus({preventScroll:true})
+  }
+  $('to-study').onclick=()=>{
+    showBedroom(false)
+    $('to-bedroom').focus({preventScroll:true})
+  }
   function changeView(inside) {
+    if (!inside) showBedroom(false)
     $('entry').hidden=!inside
     world.inert=inside
     $('door').hidden=inside
@@ -75,9 +94,14 @@ export function setupView(startInside=false) {
     $($('entry').hidden?'enter':'exit').focus({preventScroll:true})
   }
   document.addEventListener('keydown',e=>{
-    if(e.key==='Escape' && !$('entry').hidden && $('cards').hidden && !document.querySelector('dialog[open]')) $('exit').click()
+    if(e.key==='Escape' && !$('entry').hidden && $('cards').hidden && !document.querySelector('dialog[open]')) {
+      if (!$('decor').hidden) $('decorate').click()
+      else if (!$('bedroom').hidden) $('to-study').click()
+      else $('exit').click()
+    }
   },true)
-  changeView(startInside)
+  changeView(startInside || startBedroom)
+  showBedroom(startBedroom)
   apply()
   function positionDoor({x,y},{w,h,horizon}) {
     $('arch').style.left=archX(w)/w*100+'%'
@@ -116,5 +140,6 @@ export function setupView(startInside=false) {
     get feeding(){ return feedingAt((performance.now()-feedingStart)/1000,fish) },
     onChange(fn){onChange=fn},
     get inside(){ return !$('entry').hidden },
+    get bedroom(){ return !$('bedroom').hidden },
   }
 }

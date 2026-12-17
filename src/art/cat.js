@@ -3,6 +3,49 @@ import { door } from './anchors.js'
 
 const fur='#0a101d', sheen='#212639', rim='#f2ad5c'
 
+// Seen close up on the armchair, tucked behind the tip of her tail.
+export function dozingCat({oval,line,poly,rect},time) {
+  const breath=Math.round(Math.sin(time*1.6)*0.7)
+  oval('#662132ac',0,1,26,3)
+  oval(rim,5,-10,20,13+breath)
+  oval(fur,5,-9,20,13+breath)
+  oval(sheen,7,-12,16,9+breath)
+  oval('#343043',10,-16-breath,9,3)
+  line('#87523f',3,-21-breath,13,-20-breath)
+  oval(fur,4,-7,15,6)
+  // Pointed ears, closed eyes and the warm edge of a cheek.
+  poly(rim,-24,-10,-24,-25,-14,-18,-9,-18,-2,-25,0,-10)
+  poly(fur,-23,-10,-23,-23,-14,-17,-9,-17,-2,-24,0,-10)
+  poly('#ae604c',-21,-15,-22,-21,-16,-16)
+  poly('#8a4743',-8,-16,-3,-21,-3,-13)
+  oval(fur,-13,-9,12,10)
+  oval('#1d1c2b',-14,-10,10,7)
+  line(rim,-25,-11,-24,-6)
+  for(const a of [-20,-11]) {
+    rect('#eeb173',a,-10)
+    rect('#ffd69a',a+1,-9,4)
+    rect('#eeb173',a+5,-10)
+  }
+  rect('#ed9579',-14,-7,3)
+  rect('#c66c57',-13,-6)
+  for(const d of [-1,1]) {
+    line('#e59b69',-13+d*6,-6,-13+d*15,-8)
+    line('#946753',-13+d*7,-5,-13+d*14,-4)
+  }
+  for(const x of [-19,-11]) {
+    oval(fur,x,0,5,3)
+    line('#b97a58',x-3,0,x-1,-1)
+  }
+  for(let i=0;i<27;i++) {
+    const b=-7+Math.round(7*Math.sin(i*Math.PI/37))
+    oval(fur,24-i,b,3)
+    rect(i<17?'#4c4352':'#9a583a',24-i,b-2,1,2)
+  }
+  line('#6c4450',2,-3,14,-3)
+  line('#453545',14,-3,21,-6)
+  line('#c97541',-3,-3,2,-3)
+}
+
 function position(place,l) {
   switch(place) {
     case 'hearth': return [l.stove+43,l.floor+11]

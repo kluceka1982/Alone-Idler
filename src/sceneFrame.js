@@ -24,13 +24,16 @@ export function createSceneFrame() {
   function step(deltaMS, view, state) {
     // Movement pauses independently of the clock driving daylight and showers.
     const date = calendar(state.elapsed)
-    const weather = coastalWeather(state.elapsed,state.motion,state.lightning,date)
+    const sleeping = state.sleepSince != null
+    const motion = state.motion && !sleeping
+    const weather = coastalWeather(state.elapsed,motion,state.lightning,date)
     const { clouds,fog,rain,snow,wind } = weather
     if (state.motion) {
+      if (sleeping) deltaMS *= 0.22
       time += deltaMS / 1000
       driftTime += deltaMS / 1000 * (0.32+2.2*wind)
     }
-    const shift = camera.step(deltaMS,view.w,state.motion)
+    const shift = camera.step(deltaMS,view.w,motion)
     const x = view.layout.centre+shift.x, y = view.horizon+shift.y
     const light = projectBeacon(time,view.w,state.light,state.levels.lens)
     const hour = date.hours
@@ -45,8 +48,8 @@ export function createSceneFrame() {
     light.exposure=beaconExposure(sky,1-sky.direct)
     sky.shadowAlpha *= sky.direct
     return {
-      seasonal, wonder:wonderAt(state.elapsed), lightning:state.lightning!==false,
-      ...weather, fire:state.campfire>0 && !rain, motion:state.motion, time, driftTime, hour, date, sky, light, shift, x, y,
+      seasonal, wonder:wonderAt(state.elapsed), lightning:!sleeping && state.lightning!==false,
+      ...weather, fire:state.campfire>0 && !rain, motion, sleeping, time, driftTime, hour, date, sky, light, shift, x, y,
       tintAlpha: night + (0.65-night)*(0.12*clouds+rain*0.52+snow*0.17),
       landX: x-view.layout.originX, landY: y-view.layout.originY,
       lampX: x+LAMP_X, lampY: y+LAMP_Y,

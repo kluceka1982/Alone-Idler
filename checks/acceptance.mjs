@@ -36,7 +36,7 @@ const server = await createServer({
     transform(code, id) {
       if (id.endsWith('/src/main.js')) return '('+setup+')('+JSON.stringify(seed)+','+realTime+')\n'+code+'\nwindow.watch = { state, ui, tick, save }'
       if (id.endsWith('/src/scene.js')) return code.replace('const app = new Application()', 'const app = window.stageApp = new Application()')
-        .replace('ambience(current,pose,inside,cat.action)', 'window.frame = current; $&')
+        .replace('const current = frame.step(', 'const current = window.frame = frame.step(')
     },
   }],
 })
@@ -215,6 +215,10 @@ async function keyboard() {
   await press('Home')
   await press('Tab')
   await focused('#audio')
+  await press('Tab')
+  await focused('[data-channel=music]')
+  await press('Tab')
+  await focused('[data-channel=environment]')
   for (let i=0;i<4;i++) await press('Tab')
   await focused('#motion')
   await press('Tab')

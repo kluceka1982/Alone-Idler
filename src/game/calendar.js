@@ -2,6 +2,11 @@
 export const DAY = 1440000
 const hour = 60000
 const start = 19.5 * hour
+const nightfall = 21 * hour, dawn = 5 * hour
+const timeOfDay = elapsed => (elapsed + start) % DAY
+export const isNight = elapsed => timeOfDay(elapsed) >= nightfall || timeOfDay(elapsed) < dawn
+export const nextDawn = elapsed => elapsed + ((dawn - timeOfDay(elapsed) + DAY) % DAY || DAY)
+export const nextNight = elapsed => elapsed + ((nightfall - timeOfDay(elapsed) + DAY) % DAY || DAY)
 export const DAYS_PER_SEASON = 5
 export const DAYS_PER_YEAR = 4 * DAYS_PER_SEASON
 export const yearOf = elapsed => Math.floor((elapsed + start) / (DAYS_PER_YEAR * DAY)) + 1
@@ -23,7 +28,7 @@ export function calendar(elapsed) {
   const tide = Math.floor((hours + 5) / 6) % 4
   const season = Math.floor(day / DAYS_PER_SEASON) % 4
   const phase = day % 4
-  const night = hours >= 21 || hours < 5
+  const night = isNight(elapsed)
   const fish = season * 2 + Number(tide === 1 || tide === 2)
   // The turning points are 10:00 and 22:00, including the first watch's high water.
   const drop = Math.round(3 - 3 * Math.cos((hours - 22) * Math.PI / 12))

@@ -60,11 +60,24 @@ Mit eingeschaltetem Ton hörst du draußen Möwen und das Knarren des Stegs. In 
 
 Nach dem Gewächshaus kannst du unter **Ausbau → Werkbank** für 32.000 Holz und 48.000 Münzen die Werkbank bauen. In der Stube öffnet auch ein Klick auf den kleinen Tisch mit dem Schraubstock die Werkbank.
 
-- **Einrichtung** bietet Leinenvorhänge, einen blauen Webteppich, einen Modellschoner und einen Blumenkasten. Jedes Stück bezahlst du einmal. Du kannst es danach kostenlos wegräumen und wieder aufstellen. Das Logbuch hält den Tag der Herstellung fest.
+- **Stube** bietet Leinenvorhänge, einen blauen Webteppich, einen Modellschoner und einen Blumenkasten. Jedes Stück bezahlst du einmal. Du kannst es danach kostenlos wegräumen und wieder aufstellen. Das Logbuch hält den Tag der Herstellung fest.
+- **Schlafzimmer** bietet Sternenteppich, Nachtvorhang, Messinglampe, Küstenbild und Nachttisch. Unter **Einrichten** im Schlafzimmer kannst du jedes fertige Stück kostenlos an seinem festen Platz aufstellen oder wegräumen. Die Einrichtung hat keinen Einfluss auf Energie, Vorräte oder Erträge.
 - **Jahrgänge** fasst jeweils 20 Inseltage zusammen. Nach dem Winter kannst du jeden abgeschlossenen Jahrgang mit Aufzeichnungen für 4.000 Holz, 2.000 Fisch und 12.000 Münzen binden. Auch ältere Einträge bleiben verfügbar. Ab dem Bau der Werkbank zählt die Jahresbilanz selbst gesammeltes Holz, selbst gefangenen Fisch, Brenndauer und Ankünfte. Die Bände findest du unter **Tagebuch → Logbuch → Gebundene Jahrgänge**.
 - **Vorhaben** wird mit dem ersten gebundenen Band frei. Wähle eine Tätigkeit, setze dir ein eigenes Mengenziel und gib ihm auf Wunsch einen Namen. Du kannst Holz sammeln, Fische angeln, das Feuer hüten oder ab Lagerstufe 5 Schiffe empfangen. Die passende Aufgabe oder den Küstendienst startest du wie gewohnt. Lieferungen zählen nur für das Ankunftsziel.
 
 Pro Tätigkeit kannst du ein offenes Vorhaben haben. Nur das aktive zählt weiter, auch während der angerechneten Abwesenheit. Du kannst es pausieren oder wechseln und später fortsetzen. Unter **Aufgaben** siehst du den Fortschritt. Erfüllte Vorhaben stehen im Logbuch. Am Fenster hängen die Wimpel der jüngsten Erfolge.
+
+## Schlaf und Erholung
+
+Über **Aufgaben → Schlafzimmer** oder die Wärterstube erreichst du das Bett von der ersten Wache an. Unter **Aufgaben** und im Zimmer kannst du schlafen und aufwachen. Beim manuellen Wechsel von Arbeit zu Schlaf verfällt wie sonst die angefangene Runde.
+
+Im Schlafzimmer döst die Katze im Sessel am Ofen. Beides gehört zur Grundausstattung. Das Ofenfeuer verbraucht kein Holz und hat keinen Einfluss auf die Erholung. Mit ausgeschalteter Bewegung ruhen auch Flammen, Dampf und Katze.
+
+Arbeit verbraucht in 16 Minuten eine volle Energieleiste. Ohne Aufgabe ruht der Wärter am Turm oder am Lagerfeuer und erholt sich im gleichen Tempo. Schlaf ist eine Form dieser Pause und füllt dieselbe Leiste in vier Minuten. Auch bei leerer Leiste kannst du alle Aufgaben ohne Abzüge ausführen. Die Spielzeit, die Schlafdauer und die Energie werden zusammen fortgeschrieben, auch bei bis zu acht Stunden Abwesenheit.
+
+Die Automatik unter **Aufgaben** greift von 21 bis 5 Uhr Inselzeit, wenn keine Arbeit läuft und das Lagerfeuer keinen Brennvorrat mehr hat. Wer selbst aufsteht oder eine Aufgabe übernimmt, bleibt für den Rest der Nacht wach. Um 5 Uhr oder bei 10 % Leuchtkraft ohne Ölreserve wacht der Wärter auf. Mit **Lampe warten** übernimmst du dann die Wartung. Ölverbrauch, Einnahmen und Schiffe folgen während des Schlafs den üblichen Regeln.
+
+Im Schlaf hörst du ein leises Wiegenlied und gedämpfte Brandung. Im Schlafzimmer knistert der Ofen und die Katze schnurrt. Beim Einschlafen werden beide Geräusche leiser. Du regelst sie zusammen mit der Brandung unter **Einstellungen → Umgebung**. Musik und Umgebung lassen sich unabhängig ausschalten, ohne die Regler zu verstellen. Der Ton startet erst nach einer Eingabe.
 
 ## Fangbuch und weitere Kapitel
 
@@ -123,6 +136,7 @@ Verwende für denselben Spielstand immer dieselbe Adresse einschließlich Port u
 npm test
 npm run check:economy
 npm run check:acceptance
+npm run check:bedroom
 npm run build
 npm run preview
 ```
@@ -143,6 +157,7 @@ Bei jedem Push auf `main` führt [GitHub Actions](https://github.com/kluceka1982
 | `src/main.js` | Spielstart, Zeitsteuerung und Speichern beim Tabwechsel |
 | `src/game/state.js` | Startwerte, Validierung und lokaler Spielstand |
 | `src/game/rules.js` | Aufgaben, Ausbau, Zeit und Offline-Berechnung |
+| `src/game/rest.js` | Erholung, Schlaf und Aufwachen innerhalb der Spielzeit |
 | `src/game/workshop.js` | Werkbank, Jahresbilanzen und Fortschritt der Vorhaben |
 | `src/workshop.js` | Einrichtung, Buchbinden und eigene Ziele |
 | `src/scene.js` | PixiJS-Bühne, Texturen, Skalierung und Animationstakt |

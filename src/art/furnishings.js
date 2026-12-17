@@ -65,7 +65,7 @@ function flowers({rect,line,oval},x,y) {
   for(let i=-12;i<=12;i+=4) rect('#662c24',x+i,y-6,1,5)
 }
 
-function curtain({rect},x,y,dir,h) {
+export function curtain({rect},x,y,dir,h) {
   for(let i=0;i<h;i++) {
     const t=i/h
     const width=Math.round(6+14*Math.abs(1-t*1.6))
@@ -150,21 +150,68 @@ export function fittings(p,l,w) {
   })
 }
 
+export function bedsideLamp({rect,oval,poly},x,y) {
+  oval(ink,x,y-2,10,3)
+  oval(brass,x,y-3,9,2)
+  rect(edge,x-7,y-4,14)
+  rect(ink,x-3,y-17,7,13)
+  rect(edge,x-2,y-17,2,13)
+  oval(brass,x,y-8,5,3)
+  rect(cream,x-3,y-10,3,2)
+  oval(cream,x,y-16,6,4)
+  poly(ink,x-9,y-30,x+9,y-30,x+15,y-14,x-15,y-14)
+  poly('#d26929',x-8,y-29,x+8,y-29,x+13,y-15,x-13,y-15)
+  poly('#ffb842',x-5,y-29,x+4,y-29,x+9,y-16,x-10,y-16)
+  poly(cream,x-3,y-28,x+1,y-28,x+3,y-16,x-5,y-16)
+  rect('#fff4bb',x-13,y-16,27,2)
+  rect(edge,x-8,y-29,16)
+}
+
+export function nightstand({rect,oval},x,y) {
+  for (const dx of [-16,10]) {
+    rect(ink,x+dx,y-9,7,10)
+    rect('#814332',x+dx+2,y-9,3,8)
+  }
+  rect(ink,x-16,y-27,33,22)
+  for (const top of [y-25,y-15]) {
+    rect('#773b2d',x-14,top,29,8)
+    rect('#bc6738',x-13,top,27,5)
+    rect(edge,x-13,top,26)
+    oval(ink,x,top+4,3,2)
+    rect(cream,x-1,top+3,3,2)
+  }
+  rect(ink,x-18,y-31,37,6)
+  rect('#af572c',x-17,y-30,35,3)
+  rect(cream,x-17,y-30,32)
+}
+
+export function seascape({rect,oval,poly,line},x,y) {
+  for (const [i,c] of [ink,brass,edge,ink,sky].entries()) rect(c,x-18+i,y-28+i,36-i*2,28-i*2)
+  oval('#fff1ad',x+6,y-19,4)
+  rect('#e99b68',x-14,y-15,28,4)
+  rect('#396288',x-14,y-12,28,8)
+  poly('#273046',x-14,y-17,x-8,y-14,x-2,y-8,x-14,y-7)
+  for (let i=0;i<4;i++) rect(cream,x+4+i%2,y-12+i*2,5-i)
+  line(ink,x-6,y-20,x-4,y-18)
+  line(ink,x-4,y-18,x-1,y-20)
+}
+
 const icons={}
 export function furnishingIcon(key) {
   if (!icons[key]) {
     const p=surface(36,32)
-    if(key==='curtains') {
+    if(key==='curtains' || key==='drapes') {
       curtain(p,2,2,1,26)
       curtain(p,33,2,-1,26)
       p.rect(edge,0,1,36,2)
-    } else if(key==='rug') {
-      for (const [i,c] of [ink,edge,blue,sea,blue].entries()) p.rect(c,i+1,i+5,34-i*2,22-i*2)
+    } else if(key==='rug' || key==='runner') {
+      const palette = key==='rug' ? [ink,edge,blue,sea,blue] : [ink,edge,'#783148','#cc6747','#783148']
+      for (const [i,c] of palette.entries()) p.rect(c,i+1,i+5,34-i*2,22-i*2)
       for(const x of [10,18,26]) p.poly(cream,x,12,x+4,16,x,20,x-4,16)
     } else if(key==='bench') {
       p.ctx.scale(0.55,0.55)
       bench(p,32,15)
-    } else ({flowers,ship})[key](p,18,29)
+    } else ({flowers,ship,lamp:bedsideLamp,picture:seascape,nightstand})[key](p,18,key==='nightstand' || key==='lamp' ? 31 : 29)
     icons[key]=p.canvas.toDataURL()
   }
   return '<img class="piece" alt="" src="'+icons[key]+'">'

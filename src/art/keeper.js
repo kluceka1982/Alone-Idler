@@ -8,6 +8,7 @@ const seam='#de8c31'
 const rim='#ffd481'
 
 export function keeperPose(state,layout,time,feeding,atFire = false) {
+  if(state.sleepSince != null) return {task:'sleep'}
   const task=state.task
   const phase=task && state.motion ? state.progress/(1000*tasks[task].seconds) : 0.45
   const breath=Math.round(Math.sin(time*2.35)*0.65)
@@ -103,6 +104,7 @@ function portrait(p,x,y) {
 }
 
 export function drawKeeper(p,world,frame,pose) {
+  if(pose.task==='sleep') return
   const {rect,line,oval,poly,ctx}=p
   const {task,phase,breath}=pose
   const seated=task!=='light'

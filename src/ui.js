@@ -9,7 +9,10 @@ import { releases } from './releases.js'
 import { tasks, upgrades, cost, canBuy, clock, income, reward, MAX_LEVEL, isFull, untilArrival, FIREWOOD_MS } from './game/rules.js'
 import { rainIntensity } from './game/weather.js'
 import { capacity, oilSlots, quote, supplies, services, MAX_STORE, HOUR, SERVICE_SHIFT } from './game/supplies.js'
-import { DAY } from './game/calendar.js'
+import { DAY, isNight } from './game/calendar.js'
+import { activity, energyPercent, needsLight } from './game/rest.js'
+import { bedroomPieces, furnish, recipes } from './game/workshop.js'
+import { furnishingIcon } from './art/furnishings.js'
 
 const labels = { wood: 'Holz', fish: 'Fisch', coins: 'Münzen' }
 const format = new Intl.NumberFormat('de-DE', { notation: 'compact', maximumFractionDigits: 1 })
@@ -41,6 +44,39 @@ export function createUI(state, actions) {
     </article>`).join('')
   const { refresh: refreshJournal, readVolume } = createJournal(state,{...actions,openFeeding:()=>openStock('fish')})
   const shop = createWorkshop(state,actions,prices,readVolume)
+  $('#to-bedroom').insertAdjacentHTML('afterbegin',glyph('moon'))
+  $('#bed-bench').insertAdjacentHTML('afterbegin',glyph('hammer'))
+  $('#bed-bench').onclick = () => shop.open('bedroom')
+  $('#placements').innerHTML = bedroomPieces.map(key =>
+    '<button data-decor="'+key+'">'+furnishingIcon(key)+'<span>'+recipes[key].name+'</span><small></small></button>').join('')
+  function refreshDecor() {
+    for (const button of document.querySelectorAll('[data-decor]')) {
+      const piece = state.workshop?.pieces[button.dataset.decor]
+      button.disabled = !piece
+      button.setAttribute('aria-pressed',!!piece?.shown)
+      button.lastChild.textContent = piece ? (piece.shown ? 'Wegräumen' : 'Aufstellen') : 'An der Werkbank'
+    }
+  }
+  $('#placements').onclick = e => {
+    const key = e.target.closest('button')?.dataset.decor
+    if (key && actions.workshop(furnish,key)) refreshDecor()
+  }
+  $('#decorate').onclick = () => {
+    const panel = $('#decor')
+    panel.hidden = !panel.hidden
+    $('#decorate').setAttribute('aria-expanded',!panel.hidden)
+    if (!panel.hidden) refreshDecor()
+    else $('#decorate').focus()
+  }
+  $('#workshop').addEventListener('close',refreshDecor)
+  function changeSleep() {
+    if (needsLight(state)) {
+      if (state.task !== 'light') actions.select('light')
+    } else if (!actions.sleep()) showMessage('Das Leuchtfeuer braucht dich. Wähle „Lampe warten“.')
+    closeMenu()
+    update()
+  }
+  $('#sleep').onclick = changeSleep
   $('#tasks').innerHTML = glyph('tasks') + 'Aufgaben'
   $('#upgrades').innerHTML = glyph('hammer') + 'Ausbau'
 
@@ -58,8 +94,8 @@ export function createUI(state, actions) {
   let stockKey, previewRain, lastFire
   const stockCount = n => n.toLocaleString('de-DE') + (stockKey === 'wood' ? ' Holz' : n === 1 ? ' Fisch' : ' Fische')
 
-  function fireTime(ms,withUnits = false) {
-    const seconds = Math.ceil(ms/1000)
+  function timerText(ms,withUnits = false,round = Math.ceil) {
+    const seconds = round(ms/1000)
     const hours = Math.floor(seconds/3600)
     const minutes = Math.floor(seconds/60)%60
     if (withUnits) return [[hours,'h'],[minutes,'min'],[seconds%60,'s']]
@@ -106,7 +142,7 @@ export function createUI(state, actions) {
     const left = available - amount
     $('#feed-stock').textContent = stock + ' → ' + left.toLocaleString('de-DE')
     if (wood) {
-      $('#feed-rounds').textContent = 'Brennzeit +' + fireTime(amount * FIREWOOD_MS,true) +
+      $('#feed-rounds').textContent = 'Brennzeit +' + timerText(amount * FIREWOOD_MS,true) +
         (previewRain ? ' · Regenpause' : '')
       return
     }
@@ -141,6 +177,8 @@ export function createUI(state, actions) {
       `<span>+${count(n)} ${k === 'light' ? '% ' + glyph('sun') : icon(k)}</span>`).join('')
     if (report) {
       const notes = []
+      if (report.slept) notes.push('Geschlafen · ' + duration(report.slept) + ' · Energie ' + energyPercent(state) + ' %')
+      if (report.alarm) notes.push('Aufgewacht · Lampe warten')
       if (report.used) notes.push(report.used + (report.used === 1 ? ' Kanne verbraucht' : ' Kannen verbraucht'))
       if (report.filled) notes.push(report.filled === 'wood' ? 'Holzlager voll' : 'Fischkorb voll')
       if (report.lostCoins) notes.push('Geldbeutel voll')
@@ -163,7 +201,7 @@ export function createUI(state, actions) {
     }
     else if (items.some(([k]) => k !== 'coins')) showMessage(list, 1400)
     for (const [k] of items) {
-      if (state.motion && k !== 'light') $('#' + k).animate([{ color: '#ffcb65', transform: 'translateY(-3px)' }, {}], 600)
+      if (state.motion && state.sleepSince === null && k !== 'light') $('#' + k).animate([{ color: '#ffcb65', transform: 'translateY(-3px)' }, {}], 600)
     }
   }
 
@@ -211,7 +249,11 @@ export function createUI(state, actions) {
     if (data === tasks) cards.insertAdjacentHTML('beforeend',
       '<div class="stock-actions"><button id="campfire" aria-haspopup="dialog">' + icon('campfire') +
       'Lagerfeuer …<span></span></button><button id="feed-gulls" aria-haspopup="dialog">' +
-      icon('gull') + 'Möwen füttern …</button></div>')
+      icon('gull') + 'Möwen füttern …</button></div>' +
+      '<div class="rest-row"><div><strong id="rest-status"></strong><small id="rest-hint"></small></div>' +
+      '<label><input id="auto-sleep" type="checkbox"> Automatisch 21–5 Uhr</label>' +
+      '<button id="rest-toggle"></button><button id="visit-bed">'+glyph('moon')+'Schlafzimmer</button></div>')
+    if (data === tasks) $('#auto-sleep').onchange = e => actions.automatic(e.target.checked)
     if (data === tasks && state.workshop?.active != null) cards.insertAdjacentHTML('beforeend',
       '<button class="coast-info" id="active-plan" aria-haspopup="dialog"><strong></strong><span></span></button>')
     lastInventory = lastService = lastFire = null
@@ -247,9 +289,9 @@ export function createUI(state, actions) {
       .map(([k,n]) => n+' '+labels[k]).join(', ')
   }
 
-  function prices(costs) {
+  function prices(costs,named=false) {
     return costs.map(([k,n]) =>
-        `<span class="${state[k]<n?'missing':''}" aria-label="${n} ${labels[k]}">${icon(k)} ${n}</span>`).join('')
+        `<span class="${state[k]<n?'missing':''}" aria-label="${n} ${labels[k]}">${icon(k)} ${named ? n.toLocaleString('de-DE')+' '+labels[k] : n}</span>`).join('')
   }
 
   function supplyCard(card,key) {
@@ -347,7 +389,7 @@ export function createUI(state, actions) {
         state.light ? '+' + income(state) + ' Münzen alle 10 s · ' + state.oil + (state.oil === 1 ? ' Kanne in Reserve' : ' Kannen in Reserve') : 'Mit „Lampe warten“ entzündest du das Licht und verdienst wieder Münzen.'
     }
     if (tab === 'tasks') {
-      const timer = state.campfire ? (rainIntensity(state.elapsed) ? 'Regen · ' : '') + fireTime(state.campfire) : ''
+      const timer = state.campfire ? (rainIntensity(state.elapsed) ? 'Regen · ' : '') + timerText(state.campfire) : ''
       if (timer !== lastFire) {
         $('#campfire span').textContent = timer
         lastFire = timer
@@ -365,14 +407,46 @@ export function createUI(state, actions) {
         }
       }
     }
-    const task = tasks[state.task]
-    if (lastTask !== state.task) {
-      lastTask = state.task
-      $('#current').title = task?.name ?? 'Aufgabe wählen'
-      $('#current').classList.toggle('idle',!task)
-      $('#work').innerHTML = task ? icon(task.icon)+task.name : glyph('tasks')+'Keine Aufgabe'
+    const task = tasks[state.task], current = activity(state)
+    const sleeping = current === 'sleep', energy = energyPercent(state)
+    const status = sleeping ? 'Schläft · '+timerText(state.elapsed-state.sleepSince,false,Math.floor) : task?.name ?? 'Ruht sich aus'
+    const level = 'Energie '+energy+' %'
+    const maintaining = needsLight(state) && current === 'light'
+    const label = sleeping ? 'Aufwachen' : maintaining ? 'Wartung läuft' :
+      needsLight(state) ? 'Lampe warten' : task ? 'Arbeit beenden und schlafen' : 'Schlafen'
+    const hint = needsLight(state) ? 'Ohne Ölreserve weckt dich die Lampe bei 10 %.' :
+      sleeping ? 'Bis 5 Uhr oder bis die Lampe dich braucht.' :
+      state.awakeUntil > state.elapsed ? 'Diese Nacht bleibst du wach.' :
+      state.campfire ? 'Am Lagerfeuer bleibst du wach.' : 'Schlaf erholt viermal schneller als eine Pause.'
+    function write(selector,value) {
+      const node = $(selector)
+      if (node.textContent !== value) node.textContent = value
     }
-    $('.meter span').style.width = (task ? state.progress/(task.seconds*10) : 0)+'%'
+    document.documentElement.classList.toggle('asleep',sleeping)
+    document.documentElement.classList.toggle('night',isNight(state.elapsed))
+    if (actions.view.bedroom) {
+      write('#bed-status strong',status)
+      write('#bed-status span',level)
+      write('#sleep',label)
+      $('#sleep').disabled = maintaining
+      $('#sleep').title = hint
+    }
+    if (tab === 'tasks') {
+      write('#rest-status',status+' · '+level)
+      write('#rest-hint',hint)
+      write('#rest-toggle',label)
+      $('#rest-toggle').disabled = maintaining
+      $('#auto-sleep').checked = state.autoSleep
+    }
+    if (lastTask !== current || sleeping && $('#current').dataset.energy !== String(energy)) {
+      lastTask = current
+      $('#current').dataset.energy = energy
+      $('#current').title = sleeping ? 'Schläft · '+level : task?.name ?? 'Aufgabe wählen'
+      $('#current').classList.toggle('idle',!current)
+      $('#work').innerHTML = sleeping ? glyph('moon')+'Schläft · '+energy+' %' :
+        task ? icon(task.icon)+task.name : glyph('tasks')+'Keine Aufgabe'
+    }
+    $('.meter span').style.width = (sleeping ? energy : task ? state.progress/(task.seconds*10) : 0)+'%'
   }
 
   function audioButton() {
@@ -411,6 +485,13 @@ export function createUI(state, actions) {
   }
   cards.onclick = e => {
     const button = e.target.closest('button')
+    if (button?.id === 'visit-bed') {
+      closeMenu()
+      $('#to-bedroom').click()
+      update()
+      return
+    }
+    if (button?.id === 'rest-toggle') return changeSleep()
     if (button?.id === 'feed-gulls') return openStock('fish')
     if (button?.id === 'campfire') return openStock('wood')
     if (button?.dataset.section === 'workshop' || button?.id === 'active-plan') {
@@ -454,6 +535,15 @@ export function createUI(state, actions) {
   $('#lightning').onchange = e => {
     state.lightning = e.target.checked
     actions.save()
+  }
+  for (const channel of document.querySelectorAll('[data-channel]')) {
+    const key=channel.dataset.channel+'Muted'
+    channel.checked=state.volumes?.[key]!==true
+    channel.onchange=()=>{
+      state.volumes={...state.volumes,[key]:!channel.checked}
+      actions.setLevels(state.volumes)
+      actions.save()
+    }
   }
   for (const slider of document.querySelectorAll('[data-volume]')) {
     const key=slider.dataset.volume

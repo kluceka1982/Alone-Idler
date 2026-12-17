@@ -34,6 +34,11 @@ const entries={
   rug:['Das Muster der See','Mit der letzten Reihe ist der blaue Teppich fertig geworden. Beim Weben hatte ich immer nur ein paar Fäden vor Augen. Jetzt liegt er ausgebreitet vor mir, und ich kann die ganze Kette heller Rauten von einem Ende bis zum anderen verfolgen.'],
   ship:['Zwei Masten','Um ein Haar hätte ich die Masten zu hoch gemacht. Zwischen den beiden Regalbrettern bleibt gerade so viel Luft, dass die kleine rote Fahne Platz hat. Ich habe sie aus einem Stoffrest geschnitten, kaum größer als mein Daumennagel.'],
   flowers:['Ein Stück Garten','Auf dem Weg vom Beet hinauf in die Stube ist mir auf fast jeder Stufe ein wenig Erde aus dem Kasten gefallen. Dafür brauche ich jetzt nur vom Schreibtisch aufzusehen, um die Blüten im Kasten am Fenster zu sehen.'],
+  runner:['Fünf Sterne','Beim Weben des kleinen Teppichs habe ich für jeden Stern ein wenig von der hellen Wolle aufgehoben. Für den letzten hat sie gerade noch gereicht.'],
+  drapes:['Der breite Saum','In den Saum des Nachtvorhangs habe ich ein paar alte Messingringe eingenäht. Jetzt hebt der Wind den Stoff kaum noch an.'],
+  lamp:['Ein warmer Schimmer','Den Fuß der kleinen Lampe habe ich so lange poliert, bis sich die Flamme der Kerze im Messing spiegelte.'],
+  picture:['Der schmale Rahmen','Auf meinem Küstenbild ziehen zwei Möwen ihre Kreise. Eine davon wäre beinahe unter dem Rahmen verschwunden. Ich habe ihn noch einmal schmaler gehobelt.'],
+  nightstand:['Zwei Schubladen','Der Nachttisch ist fertig. Mit einem Rest Kerzenwachs habe ich die Leisten eingerieben, und nun gleiten beide Schubladen fast lautlos auf.'],
   ...Object.fromEntries(species.map((name,i)=>[fishKey(i),[name,firstCatches[name],'Fische','Fischersteg',name]])),
   garden:['Die erste Furche','Im Windschatten der Hütte ließ sich die erste Furche gut ziehen. Die Erde ist dort so schwarz, dass mir die beiden grünen Spitzen gleich aufgefallen sind. Als ich mich hinkniete, um sie genauer anzusehen, musste ich sie zwischen den Erdkrümeln erst wieder suchen.'],
   greenhouse:['Hinter Glas','Die letzte Scheibe im Dach hat mich einige Mühe gekostet. Als sie endlich saß, bin ich eine Weile im Gewächshaus geblieben. Durch das Glas konnte ich sehen, wie sich das Gras im Wind flach auf die Erde legte. Hier drinnen rührte sich kein Blatt.'],
@@ -529,6 +534,7 @@ export function createJournal(state,{view,save,bell,openFeeding}) {
     dialog.close()
     if(next==='return') return $('enter').click()
     const target=steps[next][3]
+    if(view.bedroom) $('to-study').click()
     if(view.inside!==(target!=='arch')) $('enter').click()
     if(target==='arch') $('zoom').click()
     $(target).focus({preventScroll:true})

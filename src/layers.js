@@ -6,7 +6,7 @@ import { Container, Sprite, Texture } from 'pixi.js'
 // A beam changes planes without moving the island or its neighbours.
 export function createLayers(stage) {
   const planes = {}
-  for (const name of ['sky','weather','water','forest','island','woodcutter','house','farBeam','gallery','nearBeam','halo','landing','foreground','room']) {
+  for (const name of ['sky','weather','water','forest','island','woodcutter','house','farBeam','gallery','nearBeam','halo','landing','foreground','room','bedroom']) {
     planes[name] = stage.addChild(new Container({ label: name }))
   }
 
@@ -29,13 +29,14 @@ export function createLayers(stage) {
     }
   }
   // Reframe the existing sea and sky through the transparent opening in the wall.
-  function showRoom(view,pane) {
-    planes.room.visible=!!pane
+  function showRoom(view,pane,bedroom=false) {
+    planes.room.visible=!!pane && !bedroom
+    planes.bedroom.visible=bedroom
     const scale=pane ? windowScale(view,pane) : 1
     const dx=pane ? pane.x : 0
     const dy=pane ? Math.round(pane.y+pane.height*0.72-view.horizon*scale) : 0
     for(const [name,plane] of Object.entries(planes)) {
-      if(name==='room') continue
+      if(name==='room' || name==='bedroom') continue
       plane.visible=!pane || ['sky','weather','water','nearBeam','farBeam'].includes(name)
       plane.scale.set(scale)
       plane.position.set(dx,dy)

@@ -3,6 +3,7 @@ import { checkTide, record } from './watch.js'
 import { DAY, recordCatches } from './calendar.js'
 import { tally } from './workshop.js'
 import { dryTime } from './weather.js'
+import { accountTime, restStep, syncRest, wake } from './rest.js'
 export { clock } from './calendar.js'
 
 export const tasks = {
@@ -83,6 +84,7 @@ export function buy(state, key) {
 
 export function selectTask(state, key) {
   if (isFull(state, key)) return
+  wake(state)
   state.task = state.task === key ? null : key
   state.progress = 0
 }
@@ -134,10 +136,7 @@ function sail(state, lit, gains, report) {
 
 function work(state, ms, gains, report) {
   const key = state.task
-  if (!key) {
-    report.idle += ms
-    return
-  }
+  if (!key) return
   const duration = tasks[key].seconds * 1000
   const total = state.progress + ms
   const rounds = Math.floor(total / duration)
@@ -155,7 +154,6 @@ function work(state, ms, gains, report) {
     }
   }
   if (isFull(state, key)) {
-    report.idle += ms - Math.max(0, completed * duration - state.progress)
     stopTask(state, key, report)
   } else state.progress = total % duration
 }
@@ -166,26 +164,45 @@ export function advance(state, now, report = {}) {
   state.savedAt = Math.max(now, state.savedAt)
   const gains = { wood: 0, fish: 0, light: 0, coins: 0 }
   Object.assign(report, {
-    duration: remaining, capped: away > remaining, idle: 0, dark: 0,
+    duration: remaining, capped: away > remaining, idle: 0, slept: 0, alarm: false, dark: 0,
     used: 0, lostCoins: 0, filled: null, discovery: undefined, cutters: 0, rafts: 0, plan: undefined,
   })
 
-  if (state.campfire && remaining) {
-    state.campfire = Math.max(0,state.campfire-dryTime(state.elapsed,state.elapsed+remaining))
-  }
-  // Split only at maintenance rounds and arrivals, even during long absences.
+  syncRest(state, report)
+  // End the batch exactly when the last round fills the store. Only the
+  // remaining time can be spent resting, including on an offline return.
   while (remaining) {
-    let step = remaining
-    if (state.task === 'light') step = Math.min(step, tasks.light.seconds * 1000 - state.progress)
+    const key = state.task
+    let step = key ? remaining : restStep(state, remaining)
+    if (key) {
+      const rounds = key === 'light' ? 1 : Math.max(1, Math.ceil((capacity(state,key)-state[key])/reward(state,key)))
+      step = Math.min(step, rounds * tasks[key].seconds * 1000 - state.progress)
+    }
     if (state.light) {
       for (const [key] of routes) if (state[key]) step = Math.min(step, untilArrival(state[key]))
     }
+    if (state.campfire) {
+      const dry = ms => dryTime(state.elapsed,state.elapsed+ms)
+      // The fire keeps an idle keeper up. Find the last ember even if
+      // showers interrupted the burn several times during this step.
+      if (!key && dry(step) >= state.campfire) {
+        let low = state.campfire
+        while (low < step) {
+          const mid = Math.floor((low + step) / 2)
+          if (dry(mid) >= state.campfire) step = mid
+          else low = mid + 1
+        }
+      }
+      state.campfire = Math.max(0,state.campfire-dry(step))
+    }
+    accountTime(state, step, report)
     const lit = burn(state, step, gains, report)
     tally(state,report,'lit',lit,state.elapsed + 1)
     work(state, step, gains, report)
     if (lit) sail(state, lit, gains, report)
     remaining -= step
     state.elapsed += step
+    syncRest(state, report)
   }
   report.finished = finishPlot(state)
   report.tide = checkTide(state)

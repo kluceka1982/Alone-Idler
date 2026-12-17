@@ -1,13 +1,13 @@
 import { DAYS_PER_YEAR, yearOf } from './game/calendar.js'
 import { HOUR, MAX_STORE } from './game/supplies.js'
-import { recipes, furniture, canCraft, craft, furnish, volumeYears, goals, startPlan, selectPlan, target } from './game/workshop.js'
+import { recipes, furniture, bedroomPieces, canCraft, craft, furnish, volumeYears, goals, startPlan, selectPlan, target } from './game/workshop.js'
 import { stamp } from './almanac.js'
 import { glyph, icon } from './art/icons.js'
 import { furnishingIcon } from './art/furnishings.js'
 
 const number = n => n.toLocaleString('de-DE')
 const $ = id => document.getElementById(id)
-const tabs = ['room','years','plans']
+const tabs = ['room','bedroom','years','plans']
 
 export function yearLabel(year) {
   return 'Jahr ' + year + ' · Tag ' + ((year-1)*DAYS_PER_YEAR+1) + '–' + year*DAYS_PER_YEAR
@@ -49,13 +49,13 @@ export function createWorkshop(state,actions,prices,readVolume) {
   $('bench').onclick = () => open()
 
   function purchase(key,label) {
-    const name = furniture.includes(key) ? recipes[key].name + ' herstellen' : label
+    const name = furniture.includes(key) || bedroomPieces.includes(key) ? recipes[key].name + ' herstellen' : label
     return '<div class="offer"><span class="details"></span><button aria-label="' + name + '" data-buy="' + key + '">' + label + '</button></div>'
   }
 
   function room(w) {
     if (!w) return '<div class="blueprint">' + furnishingIcon('bench') +
-      '<h3>Ein Platz zum Arbeiten</h3><p>An der Werkbank kann ich Stücke für die Stube anfertigen und nach jedem Winter meine Aufzeichnungen binden. Sobald der erste Band im Regal steht, will ich mir eigene Ziele setzen.</p></div>' +
+      '<h3>Ein Platz zum Arbeiten</h3><p>An der Werkbank kann ich Stücke für die Stube und das Schlafzimmer anfertigen und nach jedem Winter meine Aufzeichnungen binden. Sobald der erste Band im Regal steht, will ich mir eigene Ziele setzen.</p></div>' +
       (state.plot < 2 ? '<p>Stelle zuerst unter „Insel &amp; Vorräte“ das Gewächshaus fertig.</p>' : '') +
       purchase('bench','Werkbank bauen')
     return '<p>Jedes fertige Stück kommt gleich in die Stube. Du kannst es jederzeit kostenlos wegräumen und wieder aufstellen.</p>' +
@@ -66,6 +66,14 @@ export function createWorkshop(state,actions,prices,readVolume) {
             '<button data-piece="' + key + '" aria-label="' + recipes[key].name + (shown ? ' wegräumen' : ' aufstellen') +
             '">' + (shown ? 'Wegräumen' : 'Aufstellen') + '</button>') + '</article>'
       }).join('') + '<button class="visit">Zur Wärterstube</button>'
+  }
+
+  function bedroom(w) {
+    if (!w) return room(w)
+    return '<p>Stelle jedes Stück einmal her. Im Schlafzimmer kannst du es unter „Einrichten“ kostenlos aufstellen und wegräumen. Alle Stücke sind rein dekorativ.</p>' +
+      bedroomPieces.map(key => '<article>' + furnishingIcon(key) + '<h3>' + recipes[key].name + '</h3>' +
+        (w.pieces[key] ? '<button data-place="' + key + '">' + (w.pieces[key].shown ? 'Im Zimmer ansehen' : 'Zum Einrichten') + '</button>' :
+          purchase(key,'Herstellen')) + '</article>').join('') + '<button class="visit">Zum Schlafzimmer</button>'
   }
 
   function years(w) {
@@ -118,7 +126,7 @@ export function createWorkshop(state,actions,prices,readVolume) {
     const w = state.workshop
     dialog.querySelector('.book-tabs').hidden = !w
     for (const tab of dialog.querySelectorAll('.book-tabs button')) tab.setAttribute('aria-pressed',tab.dataset.shop === page)
-    body.innerHTML = {room,years,plans}[page](w)
+    body.innerHTML = {room,bedroom,years,plans}[page](w)
     $('shop-result').textContent = message
     if ($('year')) $('year').onchange = e => {
       year = Number(e.target.value)
@@ -155,16 +163,26 @@ export function createWorkshop(state,actions,prices,readVolume) {
       render(shop)
       dialog.scrollTop = 0
       dialog.querySelector('.book-tabs [aria-pressed=true]').focus()
-    } else if (button.matches('.visit')) {
+    } else if (button.matches('.visit,[data-place]')) {
       dialog.close()
       if (!actions.view.inside) $('enter').click()
+      if (page === 'bedroom') {
+        $('to-bedroom').click()
+        if (button.dataset.place) {
+          $('decorate').click()
+          document.querySelector('[data-decor="' + button.dataset.place + '"]').focus()
+        }
+        return
+      }
+      if (actions.view.bedroom) $('to-study').click()
       $('bench').focus()
     } else if (read !== undefined) {
       dialog.close()
       readVolume(year)
     } else if (buy && actions.workshop(craft,buy,year)) {
       render(page,buy === 'binding' ? 'Jahr ' + year + ' ist gebunden.' : recipes[buy].name + ' · fertig')
-      const selector = buy === 'bench' ? '[data-shop=room]' : buy === 'binding' ? '[data-read]' : '[data-piece="' + buy + '"]'
+      const selector = buy === 'bench' ? '[data-shop='+page+']' : buy === 'binding' ? '[data-read]' :
+        bedroomPieces.includes(buy) ? '[data-place="' + buy + '"]' : '[data-piece="' + buy + '"]'
       dialog.querySelector(selector).focus()
     } else if (piece && actions.workshop(furnish,piece)) {
       render(page)
@@ -202,7 +220,7 @@ export function createWorkshop(state,actions,prices,readVolume) {
       for (const b of body.querySelectorAll('[data-buy]')) {
         const key = b.dataset.buy
         b.disabled = !canCraft(state,key,year)
-        b.previousElementSibling.innerHTML = prices(Object.entries(recipes[key].price))
+        b.previousElementSibling.innerHTML = prices(Object.entries(recipes[key].price),bedroomPieces.includes(key))
       }
     }
     if (!last || last.second !== Math.floor(state.elapsed/1000)) {

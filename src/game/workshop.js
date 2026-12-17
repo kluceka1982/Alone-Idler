@@ -7,9 +7,16 @@ export const recipes = {
   rug: { name: 'Blauer Webteppich', price: { fish: 16000, coins: 36000 } },
   ship: { name: 'Modellschoner', price: { wood: 28000, coins: 42000 } },
   flowers: { name: 'Blumenkasten', price: { wood: 12000, coins: 18000 } },
+  runner: { name: 'Sternenteppich', price: { fish: 4500, coins: 7200 } },
+  drapes: { name: 'Nachtvorhang', price: { fish: 3000, coins: 5400 } },
+  lamp: { name: 'Messinglampe', price: { wood: 1200, coins: 6400 } },
+  picture: { name: 'Küstenbild', price: { wood: 1600, coins: 3200 } },
+  nightstand: { name: 'Nachttisch', price: { wood: 5200, coins: 4500 } },
   binding: { name: 'Jahrgang binden', price: { wood: 4000, fish: 2000, coins: 12000 } },
 }
 export const furniture = ['curtains','rug','ship','flowers']
+export const bedroomPieces = ['runner','drapes','lamp','picture','nightstand']
+const pieces = [...furniture,...bedroomPieces]
 export const goals = {
   wood: { label: 'Holz sammeln', unit: 'Holz', min: 10000 },
   fish: { label: 'Fischen', unit: 'Fisch', min: 5000 },
@@ -40,7 +47,7 @@ export function canCraft(state, key, year) {
   } else if (!w) return false
   else if (key === 'binding') {
     if (w.bound.includes(year) || !volumeYears(state).includes(year)) return false
-  } else if (!furniture.includes(key) || Object.hasOwn(w.pieces,key)) return false
+  } else if (!pieces.includes(key) || Object.hasOwn(w.pieces,key)) return false
   return Object.entries(recipes[key].price).every(([k,n]) => state[k] >= n)
 }
 
@@ -50,7 +57,7 @@ export function craft(state, key, year) {
   if (key === 'bench') {
     state.workshop = { built: state.elapsed, pieces: {}, years: {}, bound: [], plans: [], active: null }
   } else if (key === 'binding') state.workshop.bound.push(year)
-  else state.workshop.pieces[key] = { at: state.elapsed, shown: true }
+  else state.workshop.pieces[key] = { at: state.elapsed, shown: furniture.includes(key) }
   return true
 }
 
@@ -123,7 +130,7 @@ export function validWorkshop(state) {
   const date = v => count(v) && v >= w.built && v <= state.elapsed
   if (!object(w) || state.plot !== 2 || !date(w.built) || state.journal?.greenhouse > w.built ||
       !object(w.pieces) || !object(w.years) || !Array.isArray(w.bound) || !Array.isArray(w.plans)) return false
-  if (!Object.entries(w.pieces).every(([k,v]) => furniture.includes(k) && object(v) &&
+  if (!Object.entries(w.pieces).every(([k,v]) => pieces.includes(k) && object(v) &&
       date(v.at) && typeof v.shown === 'boolean')) return false
   const earned = { wood:0, fish:0, lit:0, ships:0 }
   for (const [key,totals] of Object.entries(w.years)) {

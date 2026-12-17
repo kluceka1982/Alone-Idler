@@ -166,7 +166,26 @@ const winterNight = {
 const days = [spring,summer,autumn,winter]
 const nights = [springNight,summerNight,autumnNight,winterNight]
 
-export function songFor({season,night}) {
+// A slow, rocking sixth with a single soft answer above each bass note.
+const lullaby = {
+  beat: 1.65, beats: 8,
+  phrases: [
+    [[43,50,59], [[1,67],[3,69],[4,71],[6,62]]],
+    [[40,47,55], [[0,64],[2,67],[5,62]]],
+    [[36,43,52], [[1,60],[3,64],[4,67],[6,69]]],
+    [[43,50,59], [[0,62],[2,59],[5,55]]],
+  ],
+  accompany(play,chord) {
+    chord.forEach((pitch,i)=>play(i*0.8,pitch,13,0.033,2.1))
+  },
+  lead(play,at,pitch) {
+    play(at,pitch,7,0.032,0.68)
+    play(at+0.12,pitch+12,4,0.004,0.9)
+  },
+}
+
+export function songFor({season,night},sleeping=false) {
+  if (sleeping) return lullaby
   return night ? nights[season] : days[season]
 }
 

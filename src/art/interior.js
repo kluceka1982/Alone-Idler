@@ -32,7 +32,7 @@ function glass(p,{width,height},{time,rain,sky,wind,particleStep=1},drawDrops) {
   }
 }
 
-function steam(p,x,y,time,strength) {
+export function steam(p,x,y,time,strength) {
   for(let i=0;i<16;i++) {
     const t=(i/16+time*0.37)%1
     const dx=Math.sin(t*7-time*2)*3*t+Math.cos(i)*t*2
@@ -42,7 +42,7 @@ function steam(p,x,y,time,strength) {
   p.ctx.globalAlpha=1
 }
 
-function fire(p,x,y,time) {
+export function fire(p,x,y,time) {
   const {rect,poly,oval,line}=p
   const flare=Math.sin(time*7)*0.08+Math.sin(time*13)*0.05
   p.ctx.save()
@@ -117,12 +117,20 @@ function fireAndLamp(p,l,time) {
   steam(p,l.tea,desk-17,time,0.7)
 }
 
-export function createInterior(layout,layer) {
-  const {pane}=layout
+export function createWindowGlass(pane,layer,room) {
   const window=surface(pane.width,pane.height)
   const drawDrops=createGlassRain(pane)
   const drawWinter=createWinterGlass(pane)
-  const drops=layer('room',window,pane.x,pane.y)
+  const drops=layer(room,window,pane.x,pane.y)
+  return frame=>{
+    glass(window,pane,frame,drawDrops)
+    drawWinter(window,frame)
+    drops.texture.source.update()
+  }
+}
+
+export function createInterior(layout,layer) {
+  const drawGlass=createWindowGlass(layout.pane,layer,'room')
   const walls=surface(layout.w,layout.h)
   const furniture=layer('room',walls)
   let previous,curtains
@@ -137,13 +145,11 @@ export function createInterior(layout,layer) {
         furniture.texture.source.update()
         previous=appearance
       }
-      glass(window,pane,frame,drawDrops)
-      drawWinter(window,frame)
-      drops.texture.source.update()
+      drawGlass(frame)
       const levels=roomLight(frame)
       roomShadows(front,layout,levels)
       if(workshop?.pieces.curtains?.shown) {
-        curtains??=createCurtains(pane)
+        curtains??=createCurtains(layout.pane)
         curtains(front,frame,workshop.pieces.flowers?.shown)
       }
       reflectedLight(front,layout,frame,levels)

@@ -26,7 +26,20 @@
           <button id="scope" class="spot" aria-label="Fernrohr – zum Felsbogen" title="Zum Felsbogen"></button>
           <button id="desk" class="spot" aria-label="Schreibtisch – Tagebuch öffnen" title="Tagebuch" aria-haspopup="dialog"></button>
           <button id="bench" class="spot" aria-label="Werkbank öffnen" title="Werkbank" aria-haspopup="dialog" hidden></button>
+          <button id="to-bedroom" class="frame">Schlafzimmer</button>
           <button id="exit" class="frame">Zurück zum Steg</button>
+          <section id="bedroom" aria-label="Schlafzimmer" hidden>
+            <div id="bed-tools" class="frame">
+              <div id="bed-status"><strong></strong><span></span></div>
+              <button id="sleep"></button>
+              <button id="decorate" aria-expanded="false" aria-controls="decor">Einrichten</button>
+              <button id="to-study">Zur Stube</button>
+            </div>
+            <div id="decor" class="frame" hidden>
+              <div id="placements"></div>
+              <button id="bed-bench" aria-haspopup="dialog">Zur Werkbank</button>
+            </div>
+          </section>
         </div>
       </div>
       <a id="trial" hidden href="./">Probewache · Zurück zum Spiel</a>
@@ -97,6 +110,10 @@
             <label><input id="audio" type="checkbox"> Musik und Geräusche</label>
             <div class="volumes">
               <p id="muted-hint">Schalte „Musik und Geräusche“ ein, um die Lautstärke beim Einstellen zu hören.</p>
+              <div class="channels">
+                <label><input type="checkbox" data-channel="music"> Musik</label>
+                <label><input type="checkbox" data-channel="environment"> Umgebung</label>
+              </div>
               <label>Musik <input type="range" data-volume="music"></label>
               <label>Umgebung <input type="range" data-volume="environment"></label>
               <label>Rückmeldungen <input type="range" data-volume="feedback"></label>
@@ -135,6 +152,12 @@
               <p>Beim Lagerfeuer auf den rechten Klippen kannst du Holz nachlegen. Jedes Stück brennt 30 Sekunden. Solange du keine Aufgabe hast, sitzt du am Feuer. Bei Regen erlischt es und brennt nach dem Schauer von selbst weiter.</p>
               <p>Unter „Ausbau“ verbesserst du mit Holz, Fisch und Münzen deine Ausrüstung und vergrößerst das Lager. Ab Lagerstufe 2 kannst du ein Gartenbeet anlegen, ab Stufe 4 ein Gewächshaus bauen. Währenddessen läuft deine Aufgabe weiter.</p>
               <p>Auch wenn du das Spiel schließt, geht die Arbeit auf der Insel weiter. Bei deiner Rückkehr werden bis zu acht Stunden angerechnet.</p>
+            </details>
+            <details><summary>Schlafzimmer und Energie</summary>
+              <p>Über „Aufgaben“ oder die Wärterstube kommst du ins Schlafzimmer. Stelle an der Werkbank unter „Schlafzimmer“ Möbel her. Unter „Einrichten“ kannst du sie kostenlos aufstellen oder wegräumen. Sie verändern keine Erträge.</p>
+              <p>Arbeit kostet Energie. Eine Pause am Feuer oder am Turm erholt dich, im Schlaf geht es viermal so schnell. Du kannst auch mit leerer Energie weiterarbeiten.</p>
+              <p>Von 21 bis 5 Uhr schläfst du auf Wunsch automatisch, sobald keine Aufgabe läuft und kein Holz mehr am Feuer liegt. Manuell kannst du jederzeit schlafen und beendest damit die laufende Aufgabe. Wie beim Aufgabenwechsel verfällt die angefangene Runde.</p>
+              <p>Wenn du selbst aufwachst oder eine Aufgabe beginnst, bleibst du für den Rest dieser Nacht wach. Um 5 Uhr stehst du auf. Auch bei 10 % Leuchtkraft ohne Ölreserve wachst du auf. Wähle dann „Lampe warten“.</p>
             </details>
             <details><summary>Küstendienst</summary>
               <p>Ab Lagerstufe 5 findest du unter „Ausbau“ → „Küste“ zwei Dienste. Setze Leuchttonnen für die Kutter, die Fisch bringen. Mit Proviant versorgst du die Flößer, die Holz liefern. Du kannst beide Dienste neben deiner Aufgabe nutzen, auch während deiner Abwesenheit.</p>
@@ -207,7 +230,8 @@
         <h2 id="workshop-title">Werkbank</h2>
         <div id="shop-stock" aria-label="Vorräte"></div>
         <div class="book-tabs" role="group" aria-label="Werkbank">
-          <button data-shop="room">Einrichtung</button>
+          <button data-shop="room">Stube</button>
+          <button data-shop="bedroom">Schlafzimmer</button>
           <button data-shop="years">Jahrgänge</button>
           <button data-shop="plans">Vorhaben</button>
         </div>

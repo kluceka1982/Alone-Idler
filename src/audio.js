@@ -21,10 +21,10 @@ export function createAudio() {
   let song = songFor({season:0,night:false}), track
   const voices = new Set()
   let sea, breeze, shower, noise, lastCue, muteTimer
-  let sounds, purr, glass, spatter, nextGull, nextCreak, nextShutter
+  let sounds, hearth, stove, purr, glass, spatter, nextGull, nextCreak, nextShutter
   let whistle, roof, wood, water, eaves, lastThunder, nextGale, nextHorn
   let birds, crickets, rustle, howl, campfire
-  let calm=0
+  let calm=0, sleeping=false, nightSea, mutedCoast=false
 
   function noiseBand(type,frequency,bus=outside,buffer=noise) {
     const source=context.createBufferSource()
@@ -68,7 +68,12 @@ export function createAudio() {
     room=context.createGain()
     room.gain.value=0
     room.connect(background)
+    // Keep the fire and cat running through sleep without bringing back
+    // the whole room (kettle, shutters, thunder) or restarting either loop.
+    hearth=context.createGain()
+    hearth.connect(buses.environment)
     sea=noiseBand('lowpass',870)
+    nightSea=noiseBand('lowpass',480,buses.environment)
     breeze=noiseBand('bandpass',250)
     shower=noiseBand('highpass',3200,background)
     // Short, irregular bursts baked into one loop. No per-spark sound nodes.
@@ -80,7 +85,7 @@ export function createAudio() {
       decay*=0.995
       crackle[i]=(Math.random()*2-1)*(0.025+decay)
     }
-    noiseBand('lowpass',2400,room,fire).gain.value=0.34
+    stove=noiseBand('lowpass',2400,hearth,fire)
     campfire=noiseBand('lowpass',2900,outside,fire)
     sounds=islandSounds(context)
     birds=noiseBand('highpass',1150,outside,sounds.birds)
@@ -90,7 +95,7 @@ export function createAudio() {
     noiseBand('lowpass',2900,room,sounds.kettle).gain.value=0.11
     glass=noiseBand('highpass',640,room,sounds.glass)
     spatter=noiseBand('lowpass',3100,room,sounds.spatter)
-    purr=noiseBand('lowpass',580,room,sounds.purr)
+    purr=noiseBand('lowpass',580,hearth,sounds.purr)
     whistle=noiseBand('bandpass',440,outside,sounds.whistle)
     roof=noiseBand('lowpass',1250,room,sounds.roof)
     wood=noiseBand('lowpass',1700,outside,sounds.wood)
@@ -116,10 +121,11 @@ export function createAudio() {
       const now=context.currentTime
       const gain=bus.gain
       // Start at the saved level, then smooth dragging and reach exact silence.
+      const target=levels[key+'Muted']===true ? 0 : position**2
       if (!loop) {
         gain.cancelScheduledValues(now)
-        gain.setValueAtTime(position**2,now)
-      } else ramp(gain,position**2,0.025)
+        gain.setValueAtTime(target,now)
+      } else ramp(gain,target,0.08)
     }
   }
 
@@ -157,15 +163,36 @@ export function createAudio() {
     param.setTargetAtTime(value,context.currentTime,seconds)
   }
 
-  function ambience(frame,pose,inside,catAction) {
+  function ambience(frame,pose,inside,catAction,bedroom=false) {
     if(!loop) return
     const {wind,surf,rain,snow=0,fog=0,sky,storm=0,thunderstorm=0,thunder,drips=0,seasonal,stillness=0}=frame
-    const levels=roomSounds(frame)
+    const levels=sleeping ? null : roomSounds(frame)
+    const study=inside && !sleeping && !bedroom ? 1-0.8*levels.lull : 0
+    const cat=catAction==='sleep'?0.21:catAction==='wash'?0.1:0
+    const fireLevel=bedroom ? (sleeping?0.09:0.14) : 0.34*study
+    const catLevel=bedroom ? (sleeping?0.04:0.065) : cat*study
+    fade(stove.frequency,bedroom?1350:2400,0.35)
+    fade(purr.frequency,bedroom?360:580,0.35)
+    fade(stove.gain,fireLevel,0.35)
+    fade(purr.gain,catLevel,catAction==='startle'?0.06:0.4)
+    fade(nightSea.gain,sleeping ? 0.058+0.018*Math.sin(context.currentTime*0.48) : 0,0.7)
+    if (sleeping) {
+      if (!mutedCoast) {
+        ramp(background.gain,0,1.3)
+        ramp(hearth.gain,1,1.3)
+        ramp(musicLevel.gain,1,1.3)
+        mutedCoast=true
+      }
+      fade(eaves.gain,0,0.5)
+      lastThunder=thunder
+      return
+    }
     const now=context.currentTime
     const hush=seasonal?.hush??0
-    if(calm!==stillness) {
+    if(mutedCoast || calm!==stillness) {
+      for(const bus of [background,hearth,musicLevel]) ramp(bus.gain,1-stillness,mutedCoast ? 1.3 : 0.12)
+      mutedCoast=false
       calm=stillness
-      for(const bus of [background,musicLevel]) ramp(bus.gain,1-stillness,0.12)
     }
     fade(outside.frequency,inside?660:18000*(1-hush)**3,0.21)
     const quiet=Math.max(0.91*levels.lull,hush)
@@ -176,7 +203,6 @@ export function createAudio() {
     fade(rustle.gain,(seasonal?.rustle??0)*0.15,0.3)
     fade(howl.gain,(seasonal?.howl??0)*0.13,0.65)
     fade(room.gain,inside?1-0.8*levels.lull:0,0.26)
-    fade(purr.gain,catAction==='sleep'?0.21:catAction==='wash'?0.1:0,catAction==='startle'?0.06:0.3)
     fade(glass.gain,levels.glass,0.25)
     fade(glass.frequency,1400-960*rain,0.24)
     fade(spatter.gain,levels.spatter,0.18)
@@ -269,8 +295,9 @@ export function createAudio() {
     music()
   }
 
-  function setMusic(date) {
-    const current = songFor(date)
+  function setMusic(date,asleep=false) {
+    sleeping=asleep
+    const current = songFor(date,sleeping)
     if (song===current) return
     song = current
     if (loop) startTrack()
@@ -304,7 +331,7 @@ export function createAudio() {
 
   function effect(kind) {
     // Automatic task rewards can arrive in the middle of the quiet spell.
-    if (!loop || (kind==='collect' && calm>0)) return false
+    if (!loop || (kind==='collect' && (calm>0 || sleeping)) || (sleeping && kind==='bell')) return false
     if(kind==='gull') {
       playSample(sounds.gull,buses.feedback)
       nextGull=context.currentTime+18+Math.random()*34

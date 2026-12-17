@@ -34,7 +34,7 @@ function local(p,x,y,draw) {
   p.ctx.restore()
 }
 
-function plank(p,x,y,w,h) {
+export function plank(p,x,y,w,h) {
   const {rect}=p
   rect(ink,x-1,y-1,w+2,h+3)
   rect(wood,x,y,w,h)
@@ -47,8 +47,8 @@ function plank(p,x,y,w,h) {
   }
 }
 
-function walls(p,l,rand,blue) {
-  const {w,h,floor,pane}=l
+export function masonry(p,l,rand,lights) {
+  const {w,h,floor}=l
   const {rect,line,poly}=p
   rect(ink,0,0,w,h)
   for(let row=0;row<floor;row+=16) {
@@ -71,7 +71,7 @@ function walls(p,l,rand,blue) {
     }
   }
   rect(p.gradient(0,floor,[[0,'#080c19a0'],[0.4,'#10142710'],[1,'#09081589']]),0,0,w,floor)
-  for(const [x,y,r] of [[l.stove,floor-60,112],[l.lamp,l.desk-33,125]]) {
+  for(const [x,y,r] of lights) {
     p.glow(x,y,r,'#e795464c')
   }
   for(let i=0;i<4;i++) {
@@ -97,6 +97,12 @@ function walls(p,l,rand,blue) {
       line('#2c1e2b88',x+b+dx*a/36,floor-11+a,x+b+dx*(a+9)/36,floor-2+a)
     }
   }
+}
+
+function walls(p,l,rand,blue) {
+  const {w,floor,pane}=l
+  masonry(p,l,rand,[[l.stove,floor-60,112],[l.lamp,l.desk-33,125]])
+  const {rect,line,poly}=p
   const rug=Math.round(w*0.23)
   const border=blue?['#101427','#e4ba70','#263655','#618998','#152239']:['#120f19','#c1864d','#59242b','#9c5330','#241421']
   const weave=blue?['#305074','#638999']:['#76332c','#ad6437']
@@ -124,6 +130,11 @@ function walls(p,l,rand,blue) {
   }
   p.oval('#080c1988',l.chair,floor+7,36,6)
   p.oval('#080b19a4',w/2,floor-5,Math.round((l.right-l.left)/2),8)
+  windowFrame(p,pane,rand)
+}
+
+export function windowFrame(p,pane,rand) {
+  const {rect}=p
   const {x,y,width,height,bottom}=pane
   rect(ink,x-6,y-6,width+12,height+12)
   rect('#5b4035',x-4,y-4,width+8,height+8)
@@ -202,7 +213,7 @@ function shelves(p,l,rand) {
   }
 }
 
-function stove(p,l) {
+export function stove(p,l) {
   const {rect,oval,line,poly}=p
   const {floor,stove:x,narrow}=l
   const top=floor-91

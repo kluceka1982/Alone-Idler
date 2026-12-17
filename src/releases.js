@@ -1,6 +1,21 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.20.2',
+    title: 'Zwischen zwei Wellen',
+    story: 'Heute Nacht habe ich noch eine Weile dem leisen Knistern im Ofen gelauscht. Immer wenn sich die Brandung zurückzog, hörte ich die Katze im Sessel schnurren.',
+  },
+  {
+    version: '0.20.1',
+    title: 'Der wärmste Platz',
+    story: 'Ich habe den alten Sessel oben ans Ofenfeuer gerückt. Bis ich die Stiefel ausgezogen hatte, lag die Katze schon zusammengerollt auf der Decke, die Nase zum Feuer.',
+  },
+  {
+    version: '0.20.0',
+    title: 'Unter der Wolldecke',
+    story: 'Heute habe ich den kleinen Nachttisch aus der Stube hinaufgetragen und den Teppich vor dem Bett ausgerollt. Als ich unter die Wolldecke schlüpfte, hörte ich durch das Rauschen der See noch ein paar leise Töne.',
+  },
+  {
     version: '0.19.1',
     title: 'Zu meinen Füßen',
     story: 'Am Steg warf ich den Möwen einen Fisch nach dem anderen zu. Später saß ich auf dem flachen Stein am Feuer, und die Katze rollte sich an meinen Stiefeln zusammen. Beim ersten Regentropfen war sie schon auf dem Weg zurück in die Stube.',

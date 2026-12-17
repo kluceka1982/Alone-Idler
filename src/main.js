@@ -4,6 +4,7 @@ import { load, save as persist, replacement } from './game/state.js'
 import { calendar } from './game/calendar.js'
 import { rememberWonder } from './game/wonders.js'
 import { advance, buy, selectTask, takeFish, addFirewood } from './game/rules.js'
+import { toggleSleep, wake } from './game/rest.js'
 import { provision, services, supplies } from './game/supplies.js'
 import { createUI } from './ui.js'
 import { createScene } from './scene.js'
@@ -36,15 +37,17 @@ function tick() {
   const now = Date.now()
   const offline = now - state.savedAt > 15000
   const wasLit = state.light > 0
+  const sleepSince = state.sleepSince
   const report = {}
   const gains = advance(state, now, report)
-  audio.setMusic(calendar(state.elapsed))
+  audio.setMusic(calendar(state.elapsed),state.sleepSince !== null)
   ui.update()
   ui.showGains(gains, offline ? report : null)
-  if (offline || report.finished || report.tide || report.discovery || report.cutters || report.rafts || report.plan) save(state)
+  if (offline || sleepSince !== state.sleepSince || report.finished || report.tide || report.discovery || report.cutters || report.rafts || report.plan) save(state)
   if (!offline && report.discovery) ui.showMessage('Neu im Fangbuch · ' + report.discovery, 3500)
   if (!offline && report.finished) ui.showMessage(supplies[report.finished].name + ' fertig', 5000)
   if (wasLit && !state.light && !offline) ui.showMessage('Das Leuchtfeuer ist aus. Wähle unter „Aufgaben“ die Option „Lampe warten“.',5000)
+  else if (report.alarm && !offline) ui.showMessage('Aufgewacht · Das Öl wird knapp. Wähle „Lampe warten“ unter „Aufgaben“.',5000)
   if (!offline && report.plan) ui.showMessage('Vorhaben erfüllt · Ein neuer Wimpel am Fenster',5000)
   if (gains.light || gains.fish || gains.wood) audio.effect('collect')
 }
@@ -61,7 +64,10 @@ async function setAudio(on) {
   }
 }
 
-const view=setupView(state.journal?.inside===true)
+const view=setupView(state.journal?.inside===true,state.bedroom,open=>{
+  state.bedroom=open
+  save(state)
+})
 const ui = createUI(state, {
   view,
   storage,
@@ -88,9 +94,27 @@ const ui = createUI(state, {
     tick()
     const spend = key === 'wood' ? addFirewood : takeFish
     if (!spend(state,amount)) return false
+    wake(state)
     audio.effect(key === 'wood' ? 'select' : 'gull')
     save(state)
     return true
+  },
+  sleep() {
+    const sleeping = state.sleepSince !== null
+    tick()
+    // The automatic transition may already have fulfilled the click.
+    if (sleeping !== (state.sleepSince !== null)) return true
+    if (!toggleSleep(state)) return false
+    audio.setMusic(calendar(state.elapsed),state.sleepSince !== null)
+    save(state)
+    return true
+  },
+  automatic(on) {
+    tick()
+    state.autoSleep=on
+    state.awakeUntil=0
+    tick()
+    save(state)
   },
   select(key) {
     tick()

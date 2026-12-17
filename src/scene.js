@@ -5,6 +5,7 @@ import { strand, west } from './art/discoveries.js'
 import { shipping } from './art/shipping.js'
 import { roomLayout } from './art/study.js'
 import { createInterior } from './art/interior.js'
+import { createBedroom } from './art/bedroom.js'
 import { createCat, drawCoastCat } from './art/cat.js'
 import { Application } from 'pixi.js'
 import { surface } from './art/pixels.js'
@@ -34,7 +35,7 @@ export async function createScene(canvas, state, controls, ambience, observe) {
   const particleStep = createParticleStep()
   document.addEventListener('visibilitychange',()=>particleStep(0))
   const stepCat = createCat(calendar(state.elapsed).day)
-  let room, inside, bearings
+  let room, inside, bearings, bedroom, upstairs
   const { camera } = frame
   const { layer, placeBeam, clear, showRoom, inSight } = createLayers(app.stage)
   const game = canvas.parentElement
@@ -107,6 +108,7 @@ export async function createScene(canvas, state, controls, ambience, observe) {
     front = surface(w,h)
     particles = layer('foreground',front)
     room = null
+    bedroom = null
     inside = undefined
     lastAppearance = appearance()
   }
@@ -125,7 +127,7 @@ export async function createScene(canvas, state, controls, ambience, observe) {
     if (!world) return
     if (appearance() !== lastAppearance) rebuild()
     const current = frame.step(ticker.deltaMS,world,state)
-    current.particleStep = particleStep(state.motion && ticker.started && !document.hidden ? ticker.elapsedMS : 0)
+    current.particleStep = current.sleeping ? 4 : particleStep(state.motion && ticker.started && !document.hidden ? ticker.elapsedMS : 0)
     const { time, light, rain, sky } = current
     // At midnight the moon alone changes. Keep the cloud banks, weather,
     // island and room textures alive until the season actually turns.
@@ -140,15 +142,17 @@ export async function createScene(canvas, state, controls, ambience, observe) {
     shade.alpha=(0.36*(1-sky.daylight)+0.16*(1-sky.direct)+0.08*rain+
       0.1*current.storm+0.15*current.thunderstorm)*(1-current.flash*0.6)
     forest.position.set(current.x-48,current.landY)
-    if (inside !== controls.inside) {
+    if (inside !== controls.inside || upstairs !== controls.bedroom) {
       inside = controls.inside
-      if (inside) {
+      upstairs = controls.bedroom
+      if (upstairs) bedroom ??= createBedroom(world,layer)
+      else if (inside) {
         room ??= createInterior(world.roomLayout,layer)
       }
-      const pane=inside ? room.layout.pane : null
+      const pane=upstairs ? bedroom.pane : inside ? room.layout.pane : null
       bearings=signalLayout(world,pane)
-      if(inside) controls.arrange(room.layout,world,bearings)
-      showRoom(world,pane)
+      if(inside && !upstairs) controls.arrange(room.layout,world,bearings)
+      showRoom(world,pane,upstairs)
     }
     if (!inside) controls.positionDoor(current,world)
     glow.position.set(current.lampX,current.lampY)
@@ -188,10 +192,12 @@ export async function createScene(canvas, state, controls, ambience, observe) {
     water.texture.source.update()
     const pose = keeperPose(state,world.layout,time,controls.feeding,current.fire)
     const clue = inside && lights===2 && journal.cat===undefined
-    const cat = stepCat(current,world.roomLayout,state.workshop?.pieces.rug?.shown,{
+    const cat = upstairs ? {action:'sleep'} : stepCat(current,world.roomLayout,state.workshop?.pieces.rug?.shown,{
       camp:world.layout.camp,join:pose.atFire && !clue,inside,
     })
-    if (inside) {
+    if (upstairs) {
+      bedroom.draw(current,state.workshop?.pieces)
+    } else if (inside) {
       const {pane}=room.layout
       if(clue) {
         const lookingRight=state.journal.shore!==undefined
@@ -223,9 +229,9 @@ export async function createScene(canvas, state, controls, ambience, observe) {
       drawSnow(front,world,current,2)
       particles.texture.source.update()
     }
-    ambience(current,pose,inside,cat.place==='camp'?null:cat.action)
+    ambience(current,pose,inside,cat.place==='camp'?null:cat.action,upstairs)
     const {wonder}=current
-    if(wonder?.alpha>=0.5 && journal[wonder.key]===undefined &&
+    if(!upstairs && wonder?.alpha>=0.5 && journal[wonder.key]===undefined &&
        Math.abs(state.elapsed-lastProbe)>=200 && !document.hidden && !document.querySelector('dialog[open]')) {
       lastProbe=state.elapsed
       if(inSight(world,current,sight,controls)) observe(wonder.key)

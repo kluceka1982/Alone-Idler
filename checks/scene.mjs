@@ -9,6 +9,9 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import save from './save.json' with { type: 'json' }
 
 const record = process.argv.includes('--record')
+// These reference frames deliberately pose an awake, idle keeper at night.
+// The UI timer can otherwise put him to sleep between two stopped frames.
+save.autoSleep = false
 const dir = 'checks/evening'
 const cases = [
   // Name, elapsed seconds, sweep seconds, charge, lens, pointer

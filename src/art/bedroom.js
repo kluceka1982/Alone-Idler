@@ -1,0 +1,271 @@
+import { random, surface } from './pixels.js'
+import { masonry, plank, windowFrame } from './study.js'
+import { bedsideLamp, curtain, nightstand } from './furnishings.js'
+import { createWindowGlass } from './interior.js'
+import { bedroomWall, candle } from './bedroomWall.js'
+import { hearth, firelight } from './hearth.js'
+import { bedroomPieces } from '../game/workshop.js'
+
+const ink='#141323', honey='#ffcb74', wood='#86412c', cream='#ffe3ac'
+
+export function bedroomLayout(w,h) {
+  const scale=Math.min(1.1,w/380)
+  const extra=w-380*scale
+  const stove=Math.round(42*scale+extra*0.32)
+  const chair=stove+Math.round(89*scale)
+  const bed=Math.round(222*scale+extra*0.58)
+  const floor=Math.round(h*0.72)-Math.round(Math.max(0,325-h)*0.14)
+  const seat=floor+Math.round(18*scale)
+  const left=stove+Math.round((h>355?17:39)*scale)
+  const width=bed-left+Math.round(12*scale)
+  const bottom=floor-Math.round(69*scale), y=Math.max(36,Math.min(76,Math.round(h*0.15)),bottom-206)
+  const pane={x:left,y,width,height:bottom-y,bottom,cols:width<145?3:5,rows:Math.max(2,Math.round((bottom-y)/49))}
+  return {w,h,bed,floor,pane,stove,chair,seat,scale}
+}
+
+function cot(p,x,y,sleeping) {
+  const {rect,poly,oval,line,ctx}=p
+  ctx.save()
+  ctx.translate(x,y)
+  oval('#0d0e1aa6',77,0,85,9)
+  // Turned posts, pine rails and a down pillow.
+  for(const a of [0,143]) {
+    const top=a ? -41 : -59
+    rect(ink,a,top,10,5-top)
+    rect(wood,a+2,top+1,6,2-top)
+    rect('#e59046',a+2,top+1,2,-top)
+    oval(ink,a+4,top-3,6)
+    oval('#b96938',a+4,top-3,4)
+    rect(honey,a+2,top-6,3,2)
+    for(const b of [top+2,top+6,-5]) rect('#d08042',a,b,9,2)
+  }
+  rect(ink,8,-33,136,24)
+  rect('#c79468',10,-31,132,14)
+  plank(p,8,-16,136,7)
+  for(const a of [14,135]) oval(honey,a,-13,1)
+  poly('#a56f55',9,-30,9,-45,15,-51,44,-45,54,-31)
+  poly(cream,10,-33,11,-45,15,-49,41,-44,50,-32)
+  line('#fff5cc',15,-48,32,-45,2)
+  rect('#daa16d',12,-35,31,3)
+  if(sleeping) {
+    // The keeper's silver beard rests above the turned edge of the quilt.
+    oval(ink,33,-42,14,12)
+    oval('#716263',32,-43,12,10)
+    oval('#da8d5c',36,-43,10,8)
+    poly('#c9b698',28,-48,37,-52,32,-45,29,-39,23,-40)
+    oval('#9e8d7e',41,-36,10,6)
+    oval('#dbc8a1',41,-38,7,3)
+    rect('#efa76c',43,-44,6,4)
+    rect(ink,38,-44,5)
+    rect('#724637',39,-45,3)
+    poly(ink,17,-43,18,-54,28,-61,41,-59,45,-52,31,-50)
+    poly('#bd572b',19,-47,21,-54,30,-59,40,-57,43,-53,30,-52)
+    line('#ee9742',20,-49,40,-57,2)
+    oval(cream,16,-45,3)
+  }
+  const top=sleeping ? -47 : -39
+  poly(ink,49,top,68,top-2,96,-40,133,-38,143,-33,143,-14,46,-14)
+  poly('#255269',50,top+1,68,top,96,-38,133,-36,142,-32,142,-16,48,-16)
+  poly('#4c9296',50,top+1,68,top,96,-38,133,-36,141,-32,98,-33,49,top+7)
+  line('#93bfb3',52,top+1,68,top)
+  line('#6cb2af',69,top,95,-38)
+  for(let a=66;a<143;a+=14) {
+    const b=-31+Math.min(0,Math.round((a-98)/5))*(sleeping?1:0)
+    poly('#316d80',a,b,a+6,b+6,a,b+12,a-6,b+6)
+    line('#8dbaab',a-5,b+6,a,b+1)
+    rect(honey,a-1,b+5,3,3)
+  }
+  rect('#142d44',48,-20,94,5)
+  rect('#cc9759',48,-19,94,1)
+  for(let a=55;a<142;a+=6) rect('#69a5ae',a,-16,2,4+a%4)
+  poly('#9b6849',46,top,56,top-2,61,-15,51,-13,45,-22)
+  poly(cream,47,top,55,top-1,58,-18,52,-16,47,-22)
+  line('#fff9dc',47,top+1,50,-23,2)
+  if(sleeping) {
+    oval('#82452c',56,top+6,6,4)
+    oval('#f3b179',56,top+5,5,3)
+    rect('#ffd69a',54,top+3,4)
+  }
+  ctx.restore()
+}
+
+function runner({rect,line,poly},x,y,radius) {
+  for(let i=0;i<36;i++) {
+    const r=radius+Math.floor(i/2)-5
+    const edge=Math.min(i,35-i)
+    rect([ink,'#582136',honey,'#b84d36','#ee9761',ink,'#d57246'][edge]??'#813548',x-r,y+i,2*r)
+    for(const dir of [-1,1]) {
+      if(!(i%2)) line('#eaae71',x+dir*r,y+i,x+dir*(r+6),y+i+1)
+      if(edge>2) rect(honey,x+dir*(r-5),y+i,2)
+    }
+  }
+  const count=Math.floor((radius-18)/30)
+  const step=Math.round((radius-10)/(count+0.5))
+  for(let j=-count;j<=count;j++) {
+    const a=x+j*step, b=y+18
+    for(const [i,r] of [16,13,10].entries()) poly(['#4d2335','#dd724d','#492e45'][i],
+      a-r,b,a,b-r*0.62,a+r,b,a,b+r*0.62)
+    poly(honey,a-8,b,a-2,b-2,a,b-6,a+2,b-2,a+8,b,a+2,b+2,a,b+6,a-2,b+2)
+    rect(cream,a-1,b-1,3,3)
+    if(j<count) for(const d of [-1,1]) {
+      const m=a+Math.round(step/2)
+      line('#dc7045',m-6,b+d*9,m,b+d*4)
+      line('#dc7045',m+6,b+d*9,m,b+d*4)
+      rect(honey,m-1,b+d*8,3,2)
+    }
+  }
+}
+
+function seaChest(p,x,y) {
+  const {rect,oval,line}=p
+  oval('#0c0b1b8c',x+2,y,38,5)
+  rect(ink,x-31,y-27,62,27)
+  for(let i=0;i<4;i++) {
+    rect(i===0?'#87442a':'#64302a',x-29,y-26+i*6,58,5)
+    rect('#b86e39',x-29,y-26+i*6,57)
+  }
+  for(const a of [-23,17]) {
+    rect(ink,x+a,y-27,6,26)
+    rect('#525269',x+a+1,y-26,3,24)
+    for (const b of [-24,-17,-5]) rect('#daa15a',x+a+1,y+b,2)
+  }
+  rect(ink,x-5,y-23,10,10)
+  rect('#c07a39',x-4,y-22,8,7)
+  rect(honey,x-4,y-22,7)
+  rect(ink,x-1,y-20,2,4)
+  // A glass fishing float in its knotted net.
+  oval(ink,x-9,y-42,16)
+  oval('#204056',x-9,y-42,14)
+  oval('#30767b',x-12,y-45,10)
+  for(const a of [-1,1]) {
+    line('#be8b55',x-9,y-58,x-9+8*a,y-42)
+    line('#986644',x-9,y-27,x-9+8*a,y-42)
+    line('#986644',x-9+14*a,y-47,x-9,y-37)
+  }
+  rect('#784335',x-13,y-61,8,6)
+  rect(honey,x-13,y-60,8)
+  rect('#ffe5a0',x-18,y-49,3,4)
+  rect('#84d4ce',x-14,y-51,3)
+}
+
+function paint(p,l,shown,sleeping) {
+  const {bed:x,floor:y,pane,w,h,scale,chair}=l
+  const {rect,oval}=p
+  const rand=random(711)
+  masonry(p,l,rand,[[x+62,y-60,112],[x-30,y-57,125],[l.stove,y-60,100]])
+  for(let a=0;a<w;a+=13) {
+    rect(ink,a,y-45,13,35)
+    rect(['#593232','#472733','#62372e'][rand(0,2)],a+1,y-44,11,32)
+    rect('#a65d3b',a+1,y-44,1,29)
+    for(let i=0;i<5;i++) rect('#2b162b66',a+rand(2,9),y-rand(21,38),1,rand(3,8))
+  }
+  plank(p,0,y-48,w,5)
+  plank(p,0,y-17,w,5)
+  rect(p.gradient(y,h,[[0,'#1c112100'],[1,'#0c1021dd']]),0,y,w,h-y)
+  const foot=x+Math.round(153*scale)
+  if(w-foot>55) seaChest(p,Math.round((foot+w)/2),y-4)
+  windowFrame(p,pane,rand)
+  const {x:left,width,bottom}=pane
+  if(shown.drapes) {
+    plank(p,left-11,pane.y-8,width+22,4)
+    for(const dir of [1,-1]) {
+      const a=dir===1 ? left-4 : left+width+4
+      oval(honey,a-7*dir,pane.y-6,3)
+      curtain(p,a,pane.y-4,dir,pane.height+5)
+    }
+  }
+  bedroomWall(p,l,shown.picture)
+  const ledge=left+width-30
+  for(const [i,c] of ['#9d573a','#346483','#944234'].entries()) {
+    const a=ledge-10+i%2*4, b=bottom-5-i*5
+    rect(ink,a-1,b-1,26,6)
+    rect(c,a,b,24,4)
+    rect('#efbd7c',a+2,b+1,19,2)
+  }
+  candle(p,ledge,bottom-15,12)
+  if(width>135) candle(p,ledge-20,bottom,14)
+  if(shown.runner) runner(p,Math.round((chair+foot)/2)-7,y+7,Math.round((foot-chair)/2)-8)
+}
+
+function furniture(p,l,shown,sleeping) {
+  const {bed:x,floor:y}=l
+  const {rect,oval,ctx,glow}=p
+  ctx.save()
+  ctx.translate(x,y)
+  if(shown.nightstand) {
+    oval('#110d1f99',-23,1,23,4)
+    nightstand(p,-24,1)
+  }
+  cot(p,0,0,sleeping)
+  if(shown.lamp) {
+    const base=shown.nightstand ? -30 : 0
+    bedsideLamp(p,-24,base)
+    ctx.globalCompositeOperation='screen'
+    glow(-24,base-19,74,'#ff8b219c')
+    glow(-24,base-19,19,'#ffdf84bc')
+    ctx.globalCompositeOperation='source-over'
+  }
+  if(sleeping) {
+    for(const [a,b] of [[135,1],[146,5]]) {
+      oval('#0a0c1b9c',a-5,b,13,3)
+      rect(ink,a-6,b-18,12,18)
+      oval(ink,a-6,b-4,9,4)
+      rect('#593124',a-5,b-16,9,12)
+      rect('#945332',a-6,b-16,11,3)
+      rect('#d48644',a-6,b-16,10)
+      oval('#653426',a-7,b-5,7,3)
+      rect('#b66535',a-12,b-7,4)
+      rect('#33202b',a-14,b-3,18)
+    }
+  }
+  ctx.restore()
+  hearth(p,l)
+}
+
+export function createBedroom({w,h},layer) {
+  const layout=bedroomLayout(w,h), room=surface(w,h)
+  const {pane,bed,floor,stove,scale}=layout
+  const drawGlass=createWindowGlass(pane,layer,'bedroom')
+  const walls=layer('bedroom',room)
+  // Draw furniture at native resolution. Scale the finished pixels together
+  // so adjacent stitches and the thin iron bars don't blur into each other.
+  const front=surface(Math.round(w/scale),Math.round(h/scale))
+  const local={}
+  for(const key of ['bed','floor','seat','stove','chair']) local[key]=Math.round(layout[key]/scale)
+  const warmth=layer('bedroom',front)
+  warmth.width=w
+  warmth.height=h
+  const light=surface(w,h)
+  light.rect('#100d291c',0,0,w,h)
+  for(const a of [0,w]) light.glow(a,h*0.6,Math.round(w*0.18),'#080d2266')
+  light.glow(bed+46,floor-42,158,'#ff7b2226')
+  light.glow(stove+23,floor-52,103,'#ff752522')
+  light.ctx.clearRect(pane.x,pane.y,pane.width,pane.height)
+  const evening=layer('bedroom',light)
+  let previous,lastTime
+  return {
+    pane,
+    draw(frame,pieces) {
+      const {time,sky,sleeping}=frame
+      drawGlass(frame)
+      evening.alpha=1-sky.daylight*0.85
+      const key=[sleeping,...bedroomPieces.map(k=>!!pieces?.[k]?.shown)].join()
+      if(previous!==key) {
+        previous=key
+        const shown=Object.fromEntries(bedroomPieces.map(k=>[k,pieces?.[k]?.shown]))
+        paint(room,layout,shown,sleeping)
+        front.ctx.clearRect(0,0,front.canvas.width,front.canvas.height)
+        furniture(front,local,shown,sleeping)
+        room.ctx.drawImage(front.canvas,0,0,w,h)
+        walls.texture.source.update()
+        lastTime=undefined
+      }
+      if(lastTime!==time) {
+        front.ctx.clearRect(0,0,front.canvas.width,front.canvas.height)
+        firelight(front,local,time)
+        warmth.texture.source.update()
+        lastTime=time
+      }
+    },
+  }
+}
