@@ -339,12 +339,18 @@ export function createUI(state, actions) {
   }
   function applyMotion() {
     document.documentElement.classList.toggle('still', !state.motion)
+    $('#lightning').disabled = !state.motion
+    $('#lightning').checked = state.motion && state.lightning !== false
     if (!state.motion) for (const effect of $('.wallet').getAnimations({subtree:true})) effect.cancel()
   }
   applyMotion()
   $('#motion').onchange = e => {
     state.motion = e.target.checked
     applyMotion()
+    actions.save()
+  }
+  $('#lightning').onchange = e => {
+    state.lightning = e.target.checked
     actions.save()
   }
   for (const slider of document.querySelectorAll('[data-volume]')) {

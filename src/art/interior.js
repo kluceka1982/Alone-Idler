@@ -83,7 +83,7 @@ function fire(p,x,y,time) {
   p.ctx.restore()
 }
 
-function light(p,l,{time,sky}) {
+function light(p,l,{time,sky,flash}) {
   const {rect,oval,poly,ctx}=p
   const {stove,floor,lamp,desk}=l
   // The pane remains transparent. Warm light falls only on the sill and room.
@@ -99,6 +99,12 @@ function light(p,l,{time,sky}) {
     const a=l.pane.x+i*span+slant
     const b=a+span-4
     poly('#ffedb937',a,floor+1,b,floor+1,b+slant/3,l.h,a+slant/3,l.h)
+  }
+  if(flash) {
+    ctx.globalAlpha=flash*0.55
+    const {x,bottom,width}=l.pane
+    poly('#c4dfff72',x,bottom,x+width,bottom,x+width+64,l.h,x+19,l.h)
+    p.glow(x+width/2,bottom,104,'#b1ceffad')
   }
   ctx.globalAlpha=1
   fire(p,stove+6,floor-37,time)

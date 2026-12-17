@@ -44,6 +44,10 @@ Nur der freie Platz im Lager kann Ladung aufnehmen. Das Logbuch zählt die Ankü
 
 Zwischen klaren Tagen und dichtem Wolkenhimmel ziehen unterschiedlich lange Schauer über die Insel. Bevor die ersten Tropfen fallen, wird die See grau und der Wind frischt auf. Bei Nieselregen bleibt das Wasser ruhig. Im Landregen ziehen lange Tropfen über die Scheiben. Bei Seenebel verschwindet der Felsbogen.
 
+Selten zieht ein Küstensturm auf. Dann biegen sich die Kiefern und Gischt steigt an den Felsen auf. Bei Gewitter leuchten die Wellenkämme kurz auf, einige Sekunden später hörst du den Donner. Nach dem Regen tropft es noch von der Traufe und das Licht spiegelt sich auf den nassen Steinen und Stegbrettern.
+
+Unter **Einstellungen → Blitze bei Gewitter** kannst du das Aufleuchten unabhängig vom Ton abschalten. Bei ausgeschalteten Animationen bleiben Blitze immer aus. Der Regler **Umgebung** steuert auch Donner, Wind und Regen.
+
 Das Wetter folgt der Inselzeit, auch während deiner Abwesenheit. Du siehst denselben Schauer am Steg und durch das Fenster der Stube. Auch mit ausgeschalteter Bewegung ändern sich Licht, Bewölkung und Sichtweite. Das Wetter hat keinen Einfluss auf deine Erträge.
 
 ## Werkbank und Wärterstube

@@ -2,6 +2,7 @@ import { random, surface } from './pixels.js'
 import { headlands, offshoreRocks } from './coast.js'
 import { daylightAt } from '../game/calendar.js'
 import { weatherAt } from '../game/weather.js'
+import { stormSky } from './squall.js'
 
 const cloudBanks = [
   { altitude:0.72, depth:0.42, speed:0.75, seed:640,
@@ -79,13 +80,16 @@ function mist(width, near) {
 }
 
 // One smooth gust drives the trees, sea, air and ambient sound together.
-export function coastalWeather(elapsed,motion) {
-  const { clouds,fog,rain,wind:mean } = weatherAt(elapsed)
+export function coastalWeather(elapsed,motion,lightning=true) {
+  const weather = weatherAt(elapsed)
+  const { wind:mean,storm } = weather
   const t = elapsed/1000
   const pulse = (1+Math.sin(t*0.52+0.74*Math.sin(t*0.26)))/2
-  const wind = motion ? mean*(0.78+0.96*pulse**3) : mean
+  const wind = motion ? Math.min(1,mean*(0.78+0.96*pulse**3)) : mean
   const swell = motion ? (1+Math.sin(t*1.52+0.38*Math.sin(t*0.57)))/2 : 0.5
-  return { clouds, fog, rain, wind, swell, surf: (0.25+0.75*wind)*swell }
+  const surf=(0.25+0.75*wind)*(swell+(1-swell)*storm*0.52)
+  const flash=motion && lightning ? weather.flash ?? 0 : 0
+  return { ...weather, flash, wind, swell, surf }
 }
 
 export function sunlight(hour, extension=0) {
@@ -129,6 +133,7 @@ export function atmosphere(layer, width, height, horizon, mapped) {
       day: layer(atlas.day,0,y),
     }
   })
+  const squall=stormSky(layer,width,horizon)
   const coast=layer(headlands(width,mapped),0,horizon-50)
   const haze=surface(width,height)
   haze.rect(haze.gradient(horizon-115,horizon+82,[
@@ -138,7 +143,9 @@ export function atmosphere(layer, width, height, horizon, mapped) {
   const far = layer(mist(width,false),0,horizon-33)
   const rocks = layer(offshoreRocks(width),0,horizon)
   const near = layer(mist(width,true),0,horizon-6)
-  return ({driftTime,sky,shift,wind,rain,clouds,fog}) => {
+  return frame => {
+    const {driftTime,sky,shift,wind,rain,clouds,fog}=frame
+    squall(frame)
     grey.alpha=sky.daylight*clouds**2*0.85
     dark.alpha=clouds**2*(1-sky.daylight*(0.88-rain*0.38))
     for (const [i,bank] of banks.entries()) {

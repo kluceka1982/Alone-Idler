@@ -58,7 +58,7 @@ function valid(data) {
 }
 
 export function exportProgress(state, trial) {
-  const { sound, motion, volumes, ...progress } = state
+  const { sound, motion, lightning, volumes, ...progress } = state
   return JSON.stringify({ format: 'alone-v1', trial, progress })
 }
 
@@ -85,7 +85,9 @@ export function importProgress(text, trial) {
 export function replacement(state, now, trial, imported) {
   const fresh = imported ?? (trial ? trialWatch(newGame(now)) : newGame(now))
   const { sound, motion, volumes } = state
-  return { ...fresh, savedAt: now, sound, motion, volumes }
+  const result = { ...fresh, savedAt: now, sound, motion, volumes }
+  if (typeof state.lightning === 'boolean') result.lightning = state.lightning
+  return result
 }
 
 // Older saves can exceed capacity. Keep the surplus but end the task.

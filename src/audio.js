@@ -8,6 +8,7 @@ export function createAudio() {
   const voices = new Set()
   let sea, breeze, shower, noise, lastCue, muteTimer
   let sounds, purr, glass, nextGull, nextCreak
+  let whistle, roof, wood, water, eaves, lastThunder, nextGale, nextHorn
 
   function noiseBand(type,frequency,bus=outside,buffer=noise) {
     const source=context.createBufferSource()
@@ -62,6 +63,11 @@ export function createAudio() {
     noiseBand('lowpass',2900,room,sounds.kettle).gain.value=0.11
     glass=noiseBand('highpass',640,room,sounds.glass)
     purr=noiseBand('lowpass',580,room,sounds.purr)
+    whistle=noiseBand('bandpass',440,outside,sounds.whistle)
+    roof=noiseBand('lowpass',1250,room,sounds.roof)
+    wood=noiseBand('lowpass',1700,outside,sounds.wood)
+    water=noiseBand('highpass',1350,outside,sounds.water)
+    eaves=noiseBand('lowpass',2250,buses.environment,sounds.eaves)
   }
 
   function setLevels(levels={}) {
@@ -111,11 +117,12 @@ export function createAudio() {
     source.start()
   }
 
-  function ambience({wind,surf,rain,fog=0,sky},pose,inside,catAction) {
+  function ambience({wind,surf,rain,fog=0,sky,storm=0,thunderstorm=0,thunder,drips=0},pose,inside,catAction) {
     if(!loop) return
     const now=context.currentTime
     outside.frequency.setTargetAtTime(inside?660:18000,now,0.21)
-    coast.gain.setTargetAtTime(inside?0.28:1,now,0.22)
+    const lull=drips*(1-rain)*(1-Math.max(storm,thunderstorm))
+    coast.gain.setTargetAtTime((inside?0.28:1)*(1-0.58*lull),now,0.22)
     room.gain.setTargetAtTime(inside?1:0,now,0.26)
     purr.gain.setTargetAtTime(catAction==='sleep'?0.21:catAction==='wash'?0.1:0,now,0.3)
     glass.gain.setTargetAtTime(rain*(0.14+0.18*wind),now,0.25)
@@ -125,10 +132,28 @@ export function createAudio() {
     breeze.frequency.setTargetAtTime(160+wind*350,now,0.17)
     shower.gain.setTargetAtTime(rain*(inside?0.083:0.067),now,0.25)
     shower.frequency.setTargetAtTime(4800-1600*rain,now,0.25)
+    roof.gain.setTargetAtTime(rain*0.31,now,0.28)
+    wood.gain.setTargetAtTime(rain*0.27,now,0.25)
+    water.gain.setTargetAtTime(rain*0.15,now,0.25)
+    eaves.gain.setTargetAtTime(drips*(0.31-0.22*rain),now,0.45)
+    whistle.gain.setTargetAtTime(Math.max(0,wind-0.58)*0.46+storm*0.09,now,0.35)
+    whistle.frequency.setTargetAtTime(280+wind*245,now,0.28)
+    if(thunder!=null && thunder!==lastThunder) {
+      playSample(sounds.thunder,outside)
+      lastThunder=thunder
+    }
+    if(storm>0.6 && now>=nextGale) {
+      playSample(Math.random()<0.5?sounds.rope:sounds.posts,outside)
+      nextGale=now+5+Math.random()*9
+    }
+    if(fog>0.9 && now>=nextHorn) {
+      playSample(sounds.horn,outside)
+      nextHorn=now+72+Math.random()*74
+    }
     // Audio time keeps running with reduced motion. Changing views doesn't
     // restart the wait or leave a queue of calls to replay after a pause.
     if(now>=nextGull) {
-      if(sky.daylight>0.1 && rain<0.7 && wind<0.65 && fog<0.7) playSample(sounds.gull,outside)
+      if(sky.daylight>0.1 && rain<0.7 && wind<0.65 && fog<0.7 && storm+thunderstorm<0.25) playSample(sounds.gull,outside)
       nextGull=now+18+Math.random()*34
     }
     if(now>=nextCreak && (wind>0.45 || surf>0.4 || now-nextCreak>5)) {
@@ -212,6 +237,8 @@ export function createAudio() {
     output.gain.setTargetAtTime(0.45,context.currentTime,0.06)
     nextGull=context.currentTime+4+Math.random()*5
     nextCreak=context.currentTime+9+Math.random()*6
+    nextGale=context.currentTime+3
+    nextHorn=context.currentTime+18
     startTrack()
   }
 

@@ -216,7 +216,12 @@ async function keyboard() {
   await focused('#audio')
   for (let i=0;i<4;i++) await press('Tab')
   await focused('#motion')
+  await press('Tab')
+  await focused('#lightning')
   await press('Space')
+  await press('Shift+Tab')
+  await press('Space')
+  assert.ok(await page.locator('#lightning').isDisabled())
   await press('Escape')
   await focused('#settings')
   await page.evaluate(()=>{window.now=1000;watch.tick()})
@@ -240,6 +245,7 @@ async function keyboard() {
   await focused('#journal')
   const saved=await page.evaluate(()=>readSave())
   assert.equal(saved.motion,false)
+  assert.equal(saved.lightning,false)
   assert.equal(saved.task,'wood')
   assert.equal(saved.fish,seed.fish+12)
   assert.equal(saved.coins,seed.coins+12)
@@ -258,7 +264,8 @@ async function matrix(page) {
     const check=(ok,message)=>{ if(!ok) throw Error(message+' '+[s.elapsed,s.light,s.motion,plane('room').visible]) }
     let count=0
     for (const [elapsed,weather] of [[990000,'sun'],[90000,'rain'],[630000,'fog'],[270000,'night'],
-      [11220000,'drizzle'],[13920000,'overcast'],[1170000,'broken']]) {
+      [11220000,'drizzle'],[13920000,'overcast'],[1170000,'broken'],
+      [3400000,'storm'],[3746840,'lightning'],[220000,'drips']]) {
       for (const light of [0,1,100]) for (const motion of [false,true]) {
         Object.assign(s,{elapsed,light,motion})
         const frames=[]
@@ -270,9 +277,10 @@ async function matrix(page) {
           const t=window.frame.time
           tick()
           tick()
-          const {time,sky,rain,clouds,fog}=window.frame
+          const {time,sky,rain,clouds,fog,storm,thunderstorm,flash,wet,drips}=window.frame
           check(({sun:sky.daylight===1 && clouds<0.2 && !rain, rain:rain===1, fog:fog===1 && !rain,
             drizzle:rain>0 && rain<0.5, overcast:clouds>0.8 && !rain, broken:clouds>0.3 && clouds<0.7 && !rain,
+            storm:storm===1, lightning:thunderstorm===1 && (flash>0)===motion, drips:!rain && wet>0 && drips>0,
             night:!sky.daylight && !rain})[weather],'Weather mismatch')
           check(plane('room').visible===inside && plane('island').visible!==inside,'View mismatch')
           const beam=plane('farBeam').children[0]??plane('nearBeam').children[0]
@@ -287,7 +295,7 @@ async function matrix(page) {
     }
     return count
   })
-  assert.equal(count,84)
+  assert.equal(count,120)
   console.log('OK',page.viewportSize(),count,'weather × light × motion × view')
 }
 
@@ -434,6 +442,23 @@ async function reloadShower(page) {
   await page.locator('#exit').click()
   await page.waitForFunction(()=>!stageApp.stage.children.find(g=>g.label==='room').visible)
   assert.deepEqual(await sample(),weather)
+  await page.evaluate(()=>{
+    sessionStorage.setItem('now','3746840')
+    window.now=3746840
+    watch.tick()
+  })
+  await page.waitForFunction(()=>window.frame.flash>0)
+  await page.locator('#settings').click()
+  await page.locator('#lightning').uncheck()
+  await page.waitForFunction(()=>window.frame.flash===0)
+  await page.reload()
+  await ready(page)
+  assert.ok(await page.evaluate(()=>watch.state.motion && watch.state.lightning===false &&
+    window.frame.flash===0 && window.frame.thunderstorm===1))
+  await page.locator('#settings').click()
+  assert.equal(await page.locator('#lightning').isChecked(),false)
+  await page.locator('#lightning').check()
+  await page.waitForFunction(()=>window.frame.flash>0)
   console.log('OK',page.viewportSize(),'shower through zoom, room and reload')
 }
 

@@ -21,7 +21,7 @@ export function createSceneFrame() {
 
   function step(deltaMS, view, state) {
     // Movement pauses independently of the clock driving daylight and showers.
-    const weather = coastalWeather(state.elapsed,state.motion)
+    const weather = coastalWeather(state.elapsed,state.motion,state.lightning)
     const { clouds,fog,rain,wind } = weather
     if (state.motion) {
       time += deltaMS / 1000

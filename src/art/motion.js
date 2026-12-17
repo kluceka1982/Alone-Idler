@@ -1,6 +1,7 @@
 import { chimney, moonFraction } from './anchors.js'
 import { random, surface } from './pixels.js'
 import { beamAxis, reflectedLight, waveScale } from './perspective.js'
+import { spray, wetShore } from './squall.js'
 
 export function beam() {
   const length = 320
@@ -71,7 +72,8 @@ export function createWaves(w, depth, centre) {
   return {ripples,swells}
 }
 
-function waves(p, world, t, light, sky, shift, wind, step) {
+function waves(p, world, frame) {
+  const {time:t, light, sky, shift, wind, particleStep:step=1, storm, thunderstorm, flash, boltX}=frame
   const { w, h, x, horizon } = world
   const depth = h-horizon
   const reflection = w * sky.sunX
@@ -92,7 +94,7 @@ function waves(p, world, t, light, sky, shift, wind, step) {
     const age=(phase+t*(0.14+row*0.00036))%1
     const lift=Math.sin(age*Math.PI)
     const top=horizon+row+age*row*0.13+phase*6+shift.y
-    const height=Math.round(width*(0.13+0.12*wind)*lift)+2
+    const height=Math.round(width*(0.13+0.12*wind+0.21*storm+0.05*thunderstorm)*lift)+2
     p.ctx.globalAlpha=lift*(0.18+0.82*wind)*Math.min(1,0.35+row/27)
     p.ctx.drawImage(crest,left+Math.round(age*width*0.19+shift.x),Math.round(top-height*0.68),width,height)
   }
@@ -116,6 +118,16 @@ function waves(p, world, t, light, sky, shift, wind, step) {
     const fade = Math.sin(age*Math.PI) * (1-0.7*row/depth)
     p.ctx.globalAlpha = fade * (warm?0.86:0.39+0.5*shine+wind*0.1)
     p.rect(shine>0.15 || warm ? '#ffb765' : '#98bfd6',left,top,width)
+    if(storm && age>0.25 && age<0.7) {
+      p.ctx.globalAlpha=storm*fade
+      p.rect('#e5faff',left-3,top-2,width+2)
+      p.rect('#b7e0ed',left+width*0.4,top-3,width*0.6)
+    }
+    if(flash) {
+      const d=Math.abs(left-w*boltX)
+      p.ctx.globalAlpha=flash*fade*(0.42+0.58*Math.max(0,1-d/(36+row*0.32)))
+      p.rect('#edf8ff',left,top-1,width+3,2)
+    }
     if (wind>0.42 && age>0.28 && age<0.6 && row>25) {
       p.ctx.globalAlpha = fade*(wind-0.42)
       p.rect('#e4faff',left+wind*2,top-1,width*0.66)
@@ -129,7 +141,8 @@ function waves(p, world, t, light, sky, shift, wind, step) {
   p.ctx.globalAlpha = 1
 }
 
-export function animate(p, world, shore, {time:t, sky, light, shift, wind, date, particleStep=1}) {
+export function animate(p, world, shore, frame) {
+  const {time:t, sky, shift, wind, date, storm, thunderstorm, flash, boltX}=frame
   const { w, h, x, y, horizon } = world
   const { rect, ctx, line } = p
   ctx.clearRect(0,0,w,h)
@@ -144,7 +157,20 @@ export function animate(p, world, shore, {time:t, sky, light, shift, wind, date,
     ctx.drawImage(shore, 0, originY+waterline-Math.floor(row*1.44),shore.width,1,
       x-originX+shift,y+reflectionRow+row,shore.width,1)
   }
-  waves(p,world,t,light,sky,shift,wind,particleStep)
+  if(storm || thunderstorm) {
+    ctx.globalAlpha=0.36*storm+0.48*thunderstorm
+    rect(storm?'#0c3944':'#282243',0,horizon,w,h-horizon)
+    ctx.globalAlpha=1
+  }
+  if(flash) {
+    ctx.save()
+    ctx.globalAlpha=flash
+    ctx.translate(w*boltX,horizon)
+    ctx.scale(1,0.5)
+    p.glow(0,0,124,'#cbdaffa8')
+    ctx.restore()
+  }
+  waves(p,world,frame)
   // The moon path narrows towards the horizon. Let its amber light break
   // across the moving wave faces, even when the beam is pointing inland.
   const disc=(sky.sunAlpha || sky.moonlight)*sky.direct
@@ -172,12 +198,13 @@ export function animate(p, world, shore, {time:t, sky, light, shift, wind, date,
 
   for (let i=0; i<8; i++) {
     const age = (i*0.625+t*0.66)%5
-    const drift = age*age*(0.62+wind)+age*wind*4
+    const drift = age*age*(0.62+wind)+age*wind*(4+8*storm)
     const source = x+Math.round(chimney.x*(world.layout.compact?0.78:1))
     ctx.globalAlpha = (1-age/5)*0.63
-    p.oval('#eecbce',source+drift,y+chimney.y-age*(5-wind),2+Math.floor(age),2)
+    p.oval('#eecbce',source+drift,y+chimney.y-age*(5-wind-3*storm),2+Math.floor(age+storm*age),2)
     ctx.globalAlpha = 1
   }
+  ctx.globalAlpha=1-Math.max(storm,thunderstorm)
   for(const [dx,dy,i] of [[-0.18,-62,0],[-0.22,-68,1],[-0.25,-58,2]]) {
     const left = Math.round(x-shift.x*0.5+(dx-0.1)*w+Math.sin(t*0.15+i*0.6)*11)
     const top = Math.round(y-shift.y*0.5+dy+Math.cos(t*0.5+i)*2)
@@ -187,6 +214,7 @@ export function animate(p, world, shore, {time:t, sky, light, shift, wind, date,
       line('#28254b',left+sign*2,top-2+Math.min(1,wing),left+sign*4,top-2+wing*2)
     }
   }
+  ctx.globalAlpha=1
 }
 
 
@@ -215,7 +243,8 @@ function breakers(p,inlet,waterline,time,surf,step) {
 }
 
 // Foam breaks at the posts, then separates into smaller receding streaks.
-export function shoreline(p,world,{time,wind,surf,swell,sky,rain,date,particleStep=1}) {
+export function shoreline(p,world,frame) {
+  const {time,wind,surf,swell,sky,rain,date,particleStep=1}=frame
   const {end}=world.layout
   const waterline=world.layout.waterline+date.drop
   const {ctx,rect,line}=p
@@ -223,8 +252,10 @@ export function shoreline(p,world,{time,wind,surf,swell,sky,rain,date,particleSt
   ctx.translate(world.x,world.y)
   const rand=random(721)
   const {inlet}=world.layout
+  if(frame.wet) wetShore(p,world.layout,frame)
   if(inlet!==null) breakers(p,inlet,waterline,time,surf,particleStep)
   else breakers(p,-107,waterline+39,time,surf,particleStep)
+  if(frame.storm) spray(p,inlet??-107,waterline+(inlet===null?39:0),frame)
   for(let x=end;x<-110;x+=18) {
     rect('#161e2e',x,world.layout.waterline,6,date.drop)
     rect('#504637',x+1,world.layout.waterline,2,date.drop)

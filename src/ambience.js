@@ -83,9 +83,68 @@ function patter(context) {
   return buffer
 }
 
+// A broad first roll followed by softer, overlapping echoes off the cliffs.
+function thunder(context) {
+  const {buffer,add}=sample(context,6)
+  for(const [start,length,gain] of [[0,2.4,1],[0.46,3.8,0.65],[1.9,4,0.48]]) {
+    let low=0, rumble=0
+    add(start,length,(t,u)=>{
+      low+=0.085*(noise()-low)
+      rumble+=0.042*(low-rumble)
+      const attack=Math.min(1,t*12)
+      const roll=0.76+0.18*Math.sin(t*9)+0.12*Math.sin(t*17)
+      return gain*attack*(1-u)**1.6*roll*(rumble*1.65+low*0.32)
+    })
+  }
+  return buffer
+}
+
+function whistle(context) {
+  const {buffer,add}=sample(context,9)
+  let phase=0, air=0
+  add(0,9,(t,u)=>{
+    air=0.94*air+0.06*noise()
+    phase+=tau/rate*(405+56*Math.sin(2.4*t)+13*Math.sin(7*t)+air*78)
+    return Math.sin(Math.PI*u)**2*(0.14*Math.sin(phase)+0.035*Math.sin(phase*2)+air)
+  })
+  return buffer
+}
+
+function posts(context) {
+  const {buffer,add}=sample(context,1.3)
+  for(const start of [0,0.19,0.86]) {
+    add(start,0.42,(t,u)=>0.085*Math.exp(-12*u)*
+      (Math.sin(tau*145*t)+0.5*Math.sin(tau*319*t)+noise()*Math.exp(-75*t)))
+  }
+  return buffer
+}
+
+function foghorn(context) {
+  const {buffer,add}=sample(context,4)
+  add(0,4,(t,u)=>0.049*Math.sin(Math.PI*u)**2*
+    (Math.sin(tau*123*t)+0.58*Math.sin(tau*164*t)+0.19*Math.sin(tau*246*t)))
+  return buffer
+}
+
+// Impact density, resonance and decay distinguish the roof, dock and sea.
+function drops(context,count,pitch,length) {
+  const {buffer,add}=sample(context,8)
+  for(let i=0;i<count;i++) {
+    const frequency=pitch*(0.7+Math.random()*0.7)
+    const gain=0.08+Math.random()*0.24
+    add(Math.random()*(8-length),length,(t,u)=>
+      gain*Math.exp(-7*u)*(0.6*noise()+Math.sin(tau*frequency*t*(1+0.3*u))))
+  }
+  return buffer
+}
+
 export function islandSounds(context) {
   return {
     gull:gull(context), pier:creak(context,192,0.85), timber:creak(context,116,1.4),
     kettle:simmer(context), glass:patter(context), purr:purr(context),
+    thunder:thunder(context), whistle:whistle(context), rope:creak(context,276,1.5),
+    posts:posts(context), horn:foghorn(context),
+    roof:drops(context,380,310,0.09), wood:drops(context,138,590,0.11),
+    water:drops(context,640,1850,0.04), eaves:drops(context,14,820,0.19),
   }
 }

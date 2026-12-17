@@ -12,7 +12,7 @@ test('fronts blend continuously across many days with short showers and multi-da
   let start=0, previous=weatherAt(0)
   for(let elapsed=1000;elapsed<=20*DAY;elapsed+=1000) {
     const now=weatherAt(elapsed)
-    for(const key of ['clouds','fog','rain','wind']) {
+    for(const key of ['clouds','fog','rain','wind','storm','thunderstorm','wet','drips']) {
       assert.ok(now[key]>=0 && now[key]<=1)
       assert.ok(Math.abs(now[key]-previous[key])<0.11,key+' jumped at '+elapsed)
     }
@@ -45,17 +45,65 @@ test('the first shower is preceded by a darker sky and rising wind and surf',()=
 test('offline progress, resize, a fresh scene and archive lookups share island weather',()=>{
   const state={...newGame(0),motion:true}
   const scene=createSceneFrame(), view=viewport(1440,900)
-  for(const elapsed of [90000,630000,990000,1980000,3750000,11220000,13920000]) {
+  for(const elapsed of [90000,220000,630000,990000,1980000,3400000,3746840,3750000,11220000,13920000]) {
     advance(state,elapsed)
     const outside=scene.step(1234,view,state)
     const reloaded=createSceneFrame().step(0,viewport(390,844),structuredClone(state))
-    for(const key of ['sky','rain','fog','clouds','wind','surf','swell']) {
+    for(const key of ['sky','rain','fog','clouds','wind','surf','swell','storm','thunderstorm','wet','drips','flash','boltX','thunder']) {
       assert.deepEqual(outside[key],reloaded[key])
     }
     assert.equal(rainIntensity(elapsed),outside.rain)
     const still=scene.step(100,view,{...state,motion:false})
     for(const key of ['sky','rain','fog','clouds']) assert.deepEqual(still[key],outside[key])
   }
+})
+
+test('storm, thundercloud and ordinary rain are distinct even without animation',()=>{
+  const scene=createSceneFrame(), view=viewport(390,844)
+  const shot=elapsed=>scene.step(0,view,{...newGame(0),motion:false,elapsed})
+  const rain=shot(90000), storm=shot(3400000), thunder=shot(3746840)
+  assert.equal(storm.storm,1)
+  assert.equal(thunder.thunderstorm,1)
+  assert.equal(thunder.flash,0)
+  assert.equal(rain.storm+rain.thunderstorm,0)
+  assert.ok(storm.surf>thunder.surf && thunder.surf>rain.surf)
+  assert.ok(storm.wind>thunder.wind && thunder.wind>rain.wind)
+})
+
+test('the eaves drip after a shower and stone dries last',()=>{
+  const wet=weatherAt(90000), after=weatherAt(220000), later=weatherAt(259000)
+  assert.equal(wet.wet,1)
+  assert.equal(after.rain,0)
+  assert.ok(after.drips>0 && after.wet>after.drips)
+  assert.equal(later.drips,0)
+  assert.ok(later.wet>0 && later.wet<after.wet)
+  assert.equal(weatherAt(320000).wet,0)
+})
+
+test('single flashes are spaced apart, with the same delayed thunder when flashes are off',()=>{
+  const scene=createSceneFrame(), view=viewport(1440,900)
+  const state={...newGame(0),motion:true}
+  const strikes=new Set(), echoes=new Set()
+  for(let elapsed=3730000;elapsed<3820000;elapsed+=100) {
+    state.elapsed=elapsed
+    const shot=scene.step(100,view,state)
+    if(shot.flash>0) {
+      assert.ok(shot.flash<=1 && shot.thunder==null)
+      assert.equal(scene.step(0,view,{...state,lightning:false}).flash,0)
+      assert.equal(scene.step(0,view,{...state,motion:false}).flash,0)
+      strikes.add(shot.strike)
+    }
+    if(shot.thunder!=null) {
+      const delay=elapsed/1000-shot.thunder
+      assert.ok(delay>=2 && delay<7)
+      assert.equal(scene.step(0,view,{...state,lightning:false}).thunder,shot.thunder)
+      echoes.add(shot.thunder)
+    }
+  }
+  assert.ok(strikes.size>=2)
+  assert.deepEqual(echoes,strikes)
+  const times=[...strikes]
+  for(let i=1;i<times.length;i++) assert.ok(times[i]-times[i-1]>=12)
 })
 
 test('ground shadows follow the sun and shorten at noon', () => {

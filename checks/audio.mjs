@@ -3,6 +3,7 @@
 export async function checkAudio(page) {
   await page.evaluate(async ()=>{
     const {createAudio}=await import('/src/audio.js')
+    const {coastalWeather}=await import('/src/art/weather.js')
     const rate=24000
     // [season, night, phrase duration in ms] across dusk, midnight and dawn.
     const changes=[
@@ -58,12 +59,19 @@ export async function checkAudio(page) {
           check(delay>=34540 && delay<=58540,'Missing music rest')
           mix.setLevels({environment:1})
         } else if(i===4) {
+          const rumble={...night,...coastalWeather(3750000,true,false)}
+          mix.ambience(rumble,{},true,'sleep')
+          mix.ambience(rumble,{},false,'sit')
+          check(calls.filter(buffer=>buffer.duration===6).length===1,'Missing or repeated thunder')
           mix.ambience(night,{},true,'sleep')
         } else if(i===5) {
           mix.setLevels({environment:0})
         } else if(i===6) {
           mix.ambience(night,{},true,'watch')
-          check(new Set(calls).size===3,'Missing indoor timber creak')
+          check(new Set(calls).size===4,'Missing indoor timber creak')
+          mix.ambience({...night,...coastalWeather(3400000,true)}, {},false,'sit')
+          mix.ambience({...night,...coastalWeather(630000,true)}, {},false,'sit')
+          check(calls.some(b=>b.duration===4) && calls.some(b=>[1.3,1.5].includes(b.duration)),'Missing horn or storm sounds')
           check(mix.effect('bell'),'Feedback disabled in music rest')
         } else {
           // Change once during the rest, then mid-phrase through the new year.

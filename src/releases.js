@@ -1,6 +1,11 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.13.0',
+    title: 'Die raue Küste',
+    story: 'Heute schlug die Gischt bis über die unteren Felsen. Im Licht eines fernen Blitzes konnte ich jede Schaumkrone zählen, und erst nach ein paar Atemzügen hörte ich den Donner. Als ich wieder zum Steg hinunterging, stand das Licht der Laterne noch in den Pfützen auf den Brettern.',
+  },
+  {
     version: '0.12.0',
     title: 'Der Wind dreht sich',
     story: 'Vom Steg aus sah ich, wie die See unter den Wolken grau wurde und der Wind den Rauch aus dem Schornstein zur Seite trug. Auf der Treppe spürte ich die ersten feinen Tropfen. Als ich in der Stube ankam, lief der Regen schon in langen Fäden über die Scheibe.',

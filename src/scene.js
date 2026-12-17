@@ -109,9 +109,10 @@ export async function createScene(canvas, state, controls, ambience) {
     world.x = current.x
     world.y = current.y
     for (const sprite of [land,buildings,shade,gallery,landing]) sprite.position.set(current.landX,current.landY)
-    shade.alpha=0.36*(1-sky.daylight)+0.16*(1-sky.direct)+0.08*rain
+    shade.alpha=(0.36*(1-sky.daylight)+0.16*(1-sky.direct)+0.08*rain+
+      0.1*current.storm+0.15*current.thunderstorm)*(1-current.flash*0.6)
     forest.position.set(current.x-48,current.landY)
-    if (!controls.inside && trees.sway(current.wind)) forest.texture.source.update()
+    if (!controls.inside && trees.sway(current.wind*(1+current.storm))) forest.texture.source.update()
     if (inside !== controls.inside) {
       inside = controls.inside
       if (inside) {
