@@ -5,7 +5,8 @@ import { deskDetail } from './detail.js'
 import { drawCat } from './cat.js'
 import { keepsakes } from './discoveries.js'
 import { createCurtains } from './furnishings.js'
-import { reflectedLight, roomLight, roomShadows } from './studyLight.js'
+import { deskLight, reflectedLight, roomLight, roomShadows } from './studyLight.js'
+import { surfaceLight } from './lighting.js'
 import { movingDetail, roomArt } from './roomArt.js'
 import { enamel } from './study4.js'
 
@@ -88,7 +89,7 @@ export function fire(p,x,y,time) {
   p.ctx.restore()
 }
 
-function fireAndLamp(p,l,time) {
+function fireAndLamp(p,l,time,fine) {
   const {rect,oval,poly,ctx}=p
   const {stove,floor,lamp,desk}=l
   fire(p,stove+6,floor-37,time)
@@ -108,13 +109,15 @@ function fireAndLamp(p,l,time) {
   ctx.restore()
   p.glow(l.book,desk-8,43,'#ffbc482e')
   oval('#fff9b4',lamp,y-4,2,5)
-  rect('#ffe7a7',lamp-6,y+9,13)
-  rect('#eeaa56',lamp-9,y+22,17)
-  p.line('#fff5b4',lamp-8,y-7,lamp-4,y-15)
-  rect('#fff6ba',lamp+7,y-6,1,6)
-  rect('#fff4b7',lamp-4,y-20,8)
-  rect('#fff4bb',lamp+4,y+11,2,4)
-  rect('#fff2b3',stove+11,floor-105,1,4+flicker)
+  if(!fine) {
+    rect('#ffe7a7',lamp-6,y+9,13)
+    rect('#eeaa56',lamp-9,y+22,17)
+    p.line('#fff5b4',lamp-8,y-7,lamp-4,y-15)
+    rect('#fff6ba',lamp+7,y-6,1,6)
+    rect('#fff4b7',lamp-4,y-20,8)
+    rect('#fff4bb',lamp+4,y+11,2,4)
+    rect('#fff2b3',stove+11,floor-105,1,4+flicker)
+  }
   ctx.globalAlpha=1
   steam(p,stove+25,floor-111,time*0.9,0.42)
   steam(p,l.tea,desk-17,time,0.7)
@@ -132,12 +135,13 @@ export function createWindowGlass(pane,layer,room) {
   }
 }
 
-export function createInterior(layout,layer,detail) {
+export function createInterior(layout,layer,detail,lightLayer) {
   const drawGlass=createWindowGlass(layout.pane,layer,'room')
   const art=roomArt('room',layout,layer,detail,scale=>deskDetail(layout,scale))
   let curtains,linen
   const front=surface(layout.w,layout.h)
   const warmth=layer('room',front)
+  const light=lightLayer('room',0,layout.floor-130,layout.lamp+44,155)
   const pet=movingDetail(layer,'room',60,60)
   const hems=[1,-1].map(()=>movingDetail(layer,'room',52,layout.pane.height+8,warmth))
   return {
@@ -155,6 +159,8 @@ export function createInterior(layout,layer,detail) {
       })
       drawGlass(frame)
       const levels=roomLight(frame)
+      const fine=art.fine && surfaceLight(frame)
+      if(fine) levels.shade=(levels.shade-.12*fine.moon)*(1-.55*fine.flash)
       roomShadows(front,layout,levels)
       const draped=workshop?.pieces.curtains?.shown
       if(draped && art.fine) {
@@ -177,7 +183,8 @@ export function createInterior(layout,layer,detail) {
         curtains(front,frame,workshop.pieces.flowers?.shown)
       }
       reflectedLight(front,layout,frame,levels)
-      fireAndLamp(front,layout,frame.time)
+      fireAndLamp(front,layout,frame.time,art.fine)
+      light(art.fine,p=>deskLight(p,layout,frame,fine))
       if(!art.fine) keepsakes(front,layout,journal)
       if(second && !art.fine) {
         const {second:x,desk:y}=layout

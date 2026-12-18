@@ -122,10 +122,8 @@ function retainingWall(p,x,y,length) {
 
 // Walk the same switchbacks as the keeper. The handrail follows the
 // outside stringer, leaving the full tread visible at every landing.
-function steps(p,points,width) {
-  const {rect,line,poly}=p
-  const rand=random(92)
-  const rail=[]
+function flight(points,width) {
+  const treads=[]
   for(let i=1;i<points.length;i++) {
     const [x,y]=points[i-1],[xx,yy]=points[i]
     const n=Math.round((yy-y)/3)
@@ -133,24 +131,37 @@ function steps(p,points,width) {
     for(let j=0;j<n;j++) {
       const a=x+j*dx-width/2,b=y+j*dy
       const left=Math.min(a,a+dx),right=Math.max(a,a+dx)+width
-      poly(ink,a-3,b,a+width+4,b,a+dx+width+4,b+dy+5,a+dx-4,b+dy+5)
-      rect('#3f3940',left,b,right-left,dy+2)
-      rect(rand()?'#8f7662':'#756461',left,b,right-left,dy+.5)
-      rect(width===24?'#c9ab82':'#938679',left,b,right-left,1.5)
-      rect('#514350',left,b+dy-.5,right-left,.5)
-      rect(width===24?'#f8d59b':'#ccb594',left+.25,b+1,right-left-1)
-      for(let k=0;k<6;k++) rect(k%2?'#51445295':'#fbe1b681',left+rand(1,width-3),b+rand(0,8)/4,rand(1,4),.5)
-      const split=left+rand(5,width-3)
-      line('#513d38',split,b,split+Math.sign(dx),b+1.25,.5)
-      rect('#594539',split+Math.sign(dx),b+1.5,.5,1.5)
-      for(const end of [left-3,right]) {
-        rect('#303040',end,b,3,dy+3)
-        rect('#716965',end,b,2.75,dy+1)
-        rect('#c2a983',end,b,2.75,1)
-      }
-      drift4(p.snow,left-3,b,3,1)
-      if(j%3===0) rail.push([a+width+1,b])
+      treads.push({a,b,dx,dy,left,right,post:j%3===0})
     }
+  }
+  return treads
+}
+
+export const lowerSteps=flight([[-8,21],[14,38],[42,50],[-19,84]],24)
+export const walls4=[[-98,43,94],[-67,65,68],[48,30,94]]
+
+function steps(p,treads,width) {
+  const {rect,line,poly}=p
+  const rand=random(92)
+  const rail=[]
+  for(const {a,b,dx,dy,left,right,post} of treads) {
+    poly(ink,a-3,b,a+width+4,b,a+dx+width+4,b+dy+5,a+dx-4,b+dy+5)
+    rect('#3f3940',left,b,right-left,dy+2)
+    rect(rand()?'#8f7662':'#756461',left,b,right-left,dy+.5)
+    rect(width===24?'#c9ab82':'#938679',left,b,right-left,1.5)
+    rect('#514350',left,b+dy-.5,right-left,.5)
+    rect(width===24?'#f8d59b':'#ccb594',left+.25,b+1,right-left-1)
+    for(let k=0;k<6;k++) rect(k%2?'#51445295':'#fbe1b681',left+rand(1,width-3),b+rand(0,8)/4,rand(1,4),.5)
+    const split=left+rand(5,width-3)
+    line('#513d38',split,b,split+Math.sign(dx),b+1.25,.5)
+    rect('#594539',split+Math.sign(dx),b+1.5,.5,1.5)
+    for(const end of [left-3,right]) {
+      rect('#303040',end,b,3,dy+3)
+      rect('#716965',end,b,2.75,dy+1)
+      rect('#c2a983',end,b,2.75,1)
+    }
+    drift4(p.snow,left-3,b,3,1)
+    if(post) rail.push([a+width+1,b])
   }
   for(const [i,[x,y]] of rail.entries()) {
     if(i) {
@@ -361,9 +372,9 @@ export function terrain4(layout,pier,season,pines) {
   const {x:cut,y:level}=layout.clearing
   const ridge=x=>Math.min(10-Math.min(60,x*.34),level+Math.max(0,Math.abs(x-cut)-21)*.8)
   bluff(land,28,right,ridge,104,337)
-  steps(land,[[right+12,-39],[cut+22,level],[138,-6]],13)
+  steps(land,flight([[right+12,-39],[cut+22,level],[138,-6]],13),13)
   woodlot(land,layout.clearing)
-  steps(land,[[138,-6],[28,22]],13)
+  steps(land,flight([[138,-6],[28,22]],13),13)
   bluff(land,layout.compact?-114:-164,right,x=>21+Math.max(0,(-x-148)*.1),95,551)
   if(layout.compact) {
     for(let y=11;y<103;y++) {
@@ -373,8 +384,8 @@ export function terrain4(layout,pier,season,pines) {
   }
   bluff(land,-92,right,x=>43-.09*x,98,773)
   bluff(land,-62,right,x=>64-.17*x,102,113)
-  for(const wall of [[-98,43,94],[-67,65,68],[48,30,94]]) retainingWall(front,...wall)
-  steps(front,[[-8,21],[14,38],[42,50],[-19,84]],24)
+  for(const wall of walls4) retainingWall(front,...wall)
+  steps(front,lowerSteps,24)
   for(const [x,y] of [[61,13],[15,45],[-19,83]]) pathLamp4(front,x,y)
   jetty4(front,layout,pier)
   foreground(front,layout,right,bottom)

@@ -1,6 +1,11 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.20.12',
+    title: 'Ein Streifen Gold',
+    story: 'Auf dem Heimweg vom Steg habe ich im Schein der Laternen jede nasse Stufe glänzen sehen. Als ich die letzte Zeile ins Buch schrieb, wanderte ein schmaler Streifen Gold über das Papier.',
+  },
+  {
     version: '0.20.11',
     title: 'Ein Faden im Licht',
     story: 'Beim Schreiben fiel mir ein loser Faden an der karierten Decke auf. Später, oben am Bett, sah ich im Schein der Lampe die kleinen Sterne auf der Steppdecke schimmern.',

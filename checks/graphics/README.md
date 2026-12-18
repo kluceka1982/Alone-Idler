@@ -1,4 +1,4 @@
-# Alone · Grafikproben 0.20.11
+# Alone · Grafikproben 0.20.12
 
 [Direkter Bildvergleich](vergleich.html) · [Konzept](../../Konzept/Alone-Grafik-Upgrade.md) · [Bestehende Browserprüfungen](../README.md)
 
@@ -92,15 +92,25 @@ Die beiden Räume teilen sich die Zeichnungen für Naturstein, Holz, Fenster, B�
 
 Bei Regen erreichte die Wärterstube in Chrome 23,79 Bilder/s auf dem Desktop und 23,75 im emulierten Hochformat. Das Schlafzimmer erreichte in beiden Größen 23,75 Bilder/s. Die Zeichenzeit am 95. Perzentil lag in beiden Räumen bei 1,9 bzw. 2,2 ms mit voller Partikeldichte. Der Dauerlauf umfasste je 100 Inseltage und 600 Ansichtswechsel. Die Messung auf einem echten Telefon steht aus.
 
+## Etappe 6 · Beleuchtung und Schatten in 4×
+
+Im [Bildvergleich](vergleich.html) zeigt „4× mit neuem und bisherigem Licht“ jeweils links die neuen Reflexe und rechts die frühere Beleuchtung. Die [Küste](lighting-4x-desktop-coast-rain.png), die [Wärterstube](lighting-4x-desktop-study-rain.png) und das [Schlafzimmer](lighting-4x-desktop-bedroom-rain.png) zeigen denselben Regen um 21 Uhr. Unter „Raum“ ist auch das [Schlafzimmer mit Nachttischlampe](lighting-4x-desktop-bedroom-furnished.png) zu sehen.
+
+Unter „Ansicht“ lassen sich auch die Küste [ohne Leuchtfeuer](lighting-4x-desktop-coast-dark.png), [im Sommer](lighting-4x-desktop-coast-summer.png), [bei Nebel](lighting-4x-desktop-coast-fog.png) und [bei Schnee](lighting-4x-desktop-coast-snow.png) aufrufen.
+
+Die Reflexe folgen der Kamera und verwenden die vorhandenen Licht- und Wetterwerte. Die Sichtprüfung überspringt die zusätzlichen Lichtflächen. Die Kontaktschatten werden mit den Möbeln gezeichnet. Der Test für Nebelschein und Spiegelung prüft alle sechs Linsenstufen bei 0, 1, 50 und 100 % Leuchtkraft in Schritten von einer halben Sekunde über jeweils 28 Sekunden. Im Browser wird zusätzlich geprüft, ob das Licht nur beim vorderen Durchgang über das Geländer wandert.
+
+Bei Regen lagen die [Messwerte](lighting-4x.json) in Chrome zwischen 23,75 und 23,80 Bildern/s mit voller Partikeldichte. Die Zeichenzeit am 95. Perzentil lag auf dem Desktop für Küste, Stube und Schlafzimmer bei 3,2, 2,4 und 2,8 ms, im emulierten Hochformat bei 3,6, 3,3 und 3,0 ms. Ein echtes Telefon wurde nicht getestet.
+
 ## Nachprüfen
 
-- `npm run check:graphics` vergleicht die 52 Ausgangsbilder, je sechs Regenbilder in 2× bis 4× und zwei 4×-Schlafbilder. Für die übrigen 22 Küstenansichten in 4× liegen sechs Bilder und [16 Prüfsummen](terrain-4x-hashes.json) vor. Der Test vergleicht Spielzustand, Körperhaltung, Wetter, Licht, Kameradaten und Trefferflächen in allen vier Durchläufen und misst die Leistung mit 4×.
+- `npm run check:graphics` vergleicht die 52 Ausgangsbilder, je sechs Regenbilder in 2× bis 4× und zwei 4×-Schlafbilder. Für die übrigen 46 Ansichten in 4× liegen [Prüfsummen](lighting-4x-hashes.json) vor. Der Test vergleicht Spielzustand, Körperhaltung, Wetter, Licht, Kameradaten und Trefferflächen in allen vier Durchläufen und misst die Leistung mit 4×.
 - Bei beiden Steglängen prüft der Test Standplatz, Bohlenstruktur, Pfosten, Laterne und Platz für die Flaschenpost. Hinzu kommen Axt und Hackklotz, der Sitzplatz am Feuer, Windstille nach einer Böe und der Wechsel von Raureif zu Schnee und zurück. Die Prüfungen der fünf Bauzustände, der Kammer bei 0, 1, 50 und 100 %, der sechs Linsenstufen und der Wolldecke nach dem Aufwachen bleiben erhalten.
 - `npm run check:graphics -- --quick` lässt die Zeitmessung aus. Der Wechseltest prüft bei ruhender Szene die feinen Bildpunkte, die Wiederholbarkeit jeder Stufe, die Anzahl der Grafikobjekte und den Erhalt der Wolkentextur.
 - `npm run check:acceptance -- --preview-4x` aktiviert 4× für den Wetter-, Sichtbarkeits-, Bedienungs- und Dauerlauf. Mit `--preview-3x` läuft die Prüfung in 3×, mit `--preview` in 2× und ohne Zusatz in 1×.
 - `npm run check:bedroom -- --preview-4x` prüft das Schlafzimmer einschließlich Möbeln, Schlaf, Ton und Nachtmodus. `npm run check:watch -- --preview-4x` folgt den Hinweisen bis zur zweiten Tasse. `npm run check:controls -- --preview-4x` prüft unter anderem die Werkbank.
 - Der Grafiktest vergleicht auch die Glasschichten beider Fenster bei allen sieben Wetteraufnahmen in jeder Stufe. Er prüft die Fensteröffnung, blendet jedes der neun Einrichtungsstücke einzeln aus und wieder ein und kontrolliert die zweite Tasse.
-- `npm run check:graphics -- --rooms` erneuert die zehn Raumaufnahmen und die [Messwerte](rooms-4x.json). `--terrain --quick` aktualisiert nur die Küstenbilder und Prüfsummen. `--samples-4x` erneuert beide Bildreihen gemeinsam. Frühere Aufnahmen der Räume mit dem Präfix `terrain-4x-` bleiben im Archiv.
+- `npm run check:graphics -- --lighting` oder `--samples-4x` erneuert alle Aufnahmen, Prüfsummen und Messwerte mit dem Präfix `lighting-4x-`. `--rooms` aktualisiert die Räume und Messwerte, `--terrain --quick` nur die Küste. Die früheren Bildreihen unter `terrain-4x-` und `rooms-4x-` bleiben erhalten.
 - Für 3× heißt der Zusatz `--samples-3x`, für 2× `--samples`. Mit `--samples-bedroom` werden die Regenbilder des Schlafzimmers in 2× und 3× neu aufgenommen. Die erstmalige Aufnahme mit `--baseline` verlangt ein noch nicht vorhandenes Zielverzeichnis und kann diesen Bestand daher nicht überschreiben.
 
 Bei abweichender Chrome-Version kann die PNG-Kodierung abweichen. Unterschiede vor einer Neuaufnahme überprüfen.

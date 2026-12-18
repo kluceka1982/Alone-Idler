@@ -48,6 +48,7 @@
       <option value="1">1× und 4×</option>
       <option value="2">2× und 4×</option>
       <option value="3">3× und 4×</option>
+      <option value="6">4× mit neuem und bisherigem Licht</option>
       <option value="5">4× und Vergleichsbild</option>
     </select>
   </label>
@@ -64,7 +65,12 @@
     <option value="rain">Regen · langer Steg</option>
     <option value="dark">Nacht · kurzer Steg und erloschenes Feuer</option>
     <option value="summer">Sommertag · langer Steg</option>
+    <option value="fog">Nebel · langer Steg</option>
     <option value="snow">Schnee · langer Steg</option>
+    <option value="old-rain">Regen · bisheriges Licht</option>
+    <option value="old-dark">Nacht · bisheriges Licht ohne Leuchtfeuer</option>
+    <option value="old-summer">Sommertag · bisheriges Licht</option>
+    <option value="old-snow">Schnee · bisheriges Licht</option>
     <option value="previous">Regen · vor dem Landschaftsumbau</option>
   </select>
 </label>
@@ -98,6 +104,8 @@
     <option value="bedroom-rain">Schlafzimmer bei Regen</option>
     <option value="bedroom-furnished">Schlafzimmer mit allen Möbeln</option>
     <option value="bedroom-sleep">Schlafender Wärter</option>
+    <option value="old-study-rain">Wärterstube · bisheriges Licht</option>
+    <option value="old-bedroom-rain">Schlafzimmer · bisheriges Licht</option>
     <option value="previous-study-rain">Wärterstube vor dem Umbau</option>
     <option value="previous-bedroom-rain">Schlafzimmer vor dem Umbau</option>
   </select>
@@ -130,7 +138,8 @@
     const size=document.querySelector('input:checked').value
     const choice=document.querySelector('#shore')
     const previous=choice.value==='previous'
-    const path=(previous?'buildings':'terrain')+'-4x-'+size+'-coast-'+(previous?'rain':choice.value)+'.png'
+    const prefix=previous?'buildings':choice.value.startsWith('old-')?'terrain':'lighting'
+    const path=prefix+'-4x-'+size+'-coast-'+(previous?'rain':choice.value.replace('old-',''))+'.png'
     document.querySelector('#full').href=path
     const image=document.querySelector('#terrain')
     image.src=path
@@ -141,7 +150,8 @@
     const size=document.querySelector('input:checked').value
     const choice=document.querySelector('#room')
     const previous=choice.value.startsWith('previous-')
-    const path=(previous?'terrain':'rooms')+'-4x-'+size+'-'+choice.value.replace('previous-','')+'.png'
+    const prefix=previous?'terrain':choice.value.startsWith('old-')?'rooms':'lighting'
+    const path=prefix+'-4x-'+size+'-'+choice.value.replace(/^(previous|old)-/,'')+'.png'
     document.querySelector('#inside').href=path
     const image=document.querySelector('#interior')
     image.src=path
@@ -185,13 +195,14 @@
       add('Grafikprobe · 2×','preview-'+name,shot[size],width)
       add('Grafikprobe · 3×','preview-3x-'+name,shot[size],width)
       const prefix=scene==='study'||scene==='bedroom'?'rooms-4x-':'terrain-4x-'
-      add('Grafikprobe · 4×',prefix+name,shot[size],width)
+      add('Neues Licht · 4×','lighting-4x-'+name,shot[size],width)
       if(shot.reference) {
         const [reference,...crop]=shot.reference
         add('Vorlage','../../Konzept/'+reference,crop,1672)
       } else {
-        add('Im Schlaf · 4×','rooms-4x-'+size+'-bedroom-sleep.png',shot[size],width)
+        add('Im Schlaf · 4×','lighting-4x-'+size+'-bedroom-sleep.png',shot[size],width)
       }
+      if(comparison==='6') add('Bisheriges Licht · 4×',prefix+name,shot[size],width)
       if(comparison!=='all') {
         Array.from(row.children).forEach((item,index)=>{
           item.hidden=index!==3 && index+1!==Number(comparison)

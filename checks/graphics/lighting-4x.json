@@ -1,0 +1,69 @@
+{
+  "chrome": "159.0.8154.58",
+  "performance": {
+    "desktop": [
+      {
+        "room": "coast",
+        "fps": 23.76,
+        "render95": 3.2,
+        "heapBytes": [
+          22176412,
+          41155432
+        ],
+        "particleStep": 1
+      },
+      {
+        "room": "study",
+        "fps": 23.75,
+        "render95": 2.4,
+        "heapBytes": [
+          26024786,
+          21614446
+        ],
+        "particleStep": 1
+      },
+      {
+        "room": "bedroom",
+        "fps": 23.79,
+        "render95": 2.8,
+        "heapBytes": [
+          24687760,
+          22488528
+        ],
+        "particleStep": 1
+      }
+    ],
+    "mobile": [
+      {
+        "room": "coast",
+        "fps": 23.76,
+        "render95": 3.6,
+        "heapBytes": [
+          75283392,
+          66315016
+        ],
+        "particleStep": 1
+      },
+      {
+        "room": "study",
+        "fps": 23.8,
+        "render95": 3.3,
+        "heapBytes": [
+          77005386,
+          71450954
+        ],
+        "particleStep": 1
+      },
+      {
+        "room": "bedroom",
+        "fps": 23.79,
+        "render95": 3,
+        "heapBytes": [
+          74180182,
+          69172178
+        ],
+        "particleStep": 1
+      }
+    ]
+  }
+}

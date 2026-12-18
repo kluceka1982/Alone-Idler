@@ -2,6 +2,8 @@ import { chimney, moonFraction } from './anchors.js'
 import { random, surface } from './pixels.js'
 import { beamAxis, reflectedLight, waveScale } from './perspective.js'
 import { spray, wetShore } from './squall.js'
+import { lowerSteps, walls4 } from './terrain4.js'
+import { pool } from './lighting.js'
 
 export function beam() {
   const length = 320
@@ -243,6 +245,67 @@ function breakers(p,inlet,waterline,time,surf,step) {
 }
 
 // Foam breaks at the posts, then separates into smaller receding streaks.
+// Broken highlights stay on their own board or course of stone. Rain,
+// spray and the animated puddles still pass over them in the foreground.
+export function landingLight(p,{end,lampPost},{sky,time},{lamp,twilight,moon,sun,film,flash},pier) {
+  const {rect,ctx,line}=p
+  const post=lampPost-13
+  const skyLight=.16+.55*(moon+sun)+.28*flash
+  const ambient=sun>moon?'#fff5ce':'#a0dcff'
+  function glint(x,y,w,local) {
+    const wave=Math.sin(x*.72+y+time*2)
+    ctx.globalAlpha=Math.min(1,(.2+.8*film)*(local+skyLight)*(.79+.21*wave))
+    rect(local>.25?'#fff2a1':ambient,x,y,w,.5)
+    rect(local>.25?'#ffb233a6':'#84c1f59c',x+wave,y+.75,w*.6,.25)
+  }
+  for(const [x,y,length] of walls4) {
+    for(let i=0;i<length;i+=8) {
+      const a=x+i,b=y-(x>0?Math.round(i/4):0)
+      const local=lamp*Math.max(0,1-Math.hypot(a+4-(x>0?61:-19),b-(x>0?13:72))/38)
+      ctx.globalAlpha=twilight*.35
+      rect('#101b38',a,b+1,8,2.75)
+      ctx.globalAlpha=local
+      rect('#ff9b368c',a+.25,b+.5,7.5,2)
+      glint(a+.75,b+.25,3.5+2*Math.sin(i),local)
+    }
+  }
+  for(const {a,b,left,right,dy,post} of lowerSteps) {
+    const mid=(left+right)/2
+    const source=b<32?9:b<61?15:-19
+    const local=lamp*Math.max(0,1-Math.hypot(mid-source,b-(b<32?17:b<61?42:81))/34)
+    ctx.globalAlpha=.16+.48*twilight
+    rect('#141a35',left,b+1.5,right-left,dy-1.5)
+    const center=Math.min(right-6,Math.max(left+6,source))
+    ctx.globalAlpha=local
+    pool(p,center,b+.75,13,2.5,'#ffb039df')
+    glint(center-4+2*Math.sin(b),b+.75,6+3*Math.cos(b),local)
+    glint(left+.5,b+.25,3,local*.4)
+    if(post) {
+      ctx.globalAlpha=sky.shadowAlpha
+      line('#172038',a+13,b,a+13+sky.shadowX*9,b+sky.shadowY*9,1.5)
+    }
+  }
+  for(let x=end;x<-24;x+=5) {
+    const mid=x+4
+    const distance=Math.min(Math.abs(mid-post),Math.abs(mid+19),pier?Math.abs(mid-end-3):Infinity)
+    const local=lamp*Math.max(0,1-distance/27)
+    ctx.globalAlpha=twilight*(.42-local*.3)
+    rect('#0c1832',x,88,5,4.5)
+    // Keep mooring posts, lobster pots and barrels in front of the shine.
+    if((mid-end)%28<6 || (mid>-95 && mid<-34) || (mid>=lampPost && mid<lampPost+4)) continue
+    ctx.globalAlpha=local
+    line('#ffac379e',x+1,85.5,x+4,81,3)
+    line('#ffe59a',x+1,86,x+4,81,.5)
+    glint(x+1.25,86.75,3.25,local)
+    if(film) glint(x+2,83+Math.sin(x),3,local)
+  }
+  for(let x=end;x<-34;x+=28) {
+    ctx.globalAlpha=sky.shadowAlpha
+    line('#0f1b35',x+1,83,x+1+sky.shadowX*11,83+sky.shadowY*7,2)
+    glint(x+.5,72.5,3.25,lamp*Math.max(0,1-Math.abs(x-post)/26))
+  }
+}
+
 export function shoreline(p,world,frame) {
   const {time,wind,surf,swell,sky,rain,date,particleStep=1}=frame
   const {end}=world.layout

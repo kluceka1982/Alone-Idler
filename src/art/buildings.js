@@ -1,5 +1,6 @@
 import { chimney, door, LAMP_Y } from './anchors.js'
 import { random, surface } from './pixels.js'
+import { pool } from './lighting.js'
 
 const ink = '#111724'
 const brass = '#e39b53'
@@ -7,6 +8,60 @@ const stone = ['#e3c9a5','#c1af9b','#ac9d8b','#90857d','#6d7077','#4c5362']
 const paint = ['#9e4c3b','#873931','#723233','#592b30','#482531','#34202a']
 const towerWindows=[[-12,-82],[7,-52],[14,-23]]
 const cottageWindows=[-120,-91,-62]
+
+export function facadeLight(p,{compact},{sky,light},{sun,moon,lamp,film,flash}) {
+  const {ctx,rect,glow}=p
+  // Follow the taper and bowed courses of the tower. The bright side
+  // changes at noon, while the moon always shines from the left.
+  const left=moon+sun*Math.max(0,sky.shadowX)
+  const right=sun*Math.max(0,-sky.shadowX)
+  for(const s of [-1,1]) {
+    const incidence=s<0?left:right
+    const rim=s<0 && moon>sun?'#a0d9ff':'#ffe6a3'
+    for(let i=0;i<21;i++) {
+      const y=-91+i*5,r=19.75+i*.46
+      const x=s<0?-r:r-6
+      ctx.globalAlpha=incidence*.28
+      rect(rim,x,y,6,5)
+      ctx.globalAlpha=(incidence*.6+flash*.35)*(.55+.45*film)
+      rect(rim,x+(s<0?0:5.25),y,.75,4.75)
+      rect(rim,x,y+1,3+i%4,.5)
+    }
+  }
+  ctx.globalAlpha=lamp
+  for(const [x,y] of [[-9.5,-82],[9.5,-52],[16.5,-23]]) {
+    glow(x,y+3,15,'#ff912a63')
+    pool(p,x,y+10,9,2.25,'#ffb445cb')
+    rect('#fff2a1',x-5,y+9.5,10,.5)
+    for(const s of [-1,1]) rect('#ffbf56',x+s*3.5,y,.5,8.5)
+  }
+  glow(9,1,24,'#ff932963')
+  pool(p,7,17,18,4,'#ffad427e')
+  ctx.save()
+  if(compact) ctx.scale(.78,1)
+  for(const x of cottageWindows) {
+    glow(x+5.5,1,20,'#ff842553')
+    pool(p,x+5.5,8,11,3,'#ffbd519d')
+    rect('#ffe797',x-1,7.75,13,.75)
+    for(const a of [x-2.5,x+13.25]) rect('#ffb050b3',a,-8,.5,15)
+    for(const y of [12,16]) rect('#f79b4877',x-1,y,12,.5)
+  }
+  ctx.restore()
+
+  // Only the near half of the sweep strikes the front rail.
+  if(light.power && light.dz>0) {
+    const x=light.dx*26
+    ctx.globalAlpha=light.power*light.exposure*light.dz
+    glow(x,LAMP_Y+12,21,'#ffac339f')
+    for(let a=-27;a<=27;a+=.5) {
+      const d=Math.abs(a-x)/(5+light.spread*33)
+      if(d>=1) continue
+      ctx.globalAlpha=light.power*light.exposure*light.dz*(1-d)
+      const fall=Math.round(9*(a/28)**4)/4
+      for(const h of [5.25,10.5,14.75]) rect('#fff4ae',a,LAMP_Y+h+fall,.5,.75)
+    }
+  }
+}
 
 // Keep pools of light around inhabited windows as the unlit masonry cools.
 export function houseShade(house,layout,plot,scale=1) {

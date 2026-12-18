@@ -1,5 +1,5 @@
 import { windowScale } from './art/anchors.js'
-import { surface } from './art/pixels.js'
+import { detailSurface, quarterGrid, surface } from './art/pixels.js'
 import { drawWonder } from './art/wonders.js'
 import { Container, Sprite, Texture } from 'pixi.js'
 
@@ -25,6 +25,33 @@ export function createLayers(stage) {
   // Insert the sample directly over its material, below the existing
   // light, shadows and moving foreground. Toggling never resets the scene.
   const samples = new WeakSet()
+  // Reflections change colour only. Like material samples, they must never
+  // cover a discovery in the logical visibility mask.
+  function lightLayer(plane,x,y,w,h,sx=1,sy=1) {
+    let p,sprite
+    return (enabled,draw,dx=0,dy=0)=>{
+      if(!enabled) {
+        if(sprite) sprite.visible=false
+        return
+      }
+      if(!sprite) {
+        p=quarterGrid(detailSurface(x,y,w,h,4))
+        p.ctx.translate(-4*x,-4*y)
+        sprite=layer(plane,p)
+        sprite.label='reflections'
+        sprite.scale.set(sx/4,sy/4)
+        samples.add(sprite)
+      }
+      sprite.visible=true
+      sprite.position.set(dx+x*sx,dy+y*sy)
+      p.ctx.clearRect(4*x,4*y,4*w,4*h)
+      p.ctx.save()
+      draw(p)
+      p.ctx.restore()
+      sprite.texture.source.update()
+    }
+  }
+
   function detail(base,draw) {
     const cache=new Map()
     let active
@@ -121,5 +148,5 @@ export function createLayers(stage) {
     return false
   }
 
-  return { layer, detail, placeBeam, clear, showRoom, inSight }
+  return { layer, detail, lightLayer, placeBeam, clear, showRoom, inSight }
 }

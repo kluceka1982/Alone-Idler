@@ -1,0 +1,64 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { createSceneFrame, viewport } from '../src/sceneFrame.js'
+import { surfaceLight } from '../src/art/lighting.js'
+import { beamAxis, projectBeacon, waveScale } from '../src/art/perspective.js'
+import { animate } from '../src/art/motion.js'
+import { MAX_LEVEL } from '../src/game/rules.js'
+
+const view=viewport(1440,900)
+const scene=(elapsed,motion=true)=>createSceneFrame().step(500,view,{elapsed,motion,light:100,levels:{lens:2}})
+
+test('surface lighting follows the lunar disc, cloud cover, flash and drying wood',()=>{
+  const night=scene(270000)
+  const sky={...night.sky,direct:1}
+  const reflection=overrides=>surfaceLight({...night,sky:{...sky,...overrides}})
+  assert.equal(reflection({}).moon,0)
+  assert.equal(reflection({moonlight:.45}).moon,.45)
+  assert.equal(reflection({moonlight:1}).moon,1)
+  assert.equal(reflection({moonlight:1,direct:0}).moon,0)
+  const rain=surfaceLight(scene(90000)),dry=surfaceLight(scene(990000))
+  const drying=surfaceLight(scene(220000))
+  assert.ok(dry.sun>rain.sun && dry.lamp<rain.lamp)
+  assert.ok(rain.film>drying.film && drying.film>dry.film)
+  assert.equal(surfaceLight({...night,wet:1,snowCover:1}).film,0)
+  assert.ok(surfaceLight(scene(3746840)).flash>.9)
+  assert.equal(surfaceLight(scene(3746840,false)).flash,0)
+})
+
+test('a full turn in fog lights the sea on axis, never behind the lens, at every level',()=>{
+  const frame=scene(630000)
+  const world={...view,x:frame.x,y:frame.y,waves:{swells:[]}}
+  const ctx={clearRect(){},save(){},restore(){},scale(){},drawImage(){}}
+  const mist=[],crests=[]
+  const p={ctx,oval(){},line(){},
+    glow(x,y,r,color) {
+      if(color==='#ffb46566' && ctx.globalAlpha>0) mist.push([x,y*.28+3])
+    },
+    rect(color,x,y) {
+      if(color==='#fff2c7' && ctx.globalAlpha>0) crests.push(y+1)
+    },
+  }
+  assert.equal(frame.fog,1)
+  for(let lens=0;lens<=MAX_LEVEL;lens++) for(const power of [0,1,50,100]) {
+    for(let time=0;time<28;time+=.5) {
+      const light={...projectBeacon(time,world.w,power,lens),exposure:frame.light.exposure}
+      // Undo the half-lived ripple's perspective growth to place two
+      // wave crests exactly opposite each other around the tower.
+      world.waves.ripples=[34,-34].map(distance=>{
+        const {row,offset}=beamAxis(light,distance)
+        const factor=1/(1+.065*.5*waveScale(row))
+        return {offset:offset*factor,start:row*factor,phase:.5,speed:0,size:2}
+      })
+      mist.length=crests.length=0
+      animate(p,world,{width:1},{...frame,time,light,wind:0})
+      assert.equal(crests.length,power?1:0)
+      assert.equal(mist.length>0,!!power)
+      if(!power) continue
+      const {offset,row}=beamAxis(light,34)
+      assert.ok(Math.abs(mist[0][0]-world.x-offset)<1e-8)
+      assert.ok(Math.abs(mist[0][1]-world.horizon-row)<1e-8)
+      assert.ok(Math.abs(crests[0]-mist[0][1])<1e-8)
+    }
+  }
+})

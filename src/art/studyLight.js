@@ -1,3 +1,5 @@
+import { pool } from './lighting.js'
+
 // The window and the hearth are opposing light sources. Even at noon
 // a snow squall can leave the back of the room in blue shadow.
 export function roomLight({sky,rain,snow,frost,storm,thunderstorm,fog,wet}) {
@@ -19,6 +21,107 @@ export function roomShadows(p,l,{shade}) {
   p.rect(p.gradient(0,h,[[0,'#070d26'],[0.63,'#122440'],[1,'#0b1026']]),0,0,w,h)
   p.ctx.clearRect(pane.x,pane.y,pane.width,pane.height)
   p.ctx.globalAlpha=1
+}
+
+// The stove and copper kettle use the same local coordinates upstairs.
+function hearthLight(p,{stove:x,floor:y},time,{fire,moon,sun}) {
+  const {ctx,rect,line,glow}=p
+  const drift=Math.sin(5*time)+.5*Math.sin(11*time)
+  ctx.globalAlpha=fire
+  pool(p,x+8,y+12,50,9,'#ff802794')
+  for(let i=0;i<5;i++) {
+    const a=x-13+i*11
+    rect('#ffb3449d',a,y+1,7,.75)
+    rect('#f4963b87',a+4,y+12,4,.5)
+  }
+  glow(x+6,y-48,46,'#ff641852')
+  for(const s of [-1,1]) {
+    rect('#ffbb55',x+6+s*16.75,y-61+drift,.5,20)
+    line('#ff9534',x+6+s*16,y-67,x+6+s*12,y-73,.75)
+  }
+  // A streak travels across the hammered bands, with a much cooler rim.
+  const a=x+6+drift*1.5
+  glow(a,y-101,13,'#ff922996')
+  rect('#ffe077',a-1,y-106,2,8)
+  rect('#fffbc9',a,y-105,.75,6)
+  for(const b of [-109,-97,-94,-90]) rect('#fff1aa',a-4,y+b,8,.5)
+  ctx.globalAlpha=.75*(moon+sun)
+  rect('#c5eaff',x+12,y-104,.5,5)
+  line('#effbff',x+14,y-101,x+20,y-103,.5)
+}
+
+export function deskLight(p,l,{time},levels) {
+  const {ctx,rect,line,glow}=p
+  const {book,desk:y,lamp:x,chair}=l
+  const {lamp,fire}=levels
+  hearthLight(p,l,time,levels)
+  ctx.globalAlpha=fire
+  rect('#ffb65c',chair-22,y+43,19,.75)
+  rect('#ffae4891',l.left+10,y+28,1,44)
+  // The pool crosses the gutter, but the lettering stays legible.
+  const sway=Math.sin(4*time)+Math.sin(8*time)*.55
+  ctx.globalAlpha=lamp
+  pool(p,x-7,y+1,46,5,'#ffad42bb')
+  glow(book+16+sway*3,y-9,33,'#ffbe5060')
+  for(let i=3;i<99;i++) {
+    const bend=Math.round(12*Math.sin(i/33))/4
+    const edge=book+i/4
+    const weight=Math.max(0,1-Math.abs(i-54-sway*8)/39)
+    ctx.globalAlpha=lamp*weight
+    rect('#fff3bc55',edge,y-bend-15,.25,15)
+    rect('#fffdcf',edge,y-bend-15.5,.25,.5)
+    rect('#ffe286',edge,y-bend+.5,.25,.5)
+    rect('#ffc262',book-i/4,y-bend,.25,.5)
+  }
+  ctx.globalAlpha=lamp
+  // Chimney, reservoir, wick wheel, inkwell and drawer pull.
+  for(const s of [-1,1]) {
+    rect('#fffed9',x+s*3.25,y-49+sway,.5,5)
+    line('#fff0b1',x+s*5.25,y-39+sway,x+s*7.75,y-34+sway,.75)
+    rect('#fffbd1',x+s*7,y-33+sway,.75,4)
+  }
+  for(const b of [-23,-19,-12,-6,-4]) {
+    rect('#fff3a2',x-4+sway,y+b,4,.75)
+    rect('#fffccf',x-3+sway,y+b-1,1,2)
+  }
+  rect('#ffdf80',x+12,y-20,1.5,1)
+  rect('#fff1bf',book+36,y-7+sway,.5,4)
+  rect('#fff8c0',book+29+sway,y-10,5,.5)
+  rect('#ffe09a',book+26+sway,y+14,4,.75)
+}
+
+export function bedroomLight(p,l,frame,levels,pieces) {
+  const {ctx,glow,rect}=p
+  const {bed:x,floor:y,pane}=l
+  const {lamp,sun,moon,flash}=levels
+  hearthLight(p,l,frame.time,levels)
+  // The gaps between panes remain dark as the projection crosses the boards.
+  const slant=moon>sun?.56:frame.sky.shadowX
+  const span=pane.width/pane.cols
+  const reach=90-35*frame.sky.elevation
+  const wash=p.gradient(y+21,y+reach,[[0,'#eefaff00'],[.22,moon>sun || flash?'#a1ceff52':'#ffe6ac50'],[1,'#e1efff00']])
+  ctx.globalAlpha=Math.min(1,sun+.72*moon+flash)
+  if(ctx.globalAlpha) for(let i=0;i<pane.cols;i++) {
+    const a=pane.x+i*span+slant*66,b=a+span-4
+    const dx=slant*(reach-21)
+    p.poly(wash,a,y+21,b,y+21,b+dx+3,y+reach,a+dx-1,y+reach)
+  }
+  ctx.globalAlpha=.62*moon+.46*sun+.34*flash
+  glow(x+6,y-53,76,moon>sun?'#88cfffac':'#ffefbca9')
+  rect('#fffae5',x+2,y-66,3,.75)
+  if(!pieces.lamp?.shown) return
+  const raised=pieces.nightstand?.shown
+  const base=y-(raised?30:0)
+  ctx.globalAlpha=lamp
+  glow(x-24,base-19,74,'#ff8420c4')
+  glow(x-24,base-19,19,'#ffdf84dc')
+  pool(p,x-24,base,27,4,'#ffbe51b2')
+  rect('#fff2ae',x-28,base-4,9,.75)
+  rect('#ffce66',x+.75,base-22,.75,19)
+  if(raised) {
+    for(const b of [10,20]) rect('#ffef98',x-25,base+b,3,.75)
+    glow(x+9,y-42,31,'#ffbf5866')
+  }
 }
 
 function sunlight(p,l,frame,{sun,glint}) {

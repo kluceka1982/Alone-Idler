@@ -4,6 +4,7 @@ import { binding, ivyLeaf, masonry4, oak, rug4, stud, window4 } from './roomMate
 import { deskJoinery, enamel, ironwork, plaid, ropeAndMap, seaChart } from './study4.js'
 import { inset } from './roomArt.js'
 import { deskDetail } from './detail.js'
+import { contact } from './lighting.js'
 
 const ink='#100f19', edge='#e3a65c', brass='#a45b25', cream='#ffe59b'
 const wood='#643421'
@@ -114,6 +115,10 @@ function walls(p,l,rand,blue) {
     rug4(p,w/2,floor-4,w/2-rug,31,blue)
     p.oval('#080c1988',l.chair,floor+7,36,6)
     p.oval('#080b19a4',w/2,floor-5,Math.round((l.right-l.left)/2),8)
+    for(const x of [l.left+14,l.right-12,l.right-70]) contact(p,x,floor,8)
+    for(const x of [l.chair-20,l.chair+20]) contact(p,x,l.desk+91,7)
+    contact(p,l.stove,floor+11,37)
+    if(!l.narrow) contact(p,l.left-18,floor,15)
     return window4(p,pane)
   }
   const border=blue?['#101427','#e4ba70','#263655','#618998','#152239']:['#120f19','#c1864d','#59242b','#9c5330','#241421']

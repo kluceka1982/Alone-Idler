@@ -9,6 +9,8 @@ import { bedDetail } from './bedDetail.js'
 import { inset, movingDetail, roomArt } from './roomArt.js'
 import { rug4 } from './roomMaterials4.js'
 import { dozingCat } from './cat.js'
+import { bedroomLight, roomShadows } from './studyLight.js'
+import { contact, surfaceLight } from './lighting.js'
 
 const ink='#141323', honey='#ffcb74', wood='#86412c', cream='#ffe3ac'
 
@@ -166,7 +168,9 @@ function paint(p,l,shown,sleeping) {
   const {bed:x,floor:y,pane,w,h,scale,chair}=l
   const {rect,oval}=p
   const rand=random(711)
-  masonry(p,l,rand,[[x+62,y-60,112],[x-30,y-57,125],[l.stove,y-60,100]])
+  const lights=[[l.stove,y-60,100]]
+  if(p.density!==4) lights.unshift([x+62,y-60,112],[x-30,y-57,125])
+  masonry(p,l,rand,lights)
   for(let a=0;a<w;a+=13) {
     rect(ink,a,y-45,13,35)
     rect(['#593232','#472733','#62372e'][rand(0,2)],a+1,y-44,11,32)
@@ -214,6 +218,12 @@ function furniture(p,l,shown,sleeping) {
   const {rect,oval,ctx,glow}=p
   ctx.save()
   ctx.translate(x*(p.density??1),y*(p.density??1))
+  if(p.density===4) {
+    for(const a of [4,147]) contact(p,a,4,8)
+    if(shown.nightstand) for(const a of [-37,-11]) contact(p,a,1,5)
+    for(const a of [-29,29]) contact(p,l.chair-x+a,l.seat-y+2,8)
+    contact(p,l.stove-x,11,34)
+  }
   if(shown.nightstand) {
     oval('#110d1f99',-23,1,23,4)
     nightstand(p,-24,1)
@@ -222,10 +232,12 @@ function furniture(p,l,shown,sleeping) {
   if(shown.lamp) {
     const base=shown.nightstand ? -30 : 0
     bedsideLamp(p,-24,base)
-    ctx.globalCompositeOperation='screen'
-    glow(-24,base-19,74,'#ff8b219c')
-    glow(-24,base-19,19,'#ffdf84bc')
-    ctx.globalCompositeOperation='source-over'
+    if(p.density!==4) {
+      ctx.globalCompositeOperation='screen'
+      glow(-24,base-19,74,'#ff8b219c')
+      glow(-24,base-19,19,'#ffdf84bc')
+      ctx.globalCompositeOperation='source-over'
+    }
   }
   if(sleeping) {
     for(const [a,b] of [[135,1],[146,5]]) {
@@ -244,7 +256,7 @@ function furniture(p,l,shown,sleeping) {
   hearth(p,l)
 }
 
-export function createBedroom({w,h},layer,detail) {
+export function createBedroom({w,h},layer,detail,lightLayer) {
   const layout=bedroomLayout(w,h)
   const {pane,bed,floor,stove,scale}=layout
   const drawGlass=createWindowGlass(pane,layer,'bedroom')
@@ -254,16 +266,14 @@ export function createBedroom({w,h},layer,detail) {
   const front=surface(Math.round(w/scale),Math.round(h/scale))
   const local={}
   for(const key of ['bed','floor','seat','stove','chair']) local[key]=Math.round(layout[key]/scale)
+  local.pane={x:pane.x/scale,width:pane.width/scale,cols:pane.cols}
   const warmth=layer('bedroom',front)
   warmth.width=w
   warmth.height=h
   const light=surface(w,h)
-  light.rect('#100d291c',0,0,w,h)
-  for(const a of [0,w]) light.glow(a,h*0.6,Math.round(w*0.18),'#080d2266')
-  light.glow(bed+46,floor-42,158,'#ff7b2226')
-  light.glow(stove+23,floor-52,103,'#ff752522')
-  light.ctx.clearRect(pane.x,pane.y,pane.width,pane.height)
   const evening=layer('bedroom',light)
+  const reflections=lightLayer('bedroom',0,local.floor-130,local.bed+124,224,
+    w/front.canvas.width,h/front.canvas.height)
   const pet=movingDetail(layer,'bedroom',50,32,evening)
   let lastTime,lastFine
   return {
@@ -272,7 +282,27 @@ export function createBedroom({w,h},layer,detail) {
     draw(frame,pieces) {
       const {time,sky,sleeping}=frame
       drawGlass(frame)
-      evening.alpha=1-sky.daylight*0.85
+      if(lastFine!==art.fine) {
+        if(art.fine) {
+          roomShadows(light,layout,{shade:1})
+          light.ctx.save()
+          light.ctx.globalCompositeOperation='destination-out'
+          light.glow(stove+6*scale,floor-46*scale,86*scale,'#ffffffed')
+          light.ctx.restore()
+        }
+        else {
+          light.ctx.clearRect(0,0,w,h)
+          light.rect('#100d291c',0,0,w,h)
+          for(const a of [0,w]) light.glow(a,h*0.6,Math.round(w*0.18),'#080d2266')
+          light.glow(bed+46,floor-42,158,'#ff7b2226')
+          light.glow(stove+23,floor-52,103,'#ff752522')
+          light.ctx.clearRect(pane.x,pane.y,pane.width,pane.height)
+        }
+        evening.texture.source.update()
+      }
+      const levels=art.fine && surfaceLight(frame)
+      evening.alpha=art.fine?(.05+.32*levels.twilight-.12*levels.moon)*(1-.65*levels.flash):1-sky.daylight*.85
+      reflections(art.fine,p=>bedroomLight(p,local,frame,levels,pieces??{}))
       const key=[sleeping,...bedroomPieces.map(k=>!!pieces?.[k]?.shown)].join()
       art.paint(key,room=>{
         const shown=Object.fromEntries(bedroomPieces.map(k=>[k,pieces?.[k]?.shown]))

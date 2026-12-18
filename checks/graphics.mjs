@@ -9,10 +9,10 @@ import { furniture, bedroomPieces } from '../src/game/workshop.js'
 const record=process.argv.includes('--baseline')
 const samples=process.argv.includes('--samples-4x')?4:process.argv.includes('--samples-3x')?3:process.argv.includes('--samples')?2:0
 const bedroomSamples=process.argv.includes('--samples-bedroom')
-const terrainSamples=process.argv.includes('--terrain') || samples===4
-const roomSamples=process.argv.includes('--rooms') || samples===4
-const roomPrefix='/rooms-4x-'
-const samplePrefix=scale=>scale===4?'/terrain-4x-':scale===2?'/preview-':'/preview-3x-'
+const lightingSamples=process.argv.includes('--lighting') || samples===4
+const terrainSamples=lightingSamples || process.argv.includes('--terrain')
+const roomSamples=lightingSamples || process.argv.includes('--rooms')
+const samplePrefix=scale=>scale===4?'/lighting-4x-':scale===2?'/preview-':'/preview-3x-'
 const quick=process.argv.includes('--quick')
 const dir='checks/graphics'
 const sizes=[['desktop',1440,900],['mobile',390,844]]
@@ -81,8 +81,7 @@ async function capture(page,scene,room) {
     const controls=['door','arch','map','glass','cat-clue','cup','scope','desk','bench']
       .map(id=>document.getElementById(id).style.cssText)
     let image
-    if(stageApp.renderer.resolution===1 || scene[0]==='rain' ||
-      (stageApp.renderer.resolution===4 && room==='coast')) image=canvas
+    if([1,4].includes(stageApp.renderer.resolution) || scene[0]==='rain') image=canvas
     const glass=room==='coast'?null:stageApp.stage.children.find(group=>group.label===(room==='study'?'room':'bedroom'))
       .children[0].texture.source.resource.toDataURL()
     return {meta,png:image?image.toDataURL().split(',')[1]:'',glass,controls,width:canvas.width,height:canvas.height,
@@ -111,8 +110,12 @@ async function verifySwitch(page) {
         choice.value=String(scale)
         tick()
         const details=group.children.filter(sprite=>sprite.scale.x<=.5 && sprite.visible)
-        // At 4× the facade has a daylight mask and each room has a moving cat.
-        const expected=scale===1?0:scale===4?2:1
+        // Facade plus mask, or room plus moving cat and reflected light.
+        const expected=scale===1?0:scale===4?(room==='coast'?2:3):1
+        for(const name of (room==='coast'?['gallery','landing']:[group.label])) {
+          const lights=plane(name).children.filter(s=>s.visible && s.label==='reflections')
+          if(lights.length!==(scale===4?1:0)) throw Error('Wrong lighting layer in '+name)
+        }
         if(plane('weather').children[0]!==clouds || details.length!==expected ||
           stageApp.renderer.resolution!==scale) throw Error('Scene reset on switch')
         if(scale>1 && !frames.has(scale)) {
@@ -182,11 +185,14 @@ async function verifyRooms(page,name) {
       if(!original || fine<original-.02) throw Error('Window covered in '+room+' ('+original+' → '+fine+')')
       images[room+'Light']=[original,fine]
       const full=canvas.toDataURL()
+      const reflections=()=>plane.children.find(s=>s.label==='reflections').texture.source.resource.toDataURL()
+      const lit=reflections()
       images[room]=full.split(',')[1]
       for(const key of keys) {
         pieces[key].shown=false
         tick()
         if(canvas.toDataURL()===full) throw Error('Cannot hide '+key)
+        if((key==='lamp' || key==='nightstand') && reflections()===lit) throw Error('Stale light for '+key)
         pieces[key].shown=true
         tick()
         if(canvas.toDataURL()!==full || count!==plane.children.length || plane.children[0]!==glass) {
@@ -212,7 +218,7 @@ async function verifyRooms(page,name) {
       console.log(name,room,png.map(v=>v.toFixed(3)))
       continue
     }
-    const file=dir+roomPrefix+name+'-'+room+'-furnished.png'
+    const file=dir+samplePrefix(4)+name+'-'+room+'-furnished.png'
     const bytes=Buffer.from(png,'base64')
     if(roomSamples) await writeFile(file,bytes)
     else assert.ok(bytes.equals(await readFile(file)),file)
@@ -230,7 +236,13 @@ async function verifyBuildings(page) {
     const choice=document.querySelector('#art-preview')
     const previous=choice.value
     const tick=()=>ticker.update(ticker.lastTime+100)
-    const visible=name=>plane(name).children.filter(s=>s.visible)
+    const visible=name=>plane(name).children.filter(s=>s.visible && s.label!=='reflections')
+    const railLit=()=>{
+      const facade=plane('gallery').children.find(s=>s.visible && s.label==='reflections')
+      const ctx=facade.texture.source.resource.getContext('2d')
+      const x=4*(frame.lampX-facade.x),y=4*(frame.lampY-facade.y)
+      return ctx.getImageData(x-112,y+20,224,40).data.some((v,i)=>i%4===3 && v>0)
+    }
     const walls=()=>visible('house')[0].texture.source.resource.toDataURL()
     choice.value='4'
     ticker.speed=0
@@ -274,8 +286,9 @@ async function verifyBuildings(page) {
       dry??=walls()
       if(walls()!==dry || dry===snow) throw Error('Beacon changed facade or left snow')
       if((visible('halo')[0].alpha>0)!==!!light) throw Error('Beacon halo')
+      if(!light && railLit()) throw Error('Residual light on gallery')
     }
-    state.light=50
+    Object.assign(state,{light:50,elapsed:630000})
     ticker.speed=35
     // Eight 3.5-second steps make one full turn.
     for(let lens=0;lens<=5;lens++) {
@@ -284,6 +297,7 @@ async function verifyBuildings(page) {
       for(let i=0;i<8;i++) {
         tick()
         const {light,lampX,lampY}=frame
+        if(!frame.fog || railLit()!==(light.dz>0)) throw Error('Gallery reflection in fog')
         const side=light.dz>0?'nearBeam':'farBeam'
         const [beam]=visible(side)
         if(!beam || beam.x!==lampX+light.startX || beam.y!==lampY+light.startY ||
@@ -309,7 +323,7 @@ async function verifyTerrain(page) {
     const previous=choice.value
     const tick=()=>ticker.update(ticker.lastTime+100)
     const sprite=name=>{
-      const visible=stage.children.find(g=>g.label===name).children.filter(s=>s.visible)
+      const visible=stage.children.find(g=>g.label===name).children.filter(s=>s.visible && s.label!=='reflections')
       if(visible.length!==1 || visible[0].scale.x!==.25) throw Error('Expected one detailed '+name)
       return visible[0]
     }
@@ -443,10 +457,11 @@ try {
           } else {
             const base=originals.get(file)
             assert.deepEqual(info,{...base,width:base.width*preview,height:base.height*preview},file)
-            if(preview===4 && room==='coast' && !['rain','summer','dark','snow'].includes(scene[0])) {
+            if(preview===4 && scene[0]!=='rain') {
               hashes[file]=createHash('sha256').update(bytes).digest('hex')
-            } else if(preview===4 && png) {
-              const sample=dir+(room==='coast'?samplePrefix(4):roomPrefix)+file
+            }
+            if(preview===4 && (scene[0]==='rain' || (room==='coast' && ['dark','summer','fog','snow'].includes(scene[0])))) {
+              const sample=dir+samplePrefix(4)+file
               if(room==='coast'?terrainSamples:roomSamples) await writeFile(sample,bytes)
               else assert.ok(bytes.equals(await readFile(sample)),sample)
             } else if(scene[0]==='rain') {
@@ -460,7 +475,7 @@ try {
     }
     if(!record) {
       const sleeping=Buffer.from(await verifySwitch(page),'base64')
-      const path=dir+roomPrefix+name+'-bedroom-sleep.png'
+      const path=dir+samplePrefix(4)+name+'-bedroom-sleep.png'
       if(roomSamples) await writeFile(path,sleeping)
       else assert.ok(sleeping.equals(await readFile(path)),path)
       await verifyBuildings(page)
@@ -480,10 +495,16 @@ try {
   if(record) await writeFile(dir+'/baseline.json',JSON.stringify(results,null,2)+'\n')
   else {
     assert.deepEqual(results.frames,JSON.parse(await readFile(dir+'/baseline.json')).frames)
-    const path=dir+'/terrain-4x-hashes.json'
-    if(terrainSamples) await writeFile(path,JSON.stringify(hashes,null,2)+'\n')
-    else assert.deepEqual(hashes,JSON.parse(await readFile(path)))
-    if((samples || roomSamples) && !quick) await writeFile(dir+(roomSamples?roomPrefix:samplePrefix(samples)).slice(0,-1)+'.json',JSON.stringify({
+    const path=dir+'/lighting-4x-hashes.json'
+    if(!lightingSamples) {
+      const expected=JSON.parse(await readFile(path))
+      for(const file of Object.keys(hashes)) {
+        if(file.includes('-coast-')?terrainSamples:roomSamples) expected[file]=hashes[file]
+      }
+      assert.deepEqual(hashes,expected)
+    }
+    if(terrainSamples || roomSamples) await writeFile(path,JSON.stringify(hashes,null,2)+'\n')
+    if((samples || roomSamples) && !quick) await writeFile(dir+samplePrefix(samples||4).slice(0,-1)+'.json',JSON.stringify({
       chrome:results.chrome,performance:results.performance
     },null,2)+'\n')
   }

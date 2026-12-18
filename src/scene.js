@@ -12,14 +12,15 @@ import { surface } from './art/pixels.js'
 import { towerDetail } from './art/detail.js'
 import { landscape, disc } from './art/coast.js'
 import { island, islandShadows } from './art/island.js'
-import { houseShade } from './art/buildings.js'
+import { houseShade, facadeLight } from './art/buildings.js'
+import { surfaceLight } from './art/lighting.js'
 import { atmosphere } from './art/weather.js'
 import { drawWonder } from './art/wonders.js'
 import { driftLeaves, driftwood, seasonalLight } from './art/seasons.js'
 import { createFireflies, createParticleStep, createRain, createSnow, drawRain, drawSnow } from './art/particles.js'
 import { drawKeeper, drawWoodcutter, keeperPose } from './art/keeper.js'
 import { drawCamp } from './art/campfire.js'
-import { beam, createWaves, animate, drawSignals, shoreline } from './art/motion.js'
+import { beam, createWaves, animate, drawSignals, shoreline, landingLight } from './art/motion.js'
 import { createSceneFrame, viewport } from './sceneFrame.js'
 import { createLayers } from './layers.js'
 
@@ -38,7 +39,7 @@ export async function createScene(canvas, state, controls, ambience, observe) {
   const stepCat = createCat(calendar(state.elapsed).day)
   let room, inside, bearings, bedroom, upstairs
   const { camera } = frame
-  const { layer, detail, placeBeam, clear, showRoom, inSight } = createLayers(app.stage)
+  const { layer, detail, lightLayer, placeBeam, clear, showRoom, inSight } = createLayers(app.stage)
   const game = canvas.parentElement
   game.addEventListener('pointermove', event => {
     if (event.pointerType !== 'mouse' || !state.motion || event.buttons || event.target !== canvas) return
@@ -123,6 +124,8 @@ export async function createScene(canvas, state, controls, ambience, observe) {
       return {walls,sprites,position,update,reflect}
     }
     const original=mount({...base,shade:houseShade(base.house,layout,state.plot),scale:1},base)
+    const facade=lightLayer('gallery',-138,-116,178,144)
+    const landing=lightLayer('landing',layout.end-8,-10,154-layout.end,106)
     const sample=detail(original.walls,towerDetail)
     let fine,active,switched
     function reflectIsland() {
@@ -149,6 +152,10 @@ export async function createScene(canvas, state, controls, ambience, observe) {
       const fineChanged=active===fine && terrainCache.pixels.settle(current)
       const changed=base.settle?.(current) || fineChanged
       active.update(current,changed || switched)
+      const detailed=active===fine
+      const levels=detailed && surfaceLight(current)
+      facade(detailed,p=>facadeLight(p,layout,current,levels),current.x,current.y)
+      landing(detailed,p=>landingLight(p,layout,current,levels,state.levels.pier),current.x,current.y)
       switched=false
       if(changed) reflectIsland()
     }
@@ -193,9 +200,9 @@ export async function createScene(canvas, state, controls, ambience, observe) {
     if (inside !== controls.inside || upstairs !== controls.bedroom) {
       inside = controls.inside
       upstairs = controls.bedroom
-      if (upstairs) bedroom ??= createBedroom(world,layer,detail)
+      if (upstairs) bedroom ??= createBedroom(world,layer,detail,lightLayer)
       else if (inside) {
-        room ??= createInterior(world.roomLayout,layer,detail)
+        room ??= createInterior(world.roomLayout,layer,detail,lightLayer)
       }
       const pane=upstairs ? bedroom.pane : inside ? room.layout.pane : null
       bearings=signalLayout(world,pane)
