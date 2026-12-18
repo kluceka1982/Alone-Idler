@@ -24,7 +24,7 @@ import { beam, createWaves, animate, drawSignals, shoreline, landingLight } from
 import { createSceneFrame, viewport } from './sceneFrame.js'
 import { createLayers } from './layers.js'
 
-export async function createScene(canvas, state, controls, ambience, observe) {
+export async function createScene(canvas, state, controls, ambience, observe, leisure) {
   const app = new Application()
   await app.init({ canvas, preference: 'canvas', antialias: false, background: '#121a39' })
   app.ticker.maxFPS = 24
@@ -129,7 +129,23 @@ export async function createScene(canvas, state, controls, ambience, observe) {
         }
         return target
       }
-      return {sprites,position,update,reflect}
+      function maskKeeper(ctx) {
+        // Reveal the lit railing and any snow resting on it through the actor.
+        const {rail,snow}=glass
+        const cover=settle?.cover ?? terrain.settle?.cover
+        const {width,height}=rail.canvas
+        const x=world.x+rail.x,y=world.y+rail.y
+        ctx.save()
+        ctx.globalCompositeOperation='destination-out'
+        ctx.drawImage(rail.canvas,x,y,width/scale,height/scale)
+        if(snow && cover) {
+          ctx.globalAlpha=cover
+          ctx.drawImage(snow.canvas,(x-chamber.x)*scale,(y-chamber.y)*scale,width,height,
+            x,y,width/scale,height/scale)
+        }
+        ctx.restore()
+      }
+      return {sprites,position,update,reflect,maskKeeper}
     }
     const facade=lightLayer('gallery',-138,-116,178,144)
     const landing=lightLayer('landing',layout.end-8,-10,154-layout.end,106)
@@ -146,12 +162,13 @@ export async function createScene(canvas, state, controls, ambience, observe) {
       }
       const next=scale===4?fine:original
       next.position(current)
-      if(next===active) return
+      if(next===active) return active
       if(original) for(const sprite of original.sprites) sprite.visible=next===original
       if(fine) for(const sprite of fine.sprites) sprite.visible=next===fine
       active=next
       switched=true
       if(inside) mirror=active.reflect()
+      return active
     }
     updateGround=current=>{
       const changed=active.update(current)
@@ -240,7 +257,7 @@ export async function createScene(canvas, state, controls, ambience, observe) {
       sun.anchor.set(.5)
       sun.texture.source.update()
     }
-    showIsland(resolution,current)
+    const active=showIsland(resolution,current)
     if(upstairs) bedroom.showDetail(resolution)
     else if(inside) room.showDetail(resolution)
     if (!inside) controls.positionDoor(current,world)
@@ -278,7 +295,7 @@ export async function createScene(canvas, state, controls, ambience, observe) {
     drawSnow(sea,world,current,0)
     drawSnow(sea,world,current,1)
     waterSprite.texture.source.update()
-    const pose = keeperPose(state,world.layout,time,controls.feeding,current.fire)
+    const pose = keeperPose(state,world.layout,time,controls.feeding,current.fire,leisure?.current)
     const clue = inside && lights===2 && journal.cat===undefined
     const cat = stepCat(current,world.roomLayout,state.workshop?.pieces.rug?.shown,{
       camp:world.layout.camp,join:pose.atFire && !clue,inside,bedroom:upstairs,
@@ -316,6 +333,7 @@ export async function createScene(canvas, state, controls, ambience, observe) {
         cutter.texture.source.update()
       } else {
         drawKeeper(front,world,current,pose)
+        if(pose.task==='light') active.maskKeeper(front.ctx)
       }
       if(cat?.place==='camp') drawCoastCat(front,world,cat,time)
       fireflies(front,world,time,brightness,cutter.visible ? pose : null)

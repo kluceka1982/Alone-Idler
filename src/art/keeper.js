@@ -2,13 +2,14 @@ import { tasks } from '../game/rules.js'
 import { LAMP_Y } from './anchors.js'
 import { drawFeeding } from './gulls.js'
 import { keeper4, chop4, tackle4 } from './keeper4.js'
+import { leisurePose, drawPastime } from './leisure.js'
 
 const ink='#101626'
 const coat='#a45b21'
 const seam='#de8c31'
 const rim='#ffd481'
 
-export function keeperPose(state,layout,time,feeding,atFire = false) {
+export function keeperPose(state,layout,time,feeding,atFire = false,leisure) {
   if(state.sleepSince != null) return {task:'sleep'}
   const task=state.task
   const phase=task && state.motion ? state.progress/(1000*tasks[task].seconds) : 0.45
@@ -27,13 +28,18 @@ export function keeperPose(state,layout,time,feeding,atFire = false) {
     const reach=cast*(1-reel)
     return { task,phase,breath,x:layout.end+18,y:85,cast,reel,reach }
   }
-  if(task==='light') return { task,phase,breath,x:18,y:LAMP_Y+15 }
+  if(task==='light') {
+    // Keep the cloth on the glass above the gallery rail.
+    const sweep=Math.sin(phase*Math.PI*8)
+    return { task,phase,breath,x:18,y:LAMP_Y+15,sweep,handY:-22+Math.round(sweep*4) }
+  }
   if(task==='wood') {
     const cycle=phase*2%1
     return { task,phase,breath,...layout.clearing,cycle,impact:cycle>=0.48 && cycle<0.58 }
   }
+  if(leisure) return leisurePose(state,layout,leisure,breath)
   if(atFire) return {task,phase,breath,atFire,x:layout.camp.x+25,y:layout.camp.y}
-  return { task,phase,breath,x:Math.round(-71*(layout.compact?0.78:1)),y:19 }
+  return { task,phase,breath,x:layout.benchX,y:19 }
 }
 
 function fishing(p,pose,{time,wind,swell,date}) {
@@ -108,16 +114,20 @@ function portrait(p,x,y) {
 export function drawKeeper(p,world,frame,pose) {
   if(pose.task==='sleep') return
   const {rect,line,oval,poly,ctx}=p
-  const {task,phase,breath}=pose
+  const {task,breath}=pose
   const seated=task!=='light'
-  const head=(seated?-19:-24)+breath
+  const head=(seated?-19:-24)+breath-(pose.look??0)
   ctx.save()
   ctx.translate(world.x+pose.x,world.y+pose.y)
-  if(pose.atFire) oval('#080d1a96',2,-5,8,1)
+  // At the tower the waist-high rail is about ten world units tall.
+  if(task==='light') ctx.scale(.625,.625)
+  if(pose.jetty) oval('#080d1a96',0,-6,9,1)
+  else if(pose.atFire) oval('#080d1a96',2,-5,8,1)
   else oval('#080d1a96',0,0,11,2)
   if(p.fine) {
     if(task==='fish') fishing(p,pose,frame)
     keeper4(p.fine,pose)
+    if(pose.action) drawPastime(p,pose,frame)
     if(task==='feed') drawFeeding(p,pose)
     ctx.restore()
     return
@@ -129,7 +139,16 @@ export function drawKeeper(p,world,frame,pose) {
     rect('#4e3130',2,-6,2,6)
     fishing(p,pose,frame)
   }
-  if(seated) {
+  if(pose.jetty) {
+    rect(ink,-10,-10,15,5)
+    rect('#38404b',-9,-9,10,2)
+    for (const x of [-4,-10]) {
+      const foot=x+(x===-4?-pose.swing:pose.swing)
+      line(ink,x,-7,foot,1,4)
+      rect(ink,foot-2,2,6,2)
+      rect('#86563a',foot-2,2,3)
+    }
+  } else if(seated) {
     // One foot tucked back, the other planted beneath the bowed knee.
     rect(ink,-4,-8,4,8)
     rect(ink,-6,-2,6,3)
@@ -157,10 +176,10 @@ export function drawKeeper(p,world,frame,pose) {
   rect('#161e29',-3,-8,9)
   poly('#652f2f',neck-1,head+4,4,head+1,3,head+5,neck,head+7)
   line('#9a5340',0,head+3,4,head+1)
-  portrait(p,neck-(task?0:1),head+(task?0:1))
+  portrait(p,neck-(task?0:1),head+(task||pose.action?0:1))
 
   const handX=pose.handX ?? (seated?-10:-14)
-  const handY=pose.handY ?? (seated ? (task?-12+breath:-8) : -15+Math.round(Math.sin(phase*Math.PI*8)*5))
+  const handY=pose.handY ?? (task?-12+breath:-8)
   const elbowY=seated?-11:Math.round((head+handY)/2)+7
   const elbowX=seated?-3:-6
   if(!seated) {
@@ -174,6 +193,7 @@ export function drawKeeper(p,world,frame,pose) {
   line('#ecac50',elbowX,elbowY,handX+1,handY)
   rect('#976248',handX,handY,2,3)
   rect('#d59c6d',handX-1,handY,2)
+  if(pose.action) drawPastime(p,pose,frame)
   if(pose.atFire) {
     line('#ffaf47',-13,-2,-10,-2)
     line('#ff9833',-10,-9,-10,-4)

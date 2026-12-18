@@ -5,6 +5,7 @@ import { firstWindow, nextStep } from './game/chapters.js'
 import { albumStatus } from './game/collections.js'
 import { surveyChoices } from './game/surveys.js'
 import { setupMenu } from './menu.js'
+import { leisureMenu, pastimeIcon, taskTabs } from './leisure.js'
 import { glyph, icon, stylePreview } from './art/icons.js'
 import { releases } from './releases.js'
 import { tasks, upgrades, cost, canBuy, income, reward, MAX_LEVEL, isFull, untilArrival, FIREWOOD_MS } from './game/rules.js'
@@ -28,6 +29,8 @@ export function createUI(state, actions) {
   let lastInventory, lastMeter, lastService, timer
   const refreshClock = setupCalendar(state)
   const cards = $('#cards')
+  const pauses = leisureMenu(cards,state,actions)
+  const inLeisure = () => tab === 'leisure' || tab === 'bank' || tab === 'steg'
   const resources = Object.keys(labels)
   $('.wallet').innerHTML = resources.map(key =>
     `<span id="${key}">${icon(key)}<b></b></span>`).join('')
@@ -225,21 +228,34 @@ export function createUI(state, actions) {
       min ? min + ' min' : Math.ceil(ms / 1000) + ' s'
   }
 
-  function showTab(next) {
+  function showTab(next, focusTab=false) {
     tab = tab === next ? null : next
     cards.hidden = !tab
-    $('#tasks').setAttribute('aria-expanded', tab === 'tasks')
+    $('#tasks').setAttribute('aria-expanded', tab === 'tasks' || tab === 'leisure')
     $('#upgrades').setAttribute('aria-expanded', tab === 'upgrades')
-    $('#current').setAttribute('aria-expanded',tab === 'tasks')
+    $('#current').setAttribute('aria-expanded',tab === 'tasks' || tab === 'leisure')
+    for (const id of ['bank','steg']) $('#'+id).setAttribute('aria-expanded',tab === id)
     if (!tab) return
     renderCards()
-    cards.querySelector('.card:enabled, .sections button[aria-pressed=true]')?.focus({preventScroll:true})
+    const focus = focusTab ? '[data-duty][aria-pressed=true]' :
+      tab==='tasks' ? '.card:enabled' : tab==='upgrades' ? '.sections button[aria-pressed=true]' : 'button:enabled'
+    const target = cards.querySelector(focus) ?? cards.querySelector('button:enabled')
+    target?.focus({preventScroll:true})
   }
 
   function renderCards() {
+    if (inLeisure()) {
+      pauses.render(tab)
+      if (tab!=='leisure') {
+        const box=opener.getBoundingClientRect()
+        cards.style.setProperty('--anchor-x',box.left+box.width/2+'px')
+        cards.style.setProperty('--anchor-y',box.top+'px')
+      }
+      return
+    }
     cards.dataset.layout = tab === 'tasks' ? tab : section
     const data = tab === 'tasks' ? tasks : { gear: upgrades, supplies, coast: services }[section]
-    const switcher = tab === 'tasks' ? '' :
+    const switcher = tab === 'tasks' ? taskTabs(tab) :
       '<div class="sections"><button data-section="gear" aria-pressed="' + (section === 'gear') + '">Ausrüstung</button>' +
       '<button data-section="supplies" aria-pressed="' + (section === 'supplies') + '">Insel & Vorräte</button>' +
       '<button data-section="coast" aria-pressed="' + (section === 'coast') + '">Küste</button>' +
@@ -364,6 +380,7 @@ export function createUI(state, actions) {
   }
 
   function update() {
+    if (inLeisure()) pauses.refresh()
     refreshJournal()
     shop.refresh()
     refreshClock()
@@ -420,9 +437,10 @@ export function createUI(state, actions) {
         }
       }
     }
-    const task = tasks[state.task], current = activity(state)
+    const task = tasks[state.task], pause=actions.leisure.current
+    const current = activity(state) ?? pause?.key ?? null
     const sleeping = current === 'sleep', energy = energyPercent(state)
-    const status = sleeping ? 'Schläft · '+timerText(state.elapsed-state.sleepSince,false,Math.floor) : task?.name ?? 'Ruht sich aus'
+    const status = sleeping ? 'Schläft · '+timerText(state.elapsed-state.sleepSince,false,Math.floor) : task?.name ?? pause?.status ?? 'Ruht sich aus'
     const level = 'Energie '+energy+' %'
     const maintaining = needsLight(state) && current === 'light'
     const label = sleeping ? 'Aufwachen' : maintaining ? 'Wartung läuft' :
@@ -463,10 +481,11 @@ export function createUI(state, actions) {
     if (lastTask !== current || sleeping && $('#current').dataset.energy !== String(energy)) {
       lastTask = current
       $('#current').dataset.energy = energy
-      $('#current').title = sleeping ? 'Schläft · '+level : task?.name ?? 'Aufgabe wählen'
+      $('#current').title = sleeping ? 'Schläft · '+level : task?.name ?? pause?.status ?? 'Aufgabe wählen'
+      $('#current').classList.toggle('free',!!pause)
       $('#current').classList.toggle('idle',!current)
       $('#work').innerHTML = sleeping ? glyph('moon')+'Schläft · '+energy+' %' :
-        task ? icon(task.icon)+task.name : glyph('tasks')+'Keine Aufgabe'
+        task ? icon(task.icon)+task.name : pause ? pastimeIcon(pause)+pause.status : glyph('tasks')+'Keine Aufgabe'
     }
     $('.meter span').style.width = (sleeping ? energy : task ? state.progress/(task.seconds*10) : 0)+'%'
   }
@@ -544,17 +563,31 @@ export function createUI(state, actions) {
     showTab(null)
   }
   document.addEventListener('click',e => {
-    if (!e.composedPath().includes(cards) && !e.target.closest('#tasks,#upgrades,#current')) closeMenu()
+    if (!e.composedPath().includes(cards) && !e.target.closest('#tasks,#upgrades,#current,.respite')) closeMenu()
   })
   document.addEventListener('keydown',e => {
     if (e.key === 'Escape') closeMenu()
   })
-  $('#current').onclick = $('#tasks').onclick = $('#upgrades').onclick = event => {
+  $('#bank').onclick = $('#steg').onclick = $('#current').onclick = $('#tasks').onclick = $('#upgrades').onclick = event => {
     opener = event.currentTarget
-    showTab(opener.id === 'upgrades' ? 'upgrades' : 'tasks')
+    if (opener.id==='current') showTab(actions.leisure.current?'leisure':'tasks')
+    else if (opener.id==='tasks' && tab==='leisure') closeMenu()
+    else showTab(opener.id)
   }
   cards.onclick = e => {
     const button = e.target.closest('button')
+    if (!button) return
+    if (button.dataset.duty) {
+      if (tab===button.dataset.duty) return
+      opener=$('#tasks')
+      showTab(button.dataset.duty,true)
+      return
+    }
+    if (inLeisure()) {
+      if (pauses.choose(button)) closeMenu()
+      update()
+      return
+    }
     if (button?.id === 'visit-bed') {
       closeMenu()
       $('#to-bedroom').click()

@@ -202,6 +202,10 @@ export function gallery(p,lit) {
   rect(ink,-1,-38,3,15)
   oval(ink,0,-29,4,2)
   rect(brass,-3,-30,4)
+  p.ctx.restore()
+}
+
+export function galleryRail({rect,poly}) {
   for(let x=-26;x<=26;x+=4) rect(ink,x,7,1,10)
   rect(ink,-27,6,55,2)
   rect(ink,-27,11,55)
@@ -214,7 +218,6 @@ export function gallery(p,lit) {
     rect('#a48666',x,17)
   }
   for(let x=-23;x<25;x+=6) poly(ink,x,18,x+5,18,x+2,24)
-  p.ctx.restore()
 }
 
 function ivy(p,x,base,height) {

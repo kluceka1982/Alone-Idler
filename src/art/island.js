@@ -2,8 +2,9 @@ import { garden, garden4 } from './garden.js'
 import { verge } from './seasons.js'
 import { detailSurface, quarterGrid, random, surface, weatherGrid } from './pixels.js'
 import { winch4 } from './jetty4.js'
-import { tower, gallery, cottage, lantern, houseShade } from './buildings.js'
-import { tower4, gallery4, cottage4 } from './buildings4.js'
+import { tower, gallery, galleryRail, cottage, lantern, houseShade } from './buildings.js'
+import { tower4, gallery4, galleryRail4, cottage4 } from './buildings4.js'
+import { LAMP_Y } from './anchors.js'
 import { winterDepth, winterPlane, snowCap, snowyRoof, snowyGallery, snowyJetty } from './winter.js'
 import { terrain4 } from './terrain4.js'
 
@@ -332,7 +333,7 @@ export function island(layout,lit,pier,plot,building,season) {
   }
   house.ctx.restore()
   tower(house)
-  gallery(glass,lit)
+  drawGallery(glass,lit,1)
   if(winter) {
     snowyRoof(house.snow,layout.compact,plot===2 || (plot===1 && building))
     snowyGallery(glass.snow)
@@ -439,6 +440,21 @@ function winterCoats(coats) {
 
 export const fineTerrain=(layout,pier,season)=>terrain4(layout,pier,season,pines)
 
+// Keep the exact silhouette of the railing for the animated keeper.
+function drawGallery(glass,lit,scale) {
+  const rail=detailSurface(-30,LAMP_Y,60,25,scale)
+  rail.ctx.translate(-rail.x*scale,0)
+  if(scale===4) {
+    gallery4(glass,lit)
+    galleryRail4(rail,lit)
+  } else {
+    gallery(glass,lit)
+    galleryRail(rail)
+  }
+  glass.ctx.drawImage(rail.canvas,rail.x*scale,rail.y*scale)
+  glass.rail=rail
+}
+
 export function fineBuildings(layout,lit,plot,building,season) {
   const winter=season===3, coats=[]
   function crop(x,y,w,h) {
@@ -463,7 +479,7 @@ export function fineBuildings(layout,lit,plot,building,season) {
   }
   walls.ctx.restore()
   tower4(walls)
-  gallery4(chamber,lit)
+  drawGallery(chamber,lit,4)
   const shade=houseShade(walls,{originX:-walls.x,originY:-walls.y,compact:layout.compact},plot,4)
   if(winter) {
     snowyRoof(walls.snow,layout.compact,plot===2 || (plot===1 && building))

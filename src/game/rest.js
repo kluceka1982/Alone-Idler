@@ -37,14 +37,18 @@ export function toggleSleep(state) {
   return true
 }
 
+export function wouldSleep(state) {
+  return !state.campfire && state.autoSleep && state.elapsed >= state.awakeUntil &&
+    isNight(state.elapsed) && !needsLight(state)
+}
+
 export function syncRest(state, report) {
   if (state.sleepSince !== null) {
     if (needsLight(state) || state.elapsed >= nextDawn(state.sleepSince)) {
       state.sleepSince = null
       if (needsLight(state)) report.alarm = true
     }
-  } else if (!state.task && !state.campfire && state.autoSleep && state.elapsed >= state.awakeUntil &&
-      isNight(state.elapsed) && !needsLight(state)) state.sleepSince = state.elapsed
+  } else if (!state.task && wouldSleep(state)) state.sleepSince = state.elapsed
 }
 
 export function restStep(state, ms) {

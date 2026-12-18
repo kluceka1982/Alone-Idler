@@ -183,6 +183,50 @@ function lens(p) {
 }
 
 const painters = {
+  seat({rect}) {
+    for (const x of [6,23]) {
+      rect(ink,x,6,4,22)
+      rect(brown,x+1,7,2,20)
+    }
+    for (const y of [5,11,18]) {
+      rect(ink,2,y,28,6)
+      rect(rust,3,y+1,26,4)
+      rect(amber,3,y+1,26)
+      for (const x of [7,24]) rect(yellow,x,y+2,1,1)
+    }
+  },
+  pipe({rect,line,oval}) {
+    line(ink,3,13,16,22,4)
+    line('#c68c50',4,14,17,23,2)
+    oval(ink,22,21,6,6)
+    rect(ink,15,13,15,9)
+    oval(rust,22,20,5,5)
+    rect(amber,17,15,11,6)
+    rect(brown,18,14,9,3)
+    rect('#ff763e',19,14,5,2)
+    line(silver,21,11,24,8,2)
+    line(silver,24,8,21,4,2)
+    line(cream,21,4,23,1)
+  },
+  tea({rect,line}) {
+    rect(cream,20,13,10,9)
+    rect(ink,21,15,7,5)
+    rect(ink,3,10,21,18)
+    rect('#6097ab',5,12,17,14)
+    rect(cream,4,11,19,3)
+    rect(brown,6,11,15,2)
+    rect(silver,6,15,3,9)
+    rect('#325068',18,14,4,12)
+    for (const x of [9,15]) line(silver,x,7,x+2,2,2)
+  },
+  read({poly,line,rect}) {
+    rect(rust,1,7,30,20)
+    for(const s of [-1,1]) {
+      poly(cream,16,9,16+6*s,5,16+13*s,5,16+13*s,23,16+6*s,23,16,26)
+      for(const y of [10,14,18]) line('#b58761',16+s*3,y+1,16+s*11,y)
+    }
+    rect(amber,15,9,2,17)
+  },
   campfire(p) { p.ctx.translate(16,25); fire(p,0,0.2) },
   gull(p) { gull(p,3,20,1) },
   buoy(p) {

@@ -18,6 +18,8 @@
           <canvas id="scene" tabindex="0" aria-label="Küste – bei Zoom mit Pfeiltasten oder Ziehen verschieben"></canvas>
           <button id="arch" class="spot clue" title="Felsbogen" aria-label="Felsbogen untersuchen" hidden></button>
           <button id="door" title="Turm betreten" aria-label="Turm betreten"></button>
+          <button id="bank" class="spot respite" title="Bank" aria-label="Bank vor dem Haus" aria-controls="cards"></button>
+          <button id="steg" class="spot respite" title="Steg" aria-label="Am Steg" aria-controls="cards"></button>
         </div>
         <div id="entry" role="group" aria-label="Wärterstube" hidden>
           <button id="map" class="spot clue" title="Alte Seekarte" aria-label="Alte Seekarte untersuchen"></button>
@@ -179,6 +181,7 @@
           </section>
           <section id="help" role="tabpanel" aria-labelledby="help-tab" hidden>
             <p>Alone ist ein ruhiger Diorama-Idler-Companion für den Browser. Wähle unter „Aufgaben“ zum Beispiel „Fischen“. Der Wärter angelt weiter, während du dich anderen Dingen widmest. Wenn du wieder zum Steg schaust, ist vielleicht schon die Flut gekommen.</p>
+            <p>Unter „Aufgaben → Freizeit“ oder direkt an Bank und Steg kannst du eine Pause wählen. Nach drei Minuten ohne Eingabe sucht sich der freie Wärter selbst einen Platz. Laufende Arbeit und Schlaf haben Vorrang. Den automatischen Inselalltag kannst du unter „Freizeit“ abschalten.</p>
             <details open><summary>Leuchtfeuer und Vorräte</summary>
               <p id="income"></p>
               <p>Unter „Aufgaben“ kannst du mit „Lampe warten“ die Leuchtkraft wieder auf 100 % bringen. Ist das Licht schon erloschen, zündest du es damit wieder an.</p>

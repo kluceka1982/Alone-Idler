@@ -62,7 +62,7 @@ function valid(data) {
 }
 
 export function exportProgress(state, trial) {
-  const { sound, motion, lightning, nightMode, volumes, ...progress } = state
+  const { sound, motion, lightning, nightMode, autoLeisure, manualLeisure, volumes, ...progress } = state
   return JSON.stringify({ format: 'alone-v1', trial, progress })
 }
 
@@ -92,6 +92,7 @@ export function replacement(state, now, trial, imported) {
   const result = { ...fresh, savedAt: now, sound, motion, volumes }
   if (typeof state.lightning === 'boolean') result.lightning = state.lightning
   if (typeof state.nightMode === 'boolean') result.nightMode = state.nightMode
+  if (typeof state.autoLeisure === 'boolean') result.autoLeisure = state.autoLeisure
   return result
 }
 

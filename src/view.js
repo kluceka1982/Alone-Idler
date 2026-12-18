@@ -104,15 +104,21 @@ export function setupView(startInside=false,startBedroom=false,saveRoom) {
   changeView(startInside || startBedroom)
   showBedroom(startBedroom)
   apply()
-  function positionDoor({x,y},{w,h,horizon}) {
+  function positionDoor({x,y},{w,h,horizon,layout}) {
+    function spot(id,dx,dy,width,height) {
+      const style=$(id).style
+      style.left=(x+dx)/w*100+'%'
+      style.top=(y+dy)/h*100+'%'
+      style.width=width/w*100+'%'
+      style.height=height/h*100+'%'
+    }
+    spot('bank',layout.benchX,10,layout.compact?25:32,21)
+    spot('steg',layout.end+20,81,43,25)
     $('arch').style.left=archX(w)/w*100+'%'
     $('arch').style.top=(horizon-16)/h*100+'%'
     $('arch').style.width=32/w*100+'%'
     $('arch').style.height=36/h*100+'%'
-    $('door').style.left=(x+door.x)/w*100+'%'
-    $('door').style.top=(y+door.y)/h*100+'%'
-    $('door').style.width=21/w*100+'%'
-    $('door').style.height=29/h*100+'%'
+    spot('door',door.x,door.y,21,29)
   }
   function arrange({w,h,scope,pane,desk,book,chart,second,station},world,bearings) {
     function place(id,x,y,width,height) {

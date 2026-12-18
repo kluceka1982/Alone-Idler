@@ -4,9 +4,9 @@
 
 ## Was die Optimierung verändert hat
 
-Für Etappe 9 wurden die Grafikstände 0.20.14 (`35f63ce`) und 0.20.15 („Der lange Schauer“) getrennt geprüft. Die Messwerte beziehen sich auf den Stand vor den weiteren Grafikarbeiten ab 0.20.16.
+Für Etappe 9 wurden die Grafikstände 0.20.14 (`35f63ce`) und 0.20.15 („Der lange Schauer“) getrennt geprüft. Die Vergleichsmessungen beziehen sich auf den Stand vor den weiteren Grafikarbeiten ab 0.20.16. Die Nachprüfung des gemeinsamen Projektstands folgt am Ende.
 
-Beim Start in 4× entsteht nur die feine Insel. Beim ersten Wechsel zu 1×, 2× oder 3× kommt die ursprüngliche Insel hinzu. Jede Fassung aktualisiert ihre eigenen Schneeschichten, sobald sie sichtbar wird. Die Spiegelung übernimmt den aktuellen Stand. Linien und Flächen setzen ihre Farbe einmal je Strich. Die einzelnen Pixel behalten ihre Deckkraft, auch wenn sie sich überlagern.
+Beim Start in 4× entsteht nur die feine Insel. Beim ersten Wechsel zum Original kommt die ursprüngliche Insel hinzu. Jede Fassung aktualisiert ihre eigenen Schneeschichten, sobald sie sichtbar wird. Die Spiegelung übernimmt den aktuellen Stand. Linien und Flächen setzen ihre Farbe einmal je Strich. Die einzelnen Pixel behalten ihre Deckkraft, auch wenn sie sich überlagern.
 
 In den Zimmern entfallen Wellenkämme, Regentropfen und Flocken, die vollständig hinter Mauerwerk liegen. Die Grenzen folgen der jeweiligen Fensteröffnung einschließlich eines Rands für Gischt und Tropfenspuren. Trockene Scheiben werden bei gleichem Tageslicht und Frost wiederverwendet. Regen und Schnee heben die Wiederverwendung auf.
 
@@ -41,3 +41,30 @@ Nach zwei Aufwärmrunden ging es je hundertmal von der Küste über Stube und Sc
 | Querformat 844 × 390, DPR 3 | 207,75 MB | 204,47 MB | 9,16 / 9,60 / 9,64 / 9,74 / 9,77 MB |
 
 Die Zahl der Sprites und Texturen sank jeweils von 76 auf 70. Alle 70 blieben über die 400 Wechsel dieselben, ebenso die zwei Ticker-Einträge. Der Heap stieg wie im Ausgangslauf vor allem während der ersten 100 Wechsel. Die Stichproben allein schließen ein langsames Speicherwachstum nicht aus.
+
+## Zwei Stunden in Echtzeit
+
+Vom 18. Dezember 2026 um 22:01 Uhr bis zum 19. Dezember um 00:01 Uhr MEZ lief 0.20.15 in zwei isolierten Chrome-Profilen mit 4×. Pro Profil stimmten 120 Stichproben aus der laufenden Wache und der automatischen Sicherung mit der Kontrollrechnung überein, ebenso die Spielstände nach 119 Wechseln zwischen Küste und Stube und dem Neuladen. Die Partikeldichte blieb durchgehend voll. Die 62 Sprites nach dem ersten Besuch der Stube enthalten keine Schlafzimmeransicht.
+
+| Profil | Bilder/s im Mittel | Niedrigstes Minutenmittel | JS-Heap |
+| --- | ---: | ---: | ---: |
+| Desktop | 23,75 | 23,55 | 16,14–30,19 MB |
+| Hochformat | 23,75 | 23,54 | 16,08–30,14 MB |
+
+Ein früherer Lauf endete beim Zugvogelschwarm nach 16 Minuten. Die rein zeitbasierte Kontrollrechnung hatte die Sichtung durch das Fenster ausgelassen. Seitdem zeichnet der Test die tatsächlichen Sichtungen auf und überprüft ihre Zeitfenster und Einmaligkeit beim Nachspielen. Die Prüfung sichtbarer und verdeckter Vögel bleibt ein eigener Test.
+
+## Nachprüfung mit 0.20.26
+
+Seit 0.20.18 startet das Spiel in 4×. Das Original lässt sich für die geöffnete Seite unter „Spielmenü → Einstellungen → Grafikauflösung“ auswählen. Die Abnahme mit 100 simulierten Tagen und 600 Raumwechseln pro Profil bestand sowohl in 4× als auch in 1×. Die nach Bedarf erzeugte zusätzliche 4×-Textur für seltene Himmelserscheinungen wird getrennt gezählt. Ein zweites Exemplar gilt als Fehler.
+
+Die folgenden 27 Stichproben enthalten die weiteren Grafikänderungen sowie den eigenen Ofen im Schlafzimmer. Über je 400 Raumwechsel behielten alle 79 Sprites und ihre Zeichenflächen ihre Identität. Die zwei Ticker-Einträge und die volle Partikeldichte blieben erhalten.
+
+| Format | Bilder/s bei Regen, Schnee und Gewitter | Höchstes 95. Perzentil der Zeichenzeit | RGBA-Flächen der Sprites |
+| --- | ---: | ---: | ---: |
+| Desktop | 23,75–23,80 | 7,5 ms | 184,91 MB |
+| Hochformat | 23,71–23,80 | 7,2 ms | 190,69 MB |
+| Querformat | 23,74–23,80 | 8,9 ms | 258,87 MB |
+
+Ein zusätzlicher Echtzeitlauf mit 0.20.26 über 20 Minuten erreichte in beiden Profilen 23,74 Bilder/s bei voller Partikeldichte. Die 20 Stichproben, 19 Wechsel und das Neuladen stimmten jeweils mit der Kontrollrechnung überein. Für die Zeitprüfung wird die bereits vor Messbeginn verstrichene Spielzeit einschließlich Lade- und Aufwärmphase berücksichtigt. Die zulässige Abweichung bleibt unter fünf Sekunden.
+
+Mit 0.20.28 wurden nach den Änderungen am Galeriegeländer die Szenen- und Grafikprüfung, die 159 automatisierten Tests und der Produktionsbuild wiederholt. Die zweistündige Messung gilt für den isolierten Stand 0.20.15.

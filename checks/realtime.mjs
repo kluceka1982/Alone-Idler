@@ -15,7 +15,8 @@ export async function realtime(page, seed, ready) {
       meter.frames++
       if(window.frame.particleStep>1) meter.reduced++
     },null,-100)
-    return {origin:watch.state.savedAt-watch.state.elapsed, count:app.ticker.count}
+    const origin=watch.state.savedAt-watch.state.elapsed
+    return {origin,offset:Date.now()-origin,count:app.ticker.count}
   })
   const initial={...seed,savedAt:start.origin}
   function compare(actual,inside,sightings) {
@@ -43,7 +44,7 @@ export async function realtime(page, seed, ready) {
       const elapsed=performance.now()-meter.started
       const fps=meter.frames*1000/(elapsed-meter.previous)
       const result={elapsed,fps,frames:meter.frames,reduced:meter.reduced,count:ticker.count,hidden:document.hidden,
-        sprites:stage.children.reduce((sum,g)=>sum+g.children.length,0),
+        ...sceneCounts(),
         room:stage.children.find(g=>g.label==='room').visible,
         saved:readSave(),live:watch.state,sightings:window.sightings,heap:performance.memory.usedJSHeapSize}
       meter.previous=elapsed
@@ -56,12 +57,13 @@ export async function realtime(page, seed, ready) {
     assert.equal(sample.count,start.count)
     assert.ok(live.savedAt-saved.savedAt<7000 && saved.savedAt<=live.savedAt)
     assert.ok(saved.savedAt>=lastSaved)
-    assert.ok(Math.abs(live.elapsed-elapsed)<5000,'Game clock diverged')
+    // The game clock already ran during startup and the warm-up frames.
+    assert.ok(Math.abs(live.elapsed-start.offset-elapsed)<5000,'Game clock diverged')
     lastSaved=saved.savedAt
     compare(saved,inside,sample.sightings)
     compare(live,inside,sample.sightings)
-    if(checks<2) maxSprites=Math.max(maxSprites,sprites)
-    assert.ok(sprites<=maxSprites,'Sprite count grew')
+    if(checks<2) maxSprites=Math.max(maxSprites,sample.regular)
+    assert.ok(sample.regular<=maxSprites,'Sprite count grew')
     minFPS=Math.min(fps,minFPS)
     frames+=sample.frames
     checks++

@@ -85,7 +85,7 @@ function lens({rect,oval,line,glow},lit) {
 // The whole chamber, including the open spaces between the iron balusters,
 // stays between the far and near passes of the rotating beam.
 export function gallery4(p,lit) {
-  const {ctx,line,rect,oval,poly}=p
+  const {ctx,line,rect,poly}=p
   ctx.save()
   ctx.translate(0,LAMP_Y*4)
   lens(p,lit)
@@ -96,6 +96,10 @@ export function gallery4(p,lit) {
     line('#444052',x-4,74,foot-2,91,2)
     rect('#ad8060',x-4,76,6,2)
   }
+  ctx.restore()
+}
+
+export function galleryRail4({rect,oval},lit) {
   for(let x=-112;x<=112;x++) {
     const fall=Math.round(9*(x/112)**4)
     for(const [h,depth] of [[21,4],[42,3],[59,15]]) {
@@ -118,7 +122,6 @@ export function gallery4(p,lit) {
     rect(lit && x<0?amber:rim,x-2,y-2,3)
     rect(ink,x-4,y+34,9,6)
   }
-  ctx.restore()
 }
 
 function creeper({rect,line,poly},x,y,dx,height,seed) {

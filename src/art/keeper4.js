@@ -68,12 +68,11 @@ function boot({poly,line,rect},x,y) {
 
 export function keeper4(p,pose) {
   const {rect,poly,oval,line,glow}=p
-  const {task,phase,breath,atFire}=pose
+  const {task,breath,atFire,sweep}=pose
   const standing=task==='light'
   const reach=pose.reach??0
-  const sweep=standing?Math.sin(phase*Math.PI*8):0
   const neck=standing?-1.5+sweep:-4.5-1.25*reach
-  const head=(standing?-24:-20)+breath+(standing?sweep:reach)
+  const head=(standing?-24:-20)+breath+(standing?sweep:reach)-(pose.look??0)
   if(task==='fish') {
     line('#804626',-3,head+5,-10,-14+breath,2.5)
     oval('#eead6b',-10,-13.75+breath,1.25,1.5)
@@ -98,6 +97,16 @@ export function keeper4(p,pose) {
     line(leather,-5,-19,-12,-23,3)
     line(gold,-5,-19,-12,-23,.75)
     oval('#eaa466',-12,-22,1.25)
+  } else if(pose.jetty) {
+    poly(ink,-11,-10,2,-12,4,-6,-6,-5,-11,-5)
+    poly('#414253',-10,-9,0,-10,0,-7,-10,-6)
+    line('#998273',-10,-9,-3,-10,.75)
+    for(const x of [-4,-10]) {
+      const foot=x+(x===-4?-pose.swing:pose.swing)
+      line(ink,x,-7,foot,-1,4)
+      line('#43475a',x+1,-7,foot+1,-1,1.5)
+      boot(p,foot,4)
+    }
   } else {
     boot(p,-4,0)
     poly(ink,-11,-10,2,-12,4,-6,-6,-5,-6,-3,-10,-3)
@@ -124,7 +133,7 @@ export function keeper4(p,pose) {
   line('#dc5d32',neck,head+5,3,head+2,.75)
   profile(p,neck,head)
   const hx=pose.handX??(standing?-14:task?-9:-10)
-  const hy=pose.handY??(standing?-15+Math.round(sweep*5):task?-12+breath:-8)
+  const hy=pose.handY??(task?-12+breath:-8)
   if(standing) {
     glow(hx,hy,12,'#ffb73a80')
     poly('#9e7563',hx-2,hy-3,hx+2,hy-2,hx+1,hy+4,hx-3,hy+2)

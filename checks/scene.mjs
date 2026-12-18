@@ -1,4 +1,5 @@
 import { migrate } from '../src/game/state.js'
+import { releases } from '../src/releases.js'
 import { checkStudy } from './study.mjs'
 import { checkWinter } from './winter.mjs'
 import { checkAudio } from './audio.mjs'
@@ -97,7 +98,7 @@ try {
           }
         }
       }
-    },migrate(save))
+    },{...migrate(save),gameVersion:releases[0].version})
     let previous = 0
     for (const [key,elapsed,time,light,lens,move,task=save.task,progress=save.progress] of cases) {
       const png = await page.evaluate(([elapsed,delta,light,lens,move,task,progress]) => {

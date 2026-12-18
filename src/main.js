@@ -6,6 +6,7 @@ import { calendar } from './game/calendar.js'
 import { rememberWonder } from './game/wonders.js'
 import { advance, buy, selectTask, takeFish, addFirewood } from './game/rules.js'
 import { toggleSleep, wake } from './game/rest.js'
+import { createLeisure, unavailable } from './game/leisure.js'
 import { provision, services, supplies } from './game/supplies.js'
 import { createUI } from './ui.js'
 import { createScene } from './scene.js'
@@ -43,6 +44,11 @@ const away = now - state.savedAt
 const initialReport = {}
 const initialGains = advance(state, now, initialReport)
 const audio = createAudio()
+const leisure = createLeisure(state)
+leisure.restore(initialReport)
+for (const event of ['pointerdown','keydown','wheel']) {
+  document.addEventListener(event, leisure.input, { capture:true, passive:true })
+}
 
 function tick() {
   const now = Date.now()
@@ -51,6 +57,7 @@ function tick() {
   const sleepSince = state.sleepSince
   const report = {}
   const gains = advance(state, now, report)
+  leisure.step(!!document.querySelector('dialog[open], #cards:not([hidden]), #decor:not([hidden])'),report)
   audio.setMusic(calendar(state.elapsed),state.sleepSince !== null)
   ui.update()
   ui.showGains(gains, offline ? report : null)
@@ -81,6 +88,15 @@ const view=setupView(state.journal?.inside===true,state.bedroom,open=>{
 })
 const ui = createUI(state, {
   view,
+  leisure,
+  relax(key) {
+    tick()
+    if (unavailable(state,key)) return false
+    if (state.task) selectTask(state,state.task)
+    if (!leisure.start(key)) return false
+    save(state)
+    return true
+  },
   storage,
   trial,
   replace(imported) {
@@ -106,6 +122,7 @@ const ui = createUI(state, {
     const spend = key === 'wood' ? addFirewood : takeFish
     if (!spend(state,amount)) return false
     wake(state)
+    if (key === 'wood') leisure.stop()
     audio.effect(key === 'wood' ? 'select' : 'gull')
     save(state)
     return true
@@ -116,6 +133,7 @@ const ui = createUI(state, {
     // The automatic transition may already have fulfilled the click.
     if (sleeping !== (state.sleepSince !== null)) return true
     if (!toggleSleep(state)) return false
+    leisure.stop()
     audio.setMusic(calendar(state.elapsed),state.sleepSince !== null)
     save(state)
     return true
@@ -130,6 +148,7 @@ const ui = createUI(state, {
   select(key) {
     tick()
     selectTask(state,key)
+    leisure.step(true)
     audio.effect('select')
     save(state)
   },
@@ -181,4 +200,4 @@ window.addEventListener('pageshow', resume)
 
 createScene(document.querySelector('#scene'),state,view,audio.ambience,key=>{
   if(rememberWonder(state,key)) save(state)
-})
+},leisure)

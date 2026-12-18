@@ -1,6 +1,26 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.21.0',
+    title: 'Die freie Stunde',
+    story: 'Als der Fischkorb voll war, habe ich mich an die Kante des Stegs gesetzt und die Beine baumeln lassen. Eine Weile sah ich dem Rauch meiner Pfeife nach, bis ich ihn vom Dunst über der Bucht kaum noch unterscheiden konnte.',
+  },
+  {
+    version: '0.20.29',
+    title: 'Im dunklen Fensterglas',
+    story: 'Heute Abend habe ich mein Spiegelbild im Stubenfenster abgezeichnet. Die grauen Strähnen im Bart hatte ich bald auf dem Papier. Für die Hand, die so ruhig auf dem Buch lag, habe ich drei Anläufe gebraucht.',
+  },
+  {
+    version: '0.20.28',
+    title: 'Hinter dem Geländer',
+    story: 'Als ich heute die Scheiben der Lampe putzte, strich mir der Wind um die Beine. Zwischen den Eisenstäben zu meinen Füßen sah ich die Wellen am Steg brechen.',
+  },
+  {
+    version: '0.20.27',
+    title: 'Hoch über dem Steg',
+    story: 'Heute habe ich oben an der Lampe das Salz von den Scheiben gewischt. Vom Steg aus hätte man wohl nur meine gelbe Mütze über dem Geländer und das kleine weiße Tuch gesehen.',
+  },
+  {
     version: '0.20.26',
     title: 'Drei Ansichten',
     story: 'Ich habe die Zeichnungen von der Küste, der Stube und dem Schlafzimmer nebeneinandergelegt. Unter jedes Blatt habe ich geschrieben, worauf ich beim nächsten Regen achten will.',

@@ -23,6 +23,14 @@ function setup(data,realTime,scale) {
   if(realTime) data.savedAt=Date.now()
   if (!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify(data))
   window.readSave=()=>JSON.parse(localStorage.getItem(key))
+  // The detailed wonder sky is allocated on its first appearance. Count
+  // that single lazy texture separately and reject duplicate allocations.
+  window.sceneCounts=()=>{
+    const sprites=stageApp.stage.children.flatMap(group=>group.children)
+    const skies=sprites.filter(sprite=>sprite.label==='wonder-sky-4x').length
+    if(skies>1 || (skies && scale!==4)) throw Error('Unexpected wonder sky count: '+skies)
+    return {sprites:sprites.length,regular:sprites.length-skies}
+  }
   if(realTime) {
     window.sightings=JSON.parse(sessionStorage.getItem('sightings')??'[]')
     return
@@ -40,6 +48,8 @@ const server = await createServer({
   plugins: [{
     name: 'acceptance',
     transform(code, id) {
+      if (id.endsWith('/src/art/wonders.js')) return code.replace('sky.alpha=wonder.alpha',
+        "if(fine) sky.label='wonder-sky-4x'; sky.alpha=wonder.alpha")
       if (id.endsWith('/src/main.js')) return '('+setup+')('+JSON.stringify(seed)+','+realTime+','+previewScale+')\n'+code+'\nwindow.watch = { state, ui, tick, save }'
       if (id.endsWith('/src/scene.js')) return code.replace('const app = new Application()', 'const app = window.stageApp = new Application()')
         .replace('const current = frame.step(', 'const current = window.frame = frame.step(')
@@ -449,14 +459,15 @@ async function endurance(page) {
     ticker.maxFPS=0
     ticker.speed=day/12/100
     const count=ticker.count
-    const textures=()=>app.stage.children.reduce((sum,g)=>sum+g.children.length,0)
-    const full= textures()
+    const full=sceneCounts().regular
     for (let i=1;i<=1200;i++) {
       window.now+=day/12
       watch.tick()
       if (i%2===1) document.querySelector('#enter').click()
       ticker.update(ticker.lastTime+100)
-      if (ticker.count!==count || textures()>full) throw Error('Ticker or sprite count grew')
+      const {regular}=sceneCounts()
+      if (ticker.count!==count || regular>full) throw Error('Ticker or sprite count grew at step '+i+
+        ': '+ticker.count+'/'+count+' listeners, '+regular+'/'+full+' sprites')
       if (i%60===0) {
         watch.save(watch.state)
         if (JSON.stringify(readSave())!==JSON.stringify(watch.state)) throw Error('Save diverged')
