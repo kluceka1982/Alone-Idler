@@ -1,6 +1,26 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.20.18',
+    title: 'Der erste Blick',
+    story: 'Schon beim ersten Blick aus dem Fenster konnte ich jede Windung des Taus am Steg erkennen. Als ich nach der Runde um den Turm zurückkam, lag die Bucht noch genauso klar vor mir.',
+  },
+  {
+    version: '0.20.17',
+    title: 'Über dem Ofen',
+    story: 'Heute Morgen habe ich dem feinen Dampf zugesehen, der sich über dem Kessel kräuselte. Draußen zog der Rauch aus meinem Schornstein in schmalen Fäden über die Bucht.',
+  },
+  {
+    version: '0.20.16',
+    title: 'Glut am Wasser',
+    story: 'Auf dem flachen Stein am Feuer habe ich gewartet, bis die Scheite zu Glut zerfielen. Unten trieb ein Ast durch das Spiegelbild des Stegs und teilte für einen Augenblick den goldenen Schein der Laterne.',
+  },
+  {
+    version: '0.20.15',
+    title: 'Der lange Schauer',
+    story: 'Den ganzen Abend bin ich zwischen Steg und Stube hin und her gegangen. Bei jedem Gang konnte ich durch den Regen die feine Schaumspur verfolgen, die sich vom Felsbogen bis zu den Pfählen zog.',
+  },
+  {
     version: '0.20.14',
     title: 'Ein Fisch für die Möwen',
     story: 'Heute sah ich noch den silbernen Streifen am Bauch des Fisches, als die Möwe ihn schon im Schnabel hatte. Später, beim Schreiben, fiel ein schmaler goldener Schein über die Seiten meines Logbuchs.',

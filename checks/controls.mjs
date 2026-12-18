@@ -7,9 +7,8 @@ import { createServer } from 'vite'
 import { newGame } from '../src/game/state.js'
 import { SERVICE_SHIFT } from '../src/game/supplies.js'
 import { furniture } from '../src/game/workshop.js'
-import { previewPlugins } from './preview.mjs'
 
-const server=await createServer({server:{host:'127.0.0.1',port:0},plugins:previewPlugins})
+const server=await createServer({server:{host:'127.0.0.1',port:0}})
 await server.listen()
 let browser
 try {
@@ -35,6 +34,20 @@ try {
     await page.waitForFunction(()=>document.querySelector('#door').style.left)
     const press=selector=>mobile?page.tap(selector):page.click(selector)
     const bounds=()=>page.locator('#scene').boundingBox()
+    const select=page.locator('#art-preview')
+    assert.equal(await select.inputValue(),'4')
+    assert.deepEqual(await select.evaluate(el=>Array.from(el.options,o=>o.value)),['1','4'])
+    if(width===320 || width===1440) {
+      const pixels=await page.locator('#scene').evaluate(canvas=>canvas.width)
+      await press('#settings')
+      await select.selectOption('1')
+      await page.waitForFunction(w=>document.querySelector('#scene').width===w/4,pixels)
+      await page.reload()
+      await page.waitForFunction(()=>document.querySelector('#door').style.left)
+      assert.equal(await select.inputValue(),'4')
+      assert.equal(await page.locator('#scene').evaluate(canvas=>canvas.width),pixels)
+      assert.ok(await page.evaluate(()=>document.documentElement.classList.contains('art4')))
+    }
     async function checkMenu(selector, columns) {
       const layout=await page.locator(selector).evaluate(panel=>{
         const {left,right,top,bottom,width}=panel.getBoundingClientRect()
@@ -122,10 +135,8 @@ try {
     assert.ok(await page.isVisible('#preferences'))
     await checkMenu('#guide')
     if(width===320 || width===1440) {
-      const select=page.locator('#art-preview')
-      const original=await select.inputValue()
       await select.focus()
-      for(const scale of ['1','4','3','2',original]) {
+      for(const scale of ['1','4']) {
         await select.selectOption(scale)
         const check=await page.evaluate(async()=>{
           const el=document.querySelector('#art-preview')

@@ -30,8 +30,17 @@ export function surface(w, h) {
   return raster(canvas,ctx,1)
 }
 
-// Keep the coordinates of actors, signals and drawImage calls unchanged.
-// Only strokes explicitly drawn through .fine snap to the quarter grid.
+// Both brushes follow the same quarter grid. Older painters expect a
+// logical pixel for an unspecified width, detail strokes use one texel.
+export function logicalBrush(grid) {
+  return {
+    ...grid,
+    rect:(c,x,y,w=1,h=1)=>grid.rect(c,x,y,w,h),
+    line:(c,x,y,a,b,w=1)=>grid.line(c,x,y,a,b,w),
+  }
+}
+
+// Keep translations and drawImage calls in world coordinates.
 export function weatherSurface(w,h) {
   return weatherGrid(surface(w*4,h*4))
 }
@@ -39,40 +48,50 @@ export function weatherSurface(w,h) {
 export function weatherGrid(p) {
   p.ctx.scale(4,4)
   p.fine=quarterGrid(raster(p.canvas,p.ctx,.25))
-  return p
+  return Object.assign(p,logicalBrush(p.fine))
 }
 
 function raster(canvas,ctx,unit) {
-  function rect(color, x, y, width = 1, height = 1) {
-    ctx.fillStyle = color
+  // Set the paint once per stroke. Keep the individual fills: adjacent
+  // translucent pixels can overlap along a line or a rain streak.
+  function fill(x, y, width = 1, height = 1) {
     ctx.fillRect(unit*Math.round(x),unit*Math.round(y),unit*Math.round(width),unit*Math.round(height))
   }
 
+  function rect(color, x, y, width, height) {
+    ctx.fillStyle = color
+    fill(x,y,width,height)
+  }
+
   function line(color, x, y, endX, endY, size = 1) {
+    ctx.fillStyle = color
     const length = Math.ceil(Math.max(Math.abs(endX - x), Math.abs(endY - y), 1))
     for (let i = 0; i <= length; i++) {
-      rect(color, x + (endX - x) * i / length, y + (endY - y) * i / length, size, size)
+      fill(x + (endX - x) * i / length, y + (endY - y) * i / length, size, size)
     }
   }
 
   function oval(color, x, y, rx, ry = rx) {
+    ctx.fillStyle = color
     for (let i = -ry; i <= ry; i++) {
       const row = Math.floor(rx * Math.sqrt(1 - (i / (ry + 0.3)) ** 2))
-      rect(color, x - row, y + i, 2 * row + 1)
+      fill(x - row, y + i, 2 * row + 1)
     }
   }
 
   function poly(color, ...points) {
+    ctx.fillStyle = color
     const ys = points.filter((_, i) => i % 2)
-    for (let y = Math.min(...ys); y < Math.max(...ys); y++) {
-      const cuts = []
+    const bottom=Math.max(...ys), cuts=[]
+    for (let y = Math.min(...ys); y < bottom; y++) {
+      cuts.length=0
       for (let i = 0; i < points.length; i += 2) {
         const [ax, ay] = [points[i], points[i + 1]]
         const [bx, by] = [points[(i+2) % points.length], points[(i+3) % points.length]]
         if ((ay > y) !== (by > y)) cuts.push(Math.round(ax + (bx-ax) * (y-ay) / (by-ay)))
       }
       cuts.sort((a,b) => a-b)
-      for (let i = 1; i < cuts.length; i += 2) rect(color, cuts[i-1], y, cuts[i]-cuts[i-1])
+      for (let i = 1; i < cuts.length; i += 2) fill(cuts[i-1], y, cuts[i]-cuts[i-1])
     }
   }
 

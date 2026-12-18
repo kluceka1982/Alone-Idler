@@ -346,7 +346,21 @@ export function stove(p,l) {
         rect('#a77c5c',x+1,y-3,2)
       }
       rect('#eea85f',-47,69,28)
-      for(let i=0;i<46;i++) rect(edge,-34+Math.cos(i/15)*15,78-Math.sin(i/15)*25,1,2)
+      if(p.density===4) {
+        for(let i=0;i<=192;i++) {
+          const angle=Math.PI*i/192,a=-34+Math.cos(angle)*15,b=78-Math.sin(angle)*25
+          oval('#452526',a,b,1.25)
+          oval(i%6<3?'#ac6231':'#d18b4b',a,b,.75)
+          if(i%6===0) line('#ffd18c',a-.5,b-.75,a+.5,b,.5)
+        }
+        for(let b=73;b<89;b+=2) for(let a=-46;a<-20;a+=4) {
+          const start=a+b%4
+          rect('#3d2022',start,b,4,.5)
+          rect('#bd7543',start,b+.5,2,.5)
+          rect('#391f29',start+3,b+.5,.5,1.5)
+        }
+        for(const a of [-46,-20]) for(const b of [71,91]) stud(p,a,b,1)
+      } else for(let i=0;i<46;i++) rect(edge,-34+Math.cos(i/15)*15,78-Math.sin(i/15)*25,1,2)
     }
   })
 }
@@ -516,7 +530,7 @@ export function study(l,workshop,p=surface(l.w,l.h)) {
   chart(p,l,rand)
   stove(p,l)
   furniture(p,l,rand,workshop)
-  if(p.density===4) inset(p,deskDetail(l,4))
+  if(p.density===4) inset(p,deskDetail(l))
   steps(p,l)
   if(workshop) fittings(p,l,workshop)
   return p
@@ -689,16 +703,21 @@ function furniture(p,l,rand,workshop) {
       const x=-23+i*7
       line(ink,x,-9,x+5,43,4)
       line('#a46637',x+1,-9,x+6,43)
+      if(p.density===4) {
+        line('#dc9856',x+1,-9,x+6,43,.5)
+        line('#592a22',x+2.5,-9,x+7.5,43,.75)
+      }
       for(const j of [3,20,37]) {
         oval('#382025',x+2+j/10,j,3,2)
         rect(edge,x+j/10,j-1,3)
       }
     }
-    for(let i=-26;i<=16;i++) {
-      const y=-12+Math.round(((i+6)/7)**2)
-      rect(ink,i,y,1,6)
-      rect('#9e542d',i,y+1,1,3)
-      rect(edge,i,y+1)
+    const step=p.density===4 ? .25 : 1
+    for(let i=-26;i<=16;i+=step) {
+      const y=-12+step*Math.round(((i+6)/7)**2/step)
+      rect(ink,i,y,step,6)
+      rect('#9e542d',i,y+1,step,3)
+      rect(edge,i,y+1,step,p.density===4 ? .5 : 1)
     }
     if(p.density===4) return plaid(p)
     for(let i=0;i<18;i++) {
@@ -749,7 +768,13 @@ function furniture(p,l,rand,workshop) {
       poly(ink,-32,-1,-21,-17,30,-16,20,4)
       poly('#ebc589',-30,-2,-20,-16,28,-15,19,2)
       for(let i=-20;i<28;i+=7) line('#956d4a',i,-15,i-9,0)
-      for(let i=0;i<29;i++) rect('#394658',i-15,-7-i*0.16+Math.sin(i/2)*1.3,2,2)
+      if(p.density===4) {
+        for(let i=0;i<29;i+=.25) {
+          const b=-7-i*.16+Math.sin(i/2)*1.3
+          rect('#394658',i-15,b,.25,1.25)
+          rect('#8caca9',i-15,b+.25,.25,.5)
+        }
+      } else for(let i=0;i<29;i++) rect('#394658',i-15,-7-i*0.16+Math.sin(i/2)*1.3,2,2)
       line(ink,8,1,23,-14,2)
       line(edge,9,1,24,-14)
     })

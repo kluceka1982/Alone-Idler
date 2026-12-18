@@ -22,11 +22,8 @@ export function createLayers(stage) {
     return planes[plane].addChild(sprite)
   }
 
-  // Insert the sample directly over its material, below the existing
-  // light, shadows and moving foreground. Toggling never resets the scene.
-  const samples = new WeakSet()
-  // Reflections change colour only. Like material samples, they must never
-  // cover a discovery in the logical visibility mask.
+  // Reflections change colour without covering discoveries in the visibility mask.
+  const reflections = new WeakSet()
   function lightLayer(plane,x,y,w,h,sx=1,sy=1) {
     let p,sprite
     return (enabled,draw,dx=0,dy=0)=>{
@@ -40,7 +37,7 @@ export function createLayers(stage) {
         sprite=layer(plane,p)
         sprite.label='reflections'
         sprite.scale.set(sx/4,sy/4)
-        samples.add(sprite)
+        reflections.add(sprite)
       }
       sprite.visible=true
       sprite.position.set(dx+x*sx,dy+y*sy)
@@ -49,30 +46,6 @@ export function createLayers(stage) {
       draw(p)
       p.ctx.restore()
       sprite.texture.source.update()
-    }
-  }
-
-  function detail(base,draw) {
-    const cache=new Map()
-    let active
-    return (scale,x=0,y=0,sleeping=false)=>{
-      // The raised and flat quilt have different outlines at the same scale.
-      const key=sleeping?'sleep-'+scale:scale
-      if(scale>1 && !cache.has(key)) {
-        const pixels=draw(scale,sleeping)
-        const sprite=makeSprite(pixels)
-        sprite.scale.set(1/scale)
-        samples.add(sprite)
-        base.parent.addChildAt(sprite,base.parent.getChildIndex(base)+1)
-        cache.set(key,{sprite,x:pixels.x,y:pixels.y})
-      }
-      const next=cache.get(key)
-      if(active && active!==next) active.sprite.visible=false
-      active=next
-      if(active) {
-        active.sprite.visible=true
-        active.sprite.position.set(x+active.x,y+active.y)
-      }
     }
   }
 
@@ -99,6 +72,13 @@ export function createLayers(stage) {
       plane.scale.set(scale)
       plane.position.set(dx,dy)
     }
+    // Both walls are opaque outside their pane. Allow for the rounded
+    // translation and nearest-neighbour sampling at the edges of the glass.
+    view.windowBounds=pane ? {
+      right:Math.ceil(pane.width/scale)+1,
+      top:Math.floor((pane.y-dy)/scale)-1,
+      bottom:Math.ceil((pane.y+pane.height-dy)/scale)+1,
+    } : null
   }
 
   // Only probe a new, unfaded sighting. Work on a separate alpha mask at
@@ -109,14 +89,14 @@ export function createLayers(stage) {
     if(mask?.canvas.width!==w || mask.canvas.height!==h) mask=surface(w,h)
     const {ctx}=mask
     ctx.clearRect(0,0,w,h)
-    if(sky) ctx.drawImage(sky.texture.source.resource,0,0)
+    if(sky) ctx.drawImage(sky.texture.source.resource,0,0,sky.width,sky.height)
     else drawWonder(mask,world,frame)
     ctx.save()
     ctx.globalCompositeOperation='destination-out'
     function cover(sprite) {
       // Overlays have a base silhouette. Replacement buildings supply their
       // own alpha, sampled back onto the logical grid at the camera offset.
-      if(!sprite.visible || !sprite.alpha || samples.has(sprite)) return
+      if(!sprite.visible || !sprite.alpha || reflections.has(sprite)) return
       ctx.globalAlpha=sprite.alpha
       const source=sprite.texture.source.resource
       if(sprite.scale.x===1) ctx.drawImage(source,sprite.x,sprite.y)
@@ -148,5 +128,5 @@ export function createLayers(stage) {
     return false
   }
 
-  return { layer, detail, lightLayer, placeBeam, clear, showRoom, inSight }
+  return { layer, lightLayer, placeBeam, clear, showRoom, inSight }
 }

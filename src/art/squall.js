@@ -139,17 +139,17 @@ export function wetShore(p,{end,lampPost,compact},{wet,drips,wind,sky,time,flash
     const warmth=Math.max(0,1-d/24)
     const gleam=0.5+0.5*Math.sin(time*1.6+x)
     ctx.globalAlpha=wet*Math.min(1,0.24+warmth*0.54+sun*0.22+flash*0.5)
-    line(warmth?'#ffcd79':'#a8c9df',x,86,x+2,82)
+    line(warmth?'#ffcd79':'#a8c9df',x,86,x+2,82,p.fine ? .5 : 1)
     ctx.globalAlpha*=0.5+0.5*gleam
-    rect(warmth || sun>0.6?'#fff5b9':'#e3f7ff',x,rand(83,86),rand(2,5))
+    rect(warmth || sun>0.6?'#fff5b9':'#e3f7ff',x,rand(83,86),rand(2,5),p.fine ? .5 : 1)
   }
   for(const [x,y,size] of [[lamp,85,11],[-20,81,8],[23,47,7],[-113,84,6]]) {
     const gold=x===lamp || sun>0.55
     ctx.globalAlpha=wet*0.72
     p.oval('#1b344c',x,y,size,1)
     ctx.globalAlpha=wet*(0.76+0.18*Math.sin(time*1.9+x))
-    rect(gold?'#ffbf6c':'#98bdcf',x-size+2,y,2*size-3)
-    rect(gold?'#fff0ab':'#ccedfc',x-2,y-1,size-2)
+    rect(gold?'#ffbf6c':'#98bdcf',x-size+2,y,2*size-3,p.fine ? .5 : 1)
+    rect(gold?'#fff0ab':'#ccedfc',x-2,y-1,size-2,p.fine ? .5 : 1)
   }
   for(const [x,y,n] of [[-98,43,12],[-67,65,8],[48,30,12]]) {
     for(let i=0;i<n;i++) {
@@ -158,14 +158,14 @@ export function wetShore(p,{end,lampPost,compact},{wet,drips,wind,sky,time,flash
       ctx.globalAlpha=wet*0.55
       rect('#233d54',left,row,7,2)
       ctx.globalAlpha=wet*Math.min(1,0.55+sun*0.35+flash*0.4)
-      rect(sun>0.55?'#ffe9b2':'#c3e3ed',left+1,row,rand(2,6))
+      rect(sun>0.55?'#ffe9b2':'#c3e3ed',left+1,row,rand(2,6),p.fine ? .5 : 1)
     }
   }
   // Thin rivulets on the exposed slate below the path.
   for(let i=0;i<26;i++) {
     const x=rand(-87,6), y=rand(26,38)
     ctx.globalAlpha=wet*(0.21+0.12*Math.sin(time*1.2+i))
-    line('#bde8f7',x,y,x-3,y+rand(4,8))
+    line('#bde8f7',x,y,x-3,y+rand(4,8),p.fine ? .5 : 1)
   }
   for(let i=0;i<13;i++) {
     const x=Math.round(rand(-142,-26)*(compact?0.78:1))

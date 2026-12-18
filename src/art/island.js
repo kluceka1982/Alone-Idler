@@ -419,56 +419,62 @@ export function island(layout,lit,pier,plot,building,season) {
     ctx.restore()
     return true
   }
-  let lastCover,lastFrost
+  const settle=winter ? winterCoats(coats) : barePath ? settleVerge : null
+  return { land, house, glass, front, settle,
+    trees:{pixels:trees.pixels, sway:wind=>trees.sway(wind,settle?.cover)} }
+}
+
+function winterCoats(coats) {
+  let lastFrost
   function settle(frame) {
     const {cover,rime}=winterDepth(frame)
-    if(cover===lastCover && rime===lastFrost) return false
-    lastCover=cover
+    if(cover===settle.cover && rime===lastFrost) return false
+    settle.cover=cover
     lastFrost=rime
     for(const paint of coats) paint(cover,rime)
     return true
   }
-  // Only allocate the two small 4× crops when selected. The winter sheets
-  // share the existing cover calculation, including a switch during snowfall.
-  function fineBuildings() {
-    function crop(x,y,w,h) {
-      const p=detailSurface(x,y,w,h,4)
-      p.ctx.translate(-4*x,-4*y)
-      if(winter) {
-        const paint=winterPlane(p,{width:w*4,height:h*4,originX:-4*x,originY:-4*y},false)
-        weatherGrid(p.snow)
-        coats.push(paint)
-      }
-      return p
-    }
-    const walls=crop(-180,-96,222,124)
-    const chamber=crop(-30,-152,60,66)
-    walls.ctx.save()
-    if(layout.compact) walls.ctx.scale(0.78,1)
-    cottage4(walls)
-    if(!layout.compact) winch4(quarterGrid(walls))
-    if(plot || building) {
-      walls.ctx.translate(-154*4,-16*4)
-      garden4(walls,plot,building,season)
-    }
-    walls.ctx.restore()
-    tower4(walls)
-    gallery4(chamber,lit)
-    const shade=houseShade(walls,{originX:-walls.x,originY:-walls.y,compact:layout.compact},plot,4)
+  return settle
+}
+
+export const fineTerrain=(layout,pier,season)=>terrain4(layout,pier,season,pines)
+
+export function fineBuildings(layout,lit,plot,building,season) {
+  const winter=season===3, coats=[]
+  function crop(x,y,w,h) {
+    const p=detailSurface(x,y,w,h,4)
+    p.ctx.translate(-4*x,-4*y)
     if(winter) {
-      snowyRoof(walls.snow,layout.compact,plot===2 || (plot===1 && building))
-      snowyGallery(chamber.snow)
-      lastCover=undefined
+      const paint=winterPlane(p,{width:w*4,height:h*4,originX:-4*x,originY:-4*y},false)
+      weatherGrid(p.snow)
+      coats.push(paint)
     }
-    return {house:walls,glass:chamber,shade,scale:4}
+    return p
   }
-  const fineTerrain=()=>terrain4(layout,pier,season,pines)
-  return { land, house, glass, front, fineBuildings, fineTerrain, settle:winter ? settle : barePath ? settleVerge : null,
-    trees:{pixels:trees.pixels, sway:wind=>trees.sway(wind,lastCover)} }
+  const walls=crop(-180,-96,222,124)
+  const chamber=crop(-30,-152,60,66)
+  walls.ctx.save()
+  if(layout.compact) walls.ctx.scale(0.78,1)
+  cottage4(walls)
+  if(!layout.compact) winch4(quarterGrid(walls))
+  if(plot || building) {
+    walls.ctx.translate(-154*4,-16*4)
+    garden4(walls,plot,building,season)
+  }
+  walls.ctx.restore()
+  tower4(walls)
+  gallery4(chamber,lit)
+  const shade=houseShade(walls,{originX:-walls.x,originY:-walls.y,compact:layout.compact},plot,4)
+  if(winter) {
+    snowyRoof(walls.snow,layout.compact,plot===2 || (plot===1 && building))
+    snowyGallery(chamber.snow)
+  }
+  return {house:walls,glass:chamber,shade,scale:4,settle:winter ? winterCoats(coats) : null}
 }
 
 export function islandShadows(base,shore,layout,scale=1) {
-  const mask=surface(layout.width,layout.height)
+  const mask=surface(layout.width*scale,layout.height*scale)
+  const shadow=scale===4?quarterGrid(mask):mask
   let lastMinute
   return ({hour,sky,clouds,fog,driftTime},force=false) => {
     const minute=Math.floor(hour*60)
@@ -493,18 +499,17 @@ export function islandShadows(base,shore,layout,scale=1) {
     }
     ctx.restore()
     if(!sky.shadowAlpha) return true
-    mask.ctx.clearRect(0,0,layout.width,layout.height)
+    mask.ctx.clearRect(0,0,mask.canvas.width,mask.canvas.height)
     function cast(x,y,w,h) {
-      const dx=Math.round(h*sky.shadowX), dy=Math.round(h*sky.shadowY)
+      const dx=Math.round(h*sky.shadowX*scale)/scale, dy=Math.round(h*sky.shadowY*scale)/scale
       x+=layout.originX
       y+=layout.originY
-      mask.poly('#121d36',x-w,y,x+w,y,x+dx+w*0.6,y+dy,x+dx-w*0.6,y+dy)
+      shadow.poly('#121d36',x-w,y,x+w,y,x+dx+w*0.6,y+dy,x+dx-w*0.6,y+dy)
     }
     for(const [x,y,h] of pines) cast(x,y,7,h)
     cast(0,17,28,150)
     cast(-84,18,53,64)
     ctx.save()
-    ctx.scale(scale,scale)
     ctx.globalCompositeOperation='source-atop'
     ctx.globalAlpha=sky.shadowAlpha
     ctx.drawImage(mask.canvas,0,0)

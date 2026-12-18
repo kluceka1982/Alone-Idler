@@ -90,27 +90,40 @@ function fishingBoat({rect, poly, line, glow, fine}, x, y, lit) {
 export function shipping(p, {w,horizon}, {time, date, swell}, state) {
   const x = archX(w), y = horizon + Math.round(date.drop * 0.6)
   const lit = state.light > 0
-  const bob = phase => Math.round(Math.sin(time*1.6+phase)*(0.6+swell))
+  const scale=p.fine?4:1
+  const snap=v=>Math.round(v*scale)/scale
+  const bob = phase => snap(Math.sin(time*1.6+phase)*(0.6+swell))
+  function wake(x,y,length) {
+    if(!p.fine) return p.rect('#a3d8e6',x,y,length)
+    p.rect('#a3d8e6',x,y,length*.68,.5)
+    p.rect('#e1faf9',x+length*.7,y-.25,length*.3,.5)
+    p.rect('#679eba',x+length*.3,y+1,length*.45,.25)
+  }
   if (state.buoys) {
     for (const sign of [-1,1]) {
       const left = x + sign*17, top = y+52-sign*3+bob(sign)
       buoy(p,left,top,lit)
-      p.rect('#a3d8e6',left-6,top+2,9)
+      wake(left-6,top+2,9)
       if (lit) for (let i=0;i<6;i++) {
-        p.rect(i<3?'#ed9a4c':'#db763888',left-2+Math.sin(i+time*2)*2,top+3+i*2,5-i%3)
+        const x=left-2+Math.sin(i+time*2)*2,y=top+3+i*2
+        const color=i<3?'#ed9a4c':'#db763888'
+        if(p.fine) {
+          p.fine.rect(color,x,y,5-i%3,.5)
+          p.fine.rect(i<3?'#ffcd77':color,x+.75,y+.75,2-i*.25)
+        } else p.rect(color,x,y,5-i%3)
       }
     }
     const narrow = w < 450
     const drift = Math.sin(time*0.08)
-    const bx = Math.round(narrow ? Math.max(14,x-39)+drift*2 : w*0.245+6*drift)
+    const bx = snap(narrow ? Math.max(14,x-39)+drift*2 : w*0.245+6*drift)
     const by = y+(narrow?24:34)+bob(2)
     fishingBoat(p,bx,by,lit)
-    p.rect('#a3d8e6',bx-10,by+1,17)
+    wake(bx-10,by+1,17)
   }
   if (state.provisions) {
-    const rx = x-5+Math.round(4*Math.sin(time*0.13)), ry = y+75+bob(3)
+    const rx = x-5+snap(4*Math.sin(time*0.13)), ry = y+75+bob(3)
     p.oval('#12203699',rx,ry+3,16,2)
     raft(p,rx,ry)
-    p.rect('#a3d8e6',rx-7,ry+4,18)
+    wake(rx-7,ry+4,18)
   }
 }

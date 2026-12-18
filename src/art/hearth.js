@@ -145,10 +145,11 @@ function knitting({rect,oval,line,density},x,y) {
       rect('#3c1e24',x+a+3,b,.5,2)
     }
   }
-  for(let i=0;i<37;i++) {
-    const b=y+1+Math.round(3*Math.sin(i/4))
-    rect('#411829',x+29+i,b,1,2)
-    rect('#d35438',x+29+i,b)
+  const step=density===4 ? .25 : 1
+  for(let i=0;i<37;i+=step) {
+    const b=y+1+step*Math.round(3*Math.sin(i/4)/step)
+    rect('#411829',x+29+i,b,step,2)
+    rect('#d35438',x+29+i,b,step)
   }
 }
 

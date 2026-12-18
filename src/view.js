@@ -142,6 +142,6 @@ export function setupView(startInside=false,startBedroom=false,saveRoom) {
     onChange(fn){onChange=fn},
     get inside(){ return !$('entry').hidden },
     get bedroom(){ return !$('bedroom').hidden },
-    get detailScale(){ return Number(preview.value) || 1 },
+    get detailScale(){ return preview.value==='1'?1:4 },
   }
 }

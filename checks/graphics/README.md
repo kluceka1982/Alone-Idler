@@ -6,7 +6,7 @@
 
 Vor der ersten Grafikänderung war der Arbeitsbaum sauber. Der vollständige Stand von 0.20.5 ist unter Git-Commit `0517bc267096bbb3816abfe5e2261a0593f35f90` erhalten. Mit `git archive --format=zip --output=Alone-0.20.5.zip 0517bc2` lässt sich der Quellstand separat ausgeben. Die alten Vergleichsbilder und Prüfsummen bleiben erhalten.
 
-Unter **Spielmenü → Einstellungen → Grafikprobe** stehen 1× (Original), 2× (Fein), 3× (Sehr fein) und 4× (Extra fein) zur Wahl. Beim Neuladen gilt wieder 1×. Die Wahl gehört nur zur geöffneten Seite und wird weder im Spielstand noch im Export gespeichert.
+Seit Version 0.20.18 startet das Spiel bei jedem Laden in 4×. Unter **Spielmenü → Einstellungen → Grafikauflösung** lässt sich für die geöffnete Seite auf 1× (Original) wechseln. Die Wahl wird weder im Spielstand noch im Export gespeichert.
 
 ## Etappe 1 · Wiederholbare Aufnahmen
 
@@ -23,7 +23,7 @@ Die dunklen Fugen und Steine um die beiden Bogenfenster folgen der Rundung des T
 
 Nur die drei Ausschnitte erhalten neue, beim ersten Anzeigen erzeugte Texturen. Die Ausgabefläche hat je nach Probe die doppelte, dreifache oder vierfache Breite und Höhe. Das kann auch die Abtastung gedrehter oder skalierter Ebenen wie des Lichtkegels verändern. Wetter, Lichtberechnung, Trefferflächen und Sichtmaske bleiben auf dem ursprünglichen Raster. Schatten, Regen, Katze, Glas und Lampenflamme werden weiterhin über den neuen Materialien gezeichnet.
 
-Der Bildvergleich bietet unter „Vergleich“ eine Gegenüberstellung von 4× mit jeweils einer anderen Stufe. Die vier Aufnahmen jeder Szene zeigen denselben Zustand. Die fünfte Aufnahme beim Bett zeigt die angehobene Wolldecke und die abgelegten Stiefel in einer separaten Schlafprobe. Für das Schlafzimmer gibt es keine externe Vorlage. Die Messreihen für 2× und 3× stammen noch aus den Versionen vor der neuen Schlafzimmerprobe.
+Der Bildvergleich stellt 1× und 4× zur selben Inselzeit gegenüber. Das zusätzliche Vergleichsbild beim Bett zeigt die angehobene Wolldecke und die abgelegten Stiefel in einer separaten Schlafprobe. Die folgenden Messreihen für 2× und 3× dokumentieren frühere Proben.
 
 ### Messung bei Regen · 1× und 2×
 
@@ -122,13 +122,13 @@ Die [Regenmessung in Chrome](figures-4x.json) erreichte 23,71 bis 23,75 Bilder/s
 
 ## Nachprüfen
 
-- `npm run check:graphics` vergleicht die 52 Ausgangsbilder, je sechs Regenbilder in 2× bis 4× und zwei 4×-Schlafbilder. Sturm, abtropfende Dächer, Raureif und Nieselregen ergänzen die Reihe um 24 Aufnahmen. Für [70 Ansichten](figures-4x-hashes.json) und [44 Fensterscheiben](weather-4x-hashes.json) in 4× liegen Prüfsummen vor. Der Test vergleicht Spielzustand, Körperhaltung, Katzenverhalten, Wetter, Licht, Kameradaten und Trefferflächen in allen vier Durchläufen und misst die Leistung mit 4×.
+- `npm run check:graphics` vergleicht die 52 Ausgangsbilder, sechs Regenbilder und zwei Schlafbilder in 4×. Sturm, abtropfende Dächer, Raureif und Nieselregen ergänzen die Reihe um 24 Aufnahmen. Für [70 Ansichten und 44 Fensterscheiben](figures-4x-hashes.json) in 4× liegen Prüfsummen vor. Der Test vergleicht Spielzustand, Körperhaltung, Katzenverhalten, Wetter, Licht, Kameradaten und Trefferflächen in beiden Durchläufen und misst die Leistung mit 4×.
 - Bei beiden Steglängen prüft der Test Standplatz, Bohlenstruktur, Pfosten, Laterne und Platz für die Flaschenpost. Hinzu kommen Axt und Hackklotz, der Sitzplatz am Feuer, Windstille nach einer Böe und der Wechsel von Raureif zu Schnee und zurück. Die Prüfungen der fünf Bauzustände, der Kammer bei 0, 1, 50 und 100 %, der sechs Linsenstufen und der Wolldecke nach dem Aufwachen bleiben erhalten.
 - `npm run check:graphics -- --quick` lässt die Zeitmessung aus. Der Wechseltest prüft bei ruhender Szene die feinen Bildpunkte, die Wiederholbarkeit jeder Stufe, die Anzahl der Grafikobjekte und den Erhalt der Wolkentextur.
-- `npm run check:acceptance -- --preview-4x` aktiviert 4× für den Wetter-, Sichtbarkeits-, Bedienungs- und Dauerlauf. Mit `--preview-3x` läuft die Prüfung in 3×, mit `--preview` in 2× und ohne Zusatz in 1×.
-- `npm run check:bedroom -- --preview-4x` prüft das Schlafzimmer einschließlich Möbeln, Schlaf, Ton und Nachtmodus. `npm run check:watch -- --preview-4x` folgt den Hinweisen bis zur zweiten Tasse. `npm run check:chapters -- --preview-4x` prüft Kapitel II bis VI. `npm run check:controls -- --preview-4x` prüft unter anderem die Werkbank und den Fokus beim Umschalten der Grafikprobe.
+- `npm run check:acceptance` prüft Wetter, Sichtbarkeit, Bedienung und Dauerlauf in 4×. Mit `-- --original` läuft die Prüfung in 1×.
+- `npm run check:bedroom` prüft das Schlafzimmer einschließlich Möbeln, Schlaf, Ton und Nachtmodus. `npm run check:watch` folgt den Hinweisen bis zur zweiten Tasse. `npm run check:chapters` prüft Kapitel II bis VI. `npm run check:controls` prüft unter anderem die Werkbank, den Fokus beim Umschalten und die Rückkehr zu 4× nach dem Neuladen.
 - Der Grafiktest prüft die Wiederholung der acht Wolken- und Nebeltexturen und die Rückkehr zum gleichen Bild nach einem Wechsel von 4× über 1× zu 4×. Er vergleicht die Glasschichten beider Fenster bei elf Wetteraufnahmen, prüft die Fensteröffnung, blendet jedes der neun Einrichtungsstücke einzeln aus und wieder ein und kontrolliert die zweite Tasse.
 - `npm run check:graphics -- --figures` oder `--samples-4x` erneuert die Aufnahmen, Prüfsummen und Messwerte mit dem Präfix `figures-4x`. `--rooms` aktualisiert die Räume und Messwerte, `--terrain --quick` nur die Küste. Die früheren Bildreihen einschließlich `weather-4x-` und `before-figures-4x-` bleiben erhalten.
-- Für 3× heißt der Zusatz `--samples-3x`, für 2× `--samples`. Mit `--samples-bedroom` werden die Regenbilder des Schlafzimmers in 2× und 3× neu aufgenommen. Die erstmalige Aufnahme mit `--baseline` verlangt ein noch nicht vorhandenes Zielverzeichnis und kann diesen Bestand daher nicht überschreiben.
+- Die erstmalige Aufnahme mit `--baseline` verlangt ein noch nicht vorhandenes Zielverzeichnis und kann diesen Bestand daher nicht überschreiben.
 
 Bei abweichender Chrome-Version kann die PNG-Kodierung abweichen. Unterschiede vor einer Neuaufnahme überprüfen.

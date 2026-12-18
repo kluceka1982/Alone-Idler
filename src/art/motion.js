@@ -1,13 +1,14 @@
 import { chimney, moonFraction } from './anchors.js'
-import { quarterGrid, random, surface } from './pixels.js'
+import { quarterGrid, random, surface, weatherSurface } from './pixels.js'
+import { star } from './coast.js'
 import { beamAxis, reflectedLight, waveScale } from './perspective.js'
 import { spray, wetShore } from './squall.js'
 import { lowerSteps, walls4 } from './terrain4.js'
 import { pool } from './lighting.js'
 
-export function beam() {
+export function beam(scale=1) {
   const length = 320
-  const p = surface(length, 128)
+  const p = scale===4?weatherSurface(length,128):surface(length,128)
   const gradient = p.ctx.createLinearGradient(0,0,length,0)
   gradient.addColorStop(0, '#fff2bff5')
   gradient.addColorStop(0.27, '#ffb75a94')
@@ -20,14 +21,20 @@ export function beam() {
   const rand=random(725)
   for(let i=0;i<25;i++) {
     const y=rand(7,119)
-    p.poly(gradient,0,64,length,y,length,y+rand(1,4))
+    const width=rand(1,4)
+    p.poly(gradient,0,64,length,y,length,y+width)
+    if(scale===4) p.poly(gradient,0,64,length,y+.25,length,y+.75)
   }
   for(let x=14;x<length;x++) {
     const spread=4+Math.floor(x*0.18)
     for(let y=64-spread;y<64+spread;y++) {
       if((x+y)%2 || rand(0,16)>5) continue
       p.ctx.globalAlpha=Math.sin(x*Math.PI/length)*0.21
-      p.rect(rand()?'#ffd18d':'#563f34',x,y)
+      const color=rand()?'#ffd18d':'#563f34'
+      if(p.fine) {
+        p.fine.rect(color,x,y,.75,.5)
+        p.fine.rect(color,x+.75,y+.5,.5,.25)
+      } else p.rect(color,x,y)
     }
   }
   p.ctx.globalAlpha=1
@@ -110,7 +117,7 @@ export function createWaves(w, depth, centre) {
 
 function waves(p, world, frame) {
   const {time:t, light, sky, shift, wind, particleStep:step=1, storm, thunderstorm, flash, boltX}=frame
-  const { w, h, x, horizon } = world
+  const { w, h, x, horizon, windowBounds } = world
   const depth = h-horizon
   const reflection = w * sky.sunX
   const moonlight = sky.moonlight*sky.direct, sunlight = sky.sunAlpha*sky.direct
@@ -131,9 +138,11 @@ function waves(p, world, frame) {
     const lift=Math.sin(age*Math.PI)
     const top=horizon+row+age*row*0.13+phase*6+shift.y
     const height=Math.round(width*(0.13+0.12*wind+0.21*storm+0.05*thunderstorm)*lift)+2
+    const a=left+Math.round(age*width*0.19+shift.x), b=Math.round(top-height*0.68)
+    if(windowBounds && (a>windowBounds.right || b>windowBounds.bottom)) continue
     p.ctx.globalAlpha=lift*(0.18+0.82*wind)*Math.min(1,0.35+row/27)
     const image=p.fine?(crest.detail??=breaker4(crest.peak)):crest.canvas
-    p.ctx.drawImage(image,left+Math.round(age*width*0.19+shift.x),Math.round(top-height*0.68),width,height)
+    p.ctx.drawImage(image,a,b,width,height)
   }
   const ripples=world.waves.ripples
   for (let i=0;i<ripples.length;i+=step) {
@@ -144,15 +153,19 @@ function waves(p, world, frame) {
     const row = crest.start * magnification
     const parallax = Math.min(1.5,waveScale(row))
     const offset = crest.offset * magnification + shift.x*(parallax-1)
-    const top = horizon+row+shift.y*parallax-wind*parallax*Math.sin(age*Math.PI)*2
     if (row >= depth) continue
+    const pulse=Math.sin(age*Math.PI)
+    const top = horizon+row+shift.y*parallax-wind*parallax*pulse*2
+    // Include the tip of the storm spray above each crest.
+    if(windowBounds && top>windowBounds.bottom+6) continue
     const shine = reflectedLight(light,offset,row)*light.exposure
     const moon = Math.abs(x+offset-w*moonFraction)<12+row*0.13
     const sun = Math.abs(x+offset-reflection)<12+row*0.13
     const warm = (moon && moonlight>crest.phase) || (sun && sunlight>crest.phase) || Math.abs(offset-world.layout.end)<8
     const width = Math.max(1, Math.round(crest.size * Math.min(3,waveScale(row)) * (1+shine+wind*0.55)))
     const left = x + offset - width/2
-    const fade = Math.sin(age*Math.PI) * (1-0.7*row/depth)
+    if(windowBounds && left-Math.max(4,width/3)>windowBounds.right) continue
+    const fade = pulse * (1-0.7*row/depth)
     p.ctx.globalAlpha = fade * (warm?0.86:0.39+0.5*shine+wind*0.1)
     const amber=shine>0.15 || warm
     if(p.fine) {
@@ -209,12 +222,15 @@ export function animate(p, world, shore, frame) {
 
   const { waterline, originX, originY } = world.layout
   const reflectionRow = waterline + date.drop
-  // Displace a mirrored slice of the actual island for each row of water.
-  for (let row=0; row<Math.min(h-y-reflectionRow,102); row++) {
-    const shift = Math.round(Math.sin(row*1.6+t*2)*(2+wind) + rand(-row,row)*0.12)
+  // Sample one native texel per scanline, keeping the wave period in world units.
+  const scale=p.fine?4:1
+  let ripple
+  for (let row=0; row<Math.min(h-y-reflectionRow,102); row+=1/scale) {
+    if(Number.isInteger(row)) ripple=rand(-row,row)*.12
+    const shift = Math.round((Math.sin(row*1.6+t*2)*(2+wind)+ripple)*scale)/scale
     ctx.globalAlpha = 0.62 * (1-row/103)
-    ctx.drawImage(shore, 0, originY+waterline-Math.floor(row*1.44),shore.width,1,
-      x-originX+shift,y+reflectionRow+row,shore.width,1)
+    ctx.drawImage(shore, 0, (originY+waterline)*scale-Math.floor(row*1.44*scale),shore.width,1,
+      x-originX+shift,y+reflectionRow+row,shore.width/scale,1/scale)
   }
   if(storm || thunderstorm) {
     ctx.globalAlpha=0.36*storm+0.48*thunderstorm
@@ -235,7 +251,7 @@ export function animate(p, world, shore, frame) {
   const disc=(sky.sunAlpha || sky.moonlight)*sky.direct
   const axis=w*(sky.sunAlpha?sky.sunX:moonFraction)
   const shine=random(496)
-  for(let row=4;row<h-horizon;row++) {
+  for(let row=4;disc && row<h-horizon;row++) {
     const pulse=Math.sin(t*2.6+row*0.64+shine(0,40)*0.1)
     const drift=shine(-6,6), glint=shine(-14,14), size=shine(1,5)
     if(pulse<0) continue
@@ -252,8 +268,11 @@ export function animate(p, world, shore, frame) {
     const left = stars(1,w-1), top = stars(2,Math.floor(horizon*0.36))
     if (top < horizon*0.32 && (left < w*0.32 || left > w*0.58)) continue
     ctx.globalAlpha = (1-sky.daylight)*sky.direct*(1-sky.mist)*(0.36+0.36*Math.sin(i*17+t*1.4))
-    rect('#fff6de',left-1,top,3)
-    rect('#fff6de',left,top-1,1,3)
+    if(p.fine) star(p,left,top,'#fff6de',true)
+    else {
+      rect('#fff6de',left-1,top,3)
+      rect('#fff6de',left,top-1,1,3)
+    }
   }
   ctx.globalAlpha = 1
 
@@ -262,7 +281,13 @@ export function animate(p, world, shore, frame) {
     const drift = age*age*(0.62+wind)+age*wind*(4+8*storm)
     const source = x+Math.round(chimney.x*(world.layout.compact?0.78:1))
     ctx.globalAlpha = (1-age/5)*0.63
-    p.oval('#eecbce',source+drift,y+chimney.y-age*(5-wind-3*storm),2+Math.floor(age+storm*age),2)
+    const top=y+chimney.y-age*(5-wind-3*storm)
+    if(p.fine) {
+      const r=2+age*(1+storm)
+      p.oval('#ddc4c9ba',source+drift,top,r,1.75+age*.3)
+      p.oval('#eecbceaa',source+drift+r*.45,top-1,r*.7,1.25)
+      p.oval('#ac9eb555',source+drift-r*.55,top+.75,r*.6,1)
+    } else p.oval('#eecbce',source+drift,top,2+Math.floor(age+storm*age),2)
     ctx.globalAlpha = 1
   }
   ctx.globalAlpha=1-Math.max(storm,thunderstorm,frame.snow)
@@ -297,6 +322,12 @@ function breakers(p,inlet,waterline,time,surf,step) {
     poly('#081420',x-w,y,x-5,high+2,x+3,high,x+w,y+3)
     poly('#37475b',x-w,y,x-5,high+2,x+2,high,x-7,y)
     line('#728392',x-w,y,x-5,high+2)
+    if(p.fine) {
+      poly('#253345',x-6,y,x+2,high,x+w*.55,y-w*.5,x+4,y)
+      line('#90a7b3',x-5,high+2,x+2,high,.5)
+      line('#5c7186',x+2,high,x-4,y-2,.5)
+      for(let j=0;j<4;j++) rect('#1a2c41',x-5-j,high+3+j*1.5,2+j*.25,.5)
+    }
     for(let i=0;i<38;i++) {
       const t=(time*0.7+rand(0,100)/100)%1
       const dx=rand(-w-12,3)
@@ -401,7 +432,12 @@ export function shoreline(p,world,frame) {
   for(let x=end;x<-110;x+=18) {
     rect('#161e2e',x,world.layout.waterline,6,date.drop)
     rect('#504637',x+1,world.layout.waterline,2,date.drop)
-    rect('#9da6a1',x-2,waterline,7)
+    if(p.fine) {
+      rect('#88674e',x+1,world.layout.waterline,.5,date.drop)
+      rect('#302329',x+3.75,world.layout.waterline,.75,date.drop)
+      rect('#9da6a1',x-2,waterline,7,.5)
+      rect('#cadaef',x+3,waterline+.75,4,.25)
+    } else rect('#9da6a1',x-2,waterline,7)
   }
   for(let i=0;i<4;i++) {
     const row=waterline+2+i*6-Math.round(3*swell)
@@ -427,7 +463,7 @@ export function shoreline(p,world,frame) {
   }
   for(let x=end;x<-110;x+=18) {
     ctx.globalAlpha=0.25+surf*0.72
-    rect('#b9e2f5',x-5,waterline,15)
+    rect('#b9e2f5',x-5,waterline,15,p.fine ? .5 : 1)
     for(let i=0;i<8;i++) {
       const arc=(time*0.96+rand(0,100)/100)%1
       const height=4*arc*(1-arc)*surf*rand(5,16)
@@ -444,7 +480,11 @@ export function shoreline(p,world,frame) {
   const lamp=world.layout.lampPost-13
   for(let i=0;i<18;i++) {
     ctx.globalAlpha=(0.6-0.44*sky.daylight)*(1-i/18)
-    rect('#ffb14f',lamp+Math.sin(i+time*2)*4-rand(1,6),waterline+i,rand(2,10))
+    const x=lamp+Math.sin(i+time*2)*4-rand(1,6), width=rand(2,10)
+    if(p.fine) {
+      p.fine.rect('#ff993b',x,waterline+i,width,.5)
+      p.fine.rect('#ffe593',x+width*.3,waterline+i+.5,width*.47,.25)
+    } else rect('#ffb14f',x,waterline+i,width)
   }
   ctx.globalAlpha=1
   for(const [x,y] of [[-98,43],[-67,65],[48,30]]) {
@@ -452,13 +492,26 @@ export function shoreline(p,world,frame) {
       const left=x+i*3, base=y-(x>0?Math.round(i*0.75):0)
       const tip=left+Math.round(wind*3), top=base-rand(2,4)
       ctx.globalAlpha=frame.seasonStrength??1
-      line(['#71924c','#a8a249','#bb6737','#869298'][date.season],left,base,tip,top)
-      if(i%3===0) rect(['#ffe37c','#ff9585','#f8ae55','#e0ecf7'][date.season],tip,top,2,2)
+      const stem=['#71924c','#a8a249','#bb6737','#869298'][date.season]
+      const flower=['#ffe37c','#ff9585','#f8ae55','#e0ecf7'][date.season]
+      if(p.fine) {
+        line(stem,left,base,tip,top,.5)
+        line(stem,left,base-.5,left-1.25,base-1.75,.5)
+        if(i%3===0) {
+          p.fine.oval(flower,tip,top,1,.5)
+          p.fine.oval(flower,tip,top,.5,1)
+          rect('#fff6bc',tip-.25,top-.25,.75,.75)
+        }
+      } else {
+        line(stem,left,base,tip,top)
+        if(i%3===0) rect(flower,tip,top,2,2)
+      }
       if(frame.frost) {
         ctx.globalAlpha=frame.frost
-        line('#d6effb',left,base,tip,top)
-        rect('#f2fdff',tip-1,top-1,2)
-        rect('#c3d7de',left,base,4)
+        const thickness=p.fine ? .5 : 1
+        line('#d6effb',left,base,tip,top,thickness)
+        rect('#f2fdff',tip-1,top-1,2,thickness)
+        rect('#c3d7de',left,base,4,thickness)
         ctx.globalAlpha=1
       }
     }
@@ -468,7 +521,11 @@ export function shoreline(p,world,frame) {
   for(const [x,y] of [[lamp,54],[15,22],[-19,60],[9,-2],[61,-10]]) {
     p.glow(x,y,16,'#ffb53755')
     p.glow(x,y,6,'#ffe9a688')
-    rect('#fff8d5',x-1,y-2,3,5)
+    if(p.fine) {
+      p.fine.oval('#ffca54',x,y,1.5,2.5)
+      p.fine.oval('#fff8d5',x,y,.75,2)
+      rect('#fffcdf',x-.75,y-3,1.5,.5)
+    } else rect('#fff8d5',x-1,y-2,3,5)
     ctx.save()
     ctx.translate(x,y+(x===lamp?30:22))
     ctx.scale(1,0.25)
@@ -480,7 +537,7 @@ export function shoreline(p,world,frame) {
     for(let i=0;i<22/particleStep;i++) {
       const x=rand(end,-24)
       const age=(time*1.6+i*0.37)%1
-      if(age<0.24) rect('#d4edff',x,85-age*12,2)
+      if(age<0.24) rect('#d4edff',x,85-age*12,2,p.fine ? .5 : 1)
     }
   }
   ctx.restore()
@@ -493,12 +550,18 @@ export function drawSignals(p,{horizon},{x,rows},count,time) {
     const y=horizon-row
     p.glow(x,y,8,'#26ff9c9b')
     p.oval('#63ffaf',x,y,1)
-    p.rect('#edfff0',x,y)
+    if(p.fine) {
+      p.oval('#edfff0',x,y,.5)
+      p.fine.rect('#acffd9',x-2,y,4)
+    } else p.rect('#edfff0',x,y)
   }
   for(let i=0;i<18;i++) {
-    const dx=Math.round(Math.sin(time*1.6+i*2.7)*(1+i/6))
+    const dx=Math.sin(time*1.6+i*2.7)*(1+i/6)
     p.ctx.globalAlpha=(1-i/18)*0.75
-    p.rect('#55fda7',x+dx-2,horizon+i+1,3+i%4)
+    if(p.fine) {
+      p.rect('#55fda7',x+dx-2,horizon+i+1,3+i%4,.5)
+      p.rect('#a7ffe5',x+dx,horizon+i+1.5,1.5,.25)
+    } else p.rect('#55fda7',x+Math.round(dx)-2,horizon+i+1,3+i%4)
   }
   p.ctx.globalAlpha=1
 }

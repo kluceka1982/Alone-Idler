@@ -1,4 +1,5 @@
-import { random, surface } from './pixels.js'
+import { random, surface, weatherSurface } from './pixels.js'
+import { weatherLayer } from './weatherLayer.js'
 
 // Draw behind the headlands. Only the glow on the water, low fog and
 // passing animals belong in front of the rocks.
@@ -6,19 +7,21 @@ function rainbow(p,w,y) {
   const colors=['#ff7775','#ffae62','#fff68a','#92edab','#74defa','#9d9aef','#dc9aee']
   const radius=Math.min(w*0.36,y*0.84)
   const centre=w*0.31
-  for(let x=0;x<w;x++) {
+  const grid=p.fine??p, step=p.fine ? .25 : 1
+  const snap=n=>Math.round(n/step)*step
+  for(let x=0;x<w;x+=step) {
     const dx=x-centre
     let bottom=y
     for(let i=colors.length-1;i>=0;i--) {
       const r=radius-i*2
       if(Math.abs(dx)>r) continue
-      const top=y-Math.round(Math.sqrt(r*r-dx*dx))
+      const top=y-snap(Math.sqrt(r*r-dx*dx))
       if(i===colors.length-1) {
-        bottom=y-Math.round(Math.sqrt(Math.max(0,(r-2)**2-dx*dx)))
-        p.rect('#fff6de1a',x,bottom,1,y-bottom)
+        bottom=y-snap(Math.sqrt(Math.max(0,(r-2)**2-dx*dx)))
+        grid.rect('#fff6de1a',x,bottom,step,y-bottom)
       }
       p.ctx.globalAlpha=0.25+0.32*(y-top)/radius
-      p.rect(colors[i],x,top,1,bottom-top)
+      grid.rect(colors[i],x,top,step,bottom-top)
       bottom=top
     }
     p.ctx.globalAlpha=1
@@ -27,16 +30,17 @@ function rainbow(p,w,y) {
 
 function aurora(p,w,y,t) {
   const rand=random(759)
+  const grid=p.fine??p, step=p.fine ? .5 : 2
   for(let band=0;band<2;band++) {
-    const curtain=p.gradient(-88,3,[[0,'#974dff00'],[0.35,'#c781ef44'],[0.72,'#3af1cf92'],[0.96,'#9bffbde8'],[1,'#44e9dc00']])
-    for(let x=0;x<w;x+=2) {
+    const curtain=grid.gradient(-88,3,[[0,'#974dff00'],[0.35,'#c781ef44'],[0.72,'#3af1cf92'],[0.96,'#9bffbde8'],[1,'#44e9dc00']])
+    for(let x=0;x<w;x+=step) {
       const u=x/w*13+t*0.11+band*2
       const fold=Math.sin(u+0.6*Math.sin(u*3-t*0.15))
       const base=y*(0.62+0.13*band)+fold*16+6*Math.sin(u*2.7+t*0.18)
       p.ctx.save()
-      p.ctx.translate(x,Math.round(base))
+      p.ctx.translate(x,p.fine?Math.round(base*4)/4:Math.round(base))
       p.ctx.globalAlpha=(0.62+0.3*fold)*rand(65,100)/100
-      p.rect(curtain,0,-88,2,91)
+      grid.rect(curtain,0,-88,step,91)
       p.ctx.restore()
     }
   }
@@ -51,6 +55,17 @@ function meteors(p,w,y,t) {
     const x=low?w*(i===1?0.21:0.09)+18-42*phase:rand(20,94)*w/100-42*phase
     const top=(low?y-54:rand(24,56)*y/100)+26*phase
     p.ctx.globalAlpha=Math.sin(phase*Math.PI)**3
+    if(p.fine) {
+      const {glow,rect}=p.fine
+      glow(x,top,6,'#a8eeffac')
+      rect('#fffde3',x-1.5,top-.25,3.5,.75)
+      rect('#fffde3',x-.25,top-1.5,.75,3.5)
+      for(let j=0;j<20;j+=.25) {
+        p.ctx.globalAlpha=Math.sin(phase*Math.PI)**3*(1-j/20)
+        rect('#fff4ce',x+j,top-j*.61,.25,1.25-j*.05)
+      }
+      continue
+    }
     p.glow(x,top,6,'#a8eeffac')
     p.rect('#fffde3',x-1,top,3)
     p.rect('#fffde3',x,top-1,1,3)
@@ -62,6 +77,15 @@ function meteors(p,w,y,t) {
 }
 
 function halo(p,x,y,r) {
+  if(p.fine) {
+    p.fine.glow(x,y,r+18,'#d3efff50')
+    const ring=p.ctx.createRadialGradient(x,y,r-5,x,y,r+5)
+    for(const [stop,color] of [[0,'#ffbf9500'],[.36,'#ffbf9554'],[.5,'#fffbd9df'],[.64,'#8fc5ff64'],[1,'#8fc5ff00']]) {
+      ring.addColorStop(stop,color)
+    }
+    p.fine.rect(ring,x-r-5,y-r-5,2*r+10,2*r+10)
+    return
+  }
   p.glow(x,y,r+18,'#d3efff50')
   for(let i=-r-5;i<=r+5;i++) {
     for(let j=-r-5;j<=r+5;j++) {
@@ -74,41 +98,42 @@ function halo(p,x,y,r) {
 }
 
 function horizonLight(p,w,y,t,red,flash) {
+  const grid=p.fine??p
   const rand=random(825)
   const colors=red?[[0,'#96184300'],[0.58,'#b5275d98'],[0.88,'#ff5532fa'],[1,'#ffce67']]:
     [[0,'#24234500'],[0.58,'#342450b8'],[0.88,'#9066bde3'],[1,'#efa9fd']]
-  p.rect(p.gradient(y*0.15,y,colors),0,0,w,y)
+  grid.rect(grid.gradient(y*0.15,y,colors),0,0,w,y)
   const pulse=flash?Math.max(0,Math.sin(t*0.94))**10:0
-  p.glow(w*0.24,y-12,94,red?'#ffba5399':'#efbcffaf')
+  grid.glow(w*0.24,y-12,94,red?'#ffba5399':'#efbcffaf')
   if(pulse) {
     p.ctx.globalAlpha=pulse*0.72
-    p.glow(w*0.24,y-15,82,'#fff6ff')
+    grid.glow(w*0.24,y-15,82,'#fff6ff')
   }
   for(let i=0;i<w/3;i++) {
     const x=rand(-45,w), top=y-rand(6,64)
     const width=rand(6,52)
     p.ctx.globalAlpha=rand(25,65)/100
-    p.oval(red?'#692348':'#342855',x,top,width,rand(1,5))
-    p.rect(red?'#ffb25b':'#fac5ff',x-width*0.6,top+3,width)
+    const height=rand(1,5)
+    grid.oval(red?'#692348':'#342855',x,top,width,height)
+    grid.rect(red?'#ffb25b':'#fac5ff',x-width*0.6,top+(p.fine?height:3),width,p.fine ? .5 : 1)
+    if(p.fine) grid.rect(red?'#ffd27e':'#ffddfc',x,top+height+.5,width*.4)
   }
 }
 
 export function createWonderSky(layer,w,y,moonX,moonY) {
-  const p=surface(w,y)
-  const sky=layer(p)
-  let last
-  return ({wonder,motion,lightning})=>{
+  const buffer=weatherLayer(layer,surface(w,y),()=>weatherSurface(w,y))
+  return ({wonder,motion,lightning},fine=false)=>{
     const key=wonder?.key
     if(!['rainbow','aurora','meteors','halo','redSky','heatLightning'].includes(key)) {
-      sky.visible=false
+      buffer(false).sprite.visible=false
       return
     }
-    sky.visible=true
+    const {pixels:p,sprite:sky}=buffer(fine)
     sky.alpha=wonder.alpha
     const animated=motion && (key==='aurora' || key==='meteors' || key==='heatLightning' && lightning)
     const t=animated?wonder.age:0
-    if(!animated && last===key) return sky
-    last=animated?null:key
+    if(!animated && p.lastWonder===key) return sky
+    p.lastWonder=animated?null:key
     p.ctx.clearRect(0,0,w,y)
     p.ctx.save()
     if(key==='rainbow') rainbow(p,w,y)
@@ -124,23 +149,41 @@ export function createWonderSky(layer,w,y,moonX,moonY) {
 
 function whale(p,x,y,u) {
   const ink='#182e43'
+  const grid=p.fine??p
+  const snap=n=>p.fine?Math.round(n*4)/4:Math.round(n)
   const back=Math.max(0,Math.min(1,1.9-u*2.5))
   const lift=Math.max(0,1-Math.abs(u-0.75)*4)
   p.ctx.save()
-  p.ctx.translate(Math.round(x),y)
-  p.oval('#28526d',0,1,24,1)
-  p.rect('#e5f6ea',-24,0,45)
+  p.ctx.translate(snap(x),y)
+  grid.oval('#28526d',0,1,24,1)
+  grid.rect('#e5f6ea',-24,0,45,p.fine ? .5 : 1)
   if(back>0) {
     p.ctx.save()
     p.ctx.beginPath()
     p.ctx.rect(-20,-10,40,11)
     p.ctx.clip()
-    p.oval(ink,0,0,Math.round(17*back),Math.round(5*back))
-    p.rect('#527085',-5,-5*back,10)
-    p.poly(ink,1,-3*back,9,-8*back,8,-2*back)
+    grid.oval(ink,0,0,snap(17*back),snap(5*back))
+    grid.rect('#527085',-5,-5*back,10,p.fine ? .5 : 1)
+    grid.poly(ink,1,-3*back,9,-8*back,8,-2*back)
+    if(p.fine) {
+      grid.line('#85aec1',-14*back,-2.75*back,-5*back,-4.75*back,.5)
+      grid.line('#648ca4',4,-5*back,8.75,-8*back)
+      grid.rect('#b9dae4',-11*back,-1.75*back,1.25)
+    }
     p.ctx.restore()
     const spout=Math.max(0,1-Math.abs(u-0.28)*4)
     if(spout) for(const side of [-1,1]) {
+      if(p.fine) {
+        for(let j=0;j<11;j+=.25) {
+          const dx=side*j*j*.05, top=-5-spout*(4*j-.26*j*j)
+          grid.rect('#def5f4',-9+dx,top,.75,1)
+          if(j>4 && Number.isInteger(j)) {
+            grid.oval('#e7ffffcc',-9+side*j,top+2+j%3,.25,.5)
+            grid.oval('#94d7ef99',-9+dx*1.6,top-1,.5,.25)
+          }
+        }
+        continue
+      }
       for(let j=0;j<11;j++) {
         p.rect('#def5f4',-9+side*j*j*0.05,-5-spout*(4*j-0.26*j*j),2,2)
         if(j>4) p.rect('#e7ffffaa',-9+side*j,-3-spout*(4*j-0.23*j*j))
@@ -148,14 +191,24 @@ function whale(p,x,y,u) {
     }
   }
   if(lift) {
-    const h=Math.round(15*lift)
+    const h=snap(15*lift)
     for(const s of [-1,1]) {
-      p.poly(ink,0,0,0,4-h,s*6,-h,s*16,-h-1,s*11,5-h,s*4,7-h,s*2,0)
-      p.line('#71889c',s*6,-h,s*15,-h-1)
+      grid.poly(ink,0,0,0,4-h,s*6,-h,s*16,-h-1,s*11,5-h,s*4,7-h,s*2,0)
+      grid.line('#71889c',s*6,-h,s*15,-h-1,p.fine ? .5 : 1)
+      if(p.fine) {
+        grid.poly('#32516a',s,5-h,s*6,1-h,s*13,-h,s*7,3-h)
+        grid.line('#80a7b9',s*3,6-h,s*7,3-h)
+        grid.line('#d5edf1',s*10,-h-.75,s*14,-h-1)
+      }
     }
   }
-  p.rect('#d7edef',-11,1,13)
-  p.rect('#a4d6e5',5,2,12)
+  grid.rect('#d7edef',-11,1,13,p.fine ? .5 : 1)
+  grid.rect('#a4d6e5',5,2,12,p.fine ? .5 : 1)
+  if(p.fine) {
+    grid.rect('#abe0ee',-19,2,5)
+    grid.rect('#71aac8',-7,3.25,18,.5)
+    grid.rect('#eaffff',16,.75,7)
+  }
   p.ctx.restore()
 }
 
@@ -165,7 +218,19 @@ function flock(p,w,y,u,t,autumn) {
   for(let i=-5;i<=6;i++) {
     const left=x-dir*(Math.abs(i)*10+Math.sin(i*9)*3)
     const top=y-49+i*4+Math.sin(i*13+t*0.5)*2
-    const wing=Math.round(2*Math.cos(t*4+i*0.9))
+    const flap=2*Math.cos(t*4+i*.9)
+    if(p.fine) {
+      const {line,poly,oval}=p.fine
+      oval('#182234',left,top,1,.5)
+      for(const s of [-1,1]) {
+        const joint=left+s*1.5, tip=left+s*3.5
+        poly('#1c2a3c',left,top,joint,top-flap*.7-.75,tip,top-flap,
+          joint,top-flap*.7+.25,left,top+.5)
+        line('#526078',left,top-.25,joint,top-flap*.7-.75)
+      }
+      continue
+    }
+    const wing=Math.round(flap)
     p.line('#1c2a3c',left-3,top-wing,left,top)
     p.line('#1c2a3c',left,top,left+3,top-wing)
     p.rect('#1c2a3c',left-1,top,3)
@@ -174,14 +239,15 @@ function flock(p,w,y,u,t,autumn) {
 
 // A summer sea can have hundreds of lights. Reuse six pixel stamps rather
 // than allocating and rasterising a radial gradient for every wave.
-const plankton=[]
+const plankton=[],plankton4=[]
 function sparkle(p,x,y,r) {
-  if(!plankton[r]) {
-    const stamp=surface(r*2,r*2)
-    stamp.glow(r,r,r,'#008affb0')
-    plankton[r]=stamp.canvas
+  const cache=p.fine?plankton4:plankton, scale=p.fine?4:1
+  if(!cache[r]) {
+    const stamp=surface(r*2*scale,r*2*scale)
+    stamp.glow(r*scale,r*scale,r*scale,'#008affb0')
+    cache[r]=stamp.canvas
   }
-  p.ctx.drawImage(plankton[r],Math.round(x)-r,Math.round(y)-r)
+  p.ctx.drawImage(cache[r],Math.round(x*scale)/scale-r,Math.round(y*scale)/scale-r,2*r,2*r)
 }
 
 export function drawWonder(p,{w,h,horizon:y},{wonder,motion,date,particleStep=1}) {
@@ -189,15 +255,17 @@ export function drawWonder(p,{w,h,horizon:y},{wonder,motion,date,particleStep=1}
   const {key,alpha}=wonder
   const u=motion?wonder.progress:0.33, t=motion?wonder.age:0
   const rand=random(4468)
+  const grid=p.fine??p
   p.ctx.save()
   p.ctx.globalAlpha=alpha
   if(key==='whale') whale(p,w*(0.24-0.11*u),y+8,u)
   if(key==='migration') flock(p,w,y,!motion && date.season===2?0.72:u,t,date.season===2)
   if(key==='mistSea') {
-    p.rect(p.gradient(y-33,y+59,[[0,'#c6def700'],[0.32,'#ecf2eeef'],[0.59,'#b0c9dfef'],[1,'#85adc700']]),0,y-33,w,92)
+    grid.rect(grid.gradient(y-33,y+59,[[0,'#c6def700'],[0.32,'#ecf2eeef'],[0.59,'#b0c9dfef'],[1,'#85adc700']]),0,y-33,w,92)
     for(let i=0;i<w;i++) {
       const x=rand(-20,w+20)+12*Math.sin(t*0.1+i), top=y+rand(-19,30)+5*Math.sin(x/22)
-      p.oval(i%3?'#fffbea38':'#92b6d02b',x,top,rand(6,28),rand(1,5))
+      grid.oval(i%3?'#fffbea38':'#92b6d02b',x,top,rand(6,28),rand(1,5))
+      if(p.fine) grid.oval('#ecffff33',x+6,top-1.75,9,.5)
     }
   }
   const reflection={aurora:'#69ffca',redSky:'#ff8949',plankton:'#32faff',heatLightning:'#ddb5ff'}[key]
@@ -214,9 +282,13 @@ export function drawWonder(p,{w,h,horizon:y},{wonder,motion,date,particleStep=1}
       p.ctx.globalAlpha=alpha*pulse*(blue?1:0.68*(1-row/(h-y)))
       if(blue) {
         sparkle(p,x,wave,radius)
-        p.rect('#aafffb',x,wave)
+        grid.rect('#aafffb',x,wave,p.fine ? .75 : 1,p.fine ? .75 : 1)
       }
-      p.rect(reflection,x+1,wave,width)
+      if(p.fine) {
+        grid.rect(reflection,x+.75,wave,width*.65,.5)
+        grid.rect(reflection,x+width*.65+1,wave-.25,width*.35,.5)
+        grid.rect(blue?'#c6fffb':reflection,x-.5,wave+.75,width*.45)
+      } else p.rect(reflection,x+1,wave,width)
     }
   }
   p.ctx.restore()

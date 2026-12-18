@@ -1,5 +1,5 @@
 import { archX } from './anchors.js'
-import { quarterGrid, random, surface } from './pixels.js'
+import { quarterGrid, random, surface, weatherSurface } from './pixels.js'
 
 function cliffs(p, width, horizon, rand) {
   for (const side of [0, 1]) {
@@ -50,8 +50,26 @@ export function disc(crescent = false, phase = 0, p = surface(68,68)) {
   return p
 }
 
-export function landscape(width, height, horizon, day = false) {
-  const p = surface(width, height)
+export function star(p,x,y,color,bright) {
+  const {rect}=p
+  if(p.fine) {
+    rect(color,x,y,.75,.75)
+    if(bright) {
+      rect('#fff6de99',x-1.25,y+.25,3.25,.25)
+      rect('#fff6de99',x+.25,y-1.25,.25,3.25)
+      rect('#fffdf3',x+.25,y+.25,.5,.5)
+    }
+  } else {
+    rect(color,x,y)
+    if(bright) {
+      rect('#fff6de99',x-1,y,3)
+      rect('#fff6de99',x,y-1,1,3)
+    }
+  }
+}
+
+export function landscape(width, height, horizon, day = false, fine=false) {
+  const p = fine?weatherSurface(width,height):surface(width,height)
   const { rect } = p
   const rand = random(2356)
   const sky = day ? [
@@ -64,15 +82,13 @@ export function landscape(width, height, horizon, day = false) {
     const x = rand(0, width), y = rand(0, horizon * 0.7)
     if (y < horizon*0.32 && (x < width*0.32 || x > width*0.58)) continue
     p.ctx.globalAlpha = day ? 0 : 0.9
-    rect(['#fff9e6','#9ea4e2','#f8dac6','#ffffff66'][rand(0,3)], x, y)
-    if (rand(0, 13) === 0) {
-      rect('#fff6de99', x - 1, y, 3)
-      rect('#fff6de99', x, y - 1, 1, 3)
-    }
+    star(p,x,y,['#fff9e6','#9ea4e2','#f8dac6','#ffffff66'][rand(0,3)],rand(0,13)===0)
   }
   p.ctx.globalAlpha = 1
   for (let i = 0; i < width / 8; i++) {
-    rect('#ffd69a77', rand(0,width), horizon-rand(1,17), rand(4,26))
+    const x=rand(0,width),y=horizon-rand(1,17),span=rand(4,26)
+    rect('#ffd69a77',x,y,span,fine ? .5 : 1)
+    if(fine) rect('#ffe5ac55',x+span*.45,y+.75,span*.7,.25)
   }
 
   // Bands of reflected sky break up into cooler, longer ripples in the foreground.
@@ -86,7 +102,13 @@ export function landscape(width, height, horizon, day = false) {
     for (let i = 0; i < width/7; i++) {
       const x = rand(-16, width)
       const color = rand() ? '#91b2c51c' : '#0815253d'
-      rect(color,x,horizon+y,rand(1, 4+Math.floor(y/8)),y>60 ? rand(1,2) : 1)
+      const span=rand(1,4+Math.floor(y/8)), depth=y>60?rand(1,2):1
+      if(fine) {
+        const top=horizon+y+(i%4)*.25
+        rect(color,x,top,span*.75,depth*.5)
+        rect(color,x+span*.75,top-.25,span*.45,depth*.5)
+        if(span>4) rect(color,x+1.25,top+depth*.5,span*.5,.25)
+      } else rect(color,x,horizon+y,span,depth)
     }
   }
   return p

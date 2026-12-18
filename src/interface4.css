@@ -1,4 +1,4 @@
-/* The temporary 4× selection changes the finish, keeping the scene and
+/* The 4× selection changes the finish, keeping the scene and
    the hit targets in the same CSS coordinate system. */
 .art4 {
   --gold: #f5cb83;

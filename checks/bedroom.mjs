@@ -3,11 +3,9 @@ import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 import { newGame } from '../src/game/state.js'
 import { bedroomPieces } from '../src/game/workshop.js'
-import { previewPlugins } from './preview.mjs'
 
 const server = await createServer({
   server:{host:'127.0.0.1',port:0},
-  plugins:previewPlugins,
 })
 await server.listen()
 let browser

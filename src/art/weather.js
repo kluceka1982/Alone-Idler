@@ -1,5 +1,5 @@
 import { random, surface, weatherSurface } from './pixels.js'
-import { weatherLayer } from './weatherLayer.js'
+import { skyWash, weatherLayer } from './weatherLayer.js'
 import { headlands, headlands4, offshoreRocks, offshoreRocks4 } from './coast.js'
 import { calendar, daylightAt } from '../game/calendar.js'
 import { weatherAt } from '../game/weather.js'
@@ -240,10 +240,10 @@ export function atmosphere(layer, {w:width,h:height,horizon,moonX,moonY}, mapped
   // Silver cloud cover replaces the blue of both sky and sea. The two
   // palettes crossfade with daylight, including at the waterline.
   function veil(colors,water) {
-    const p=surface(width,height)
-    p.rect(p.gradient(0,horizon,colors),0,0,width,horizon)
-    p.rect(p.gradient(horizon,height,water),0,horizon,width,height-horizon)
-    return layer(p)
+    return skyWash(layer,width,height,(p,w)=>{
+      p.rect(p.gradient(0,horizon,colors),0,0,w,horizon)
+      p.rect(p.gradient(horizon,height,water),0,horizon,w,height-horizon)
+    })
   }
   const grey=veil([[0,'#556881'],[0.6,'#93a7b5'],[1,'#c6d1d1']],
     [[0,'#a4b9c3'],[0.27,'#557384cf'],[1,'#213d52ad']])
@@ -278,11 +278,9 @@ export function atmosphere(layer, {w:width,h:height,horizon,moonX,moonY}, mapped
     return {coast,shimmer}
   }
   const original=shoreline(1)
-  const haze=surface(width,height)
-  haze.rect(haze.gradient(horizon-115,horizon+82,[
+  const blanket=skyWash(layer,width,height,(p,w)=>p.rect(p.gradient(horizon-115,horizon+82,[
     [0,'#d7e8ee00'],[0.34,'#c0d3dcb0'],[0.56,'#d1e0e6ff'],[0.65,'#bacee0db'],[1,'#93b7cd00'],
-  ]),0,0,width,height)
-  const blanket=layer(haze)
+  ]),0,0,w,height))
   const distant=weatherLayer(layer,mist(width,false),()=>tiles.far??=mist4(width,false),0,horizon-33)
   original.rocks = layer(offshoreRocks(width),0,horizon)
   const close=weatherLayer(layer,mist(width,true),()=>tiles.near??=mist4(width,true),0,horizon-6)
@@ -301,10 +299,10 @@ export function atmosphere(layer, {w:width,h:height,horizon,moonX,moonY}, mapped
     const {driftTime,sky,shift,wind,rain,clouds,fog}=frame
     const detailed=resolution===4
     squall(frame,detailed)
-    const sight=wonderSky(frame)
-    grey.alpha=sky.daylight*clouds**2*0.85
+    const sight=wonderSky(frame,detailed)
+    grey(detailed).alpha=sky.daylight*clouds**2*0.85
     const autumn=season===2 ? frame.seasonStrength : 0
-    dark.alpha=clouds**2*(1-sky.daylight*(0.88-0.14*autumn-rain*0.38))
+    dark(detailed).alpha=clouds**2*(1-sky.daylight*(0.88-0.14*autumn-rain*0.38))
     for (const [i,bank] of banks.entries()) {
       const cover=Math.min(1,Math.max(0,clouds*2.35-i*0.48))
       const day=bank.day(detailed).sprite,dusk=bank.dusk(detailed).sprite
@@ -314,7 +312,7 @@ export function atmosphere(layer, {w:width,h:height,horizon,moonX,moonY}, mapped
     }
     if(shimmer) shimmer(frame)
     else coast.alpha=1-fog
-    blanket.alpha=(fog+(1-fog)*frame.seasonal.haze)*(0.62+0.38*sky.daylight)
+    blanket(detailed).alpha=(fog+(1-fog)*frame.seasonal.haze)*(0.62+0.38*sky.daylight)
     const far=distant(detailed).sprite,near=close(detailed).sprite
     far.x = drift(driftTime,1.1,width,shift.x*0.2)-width
     rocks.position.set(Math.round(shift.x*0.55),horizon+Math.round(shift.y*0.55))

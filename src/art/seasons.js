@@ -1,4 +1,5 @@
 import { quarterGrid, random, surface } from './pixels.js'
+import { star } from './coast.js'
 
 // Keep a clean copy of the cliffs. Hot air refracts only a few rows above
 // the waterline and leaves a warm, still veil with movement disabled.
@@ -18,9 +19,9 @@ export function summerCoast(layer,source,width,horizon,scale=1) {
     p.ctx.drawImage(source.canvas,0,0)
     if(level) {
       p.ctx.globalAlpha=level/32
-      if(phase>=0) for(let y=16;y<50;y+=2) {
-        const dx=Math.round(2*Math.sin(y*0.8+phase*0.47)*Math.sin(y*0.24-phase*0.17))
-        p.ctx.drawImage(source.canvas,0,y*scale,width*scale,2*scale,dx*scale,y*scale,width*scale,2*scale)
+      if(phase>=0) for(let y=16;y<50;y+=2/scale) {
+        const dx=Math.round(2*scale*Math.sin(y*0.8+phase*0.47)*Math.sin(y*0.24-phase*0.17))
+        p.ctx.drawImage(source.canvas,0,y*scale,width*scale,2,dx,y*scale,width*scale,2)
       }
       p.rect(veil,0,11*scale,width*scale,44*scale)
       p.ctx.globalAlpha=1
@@ -138,6 +139,13 @@ export function driftLeaves(p,world,frame,near) {
     const tilt=Math.round(Math.cos(spin)*1.3)
     const color=(leaves?amber:rose)[f.speed%4]
     p.ctx.globalAlpha=alpha*Math.min(1,u*10,(1-u)*10,v*9,(1-v)*9)
+    if(p.fine) {
+      const length=near?3.5:2, v=Math.cos(spin)*1.5,mid=x+length*.55
+      p.poly(color,x,y,mid,y-v-1,x+length,y-v,mid,y+.75)
+      p.line(leaves?'#ffd36a':'#fff8df',x,y,mid,y-v*.6,.5)
+      if(near) p.line(leaves?'#8f3920':'#e08a85',mid,y-v*.6,x+length,y-v,.5)
+      continue
+    }
     p.rect(color,x,y,near?3:2)
     if(near) {
       p.rect(leaves?'#8f3920':'#e08a85',x+2,y+tilt,2)
@@ -145,6 +153,31 @@ export function driftLeaves(p,world,frame,near) {
     }
   }
   p.ctx.restore()
+}
+
+function branch4({poly,line,oval,rect},roll) {
+  const a=-1+roll,b=-2-roll
+  oval('#162132b5',0,1.25,16,1)
+  poly('#231d2a',-12,a+2,-12,a-2,1,-3,6,-8,6,-6.5,10,-7.5,7,-5,5,-4,
+    12,b-2,14,b-.5,12,b+1.5,3,.75)
+  poly('#79402d',-12,a+1.5,-12,a-1.5,2,-2.75,6,-7.5,5,-5.75,9,-7,4,-4,
+    3,-2,12,b-1.5,13,b,9,b+1)
+  line('#c58a56',-11,a-1,2,-2.5,.75)
+  line('#fed394',-10,a-1.25,-3,-2.5)
+  line('#4a2925',-11,a+.75,1,-1,.5)
+  line('#dfa66a',1.5,-2.5,5.75,-7.5,.5)
+  line('#ffc483',4.5,-5,9,-7)
+  line('#e1a468',4,-2,11,b-1.5,.5)
+  line('#4b2829',5,-.75,10,b+.25,.5)
+  oval('#301e22',-12,a,1.5,2)
+  oval('#dfb17a',-12,a,1,1.5)
+  oval('#98533b',-12,a,.5,1)
+  rect('#ffe5a2',-12.5,a-.75,.5,1)
+  for(const [x,y,w] of [[-17,1,9],[-6,.5,4],[4,1,9],[-4,3,12]]) {
+    rect('#6995ae',x,y,w,.5)
+    rect('#c4edf0',x+1,y-.25,w*.6)
+    rect('#5c849a',x+w*.6,y+1,w*.5)
+  }
 }
 
 export function driftwood(p,world,{time,date,motion,swell,sky,seasonStrength}) {
@@ -158,10 +191,16 @@ export function driftwood(p,world,{time,date,motion,swell,sky,seasonStrength}) {
   const reach=world.x+world.layout.end+35
   const x=(date.tide===1 || date.tide===2?1-u:u)*(reach+16)-16
   const y=world.y+world.layout.waterline+date.drop+8+Math.round(swell*2)
-  const roll=Math.round(Math.sin(time*1.6))
+  const roll=Math.sin(time*1.6)
   p.ctx.save()
-  p.ctx.translate(Math.round(x),y)
+  p.ctx.translate(p.fine?Math.round(x*4)/4:Math.round(x),y)
   p.ctx.globalAlpha=seasonStrength*Math.min(1,phase*18,(0.55-phase)*18)*(0.6+0.4*sky.daylight)
+  if(p.fine) branch4(p.fine,roll)
+  else branch(p,Math.round(roll))
+  p.ctx.restore()
+}
+
+function branch(p,roll) {
   p.oval('#162132',0,1,16,1)
   p.line('#301e22',-12,-2+roll,10,-3-roll,4)
   p.line('#986043',-11,-2+roll,10,-3-roll,2)
@@ -173,7 +212,6 @@ export function driftwood(p,world,{time,date,motion,swell,sky,seasonStrength}) {
   p.rect('#8ec4d6',-17,1,10)
   p.rect('#c1d9df',4,1,9)
   p.rect('#6995ae',-4,3,12)
-  p.ctx.restore()
 }
 
 export function seasonalLight(p,{w,horizon},{seasonal:{heat,stars},time,particleStep=1}) {
@@ -187,6 +225,10 @@ export function seasonalLight(p,{w,horizon},{seasonal:{heat,stars},time,particle
     if(stars) {
       p.ctx.globalAlpha=stars*shine*0.78
       const y=horizon*(0.1+row*0.006)
+      if(p.fine) {
+        star(p,x,y,'#d3f0ff',i%16===0)
+        continue
+      }
       p.rect('#d3f0ff',x,y)
       if(i%16===0) {
         p.rect('#c4ddffaa',x-1,y,3)
@@ -194,7 +236,10 @@ export function seasonalLight(p,{w,horizon},{seasonal:{heat,stars},time,particle
       }
     } else {
       p.ctx.globalAlpha=heat*shine**3*0.8
-      p.rect('#fff4c4',x,horizon+2+row*0.34,2+i%6)
+      if(p.fine) {
+        p.fine.rect('#fff4c4',x,horizon+2+row*.34,2+i%6,.5)
+        p.fine.rect('#ffe8a6',x+2,horizon+2.75+row*.34,1+i%3)
+      } else p.rect('#fff4c4',x,horizon+2+row*0.34,2+i%6)
     }
   }
   p.ctx.restore()

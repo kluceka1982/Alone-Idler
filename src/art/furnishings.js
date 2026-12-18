@@ -247,7 +247,7 @@ export function nightstand(p,x,y) {
   }
 }
 
-export function seascape({rect,oval,poly,line},x,y) {
+export function seascape({rect,oval,poly,line,density},x,y) {
   for (const [i,c] of [ink,brass,edge,ink,sky].entries()) rect(c,x-18+i,y-28+i,36-i*2,28-i*2)
   oval('#fff1ad',x+6,y-19,4)
   rect('#e99b68',x-14,y-15,28,4)
@@ -256,12 +256,21 @@ export function seascape({rect,oval,poly,line},x,y) {
   for (let i=0;i<4;i++) rect(cream,x+4+i%2,y-12+i*2,5-i)
   line(ink,x-6,y-20,x-4,y-18)
   line(ink,x-4,y-18,x-1,y-20)
+  if(density===4) {
+    for(let i=0;i<8;i++) rect('#86c7cb',x-11+i*3,y-6-i%5,2,.5)
+    for(const s of [-1,1]) {
+      line('#ffe5a7',x+17*s,y-27,x+14*s,y-24,.5)
+      line('#562441',x+17*s,y-1,x+14*s,y-4,.5)
+    }
+  }
 }
 
-const icons={}
-export function furnishingIcon(key) {
+const original={}, detailed={}
+export function furnishingSource(key) {
+  const fine=document.documentElement.classList.contains('art4')
+  const icons=fine?detailed:original
   if (!icons[key]) {
-    const p=surface(36,32)
+    const p=fine?roomGrid(36,32):surface(36,32)
     if(key==='curtains' || key==='drapes') {
       curtain(p,2,2,1,26)
       curtain(p,33,2,-1,26)
@@ -270,11 +279,20 @@ export function furnishingIcon(key) {
       const palette = key==='rug' ? [ink,edge,blue,sea,blue] : [ink,edge,'#783148','#cc6747','#783148']
       for (const [i,c] of palette.entries()) p.rect(c,i+1,i+5,34-i*2,22-i*2)
       for(const x of [10,18,26]) p.poly(cream,x,12,x+4,16,x,20,x-4,16)
+      if(fine) {
+        for(let x=2;x<35;x+=1.5) for(const y of [3,27]) p.rect(edge,x,y,.5,2)
+        for(const x of [10,18,26]) p.oval(palette[2],x,16,1.5)
+        for(const y of [8,23]) p.rect(cream,4,y,28,.5)
+      }
     } else if(key==='bench') {
       p.ctx.scale(0.55,0.55)
       bench(p,32,15)
     } else ({flowers,ship,lamp:bedsideLamp,picture:seascape,nightstand})[key](p,18,key==='nightstand' || key==='lamp' ? 31 : 29)
     icons[key]=p.canvas.toDataURL()
   }
-  return '<img class="piece" alt="" src="'+icons[key]+'">'
+  return icons[key]
+}
+
+export function furnishingIcon(key) {
+  return '<img class="piece" data-piece-icon="'+key+'" alt="" src="'+furnishingSource(key)+'">'
 }

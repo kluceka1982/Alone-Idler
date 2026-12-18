@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { setTimeout as wait } from 'node:timers/promises'
 import { advance } from '../src/game/rules.js'
+import { rememberWonder } from '../src/game/wonders.js'
 
 // Keep the real browser clock, automatic saves and Pixi's normal frame cap.
 export async function realtime(page, seed, ready) {
@@ -17,8 +18,15 @@ export async function realtime(page, seed, ready) {
     return {origin:watch.state.savedAt-watch.state.elapsed, count:app.ticker.count}
   })
   const initial={...seed,savedAt:start.origin}
-  function compare(actual,inside) {
+  function compare(actual,inside,sightings) {
     const expected=structuredClone(initial)
+    // Only the renderer can tell which wonders cleared the window. Replay
+    // its sight lines against the independent clock, never the saved journal.
+    for(const [key,at] of sightings) {
+      assert.ok(at>=expected.elapsed && at<=actual.elapsed)
+      advance(expected,start.origin+at)
+      assert.ok(rememberWonder(expected,key),'Invalid or duplicate sighting: '+key)
+    }
     advance(expected,actual.savedAt)
     expected.journal.inside=inside
     assert.deepEqual(actual,expected)
@@ -37,7 +45,7 @@ export async function realtime(page, seed, ready) {
       const result={elapsed,fps,frames:meter.frames,reduced:meter.reduced,count:ticker.count,hidden:document.hidden,
         sprites:stage.children.reduce((sum,g)=>sum+g.children.length,0),
         room:stage.children.find(g=>g.label==='room').visible,
-        saved:readSave(),live:watch.state,heap:performance.memory.usedJSHeapSize}
+        saved:readSave(),live:watch.state,sightings:window.sightings,heap:performance.memory.usedJSHeapSize}
       meter.previous=elapsed
       meter.frames=meter.reduced=0
       return result
@@ -50,8 +58,8 @@ export async function realtime(page, seed, ready) {
     assert.ok(saved.savedAt>=lastSaved)
     assert.ok(Math.abs(live.elapsed-elapsed)<5000,'Game clock diverged')
     lastSaved=saved.savedAt
-    compare(saved,inside)
-    compare(live,inside)
+    compare(saved,inside,sample.sightings)
+    compare(live,inside,sample.sightings)
     if(checks<2) maxSprites=Math.max(maxSprites,sprites)
     assert.ok(sprites<=maxSprites,'Sprite count grew')
     minFPS=Math.min(fps,minFPS)
@@ -68,8 +76,9 @@ export async function realtime(page, seed, ready) {
   await page.reload()
   await ready(page)
   assert.equal(await page.evaluate(()=>stageApp.stage.children.find(g=>g.label==='room').visible),inside)
-  compare(await page.evaluate(()=>watch.state),inside)
-  compare(await page.evaluate(()=>readSave()),inside)
+  const reload=await page.evaluate(()=>({live:watch.state,saved:readSave(),sightings:window.sightings}))
+  compare(reload.live,inside,reload.sightings)
+  compare(reload.saved,inside,reload.sightings)
   const mean=frames*1000/(duration-remaining)
   assert.ok(mean>=23,'Frame target missed: '+mean)
   console.log('OK',page.viewportSize(),minutes,'min real time,',checks,'samples,',switches,

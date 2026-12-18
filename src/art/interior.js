@@ -1,7 +1,6 @@
-import { random, surface } from './pixels.js'
+import { random } from './pixels.js'
 import { createGlassRain, createWinterGlass } from './glass.js'
 import { study } from './study.js'
-import { deskDetail } from './detail.js'
 import { drawCat } from './cat.js'
 import { keepsakes } from './discoveries.js'
 import { createCurtains } from './furnishings.js'
@@ -18,8 +17,14 @@ function glass(p,{width,height},{time,rain,sky,wind,particleStep=1},drawDrops) {
   rect(p.gradient(0,height,[[0,'#08162466'],[0.62,'#142d3e12'],[1,'#0c182b3d']]),0,0,width,height)
   for(let i=0;i<5;i++) {
     const x=(i+0.38)*width/5
-    line('#d6edff19',x,0,x-16,38,2)
-    line('#d6edff12',x+4,0,x-12,38)
+    if(p.fine) {
+      line('#d6edff0d',x,0,x-16,38,1.25)
+      line('#d6edff1a',x+2.25,0,x-13.75,38,.5)
+      line('#d6edff13',x+4,0,x-12,38,.5)
+    } else {
+      line('#d6edff19',x,0,x-16,38,2)
+      line('#d6edff12',x+4,0,x-12,38)
+    }
   }
   ctx.globalAlpha=sky.daylight*0.085
   rect('#e6f4ff',0,0,width,height)
@@ -44,7 +49,10 @@ export function steam(p,x,y,time,strength) {
     const t=(i/16+time*0.37)%1
     const dx=Math.sin(t*7-time*2)*3*t+Math.cos(i)*t*2
     p.ctx.globalAlpha=(1-t)*strength
-    p.rect('#fff1d4',x+dx,y-t*23,2+t*3,2)
+    if(p.fine) {
+      p.oval('#fff1d4bb',x+dx+1,y-t*23,1+t*1.5,1.25)
+      p.oval('#fffaf080',x+dx+2.5,y-t*23-.5,.75+t,.75)
+    } else p.rect('#fff1d4',x+dx,y-t*23,2+t*3,2)
   }
   p.ctx.globalAlpha=1
 }
@@ -58,23 +66,33 @@ export function fire(p,x,y,time) {
   rect('#832613',-14,-20,29,19)
   for(let i=-11;i<14;i+=5) {
     const top=-20-6*Math.sin(i+time*6)-4*Math.cos(i*3+time*8)
-    const tip=i+Math.round(Math.sin(time*3+i)*3)
+    const lean=Math.sin(time*3+i)*3
+    const tip=i+(p.fine?lean:Math.round(lean))
     for(const [color,f] of [['#f65a18',1],['#ffb82b',0.76],['#fff691',0.46]]) {
-      poly(color,i-4,-3,i-3,top*f*0.52,tip,top*f,i+4,-6,i+3,-2)
+      if(p.fine) {
+        const bend=1.5*Math.sin(i+time*5),h=top*f
+        poly(color,i-4,-3,i-3+bend,h*.53,i-1-bend,h*.75,tip,h,
+          i+1.5-bend,h*.74,i+3+bend,h*.44,i+3,-2)
+      } else poly(color,i-4,-3,i-3,top*f*0.52,tip,top*f,i+4,-6,i+3,-2)
     }
   }
   for(const i of [-1,1]) {
     line('#391720',-12,-6+i*3,10,-6-i*3,3)
     line('#f88323',-12,-6+i*3,10,-6-i*3)
+    if(p.fine) line('#ffcf4c',-10,-6.5+i*2.75,7,-6.5-i*2.75,.5)
   }
   for(let i=0;i<10;i++) {
     const age=(i*0.31+time*0.75)%1
-    rect('#fff4ab',10*Math.sin(i*3+age),-6-age*21)
+    rect('#fff4ab',10*Math.sin(i*3+age),-6-age*21,p.fine ? .5 : 1,1)
   }
   for(const a of [-9,0,9]) {
     rect('#201620',a,-30,2,31)
     rect('#be6628',a+2,-25,1,25)
     for(const s of [-1,1]) line('#291b20',a,-28,a+4*s,-33,2)
+    if(p.fine) {
+      rect('#533032',a+.25,-27,.5,26)
+      rect('#ffa53d',a+1.75,-19,.5,15)
+    }
   }
   rect('#241720',-15,-19,31,2)
   rect('#f89536',-15,-17,30)
@@ -132,21 +150,26 @@ export function createWindowGlass(pane,layer,room) {
   const drawWinter=[createWinterGlass(pane),createWinterGlass(pane)]
   return (frame,fine)=>{
     const {pixels:window,sprite:drops}=buffer(fine)
+    // Each resolution owns a pane. Dry glass only changes with daylight
+    // and frost. A shower must always invalidate it, even on its last frame.
+    const {rain,snow,frost,sky}=frame
+    if(!rain && !snow && window.daylight===sky.daylight && window.frost===frost) return
+    window.daylight=rain || snow ? undefined : sky.daylight
+    window.frost=frost
     glass(window,pane,frame,drawDrops)
     drawWinter[Number(fine)](window,frame)
     drops.texture.source.update()
   }
 }
 
-export function createInterior(layout,layer,detail,lightLayer) {
+export function createInterior(layout,layer,lightLayer) {
   const drawGlass=createWindowGlass(layout.pane,layer,'room')
-  const art=roomArt('room',layout,layer,detail,scale=>deskDetail(layout,scale))
+  const art=roomArt('room',layout,layer)
   let curtains,linen
-  const front=surface(layout.w,layout.h)
-  const warmth=layer('room',front)
+  const lighting=weatherBuffer(layer,'room',layout.w,layout.h)
   const light=lightLayer('room',0,layout.floor-130,layout.lamp+44,155)
   const pet=movingDetail(layer,'room',60,60)
-  const hems=[1,-1].map(()=>movingDetail(layer,'room',52,layout.pane.height+8,warmth))
+  let hems
   return {
     layout,
     showDetail:art.showDetail,
@@ -163,10 +186,12 @@ export function createInterior(layout,layer,detail,lightLayer) {
       drawGlass(frame,art.fine)
       const levels=roomLight(frame)
       const fine=art.fine && surfaceLight(frame)
+      const {pixels:front,sprite:warmth}=lighting(art.fine)
       if(fine) levels.shade=(levels.shade-.12*fine.moon)*(1-.55*fine.flash)
       roomShadows(front,layout,levels)
       const draped=workshop?.pieces.curtains?.shown
       if(draped && art.fine) {
+        hems??=[1,-1].map(()=>movingDetail(layer,'room',52,layout.pane.height+8,warmth))
         linen??=createCurtains(layout.pane,4)
         const {x,y,width}=layout.pane
         hems.forEach((show,i)=>{
@@ -178,7 +203,7 @@ export function createInterior(layout,layer,detail,lightLayer) {
             p.ctx.restore()
           })
         })
-      } else {
+      } else if(hems) {
         for(const show of hems) show(false)
       }
       if(draped && !art.fine) {

@@ -7,14 +7,13 @@ import { glyph } from '../src/art/icons.js'
 import { DAY } from '../src/game/calendar.js'
 import { newGame } from '../src/game/state.js'
 import { trialWatch } from '../src/game/watch.js'
-import { previewPlugins } from './preview.mjs'
 
 // Begin just after the cup, with the construction projects already complete.
 const save = trialWatch(newGame(150000))
 Object.assign(save,{plot:2,store:5,task:'fish',motion:false,oil:29})
 save.levels.pier=1
 Object.assign(save.journal,{glass:150000,shore:150000,cat:150000,return:150000,cup:150000})
-const server=await createServer({server:{host:'127.0.0.1',port:0},plugins:previewPlugins})
+const server=await createServer({server:{host:'127.0.0.1',port:0}})
 await server.listen()
 let browser
 try {

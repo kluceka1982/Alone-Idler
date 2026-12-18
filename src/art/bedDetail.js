@@ -5,8 +5,9 @@ const wool=['#101e35','#19364a','#23546a','#307080','#449094','#70b3ab','#a9d2b9
 const gold=['#583022','#a95d26','#dc9340','#ffcf75','#fff3b7']
 
 // Use the original furniture grid to locate the posts. Rasterize the grain,
-// stitches and brass directly at the selected density, even in portrait.
-export function bedDetail({bed,floor,scale,w,h},density,sleeping) {
+// stitches and brass directly at 4×, even in portrait.
+export function bedDetail({bed,floor,scale,w,h},sleeping) {
+  const density=4
   const x=bed-5, y=floor-Math.ceil(71*scale)
   const p=detailSurface(x,y,Math.ceil(160*scale)+6,floor-y+Math.ceil(7*scale),density)
   const sx=w/Math.round(w/scale), sy=h/Math.round(h/scale)
@@ -114,7 +115,7 @@ export function bedDetail({bed,floor,scale,w,h},density,sleeping) {
       if(b===Y(-19) || b===Y(-17)) color=gold[2]
       rect(color,a,b)
       if((a+b)%5===0) rect('#fff6bf26',a,b)
-      if(density===4 && (a-b)%7===0) rect('#10172e35',a,b)
+      if((a-b)%7===0) rect('#10172e35',a,b)
     }
   }
   for(let a=62;a<(sleeping?119:140);a+=4) {
@@ -135,7 +136,7 @@ export function bedDetail({bed,floor,scale,w,h},density,sleeping) {
     rect('#381f2899',X(a+width),b,X(1.2))
     if(b%3) rect('#a56a45',X(a+width-3),b)
   }
-  if(sleeping && density===4) {
+  if(sleeping) {
     for(const [a,b] of [[135,1],[146,5]]) {
       const x=X(a),y=Y(b)
       rect('#351a20',x-X(5),y-Y(17),X(10),Y(14))

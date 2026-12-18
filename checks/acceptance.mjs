@@ -9,7 +9,7 @@ import { setTimeout as wait } from 'node:timers/promises'
 import { realtime } from './realtime.mjs'
 
 const realTime=process.argv.includes('--realtime')
-const previewScale=process.argv.includes('--preview-4x')?4:process.argv.includes('--preview-3x')?3:process.argv.includes('--preview')?2:1
+const previewScale=process.argv.includes('--original')?1:4
 
 const seed = {
   ...newGame(0), motion: true, plot: 2, store: 5, oil: 29, light: 100,
@@ -18,12 +18,15 @@ const seed = {
 }
 
 function setup(data,realTime,scale) {
-  document.querySelector('#art-preview').value=String(scale)
+  if(scale===1) document.querySelector('#art-preview').value='1'
   const key='licht-ueber-der-see:v1'
   if(realTime) data.savedAt=Date.now()
   if (!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify(data))
   window.readSave=()=>JSON.parse(localStorage.getItem(key))
-  if(realTime) return
+  if(realTime) {
+    window.sightings=JSON.parse(sessionStorage.getItem('sightings')??'[]')
+    return
+  }
   window.now=Number(sessionStorage.getItem('now')??0)
   Date.now=()=>window.now
   window.visibility=[]
@@ -32,6 +35,7 @@ function setup(data,realTime,scale) {
 
 // Expose the real ticker and simulation only to the local check.
 const server = await createServer({
+  cacheDir: realTime ? 'node_modules/.vite-realtime' : 'node_modules/.vite',
   server: { host: '127.0.0.1', port: 0, watch:null, hmr:false },
   plugins: [{
     name: 'acceptance',
@@ -39,6 +43,11 @@ const server = await createServer({
       if (id.endsWith('/src/main.js')) return '('+setup+')('+JSON.stringify(seed)+','+realTime+','+previewScale+')\n'+code+'\nwindow.watch = { state, ui, tick, save }'
       if (id.endsWith('/src/scene.js')) return code.replace('const app = new Application()', 'const app = window.stageApp = new Application()')
         .replace('const current = frame.step(', 'const current = window.frame = frame.step(')
+        .replace('observe(wonder.key)',realTime ? `{
+          sightings.push([wonder.key,state.elapsed])
+          sessionStorage.setItem('sightings',JSON.stringify(sightings))
+          observe(wonder.key)
+        }` : 'observe(wonder.key)')
     },
   }],
 })
@@ -484,6 +493,20 @@ async function reloadShower(page,at,kind) {
   await page.locator('#enter').click()
   await page.waitForFunction(()=>stageApp.stage.children.find(g=>g.label==='room').visible)
   assert.deepEqual(await sample(),weather)
+  const {width,height}=page.viewportSize()
+  if(width<height) {
+    const original=await page.evaluate(()=>structuredClone(watch.state))
+    for(const viewport of [{width:height,height:width},{width,height}]) {
+      await page.setViewportSize(viewport)
+      await page.waitForFunction(landscape=>{
+        const {canvas,stage}=stageApp
+        return (canvas.width>canvas.height)===landscape && stage.children.find(g=>g.label==='room').visible
+      },viewport.width>viewport.height)
+      assert.deepEqual(await sample(),weather)
+      assert.deepEqual(await page.evaluate(()=>watch.state),original)
+      assert.equal(await page.evaluate(()=>stageApp.renderer.resolution),previewScale)
+    }
+  }
   await page.reload()
   await ready(page)
   assert.deepEqual(await sample(),weather)

@@ -22,3 +22,18 @@ export function weatherLayer(layer,base,createFine,x=0,y=0) {
 export function weatherBuffer(layer,plane,w,h,x=0,y=0) {
   return weatherLayer((...args)=>layer(plane,...args),surface(w,h),()=>weatherSurface(w,h),x,y)
 }
+
+// A vertical wash has identical columns. Store its full vertical detail
+// once and stretch only along the uniform axis.
+export function skyWash(layer,w,h,paint) {
+  function make(p,width) {
+    paint(p,width)
+    return p
+  }
+  const select=weatherLayer(layer,make(surface(w,h),w),()=>make(weatherSurface(1,h),1))
+  return fine=>{
+    const {sprite}=select(fine)
+    if(fine) sprite.width=w
+    return sprite
+  }
+}

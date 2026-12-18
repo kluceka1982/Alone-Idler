@@ -1,4 +1,4 @@
-import { random, surface } from './pixels.js'
+import { random, surface, weatherSurface } from './pixels.js'
 import { beamLight } from './perspective.js'
 
 // Measure delivered frames, including drawing, before Pixi caps the simulation delta.
@@ -86,12 +86,16 @@ export function drawRain(p,world,frame,index) {
   const opacity = plane.alpha*Math.min(1,1.35*Math.sqrt(amount))
   p.ctx.globalAlpha = opacity
   const drops=world.rain[index]
+  const bounds=world.windowBounds
   for (let i=0;i<drops.length;i+=step) {
     const drop=drops[i]
     const fall = drop.end/drop.speed
     const age = (t + drop.phase*(fall+0.32)) % (fall+0.32)
     const height = Math.max(0,drop.end-age*drop.speed)
     const x = (drop.x + world.w - height*wind) % world.w
+    // Include the slanted tail and the splash at the end of a drop.
+    if(bounds && (x>bounds.right+length+6 || drop.end-height<bounds.top-2 ||
+      drop.end-height>bounds.bottom+length+2)) continue
     if (age < fall) {
       const y = drop.end-height
       const lit=beam ? beam(x-length*wind/2,y-length/2)*(1-sky.daylight) : 0
@@ -127,12 +131,15 @@ export function drawSnow(p,world,frame,index) {
   const near=index===2
   const beam=beamLight(light,lampX,lampY)
   const brightness=Math.sqrt(snow)
+  const bounds=world.windowBounds
   for(let i=0;i<flakes.length;i+=particleStep) {
     const flake=flakes[i]
     const phase=flake.phase*2*Math.PI
     const y=(flake.phase*flake.end+time*flake.speed*0.16)%flake.end
+    if(bounds && (y<bounds.top-3 || y>bounds.bottom+3)) continue
     const sway=Math.sin(phase+time*0.86)*(2+index)+Math.sin(time*1.7+phase)*1.5
     const x=(world.w+flake.x+driftTime*flake.speed*0.09+sway)%world.w
+    if(bounds && x>bounds.right+3) continue
     const lit=beam(x,y)
     // Thin out a light flurry while retaining a few bright flakes.
     const density=Math.min(1,snow*2.7)*(i%3 ? snow : 1)
@@ -157,10 +164,16 @@ export function drawSnow(p,world,frame,index) {
 
 export function createFireflies() {
   const rand = random(428)
-  const spark = surface(15,15)
-  spark.glow(7,7,7,'#ffad3666')
-  spark.glow(7,7,3,'#ffdf64ae')
-  spark.rect('#ffffb1',7,7)
+  function spark(p) {
+    p.glow(7,7,7,'#ffad3666')
+    p.glow(7,7,3,'#ffdf64ae')
+    if(p.fine) {
+      p.oval('#ffffb1',7,7,.75,.5)
+      p.rect('#fffbe5',6.75,6.75,.5,.5)
+    } else p.rect('#ffffb1',7,7)
+    return p.canvas
+  }
+  const normal=spark(surface(15,15)),fine=spark(weatherSurface(15,15))
   const flies = Array.from({ length: 16 }, (_,i) => ({
     x: i<9 ? rand(35,76) : rand(80,125),
     y: rand(-49,-6),
@@ -177,7 +190,8 @@ export function createFireflies() {
       // Fade sparks behind the small silhouette as they cross the clearing.
       const distance = woodcutter ? Math.hypot(x-woodcutter.x-3,y-woodcutter.y+13) : Infinity
       p.ctx.globalAlpha = brightness*pulse*pulse*Math.min(1,Math.max(0,(distance-7)/9))
-      p.ctx.drawImage(spark.canvas,world.x+Math.round(x)-7,world.y+Math.round(y)-7)
+      const scale=p.fine?4:1
+      p.ctx.drawImage(p.fine?fine:normal,world.x+Math.round(x*scale)/scale-7,world.y+Math.round(y*scale)/scale-7,15,15)
     }
     p.ctx.globalAlpha = 1
   }

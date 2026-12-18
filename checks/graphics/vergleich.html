@@ -2,7 +2,7 @@
 <html lang="de">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Alone · Grafikprobe</title>
+<title>Alone · Bildvergleich</title>
 <style>
   * { box-sizing: border-box }
   body { margin: 0 auto; padding: 2.5vw; max-width: 1960px; background: #101923; color: #e9dcc6; font: 16px/1.5 system-ui,sans-serif }
@@ -10,11 +10,11 @@
   h1,h2 { margin:0; color:#ffe3ae; font:normal 2.4rem Georgia,serif }
   h2 { margin: 1.15em 0 .4em; font-size:1.55rem }
   p { color:#b6c3cc; margin:.4rem 0 }
-  section { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:1rem }
+  section { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem }
   figure { margin:0 }
   figcaption { color:#c7cdd2; font-size:.9rem; margin:.5em 0 }
-  figure:nth-child(4) figcaption { color:#ffcb78 }
-  figure:nth-child(4) .crop { border-color:#cc934a }
+  figure:nth-child(2) figcaption { color:#ffcb78 }
+  figure:nth-child(2) .crop { border-color:#cc934a }
   .crop:focus-visible { outline:2px solid #ffcb78; outline-offset:3px }
   .crop { display:block; position:relative; overflow:hidden; background:#172639; border:1px solid #44515a }
   img { position:absolute; image-rendering:pixelated }
@@ -45,17 +45,16 @@
   @media(max-width:680px) { .stages { grid-template-columns:1fr } }
 </style>
 <header>
-  <div><h1>Alone · Grafikprobe</h1>
-    <p>Etappe 8 · Figuren, Tiere und Bedienoberfläche</p>
+  <div><h1>Alone · Bildvergleich</h1>
+    <p>Etappe 9 · Küste und Zimmer bei gleicher Inselzeit</p>
   </div>
   <div class="tools">
   <label>Vergleich
     <select id="comparison">
-      <option value="all">Alle Stufen</option>
+      <option value="all">Beide Stufen und Vergleichsbild</option>
       <option value="1">1× und 4×</option>
-      <option value="2">2× und 4×</option>
-      <option value="3">3× und 4×</option>
-      <option value="8" selected>4× vor und nach dem Figurenumbau</option>
+      <option value="9" selected>Schlussabnahme · 1× und 4×</option>
+      <option value="8">4× vor und nach dem Figurenumbau</option>
       <option value="7">4× vor und nach dem Wetterumbau</option>
       <option value="6">4× mit neuem und bisherigem Licht</option>
       <option value="5">4× und Vergleichsbild</option>
@@ -65,9 +64,14 @@
     <legend>Aufnahme</legend>
     <label><input type="radio" name="size" value="desktop" checked> Desktop</label>
     <label><input type="radio" name="size" value="mobile"> Hochformat</label>
+    <label id="wide"><input type="radio" name="size" value="landscape"> Querformat</label>
   </fieldset>
   </div>
 </header>
+<div id="final">
+  <p>21 Uhr im Regen, bei voller Lampe und 100 % Zoom. Ein Klick öffnet das Bild in Originalgröße.</p>
+</div>
+<main>
 <div id="figures">
   <h2>Vom Steg bis zur Laterne</h2>
   <label>Motiv
@@ -159,6 +163,7 @@
 <h2>Die Wolldecke im Schlafzimmer</h2>
 <section id="bedroom" aria-label="Schlafzimmer"></section>
 <p>Die Ausschnitte zeigen denselben Moment im Regen. Unter „Alle Stufen“ folgt rechts die Vorlage oder eine weitere Ansicht mit Sturm, Eisblumen oder dem schlafenden Wärter. Ein Klick öffnet das vollständige Bild.</p>
+</main>
 <script>
   const shots={
     sea:{
@@ -224,7 +229,7 @@
   function showFigures() {
     const choice=document.querySelector('#subject')
     const size=document.querySelector('input:checked').value
-    const gallery=document.querySelector('.stages')
+    const gallery=document.querySelector('#figures .stages')
     const menu=choice.value!=='actors'
     document.querySelector('#moments').hidden=menu
     gallery.classList.toggle('interface',menu)
@@ -237,10 +242,37 @@
     })
   }
   function show() {
+    const comparison=document.querySelector('#comparison').value
+    const final=document.querySelector('#final')
+    final.hidden=comparison!=='9'
+    document.querySelector('main').hidden=!final.hidden
+    document.querySelector('#wide').hidden=final.hidden
+    if(!final.hidden) {
+      const size=document.querySelector('input:checked').value
+      final.replaceChildren(final.firstElementChild)
+      for(const [room,title] of [['coast','Küste'],['study','Wärterstube'],['bedroom','Schlafzimmer']]) {
+        const heading=document.createElement('h2')
+        heading.textContent=title
+        const pair=document.createElement('div')
+        pair.className='stages'+(size==='mobile'?' portrait':'')
+        for(const scale of [1,4]) {
+          const link=document.createElement('a')
+          link.href=(scale===1?'':'figures-4x-')+size+'-'+room+'-rain.png'
+          link.textContent=scale===1?'Ausgangsbild · 1×':'Schlussabnahme · 4×'
+          const image=new Image()
+          image.src=link.href
+          image.alt=title+' · '+scale+'×'
+          link.append(image)
+          pair.append(link)
+        }
+        final.append(heading,pair)
+      }
+      return
+    }
+    if(document.querySelector('#wide input').checked) document.querySelector('[value="desktop"]').checked=true
     showTerrain()
     showRoom()
     const size=document.querySelector('input:checked').value
-    const comparison=document.querySelector('#comparison').value
     document.querySelector('#figures').hidden=comparison!=='8'
     if(comparison==='8') showFigures()
     const sceneChoice=document.querySelector('#scene')
@@ -289,8 +321,6 @@
         continue
       }
       add('Ausgangsbild · 1×',name,shot[size],width)
-      add('Grafikprobe · 2×','preview-'+name,shot[size],width)
-      add('Grafikprobe · 3×','preview-3x-'+name,shot[size],width)
       add('Figuren und Tiere · 4×','figures-4x-'+name,shot[size],width)
       if(shot.reference) {
         const [reference,...crop]=shot.reference
@@ -304,11 +334,8 @@
       } else {
         add('Im Schlaf · 4×','figures-4x-'+size+'-bedroom-sleep.png',shot[size],width)
       }
-      if(comparison!=='all') {
-        Array.from(row.children).forEach((item,index)=>{
-          item.hidden=index!==3 && index+1!==Number(comparison)
-        })
-      }
+      row.firstElementChild.hidden=comparison==='5'
+      row.lastElementChild.hidden=comparison==='1'
     }
   }
   document.querySelector('fieldset').onchange=show

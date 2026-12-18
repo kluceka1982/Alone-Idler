@@ -33,6 +33,8 @@ const server = await createServer({
   server: { host: '127.0.0.1', port: 0 },
   plugins: [{
     name: 'scene-check',
+    // Historical PNGs and their sampling coordinates use the original grid.
+    transformIndexHtml:html=>html.replace('<option value="4" selected>','<option value="4">'),
     transform(code, id) {
       if (!id.endsWith('/src/main.js')) return
       return `

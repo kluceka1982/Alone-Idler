@@ -25,11 +25,12 @@ function ivy(p,x,y,length,rand) {
 
 function garland({rect,oval,glow,density,line},x,end,y,sag) {
   const count=Math.max(2,Math.round((end-x)/16))
-  const drop=i=>y+Math.round(sag*(1-(2*i-1)**2))
-  for(let a=x;a<=end;a++) {
+  const step=density===4 ? .25 : 1
+  const drop=i=>y+step*Math.round(sag*(1-(2*i-1)**2)/step)
+  for(let a=x;a<=end;a+=step) {
     const b=drop((a-x)/(end-x))
-    rect(ink,a,b,1,3)
-    rect('#986042',a,b)
+    rect(ink,a,b,step,density===4?1.75:3)
+    rect('#986042',a,b,step,density===4 ? .5 : 1)
   }
   for(let i=1;i<count;i++) {
     const a=Math.round(x+(end-x)*i/count), b=drop(i/count)+6

@@ -3,6 +3,7 @@ import { buoy, raft } from './shipping.js'
 import { surface, weatherSurface } from './pixels.js'
 import { gull } from './gulls.js'
 import { fire } from './campfire.js'
+import { furnishingSource } from './furnishings.js'
 
 const ink = '#0c1027'
 const brown = '#7f3e32'
@@ -208,6 +209,14 @@ const painters = {
     p.rect(ink,0,4,32,6)
     p.rect(amber,2,6,28,2)
     p.rect(cream,3,5,26)
+    if(p.fine) {
+      for(const x of [5,26]) for(const y of [6,12,24]) {
+        p.oval('#623125',x,y,1)
+        p.rect('#ffdf9a',x-.5,y-.5,.75,.75)
+      }
+      for(let y=10;y<28;y+=5) p.rect('#723126',10,y,6,.5)
+      p.line('#fff5b4',6,25,25,10,.5)
+    }
   },
   garden(p) { p.ctx.scale(0.59,0.72); drawGarden(p,1) },
   greenhouse(p) { p.ctx.translate(0,3); p.ctx.scale(0.59,0.67); drawGarden(p,2) },
@@ -215,11 +224,7 @@ const painters = {
 }
 
 function iconSurface(n,fine) {
-  if(!fine) return surface(n,n)
-  const p=weatherSurface(n,n)
-  return {...p,...p.fine,
-    rect:(c,x,y,w=1,h=1)=>p.fine.rect(c,x,y,w,h),
-    line:(c,x,y,a,b,w=1)=>p.fine.line(c,x,y,a,b,w)}
+  return fine?weatherSurface(n,n):surface(n,n)
 }
 
 const original={}, detailed={}
@@ -243,6 +248,7 @@ export function icon(name, size = '') {
 export function stylePreview(scale) {
   document.documentElement.classList.toggle('art4',scale==='4')
   for(const image of document.querySelectorAll('img[data-icon]')) image.src=source(image.dataset.icon)
+  for(const image of document.querySelectorAll('img[data-piece-icon]')) image.src=furnishingSource(image.dataset.pieceIcon)
 }
 
 // Monochrome HUD symbols inherit their button's active color.

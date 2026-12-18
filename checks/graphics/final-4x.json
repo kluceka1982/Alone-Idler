@@ -1,0 +1,494 @@
+{
+  "chrome": "159.0.8154.58",
+  "versions": [
+    "0.20.14",
+    "0.20.15"
+  ],
+  "resolutions": {
+    "desktop": [
+      1440,
+      900,
+      1
+    ],
+    "mobile": [
+      390,
+      844,
+      3
+    ],
+    "landscape": [
+      844,
+      390,
+      3
+    ]
+  },
+  "memory": {
+    "0.20.14": [
+      {
+        "size": "desktop",
+        "sprites": 76,
+        "textures": 76,
+        "textureBytes": 149152796,
+        "ticker": 2,
+        "heapBytes": [
+          9096992,
+          9542328,
+          9577180,
+          9680308,
+          9721896
+        ]
+      },
+      {
+        "size": "mobile",
+        "sprites": 76,
+        "textures": 76,
+        "textureBytes": 151849072,
+        "ticker": 2,
+        "heapBytes": [
+          9098724,
+          9514164,
+          9586356,
+          9688740,
+          9732972
+        ]
+      },
+      {
+        "size": "landscape",
+        "sprites": 76,
+        "textures": 76,
+        "textureBytes": 207745232,
+        "ticker": 2,
+        "heapBytes": [
+          9172060,
+          9616324,
+          9655044,
+          9753340,
+          9793672
+        ]
+      }
+    ],
+    "0.20.15": [
+      {
+        "size": "desktop",
+        "sprites": 70,
+        "textures": 70,
+        "textureBytes": 146363448,
+        "ticker": 2,
+        "heapBytes": [
+          9081364,
+          9532720,
+          9567876,
+          9669236,
+          9703980
+        ]
+      },
+      {
+        "size": "mobile",
+        "sprites": 70,
+        "textures": 70,
+        "textureBytes": 149252496,
+        "ticker": 2,
+        "heapBytes": [
+          9084032,
+          9500168,
+          9575872,
+          9677956,
+          9711444
+        ]
+      },
+      {
+        "size": "landscape",
+        "sprites": 70,
+        "textures": 70,
+        "textureBytes": 204472332,
+        "ticker": 2,
+        "heapBytes": [
+          9156868,
+          9599880,
+          9641804,
+          9740080,
+          9773568
+        ]
+      }
+    ]
+  },
+  "measurements": [
+    {
+      "size": "desktop",
+      "weather": "rain",
+      "room": "coast",
+      "fps": [
+        23.76,
+        23.79
+      ],
+      "render95": [
+        5.4,
+        5.7
+      ],
+      "particleStep": 1
+    },
+    {
+      "size": "desktop",
+      "weather": "rain",
+      "room": "study",
+      "fps": [
+        23.76,
+        23.75
+      ],
+      "render95": [
+        4,
+        2.9
+      ],
+      "particleStep": 1
+    },
+    {
+      "size": "desktop",
+      "weather": "rain",
+      "room": "bedroom",
+      "fps": [
+        23.8,
+        23.75
+      ],
+      "render95": [
+        3.8,
+        2.3
+      ],
+      "particleStep": 1
+    },
+    {
+      "size": "desktop",
+      "weather": "snow",
+      "room": "coast",
+      "fps": [
+        23.76,
+        23.79
+      ],
+      "render95": [
+        8,
+        4.4
+      ],
+      "particleStep": 1
+    },
+    {
+      "size": "desktop",
+      "weather": "snow",
+      "room": "study",
+      "fps": [
+        23.79,
+        23.75
+      ],
+      "render95": [
+        4.4,
+        2
+      ],
+      "particleStep": 1
+    },
+    {
+      "size": "desktop",
+      "weather": "snow",
+      "room": "bedroom",
+      "fps": [
+        23.75,
+        23.75
+      ],
+      "render95": [
+        3.7,
+        1.8
+      ],
+      "particleStep": 1
+    },
+    {
+      "size": "desktop",
+      "weather": "lightning",
+      "room": "coast",
+      "fps": [
+        23.79,
+        23.75
+      ],
+      "render95": [
+        6,
+        4.7
+      ],
+      "particleStep": 1
+    },
+    {
+      "size": "desktop",
+      "weather": "lightning",
+      "room": "study",
+      "fps": [
+        23.75,
+        23.75
+      ],
+      "render95": [
+        4.5,
+        2.7
+      ],
+      "particleStep": 1
+    },
+    {
+      "size": "desktop",
+      "weather": "lightning",
+      "room": "bedroom",
+      "fps": [
+        23.75,
+        23.79
+      ],
+      "render95": [
+        6.4,
+        2.7
+      ],
+      "particleStep": 1
+    },
+    {
+      "size": "mobile",
+      "weather": "rain",
+      "room": "coast",
+      "fps": [
+        23.71,
+        23.76
+      ],
+      "render95": [
+        4.9,
+        4.4
+      ],
+      "particleStep": 1
+    },
+    {
+      "size": "mobile",
+      "weather": "rain",
+      "room": "study",
+      "fps": [
+        23.75,
+        23.75
+      ],
+      "render95": [
+        4.8,
+        3.2
+      ],
+      "particleStep": 1
+    },
+    {
+      "size": "mobile",
+      "weather": "rain",
+      "room": "bedroom",
+      "fps": [
+        23.75,
+        23.75
+      ],
+      "render95": [
+        4,
+        3
+      ],
+      "particleStep": 1
+    },
+    {
+      "size": "mobile",
+      "weather": "snow",
+      "room": "coast",
+      "fps": [
+        23.76,
+        23.76
+      ],
+      "render95": [
+        4.4,
+        4.6
+      ],
+      "particleStep": 1
+    },
+    {
+      "size": "mobile",
+      "weather": "snow",
+      "room": "study",
+      "fps": [
+        23.75,
+        23.75
+      ],
+      "render95": [
+        3.9,
+        2.2
+      ],
+      "particleStep": 1
+    },
+    {
+      "size": "mobile",
+      "weather": "snow",
+      "room": "bedroom",
+      "fps": [
+        23.75,
+        23.75
+      ],
+      "render95": [
+        3.8,
+        1.7
+      ],
+      "particleStep": 1
+    },
+    {
+      "size": "mobile",
+      "weather": "lightning",
+      "room": "coast",
+      "fps": [
+        23.74,
+        23.76
+      ],
+      "render95": [
+        5.6,
+        5
+      ],
+      "particleStep": 1
+    },
+    {
+      "size": "mobile",
+      "weather": "lightning",
+      "room": "study",
+      "fps": [
+        23.75,
+        23.74
+      ],
+      "render95": [
+        6.1,
+        4.3
+      ],
+      "particleStep": 1
+    },
+    {
+      "size": "mobile",
+      "weather": "lightning",
+      "room": "bedroom",
+      "fps": [
+        23.79,
+        23.75
+      ],
+      "render95": [
+        4.8,
+        2.8
+      ],
+      "particleStep": 1
+    },
+    {
+      "size": "landscape",
+      "weather": "rain",
+      "room": "coast",
+      "fps": [
+        23.8,
+        23.71
+      ],
+      "render95": [
+        5.4,
+        6.5
+      ],
+      "particleStep": 1
+    },
+    {
+      "size": "landscape",
+      "weather": "rain",
+      "room": "study",
+      "fps": [
+        23.71,
+        23.79
+      ],
+      "render95": [
+        5.2,
+        3.3
+      ],
+      "particleStep": 1
+    },
+    {
+      "size": "landscape",
+      "weather": "rain",
+      "room": "bedroom",
+      "fps": [
+        23.75,
+        23.8
+      ],
+      "render95": [
+        4.6,
+        2.4
+      ],
+      "particleStep": 1
+    },
+    {
+      "size": "landscape",
+      "weather": "snow",
+      "room": "coast",
+      "fps": [
+        23.8,
+        23.79
+      ],
+      "render95": [
+        5,
+        4.6
+      ],
+      "particleStep": 1
+    },
+    {
+      "size": "landscape",
+      "weather": "snow",
+      "room": "study",
+      "fps": [
+        23.75,
+        23.75
+      ],
+      "render95": [
+        3.4,
+        1.7
+      ],
+      "particleStep": 1
+    },
+    {
+      "size": "landscape",
+      "weather": "snow",
+      "room": "bedroom",
+      "fps": [
+        23.75,
+        23.8
+      ],
+      "render95": [
+        3.3,
+        2.4
+      ],
+      "particleStep": 1
+    },
+    {
+      "size": "landscape",
+      "weather": "lightning",
+      "room": "coast",
+      "fps": [
+        23.75,
+        23.7
+      ],
+      "render95": [
+        6.7,
+        8.2
+      ],
+      "particleStep": 1
+    },
+    {
+      "size": "landscape",
+      "weather": "lightning",
+      "room": "study",
+      "fps": [
+        23.75,
+        23.75
+      ],
+      "render95": [
+        5.7,
+        4.6
+      ],
+      "particleStep": 1
+    },
+    {
+      "size": "landscape",
+      "weather": "lightning",
+      "room": "bedroom",
+      "fps": [
+        23.79,
+        23.75
+      ],
+      "render95": [
+        6.8,
+        5.1
+      ],
+      "particleStep": 1
+    }
+  ]
+}

@@ -1,4 +1,5 @@
-import { random, surface } from './pixels.js'
+import { random, surface, weatherSurface } from './pixels.js'
+import { weatherBuffer, weatherLayer } from './weatherLayer.js'
 import { masonry, plank, windowFrame } from './study.js'
 import { bedsideLamp, curtain, nightstand } from './furnishings.js'
 import { createWindowGlass } from './interior.js'
@@ -162,6 +163,26 @@ function seaChest(p,x,y) {
   rect(honey,x-13,y-60,8)
   rect('#ffe5a0',x-18,y-49,3,4)
   rect('#84d4ce',x-14,y-51,3)
+  if(p.density===4) {
+    for(let i=0;i<4;i++) {
+      const b=y-24+i*6
+      rect('#391f29',x-14+i,b,11,.5)
+      rect('#d48a4c',x+6,b+1.25,8-i,.5)
+      rect('#301b22',x-20,b+2.25,36,.5)
+      for(const a of [-21,19]) {
+        oval('#252231',x+a,b,1.25)
+        oval('#eab26a',x+a-.25,b-.25,.75)
+      }
+    }
+    for(const s of [-1,1]) {
+      line('#f5ca7a',x-9,y-57,x-9+8*s,y-42,.5)
+      line('#d9a95d',x-9+8*s,y-42,x-9,y-27,.5)
+      oval('#d7a866',x-9+8*s,y-42,1.25,1)
+    }
+    line('#d6fff2',x-19,y-46,x-14,y-52,.75)
+    line('#5fbcb5',x-6,y-30,x+1,y-36,.5)
+    rect('#fff4ab',x-4,y-22,.5,6)
+  }
 }
 
 function paint(p,l,shown,sleeping) {
@@ -207,6 +228,11 @@ function paint(p,l,shown,sleeping) {
     rect(ink,a-1,b-1,26,6)
     rect(c,a,b,24,4)
     rect('#efbd7c',a+2,b+1,19,2)
+    if(p.density===4) {
+      rect('#8d563a',a+3,b+1.75,16,.5)
+      rect('#fff1bd',a+2,b+.75,18,.5)
+      rect('#f1b457',a+22,b,.5,4)
+    }
   }
   candle(p,ledge,bottom-15,12)
   if(width>135) candle(p,ledge-20,bottom,14)
@@ -250,31 +276,37 @@ function furniture(p,l,shown,sleeping) {
       oval('#653426',a-7,b-5,7,3)
       rect('#b66535',a-12,b-7,4)
       rect('#33202b',a-14,b-3,18)
+      if(p.density===4) {
+        rect('#f6a857',a-5.5,b-15.5,10,.5)
+        rect('#3d2429',a+2.75,b-13,.75,9)
+        for(let i=0;i<5;i++) rect('#eab174',a-11+2*i,b-3.75,1,.5)
+        p.line('#a9693e',a-6,b-8,a,b-5,.75)
+      }
     }
   }
   ctx.restore()
   hearth(p,l)
 }
 
-export function createBedroom({w,h},layer,detail,lightLayer) {
+export function createBedroom({w,h},layer,lightLayer) {
   const layout=bedroomLayout(w,h)
   const {pane,bed,floor,stove,scale}=layout
   const drawGlass=createWindowGlass(pane,layer,'bedroom')
-  const art=roomArt('bedroom',layout,layer,detail,(density,sleeping)=>bedDetail(layout,density,sleeping))
+  const art=roomArt('bedroom',layout,layer)
   // Draw furniture at native resolution. Scale the finished pixels together
   // so adjacent stitches and the thin iron bars don't blur into each other.
   const front=surface(Math.round(w/scale),Math.round(h/scale))
   const local={}
   for(const key of ['bed','floor','seat','stove','chair']) local[key]=Math.round(layout[key]/scale)
   local.pane={x:pane.x/scale,width:pane.width/scale,cols:pane.cols}
-  const warmth=layer('bedroom',front)
-  warmth.width=w
-  warmth.height=h
-  const light=surface(w,h)
-  const evening=layer('bedroom',light)
-  const reflections=lightLayer('bedroom',0,local.floor-130,local.bed+124,224,
-    w/front.canvas.width,h/front.canvas.height)
-  const pet=movingDetail(layer,'bedroom',50,32,evening)
+  const sx=w/front.canvas.width,sy=h/front.canvas.height
+  const place=p=>layer('bedroom',p)
+  // Only the stove, its pool of light and the steam move on this layer.
+  const left=local.stove-64,top=local.floor-140
+  const lighting=weatherLayer(place,front,()=>weatherSurface(136,164))
+  const shade=weatherBuffer(layer,'bedroom',w,h)
+  const reflections=lightLayer('bedroom',0,local.floor-130,local.bed+124,224,sx,sy)
+  const pet=movingDetail(layer,'bedroom',50,32,shade(false).sprite)
   let lastTime,lastFine
   return {
     pane,
@@ -282,8 +314,12 @@ export function createBedroom({w,h},layer,detail,lightLayer) {
     draw(frame,pieces) {
       const {time,sky,sleeping}=frame
       drawGlass(frame,art.fine)
+      const {pixels:light,sprite:evening}=shade(art.fine)
+      const {pixels:fire,sprite:warmth}=lighting(art.fine)
       if(lastFine!==art.fine) {
         if(art.fine) {
+          warmth.position.set(left*sx,top*sy)
+          warmth.scale.set(sx/4,sy/4)
           roomShadows(light,layout,{shade:1})
           light.ctx.save()
           light.ctx.globalCompositeOperation='destination-out'
@@ -291,6 +327,7 @@ export function createBedroom({w,h},layer,detail,lightLayer) {
           light.ctx.restore()
         }
         else {
+          warmth.scale.set(sx,sy)
           light.ctx.clearRect(0,0,w,h)
           light.rect('#100d291c',0,0,w,h)
           for(const a of [0,w]) light.glow(a,h*0.6,Math.round(w*0.18),'#080d2266')
@@ -309,10 +346,10 @@ export function createBedroom({w,h},layer,detail,lightLayer) {
         paint(room,layout,shown,sleeping)
         if(art.fine) {
           room.ctx.save()
-          room.ctx.scale(w/front.canvas.width,h/front.canvas.height)
+          room.ctx.scale(sx,sy)
           furniture(room,local,shown,sleeping)
           room.ctx.restore()
-          inset(room,bedDetail(layout,4,sleeping))
+          inset(room,bedDetail(layout,sleeping))
         } else {
           front.ctx.clearRect(0,0,front.canvas.width,front.canvas.height)
           furniture(front,local,shown,sleeping)
@@ -321,8 +358,11 @@ export function createBedroom({w,h},layer,detail,lightLayer) {
         lastTime=undefined
       })
       if(lastTime!==time || lastFine!==art.fine) {
-        front.ctx.clearRect(0,0,front.canvas.width,front.canvas.height)
-        firelight(front,local,time,!art.fine)
+        fire.ctx.clearRect(0,0,fire.canvas.width,fire.canvas.height)
+        fire.ctx.save()
+        if(art.fine) fire.ctx.translate(-left,-top)
+        firelight(fire,local,time,!art.fine)
+        fire.ctx.restore()
         warmth.texture.source.update()
         pet(art.fine,layout.chair-25,layout.seat-Math.round(35*scale)-24,p=>{
           p.ctx.save()
