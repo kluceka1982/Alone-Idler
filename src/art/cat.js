@@ -4,7 +4,7 @@ import { door } from './anchors.js'
 const fur='#0a101d', sheen='#212639', rim='#f2ad5c'
 
 // Draw at the scale of the study cat so the single-pixel whiskers stay crisp.
-export function dozingCat({oval,line,poly,rect},time) {
+export function dozingCat({oval,line,poly,rect,density},time) {
   const breath=Math.round(Math.sin(time*1.6)*0.7)
   oval('#662132ac',0,1,18,2)
   oval(rim,4,-7,14,9+breath)
@@ -43,6 +43,19 @@ export function dozingCat({oval,line,poly,rect},time) {
   line('#6c4450',2,-2,10,-2)
   line('#453545',10,-2,16,-4)
   line('#c97541',-2,-2,2,-2)
+  if(density===4) {
+    for(let i=0;i<10;i++) {
+      const x=2+i,y=-14-breath+i*.15
+      line(i%2?'#635369':'#a56b51',x,y,x+2,y+.75,.5)
+      line('#655062',x,-2,x+1,-1,.25)
+    }
+    for(const d of [-1,1]) {
+      line('#ffe1ac',-9+d*5,-5,-9+d*12,-6.5,.25)
+      line('#ffbe89',-9+d*5,-4,-9+d*11,-2.5,.25)
+      line(rim,-9+d*8,-18,-9+d*7,-13,.5)
+      for(let j=0;j<3;j++) line('#975c59',-9+d*(5+j),-12,-9+d*(6+j),-14,.5)
+    }
+  }
 }
 
 function position(place,l) {
@@ -231,7 +244,8 @@ export function drawCat(p,cat,time) {
   const breath=Math.round(Math.sin(time*2.35)*0.63)
   const blink=startled ? cat.focus>0.83 : time%4.7>4.51
   ctx.save()
-  ctx.translate(cat.x,cat.y)
+  const scale=p.density??1
+  ctx.translate(cat.x*scale,cat.y*scale)
   ctx.scale(cat.dir,1)
   oval('#08091880',0,0,16,2)
   const swing=Math.sin(time*1.7)
@@ -240,8 +254,14 @@ export function drawCat(p,cat,time) {
   for(let i=0;i<17;i++) {
     const x=-8-i+Math.max(0,i-12)*0.75
     const y=asleep||startled?-3:long?-9-i*0.6+tail*i*0.25:-4+i*0.5+tail*i*0.33
-    oval(fur,Math.round(x),Math.round(y),2)
-    if(i>11) rect(sheen,x-1,y-1,2)
+    if(scale===4) {
+      oval(fur,x,y,2.25)
+      line(i%3?'#3a3547':'#795051',x,y-1.75,x-1.5,y-2.25,.5)
+      if(i>11) line('#5c4650',x,y,x-1,y+.75,.5)
+    } else {
+      oval(fur,Math.round(x),Math.round(y),2)
+      if(i>11) rect(sheen,x-1,y-1,2)
+    }
   }
   if(asleep || startled) {
     oval(rim,-1,-6,15,7+breath)
@@ -263,6 +283,10 @@ export function drawCat(p,cat,time) {
     line('#bb997a',10,-4,16,-5)
     line('#927658',10,-4,15,-2)
     oval('#c88e62',12,-3,2,1)
+    if(scale===4) {
+      line('#f5c090',10,-4,17,-4,.25)
+      line('#8d5350',3,-12,6,-10,.5)
+    }
     ctx.restore()
     return
   }
@@ -292,12 +316,17 @@ export function drawCat(p,cat,time) {
   const hy=startled?-6-lift:stretch?-7:moving?-14:grooming?-18+Math.round(swing*2):-23+breath-lift
   if(looking) oval(fur,2,-18,6,9)
   if(startled) oval(fur,5,-8-Math.round(lift/2),6,4+Math.round(lift/2))
-  ctx.translate(hx,hy)
+  ctx.translate(hx*scale,hy*scale)
   for(const s of [-1,1]) {
     const ear=alert?-12:-10+(s===1 && time%6<0.24?2:0)
     poly(fur,s*8,0,s*8,ear,s,-4)
     line(rim,s*8,ear,s*3,-5)
     if(!away) poly('#855348',s*6,-3,s*7,ear+3,s*3,-4)
+    if(scale===4) {
+      line('#ffe4a3',s*8,ear,s*5,ear+3,.5)
+      for(let j=0;j<4;j++) line(away?sheen:'#db9564',s*(7-j*.5),ear+2+j,s*(6-j*.5),ear+4+j,.5)
+      for(let j=0;j<3;j++) line('#494056',s*7,j-1,s*8.75,j+.5,.5)
+    }
   }
   oval(fur,0,0,8,6)
   rect(rim,-3,-6,7)
@@ -314,6 +343,11 @@ export function drawCat(p,cat,time) {
     }
     rect('#c0836a',2,2,2)
     for(const s of [-1,1]) line('#b99b80',5*s,2,10*s,3)
+    if(scale===4) for(const s of [-1,1]) {
+      line('#efc7a2',s*5,2,s*11,1,.25)
+      line('#c29d85',s*5,3,s*10,5,.25)
+      if(!blink && !grooming) rect('#fff9ce',s<0?-3:4,lift>1?-2:-1,.75,.5)
+    }
     if(grooming) {
       line(fur,1,13,5,6,3)
       oval('#d7a47a',6,5,2)

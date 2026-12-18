@@ -1,9 +1,11 @@
 import { garden, garden4 } from './garden.js'
 import { verge } from './seasons.js'
-import { detailSurface, random, surface } from './pixels.js'
+import { detailSurface, quarterGrid, random, surface } from './pixels.js'
+import { winch4 } from './jetty4.js'
 import { tower, gallery, cottage, lantern, houseShade } from './buildings.js'
 import { tower4, gallery4, cottage4 } from './buildings4.js'
-import { winterPlane, snowCap, snowyRoof, snowyGallery, snowyJetty } from './winter.js'
+import { winterDepth, winterPlane, snowCap, snowyRoof, snowyGallery, snowyJetty } from './winter.js'
+import { terrain4 } from './terrain4.js'
 
 const ink = '#0c1624'
 const pines = [[41,9,64],[68,-4,108],[91,-9,82],[115,-22,106],[149,-33,94],[166,-35,105]]
@@ -418,11 +420,8 @@ export function island(layout,lit,pier,plot,building,season) {
     return true
   }
   let lastCover,lastFrost
-  function settle({snowCover,frost,sky}) {
-    // Cache small changes in depth and cool the snow as daylight fades.
-    const light=0.66+0.34*sky.daylight
-    const cover=Math.round(Math.sqrt(snowCover)*light*64)/64
-    const rime=Math.round(frost*light*64)/64
+  function settle(frame) {
+    const {cover,rime}=winterDepth(frame)
     if(cover===lastCover && rime===lastFrost) return false
     lastCover=cover
     lastFrost=rime
@@ -447,12 +446,7 @@ export function island(layout,lit,pier,plot,building,season) {
     walls.ctx.save()
     if(layout.compact) walls.ctx.scale(0.78,1)
     cottage4(walls)
-    if(!layout.compact) {
-      walls.ctx.save()
-      walls.ctx.scale(4,4)
-      winch(walls)
-      walls.ctx.restore()
-    }
+    if(!layout.compact) winch4(quarterGrid(walls))
     if(plot || building) {
       walls.ctx.translate(-154*4,-16*4)
       garden4(walls,plot,building,season)
@@ -468,11 +462,12 @@ export function island(layout,lit,pier,plot,building,season) {
     }
     return {house:walls,glass:chamber,shade,scale:4}
   }
-  return { land, house, glass, front, fineBuildings, settle:winter ? settle : barePath ? settleVerge : null,
+  const fineTerrain=()=>terrain4(layout,pier,season,pines)
+  return { land, house, glass, front, fineBuildings, fineTerrain, settle:winter ? settle : barePath ? settleVerge : null,
     trees:{pixels:trees.pixels, sway:wind=>trees.sway(wind,lastCover)} }
 }
 
-export function islandShadows(base,shore,layout) {
+export function islandShadows(base,shore,layout,scale=1) {
   const mask=surface(layout.width,layout.height)
   let lastMinute
   return ({hour,sky,clouds,fog,driftTime},force=false) => {
@@ -480,9 +475,10 @@ export function islandShadows(base,shore,layout) {
     if(!force && minute===lastMinute) return false
     lastMinute=minute
     const ctx=shore.ctx
-    ctx.clearRect(0,0,layout.width,layout.height)
+    ctx.clearRect(0,0,base.width,base.height)
     ctx.drawImage(base,0,0)
     ctx.save()
+    ctx.scale(scale,scale)
     ctx.globalCompositeOperation='source-atop'
     ctx.globalAlpha=(1-sky.direct)*0.23
     shore.rect('#263950',0,0,layout.width,layout.height)
@@ -490,7 +486,7 @@ export function islandShadows(base,shore,layout) {
     const gaps=Math.max(0,1-Math.abs(clouds-0.46)*3)
     if(gaps && sky.daylight) {
       ctx.globalAlpha=gaps*sky.daylight*(1-fog)*0.18
-      for(let x=driftTime*1.65%177-177;x<layout.width+80;x+=177) {
+      for(let x=driftTime*1.65%177-177-(layout.cropLeft??0);x<layout.width+80;x+=177) {
         shore.glow(x,layout.originY+19,74,'#ffecacff')
         shore.glow(x+42,layout.originY+37,29,'#ffe5a0cc')
       }
@@ -508,6 +504,7 @@ export function islandShadows(base,shore,layout) {
     cast(0,17,28,150)
     cast(-84,18,53,64)
     ctx.save()
+    ctx.scale(scale,scale)
     ctx.globalCompositeOperation='source-atop'
     ctx.globalAlpha=sky.shadowAlpha
     ctx.drawImage(mask.canvas,0,0)

@@ -19,6 +19,7 @@
   .crop { display:block; position:relative; overflow:hidden; background:#172639; border:1px solid #44515a }
   img { position:absolute; image-rendering:pixelated }
   #buildings { display:block; max-width:100%; width:auto; margin:1em 0; position:static }
+  #terrain, #interior { display:block; width:100%; position:static; margin:1em 0 }
   fieldset { display:flex; gap:1rem; border:1px solid #645746; padding:.55em 1em .7em }
   legend { color:#b6c3cc; font-size:.85em }
   label { cursor:pointer }
@@ -57,9 +58,22 @@
   </fieldset>
   </div>
 </header>
+<h2>Die Küste in 4×</h2>
+<label>Ansicht
+  <select id="shore">
+    <option value="rain">Regen · langer Steg</option>
+    <option value="dark">Nacht · kurzer Steg und erloschenes Feuer</option>
+    <option value="summer">Sommertag · langer Steg</option>
+    <option value="snow">Schnee · langer Steg</option>
+    <option value="previous">Regen · vor dem Landschaftsumbau</option>
+  </select>
+</label>
+<a id="full"><img id="terrain" alt=""></a>
+<h2>Der Steg unter den Klippen</h2>
+<section id="jetty" aria-label="Steg"></section>
 <h2>Leuchtturm, Wohnhaus und Gewächshaus</h2>
 <section id="coast" aria-label="Gebäude"></section>
-<h2>Weitere Inselansichten in 4×</h2>
+<h2>Bauzustände und Wetter aus Etappe 3</h2>
 <label>Aufnahme
   <select id="scene">
     <option value="night">Nacht</option>
@@ -76,6 +90,19 @@
   </select>
 </label>
 <img id="buildings" alt="">
+<h2>Wärterstube und Schlafzimmer in 4×</h2>
+<label>Raum
+  <select id="room">
+    <option value="study-rain">Wärterstube bei Regen</option>
+    <option value="study-furnished">Wärterstube mit Werkbank und zweiter Tasse</option>
+    <option value="bedroom-rain">Schlafzimmer bei Regen</option>
+    <option value="bedroom-furnished">Schlafzimmer mit allen Möbeln</option>
+    <option value="bedroom-sleep">Schlafender Wärter</option>
+    <option value="previous-study-rain">Wärterstube vor dem Umbau</option>
+    <option value="previous-bedroom-rain">Schlafzimmer vor dem Umbau</option>
+  </select>
+</label>
+<a id="inside"><img id="interior" alt=""></a>
 <h2>Das Buch im Lampenlicht</h2>
 <section id="study" aria-label="Schreibtisch"></section>
 <h2>Die Wolldecke im Schlafzimmer</h2>
@@ -83,6 +110,10 @@
 <p>Die vier Stufen zeigen denselben Moment im Spiel. Zum Vergleich folgt jeweils die Vorlage, beim Bett eine zweite 4×-Aufnahme mit schlafendem Wärter. Ein Klick öffnet das vollständige Bild.</p>
 <script>
   const shots={
+    jetty:{
+      desktop:[90,178,270,105],mobile:[39,320,213,105],
+      reference:['Alone-16bit.png',126,536,834,324],
+    },
     coast:{
       desktop:[160,6,200,180],mobile:[71,148,164,180],
       reference:['Alone-16bit.png',564,0,680,612],
@@ -95,7 +126,31 @@
       desktop:[266,117,200,100],mobile:[150,330,126,63],
     },
   }
+  function showTerrain() {
+    const size=document.querySelector('input:checked').value
+    const choice=document.querySelector('#shore')
+    const previous=choice.value==='previous'
+    const path=(previous?'buildings':'terrain')+'-4x-'+size+'-coast-'+(previous?'rain':choice.value)+'.png'
+    document.querySelector('#full').href=path
+    const image=document.querySelector('#terrain')
+    image.src=path
+    image.alt=choice.selectedOptions[0].textContent+' · 4×'
+    image.style.maxWidth=size==='desktop'?'1932px':'440px'
+  }
+  function showRoom() {
+    const size=document.querySelector('input:checked').value
+    const choice=document.querySelector('#room')
+    const previous=choice.value.startsWith('previous-')
+    const path=(previous?'terrain':'rooms')+'-4x-'+size+'-'+choice.value.replace('previous-','')+'.png'
+    document.querySelector('#inside').href=path
+    const image=document.querySelector('#interior')
+    image.src=path
+    image.alt=choice.selectedOptions[0].textContent+' · 4×'
+    image.style.maxWidth=size==='desktop'?'1932px':'440px'
+  }
   function show() {
+    showTerrain()
+    showRoom()
     const size=document.querySelector('input:checked').value
     const comparison=document.querySelector('#comparison').value
     const sceneChoice=document.querySelector('#scene')
@@ -106,7 +161,7 @@
     for(const [scene,shot] of Object.entries(shots)) {
       const row=document.getElementById(scene)
       row.replaceChildren()
-      const name=size+'-'+scene+'-rain.png'
+      const name=size+'-'+(scene==='jetty'?'coast':scene)+'-rain.png'
       function add(label,path,[x,y,w,h],width) {
         const card=document.createElement('figure')
         const link=document.createElement('a')
@@ -129,12 +184,13 @@
       add('Ausgangsbild · 1×',name,shot[size],width)
       add('Grafikprobe · 2×','preview-'+name,shot[size],width)
       add('Grafikprobe · 3×','preview-3x-'+name,shot[size],width)
-      add('Grafikprobe · 4×',(scene==='coast'?'buildings-4x-':'preview-4x-')+name,shot[size],width)
+      const prefix=scene==='study'||scene==='bedroom'?'rooms-4x-':'terrain-4x-'
+      add('Grafikprobe · 4×',prefix+name,shot[size],width)
       if(shot.reference) {
         const [reference,...crop]=shot.reference
         add('Vorlage','../../Konzept/'+reference,crop,1672)
       } else {
-        add('Im Schlaf · 4×','preview-4x-'+size+'-bedroom-sleep.png',shot[size],width)
+        add('Im Schlaf · 4×','rooms-4x-'+size+'-bedroom-sleep.png',shot[size],width)
       }
       if(comparison!=='all') {
         Array.from(row.children).forEach((item,index)=>{
@@ -146,6 +202,8 @@
   document.querySelector('fieldset').onchange=show
   document.querySelector('#comparison').onchange=show
   document.querySelector('#scene').onchange=show
+  document.querySelector('#shore').onchange=showTerrain
+  document.querySelector('#room').onchange=showRoom
   show()
 </script>
 </html>

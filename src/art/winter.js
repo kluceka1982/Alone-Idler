@@ -1,6 +1,30 @@
 import { random, surface } from './pixels.js'
 import { chimney, door, LAMP_Y } from './anchors.js'
 
+export function winterDepth({snowCover,frost,sky}) {
+  const light=0.66+0.34*sky.daylight
+  const cover=Math.round(Math.sqrt(snowCover)*light*64)/64
+  const rime=Math.round(frost*light*64)/64
+  return {cover,rime}
+}
+
+// Short lips of packed snow follow each exposed plane, including slanted
+// edges. Keep the shadow blue under the wind-scoured cap.
+export function drift4(p,x,y,width,depth=1.5,slope=0) {
+  if(!p) return
+  const rand=random(641+x*284+y*628)
+  for(let i=0;i<width;) {
+    const w=Math.min(width-i,rand(3,14)/4)
+    const h=depth*(.6+rand(0,4)*.1)
+    const top=y+i*slope-h
+    p.rect('#7899b8',x+i,top,w,h+.75)
+    p.rect('#c8deed',x+i,top,w,h+.25)
+    p.rect('#effbff',x+i,top,w,.5)
+    if(!rand(0,4)) p.rect('#aac6db',x+i,top+h,.5,1.25)
+    i+=w
+  }
+}
+
 // Draw on the same local pixel grid as the masonry, wood and grass.
 // Only winter needs the extra canvases. Keep the unpainted original for thaw.
 export function winterPlane(p,layout,rime) {

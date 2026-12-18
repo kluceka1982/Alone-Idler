@@ -107,11 +107,22 @@ function bottle({rect,oval},x,y) {
 
 export function keepsakes(p, {right,desk,chart,scope,pane}, j) {
   const {rect,oval,line} = p
-  if (j.bottle !== undefined) bottle(p,right-14,desk-1)
+  if (j.bottle !== undefined) {
+    bottle(p,right-14,desk-1)
+    if(p.density===4) {
+      rect('#d5fff2',right-15,desk-14,.5,4)
+      rect('#7cb2a2',right-11,desk-10,.5,7)
+      for(let i=0;i<4;i++) rect('#965435',right-15,desk-9+i,3-i%2,.25)
+    }
+  }
   if (j.shell !== undefined) {
     oval('#804836',right-24,desk-3,6,4)
     oval('#ffe1ac',right-24,desk-4,5,3)
     for (const dx of [-4,0,4]) line('#c7865b',right-24,desk-1,right-24+dx,desk-6)
+    if(p.density===4) for(let i=-4;i<=4;i++) {
+      const b=desk-7+Math.abs(i)*.45
+      line(i%2?'#e59259':'#fff4bf',right-24,desk-1,right-24+i,b,.5)
+    }
   }
   const {x,y,w} = chart
   for (let season=0;season<4;season++) {
@@ -127,6 +138,11 @@ export function keepsakes(p, {right,desk,chart,scope,pane}, j) {
     line('#616436',x+10,y+17,x+16,y+12,2)
     for (const [a,b] of [[0,2],[2,0],[0,-2],[-2,0]]) oval('#8e3542',x+7+a,y+8+b,2)
     rect('#ffcc68',x+6,y+7,3,3)
+    if(p.density===4) {
+      line('#c09240',x+8,y+10,x+12,y+23,.5)
+      for(let i=0;i<8;i++) oval('#d7665d',x+7+2.5*Math.cos(i*.785),y+8+2.5*Math.sin(i*.785),.75)
+      oval('#ffe8a6',x+7,y+8,.75)
+    }
   }
   if (j.copies !== undefined) {
     for(const i of [0,1]) {
@@ -143,6 +159,11 @@ export function keepsakes(p, {right,desk,chart,scope,pane}, j) {
     oval('#513121',scope,pane.bottom-6,6)
     line('#fff0ad',scope,pane.bottom-6,scope+3,pane.bottom-12)
     oval('#ffe39d',scope,pane.bottom-6,2)
+    if(p.density===4) for(let i=0;i<24;i++) {
+      const a=i*Math.PI/12,r=i%3?7:6.25
+      line('#ffcf7e',scope+r*Math.cos(a),pane.bottom-6+r*Math.sin(a),
+        scope+8*Math.cos(a),pane.bottom-6+8*Math.sin(a),.5)
+    }
   }
   if (j.coast !== undefined) {
     for (let i=0;i<28;i++) rect('#723331',x+Math.round(w*0.4+4*Math.sin(i/4)),y+7+i,2,2)

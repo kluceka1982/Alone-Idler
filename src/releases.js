@@ -1,6 +1,16 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.20.11',
+    title: 'Ein Faden im Licht',
+    story: 'Beim Schreiben fiel mir ein loser Faden an der karierten Decke auf. Später, oben am Bett, sah ich im Schein der Lampe die kleinen Sterne auf der Steppdecke schimmern.',
+  },
+  {
+    version: '0.20.10',
+    title: 'Zwischen den Bohlen',
+    story: 'Beim Angeln habe ich die hellen Salzspuren zwischen den Bohlen entdeckt. Über mir strich der Wind durch die Kiefern, und aus einer Fuge der alten Stützmauer hing ein Büschel Moos.',
+  },
+  {
     version: '0.20.9',
     title: 'Kupfer im Abendlicht',
     story: 'Vom Steg aus habe ich heute die schmalen Nähte im Kupferdach glänzen sehen. Unten lag das Wohnhaus schon im Schatten, und hinter den Scheiben des Gewächshauses konnte ich jedes Blatt erkennen.',

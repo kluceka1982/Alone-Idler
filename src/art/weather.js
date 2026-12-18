@@ -1,5 +1,5 @@
 import { random, surface } from './pixels.js'
-import { headlands, offshoreRocks } from './coast.js'
+import { headlands, headlands4, offshoreRocks, offshoreRocks4 } from './coast.js'
 import { calendar, daylightAt } from '../game/calendar.js'
 import { weatherAt } from '../game/weather.js'
 import { stormSky } from './squall.js'
@@ -179,9 +179,22 @@ export function atmosphere(layer, {w:width,h:height,horizon,moonX,moonY}, mapped
   })
   const squall=stormSky(layer,width,horizon)
   const wonderSky=createWonderSky(layer,width,horizon,moonX,moonY)
-  const cliffs=headlands(width,mapped)
-  const shimmer=season===1?summerCoast(layer,cliffs,width,horizon):null
-  const coast=shimmer?null:layer(cliffs,0,horizon-50)
+  // Insert the detailed shoreline between the same moving mist banks. A
+  // resolution switch must not restart the weather or summer refraction.
+  function shoreline(scale,base) {
+    let coast
+    function place(p,x,y) {
+      coast=layer(p,x,y)
+      coast.scale.set(1/scale)
+      if(base) coast.parent.setChildIndex(coast,coast.parent.getChildIndex(base.coast)+1)
+      return coast
+    }
+    const cliffs=scale===4?headlands4(width,mapped):headlands(width,mapped)
+    const shimmer=season===1?summerCoast(place,cliffs,width,horizon,scale):null
+    if(!shimmer) place(cliffs,0,horizon-50)
+    return {coast,shimmer}
+  }
+  const original=shoreline(1)
   const haze=surface(width,height)
   haze.rect(haze.gradient(horizon-115,horizon+82,[
     [0,'#d7e8ee00'],[0.34,'#c0d3dcb0'],[0.56,'#d1e0e6ff'],[0.65,'#bacee0db'],[1,'#93b7cd00'],
@@ -189,10 +202,20 @@ export function atmosphere(layer, {w:width,h:height,horizon,moonX,moonY}, mapped
   const blanket=layer(haze)
   const distant=mist(width,false), close=mist(width,true)
   const far = layer(distant,0,horizon-33)
-  const rocks = layer(offshoreRocks(width),0,horizon)
+  original.rocks = layer(offshoreRocks(width),0,horizon)
   const near = layer(close,0,horizon-6)
   const illuminate=fogLight(layer,width,horizon,distant,close)
-  return frame => {
+  let fine
+  return (frame,resolution) => {
+    if(resolution===4 && !fine) {
+      fine=shoreline(4,original)
+      const rocks=fine.rocks=layer(offshoreRocks4(width),0,horizon)
+      rocks.scale.set(.25)
+      rocks.parent.setChildIndex(rocks,rocks.parent.getChildIndex(original.rocks)+1)
+    }
+    const {coast,rocks,shimmer}=resolution===4?fine:original
+    original.coast.visible=original.rocks.visible=resolution!==4
+    if(fine) fine.coast.visible=fine.rocks.visible=resolution===4
     const {driftTime,sky,shift,wind,rain,clouds,fog}=frame
     squall(frame)
     const sight=wonderSky(frame)

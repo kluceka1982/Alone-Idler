@@ -1,5 +1,9 @@
 import { random, surface } from './pixels.js'
 import { fittings } from './furnishings.js'
+import { binding, ivyLeaf, masonry4, oak, rug4, stud, window4 } from './roomMaterials4.js'
+import { deskJoinery, enamel, ironwork, plaid, ropeAndMap, seaChart } from './study4.js'
+import { inset } from './roomArt.js'
+import { deskDetail } from './detail.js'
 
 const ink='#100f19', edge='#e3a65c', brass='#a45b25', cream='#ffe59b'
 const wood='#643421'
@@ -29,12 +33,13 @@ export function roomLayout(w,h) {
 
 function local(p,x,y,draw) {
   p.ctx.save()
-  p.ctx.translate(x,y)
+  p.ctx.translate(x*(p.density??1),y*(p.density??1))
   draw(p)
   p.ctx.restore()
 }
 
 export function plank(p,x,y,w,h) {
+  if(p.density===4) return oak(p,x,y,w,h)
   const {rect}=p
   rect(ink,x-1,y-1,w+2,h+3)
   rect(wood,x,y,w,h)
@@ -48,6 +53,7 @@ export function plank(p,x,y,w,h) {
 }
 
 export function masonry(p,l,rand,lights) {
+  if(p.density===4) return masonry4(p,l,rand,lights)
   const {w,h,floor}=l
   const {rect,line,poly}=p
   rect(ink,0,0,w,h)
@@ -104,6 +110,12 @@ function walls(p,l,rand,blue) {
   masonry(p,l,rand,[[l.stove,floor-60,112],[l.lamp,l.desk-33,125]])
   const {rect,line,poly}=p
   const rug=Math.round(w*0.23)
+  if(p.density===4) {
+    rug4(p,w/2,floor-4,w/2-rug,31,blue)
+    p.oval('#080c1988',l.chair,floor+7,36,6)
+    p.oval('#080b19a4',w/2,floor-5,Math.round((l.right-l.left)/2),8)
+    return window4(p,pane)
+  }
   const border=blue?['#101427','#e4ba70','#263655','#618998','#152239']:['#120f19','#c1864d','#59242b','#9c5330','#241421']
   const weave=blue?['#305074','#638999']:['#76332c','#ad6437']
   const pattern=blue?['#c8d3b9','#365d85','#101c37','#f5cd79']:['#a86644','#742b28','#301c2c','#c98448']
@@ -134,6 +146,7 @@ function walls(p,l,rand,blue) {
 }
 
 export function windowFrame(p,pane,rand) {
+  if(p.density===4) return window4(p,pane)
   const {rect}=p
   const {x,y,width,height,bottom}=pane
   rect(ink,x-6,y-6,width+12,height+12)
@@ -171,6 +184,10 @@ function shelves(p,l,rand) {
     rect('#14121f',left,y-36,right-left,36)
     for(let x=left+4;x<right-8;x+=7) {
       const h=rand(17,29)
+      if(p.density===4) {
+        binding(p,x,y,7,h,rand(0,5))
+        continue
+      }
       rect(ink,x-1,y-h-1,8,h+1)
       rect(['#6e2922','#47303c','#284344','#813c26'][rand(0,3)],x,y-h,6,h)
       rect('#e58a4066',x,y-h,1,h)
@@ -190,6 +207,14 @@ function shelves(p,l,rand) {
     for(let a=-14;a<=14;a++) rect(brass,x+a,y-3-a*a/31,2,3)
     oval(ink,x,y-24,4)
     oval(edge,x,y-24,2)
+    if(p.density===4) {
+      stud(p,x,y-24,2)
+      for(let i=-13;i<=13;i+=1.5) {
+        const b=y-4-i*i/31
+        line(cream,x+i,b,x+i*1.1,b+2,.5)
+      }
+      line(cream,x-10,y-12,x+9,y-12,.5)
+    }
     for(let i=0;i<4;i++) {
       const top=low-112, x=right-8-i*10
       rect(ink,x-4,top-12,9,13)
@@ -197,6 +222,12 @@ function shelves(p,l,rand) {
       rect('#203033',x-1,top-19,3,10)
       rect(edge,x-2,top-19,5)
       rect('#d7b172',x-3,top-10,1,7)
+      if(p.density===4) {
+        oval('#355c59',x,top-11,3,2)
+        rect('#c4ecce',x-2,top-12,.5,8)
+        rect('#799176',x+2,top-10,.5,9)
+        rect('#c88642',x-1,top-21,2.5,2)
+      }
     }
   }
   for(let i=0;i<3;i++) {
@@ -206,6 +237,11 @@ function shelves(p,l,rand) {
       const y=19+j*4
       const s=j%2?1:-1
       line('#66703a',x,y,x,y+5)
+      if(p.density===4) {
+        ivyLeaf(p,x,y,s,j)
+        ivyLeaf(p,x,y+2,-s,j+1)
+        continue
+      }
       p.poly('#192528',x,y-1,x+6*s,y-2,x+9*s,y+7,x,y+4)
       p.poly(rand()?'#48542c':'#69703b',x,y,x+5*s,y-1,x+8*s,y+5,x+2*s,y+3)
       line('#b3aa5e',x+s,y,x+5*s,y)
@@ -291,8 +327,9 @@ export function stove(p,l) {
     rect(ink,-10,-22,22,3)
     rect(edge,-8,-22,18)
     oval(brass,1,-24,3,2)
-    for(let i=0;i<16;i++) rect(edge,1+Math.cos(i/5)*12,-17-Math.sin(i/5)*15,2,2)
+    if(p.density!==4) for(let i=0;i<16;i++) rect(edge,1+Math.cos(i/5)*12,-17-Math.sin(i/5)*15,2,2)
     rect(wood,-7,-34,17,4)
+    if(p.density===4) ironwork(p,top)
     if(!narrow) {
       rect(ink,-50,64,35,34)
       rect('#78402b',-47,68,29,28)
@@ -350,15 +387,31 @@ function chart(p,l,rand) {
       }
       poly('#543d38',-4,17,14,17,10,20,0,20)
       oval(ink,4,3,1)
+      if(p.density===4) {
+        line(ink,-4,17,8,6,.25)
+        line(ink,8,6,14,17,.25)
+        line('#99522f',-5,21,12,21,.5)
+        stud(p,4,3,1)
+        stud(p,7,34,1)
+      }
     }
+    if(p.density===4) seaChart(p,w,h)
   })
   for(let x=start+6;x<start+w;x+=16) {
     const top=Math.max(30,y-53)
     line('#b47735',x,top-7,x,top+9,2)
     for(let i=0;i<12;i++) {
       const a=rand(-7,7), end=top+rand(17,36)
-      line('#946333',x,top+4,x+a,end)
-      for(let j=0;j<5;j++) rect(rand()?'#dfa550':'#8a6939',x+a+rand(-2,2),end-j*3,2,2)
+      if(p.density===4) {
+        line(i%2?'#bb8942':'#846036',x,top+4,x+a,end,.5)
+        for(let j=0;j<5;j++) {
+          const b=end-j*2.25,u=x+a*(b-top-4)/(end-top-4)
+          for(const d of [-1,1]) line(rand()?'#f6c26c':'#bd8543',u,b,u+d,b+1.5,.5)
+        }
+      } else {
+        line('#946333',x,top+4,x+a,end)
+        for(let j=0;j<5;j++) rect(rand()?'#dfa550':'#8a6939',x+a+rand(-2,2),end-j*3,2,2)
+      }
     }
     rect(edge,x-3,top+4,8,2)
   }
@@ -383,6 +436,16 @@ function steps(p,l) {
     line('#854427',x-9,128,x-6,151)
     line('#ffd169',x-10,164,x-5,163)
     rect(ink,x-2,110,2,41)
+    if(p.density===4) {
+      poly('#c46a19',x,79,x+7,96,x+10,102,x+4,98,x-2,90,x-8,103,x-6,92)
+      line('#ffcf6a',x-8,103,x-2,90,.75)
+      line('#f1a82d',x-2,90,x+8,102,.75)
+      for(let i=0;i<4;i++) {
+        line('#f1a23e',x+6+i,109,x+5+i,158,.5)
+        stud(p,x-3,110+i*11,.75)
+      }
+      for(let i=0;i<2;i++) line('#eb9037',x-7,161+i*1.5,x+8,156+i*1.5,.5)
+    }
   }
   rect(ink,post-5,0,16,h)
   rect('#363346',post-3,0,5,h)
@@ -396,11 +459,24 @@ function steps(p,l) {
       poly('#434353',x-3,y-3,post,y-9,w,y-7,w,y-3,x-3,y)
       line(edge,x-3,y-3,post,y-9)
       line('#895936',x-3,y,w,y-3)
+      if(p.density===4) {
+        line('#ffd18c',x-3,y-3,post,y-9,.5)
+        line('#a09989',x-2,y-2,post,y-7,.5)
+        line('#754732',x-3,y+1,w,y-2,.5)
+        for(let a=x;a<post-2;a+=4) {
+          const b=y-2-5*(a-x)/(post-x)
+          line('#171b2a',a,b,a+1,b+1,.5)
+        }
+      }
       for(let j=x+4;j<post-5;j+=6) {
         const a=y+4-Math.round(3*(j-x)/radius)
         rect('#272a37',j-3,a,7,9)
         oval(ink,j,a+4,2,3)
         rect('#9b7655',j-2,a+1,2)
+        if(p.density===4) {
+          rect('#a87850',j-1,a+7,2,.5)
+          stud(p,j-2.5,a+1,.5)
+        }
       }
       rect(ink,x-2,y-54,5,52)
       rect('#525764',x-1,y-53,2,48)
@@ -415,6 +491,13 @@ function steps(p,l) {
     line(ink,x-2,y-53,next-2,y-71,6)
     line('#4f4850',x-2,y-53,next-2,y-71,3)
     line(edge,x-2,y-53,next-2,y-71)
+    if(p.density===4) {
+      line(cream,x-2,y-53,next-2,y-71,.5)
+      line('#8d715c',x,y-51,next,y-69,.5)
+      rect('#495061',post-1,y-22,2,15)
+      rect('#b58653',post+1,y-22,.5,15)
+      for(const a of [-4,6]) stud(p,post+a,y-4,.75)
+    }
     rect(ink,post-6,y-7,17,6)
     rect('#67524e',post-6,y-7,15)
     rect(edge,post-6,y-7,3)
@@ -428,12 +511,13 @@ export function study(l,workshop,p=surface(l.w,l.h)) {
   chart(p,l,rand)
   stove(p,l)
   furniture(p,l,rand,workshop)
+  if(p.density===4) inset(p,deskDetail(l,4))
   steps(p,l)
   if(workshop) fittings(p,l,workshop)
   return p
 }
 
-function armillary({rect,line,oval},x,y) {
+function armillary({rect,line,oval,density},x,y) {
   oval(ink,x,y,14,3)
   oval(brass,x,y-1,12,2)
   rect(cream,x-8,y-2,12)
@@ -442,20 +526,25 @@ function armillary({rect,line,oval},x,y) {
   const top=y-21
   for(const [a,b,angle] of [[12,12,0],[6,12,0.42],[13,4,-0.27],[2,12,0.42]]) {
     const ring=[]
-    for(let i=0;i<80;i++) {
-      const u=a*Math.cos(i*Math.PI/40), v=b*Math.sin(i*Math.PI/40)
+    const n=density===4?240:80
+    for(let i=0;i<n;i++) {
+      const u=a*Math.cos(i*Math.PI/(n/2)), v=b*Math.sin(i*Math.PI/(n/2))
       const tx=x+u*Math.cos(angle)-v*Math.sin(angle)
       const ty=top+u*Math.sin(angle)+v*Math.cos(angle)
-      rect(ink,tx-1,ty-1,3,3)
+      if(density===4) rect(ink,tx-.5,ty-.5,1.75,1.75)
+      else rect(ink,tx-1,ty-1,3,3)
       ring.push([tx,ty])
     }
-    for(const [tx,ty] of ring) rect(tx<x?cream:edge,tx,ty)
+    for(const [tx,ty] of ring) {
+      if(density===4) rect(tx<x?cream:edge,tx,ty,.75,.75)
+      else rect(tx<x?cream:edge,tx,ty)
+    }
   }
   line('#ffe092',x-7,top+14,x+7,top-14)
   oval(edge,x,top,2)
 }
 
-function fishingNet({rect,oval,line},x,y) {
+function fishingNet({rect,oval,line,density},x,y) {
   // A glass float in knotted twine next to the wicker basket.
   oval(ink,x,y-13,11,15)
   oval('#233744',x,y-13,9,13)
@@ -464,6 +553,24 @@ function fishingNet({rect,oval,line},x,y) {
   rect(ink,x-4,y-32,9,9)
   rect('#3a5054',x-3,y-30,7,5)
   rect('#d1bd86',x-4,y-32,9)
+  if(density===4) {
+    rect('#91c7c1',x-2,y-30,.75,5)
+    oval('#cfe7c9',x-4,y-22,1.25,.75)
+    for(let j=0;j<7;j++) for(let i=0;i<10;i++) {
+      const a=x-43+i*3+j*1.5,b=y-36-Math.sin(Math.PI*i/10)*7+j*2.5
+      for(const d of [-1,1]) {
+        const c=b+2.5-2*d*Math.cos(Math.PI*i/10)
+        line(d===1?'#e7be81':'#976443',a,b,a+1.5+3*d,c,.5)
+      }
+      rect('#f1c47f',a,b,.75,.75)
+    }
+    for(let i=-9;i<9;i+=4.5) for(let j=-24;j<-5;j+=5) {
+      line('#ffc376',x+i,y+j,x+i+4.5,y+j+5,.5)
+      line('#af6637',x+i,y+j+5,x+i+4.5,y+j,.5)
+      oval('#edb878',x+i,y+j,.65)
+    }
+    return
+  }
   for(let i=0;i<3;i++) {
     const top=y-24+i*7
     for(let a=-9;a<9;a+=6) {
@@ -521,6 +628,7 @@ function furniture(p,l,rand,workshop) {
     if(!rand(0,4)) rect('#eeb878',x,desk+1,2)
   }
   // Reed basket and a ball of wool.
+  if(p.density===4) deskJoinery(p,l)
   if(!workshop) {
     const basket=right-44
     rect(ink,basket-19,floor-28,38,28)
@@ -587,6 +695,7 @@ function furniture(p,l,rand,workshop) {
       rect('#9e542d',i,y+1,1,3)
       rect(edge,i,y+1)
     }
+    if(p.density===4) return plaid(p)
     for(let i=0;i<18;i++) {
       const len=61+Math.round(Math.sin(i/3)*3)
       for(let j=0;j<len;j++) {
@@ -600,7 +709,7 @@ function furniture(p,l,rand,workshop) {
     }
   })
   // Brass oil lamp.
-  local(p,lamp,desk-4,()=>{
+  if(p.density!==4) local(p,lamp,desk-4,()=>{
     oval(ink,0,0,13,3)
     oval(brass,0,-1,11,2)
     rect(edge,-8,-2,15)
@@ -641,6 +750,10 @@ function furniture(p,l,rand,workshop) {
     })
   }
   // Blue enamel cup.
+  if(p.density===4) {
+    if(!narrow) ropeAndMap(p,l)
+    return enamel(p,tea,desk,-1)
+  }
   oval(ink,tea-8,desk-8,5,5)
   oval('#987058',tea-8,desk-8,3,3)
   rect(ink,tea-6,desk-14,13,14)

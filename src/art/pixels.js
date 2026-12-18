@@ -5,6 +5,21 @@ export function detailSurface(x,y,width,height,scale) {
   return { ...surface(width*scale,height*scale), x, y }
 }
 
+// Keep terrain coordinates on the original logical grid. A single
+// stroke defaults to one texel, and all edges snap to quarter pixels.
+export function quarterGrid(p) {
+  const snap=n=>Math.round(4*n)
+  return {
+    ...p,
+    rect:(c,x,y,w=.25,h=.25)=>p.rect(c,4*x,4*y,4*w,4*h),
+    line:(c,x,y,a,b,w=.25)=>p.line(c,4*x,4*y,4*a,4*b,4*w),
+    oval:(c,x,y,r,h=r)=>p.oval(c,4*x,4*y,snap(r),snap(h)),
+    poly:(c,...points)=>p.poly(c,...points.map(snap)),
+    glow:(x,y,r,c)=>p.glow(4*x,4*y,4*r,c),
+    gradient:(a,b,colors)=>p.gradient(4*a,4*b,colors),
+  }
+}
+
 // All edges land on the pixel grid, including sloping roofs and cliffs.
 export function surface(w, h) {
   const canvas = document.createElement('canvas')

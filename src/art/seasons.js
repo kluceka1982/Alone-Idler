@@ -1,11 +1,11 @@
-import { random, surface } from './pixels.js'
+import { quarterGrid, random, surface } from './pixels.js'
 
 // Keep a clean copy of the cliffs. Hot air refracts only a few rows above
 // the waterline and leaves a warm, still veil with movement disabled.
-export function summerCoast(layer,source,width,horizon) {
-  const p=surface(width,source.canvas.height)
+export function summerCoast(layer,source,width,horizon,scale=1) {
+  const p=surface(width*scale,source.canvas.height)
   const coast=layer(p,0,horizon-50)
-  const veil=p.gradient(11,55,[[0,'#ffecac00'],[0.78,'#fff2bcac'],[1,'#ffdf8200']])
+  const veil=p.gradient(11*scale,55*scale,[[0,'#ffecac00'],[0.78,'#fff2bcac'],[1,'#ffdf8200']])
   let lastHeat,lastPhase
   return ({time,motion,fog,seasonal:{heat}})=>{
     coast.alpha=1-fog
@@ -14,15 +14,15 @@ export function summerCoast(layer,source,width,horizon) {
     if(level===lastHeat && phase===lastPhase) return
     lastHeat=level
     lastPhase=phase
-    p.ctx.clearRect(0,0,width,56)
+    p.ctx.clearRect(0,0,width*scale,56*scale)
     p.ctx.drawImage(source.canvas,0,0)
     if(level) {
       p.ctx.globalAlpha=level/32
       if(phase>=0) for(let y=16;y<50;y+=2) {
         const dx=Math.round(2*Math.sin(y*0.8+phase*0.47)*Math.sin(y*0.24-phase*0.17))
-        p.ctx.drawImage(source.canvas,0,y,width,2,dx,y,width,2)
+        p.ctx.drawImage(source.canvas,0,y*scale,width*scale,2*scale,dx*scale,y*scale,width*scale,2*scale)
       }
-      p.rect(veil,0,11,width,44)
+      p.rect(veil,0,11*scale,width*scale,44*scale)
       p.ctx.globalAlpha=1
     }
     coast.texture.source.update()
@@ -52,6 +52,62 @@ export function verge(p,season) {
         p.rect('#ffce72',a+1,b-2)
       }
     }
+  }
+}
+
+// Only this narrow band changes with season strength. Paint the flowers
+// once, then blend them onto the dry stone without accumulating colour.
+export function verge4(front,season) {
+  if(season!==0 && season!==2) return
+  const left=-94,top=10,width=186*4,height=64*4
+  const bare=surface(width,height)
+  const blooms=quarterGrid(surface(width,height))
+  bare.ctx.drawImage(front.canvas,(front.x-left)*4,(front.y-top)*4)
+  blooms.ctx.translate(-left*4,-top*4)
+  const {rect,oval,line,poly}=blooms
+  const rand=random(9817)
+  for(const [x,y] of [[-80,43],[-45,43],[-24,43],[-53,65],[3,56],[52,30],[75,24],[64,52],[40,68]]) {
+    // Cushions of saxifrage root in the seams beside the outside rail.
+    oval('#16262b',x,y,8.75,1.5)
+    for(let i=-8;i<8;i++) {
+      const b=y+Math.sin(i*1.6)*.75
+      rect(i%3?'#344732':'#4b5536',x+i,b-1,1.75,2)
+      line('#778241',x+i,b,x+i-.75,b-1.75,.5)
+      rect('#9e9b52',x+i,b-.5,1,.5)
+    }
+    for(let i=0;i<10;i++) {
+      const a=x+rand(-30,30)/4,b=y+rand(-6,3)/4
+      if(season===0) {
+        const u=a+rand(-6,4)/4,v=b-rand(3,8)
+        line('#213927',a,b,u,v,.75)
+        line('#88a14f',a,b,u,v)
+        for(const s of [-1,1]) {
+          poly('#466034',a,b,a+s*2,b-2.5,a+s*.75,b-2)
+          line('#acb761',a,b,a+s*2,b-2.5)
+        }
+        oval('#af5750',u,v,1.5,1)
+        for(const [dx,dy] of [[-.75,0],[.75,0],[0,-.75],[0,.5]]) oval(rose[i%4],u+dx,v+dy,.5,.5)
+        oval('#ffbc4c',u,v,.5)
+      } else {
+        const s=rand()?1:-1
+        poly('#633023',a-2,b,a,b-2,a+2,b-1,a+.5,b+.5)
+        poly(amber[i%4],a-2,b-.5,a+s,b-2.75,a+2,b-.5,a,b)
+        line('#f8c271',a,b,a+s,b-2)
+      }
+    }
+  }
+  let last=0
+  return strength=>{
+    const level=Math.round(strength*64)/64
+    if(level===last) return false
+    last=level
+    const {ctx}=front
+    ctx.clearRect(left*4,top*4,width,height)
+    ctx.drawImage(bare.canvas,left*4,top*4)
+    ctx.globalAlpha=level
+    ctx.drawImage(blooms.canvas,left*4,top*4)
+    ctx.globalAlpha=1
+    return true
   }
 }
 

@@ -1,14 +1,21 @@
 import { plank } from './study.js'
 import { random } from './pixels.js'
+import { binding, ivyLeaf, stud } from './roomMaterials4.js'
 
 const ink='#100e1d', gold='#ffc065', pearl='#ffe3a2'
 
-function ivy({rect,oval,line},x,y,length,rand) {
+function ivy(p,x,y,length,rand) {
+  const {rect,oval,line}=p
   let a=x
   for(let i=0;i<length;i+=4) {
     const b=a+rand(-2,2), s=rand(0,1)?1:-1
     line('#838046',a,y+i,b,y+i+4)
     a=b
+    if(p.density===4) {
+      ivyLeaf(p,a,y+i,s,i)
+      ivyLeaf(p,a,y+i+2,-s,i+1)
+      continue
+    }
     oval('#172031',a+s*3,y+i+1,4,3)
     oval(rand(0,1)?'#2c5748':'#436940',a+s*3,y+i,3,2)
     rect('#9fa350',a+s*3-1,y+i-2,3)
@@ -16,7 +23,7 @@ function ivy({rect,oval,line},x,y,length,rand) {
   }
 }
 
-function garland({rect,oval,glow},x,end,y,sag) {
+function garland({rect,oval,glow,density,line},x,end,y,sag) {
   const count=Math.max(2,Math.round((end-x)/16))
   const drop=i=>y+Math.round(sag*(1-(2*i-1)**2))
   for(let a=x;a<=end;a++) {
@@ -32,10 +39,17 @@ function garland({rect,oval,glow},x,end,y,sag) {
     glow(a,b,8,'#ffbe4390')
     oval('#fff1ab',a,b,1,2)
     rect('#fffeda',a,b-1,1,2)
+    if(density===4) {
+      rect('#eab260',a-1,b-5,2,.5)
+      rect('#ab5b26',a-1,b-4,2,.75)
+      line('#fffef3',a-1,b-1,a,b+1,.5)
+      line('#fffef3',a,b+1,a+1,b-1,.5)
+      rect('#fff9ce',a-1.5,b-1,.25,1.5)
+    }
   }
 }
 
-export function candle({rect,oval,glow},x,y,h) {
+export function candle({rect,oval,glow,density},x,y,h) {
   oval('#7d3b2b',x,y-1,7,2)
   rect(gold,x-6,y-2,12)
   rect('#c5733c',x-3,y-h,7,h-2)
@@ -46,6 +60,13 @@ export function candle({rect,oval,glow},x,y,h) {
   glow(x,y-h-5,40,'#ff882d88')
   glow(x,y-h-5,10,'#ffd344b8')
   rect('#ffffdc',x-1,y-h-7,2,5)
+  if(density===4) {
+    oval('#fff1b1',x,y-h,3.5,.75)
+    rect('#fff6c2',x+1,y-h,.75,h*.6)
+    oval('#f3cf83',x+1.25,y-h*.4,1,1.25)
+    rect('#9e4825',x-4,y-2,10,.5)
+    rect('#fffacc',x-4,y-1.5,4,.5)
+  }
 }
 
 // A shelf of logbooks, with a little trailing ivy over the brackets.
@@ -61,6 +82,11 @@ function shelf(p,x,end,y,rand,row=0) {
   const booksEnd=row%3===0 ? end-54 : row%3===1 ? end-8 : end-48
   for(let i=x+3;i<booksEnd;) {
     const h=rand(14,24),w=rand(5,9)
+    if(p.density===4) {
+      binding(p,i,y,w,h,rand(0,5))
+      i+=w
+      continue
+    }
     rect(ink,i-1,y-h-1,w+1,h+1)
     rect(['#9b412d','#305368','#467055','#a36432','#653347'][rand(0,4)],i,y-h,w-1,h)
     rect('#ffd9996e',i,y-h,1,h)
@@ -102,7 +128,8 @@ function shelf(p,x,end,y,rand,row=0) {
   glow(end-33,y-16,56,'#ff9b2729')
 }
 
-function painting({rect,line,poly,oval,gradient},x,y,rand) {
+function painting(p,x,y,rand) {
+  const {rect,line,poly,oval,gradient}=p
   rect('#06071a73',x-39,y-24,85,58)
   for(const d of [-1,1]) line(ink,x,y-37,x+d*28,y-26,2)
   oval(gold,x,y-37,1)
@@ -121,13 +148,25 @@ function painting({rect,line,poly,oval,gradient},x,y,rand) {
   poly(pearl,x-2,y-9,x-2,y+7,x-12,y+7)
   poly('#ea8344',x+1,y-6,x+8,y+7,x+1,y+7)
   poly(ink,x-11,y+9,x+11,y+9,x+6,y+13,x-7,y+13)
+  if(p.density===4) {
+    for(const d of [-1,1]) {
+      for(const s of [-1,1]) {
+        line('#f8bd73',x+d*41,y+s*27,x+d*35,y+s*21,.5)
+        stud(p,x+d*38,y+s*24)
+      }
+      line('#362235',x,y-8,x+d*11,y+9,.25)
+      line('#ffcf8c',x,y+10,x+d*8,y+10,.5)
+    }
+    for(let i=0;i<60;i++) rect(i%2?'#b8ddcf':'#f9b772',x+rand(-9,27),y+rand(56,79)/4,rand(2,14)/4,.25)
+  }
   for(const [a,b] of [[-19,-12],[-11,-15],[22,-10]]) {
     line(ink,x+a-3,y+b,x+a,y+b+2)
     line(ink,x+a,y+b+2,x+a+3,y+b)
   }
 }
 
-function compass({oval,poly,line},x,y) {
+function compass(p,x,y) {
+  const {oval,poly,line}=p
   for(const [r,c] of [[18,ink],[16,'#a3532c'],[14,gold],[13,'#23293d'],[11,'#3f4b52']]) oval(c,x,y,r)
   for(let i=0;i<8;i++) {
     const angle=Math.PI*i/4, dx=Math.cos(angle),dy=Math.sin(angle)
@@ -137,6 +176,14 @@ function compass({oval,poly,line},x,y) {
   }
   oval(ink,x,y,3)
   oval(gold,x,y,1)
+  if(p.density===4) {
+    for(let i=0;i<64;i++) {
+      const a=i*Math.PI/32,dx=Math.sin(a),dy=Math.cos(a),r=i%4?12:10
+      line(i%4?gold:pearl,x+dx*r,y+dy*r,x+dx*13,y+dy*13,.5)
+      if(i%16===8) stud(p,x+15*dx,y+15*dy,.75)
+    }
+    stud(p,x,y,1.5)
+  }
 }
 
 export function bedroomWall(p,{w,bed,pane,stove,floor,scale},picture) {

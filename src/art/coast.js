@@ -1,5 +1,5 @@
 import { archX } from './anchors.js'
-import { random, surface } from './pixels.js'
+import { quarterGrid, random, surface } from './pixels.js'
 
 function cliffs(p, width, horizon, rand) {
   for (const side of [0, 1]) {
@@ -105,6 +105,83 @@ export function headlands(width, mapped) {
     if(t>=21 && !rand(0,3)) {
       p.line('#1d2c3d',x+i,top+4,x+i-3,Math.min(50,top+rand(9,24)),2)
       p.line('#455467',x+i-1,top+3,x+i-3,top+9)
+    }
+  }
+  return p
+}
+
+// Eroded shelves on the distant headlands. Keep the centre of the arch
+// open at the three signal bearings and leave the mapped range conditional.
+export function headlands4(width,mapped) {
+  const p=quarterGrid(surface(width*4,56*4))
+  const {rect,poly,line}=p
+  const rand=random(725)
+  if(mapped) {
+    const end=Math.round(width*.42)
+    for(let i=0;i<end;i+=.25) {
+      const peak=17+6*Math.sin(i/8)+4*Math.sin(i/3)+2*Math.sin(i*2)
+      const h=peak*Math.min(1,(end-i)/30)
+      rect('#575775',i,50-h,.25,h)
+      rect('#ad8c8d',i,50-h,.25,rand(1,6)/4)
+      rect('#404968',i,50-h*.4,.25,h*.4)
+    }
+  }
+  for(const s of [-1,1]) {
+    for(let layer=0;layer<3;layer++) {
+      const length=width*([.37,.255,.135][layer]+rand(-4,3)/100)
+      const color=['#758299','#4e6178','#314458'][layer]
+      let noise=0
+      for(let i=0;i<length;i+=.25) {
+        if(i%1===0) noise=noise*.87+rand(-4,4)/4
+        const h=Math.max(0,(1-i/length)*(17+6*Math.sin(i/10+layer)+8*Math.cos(i/26))+noise)
+        const x=s>0?i:width-.25-i,y=50-h
+        rect(color,x,y,.25,h+2*layer)
+        if(h>4 && !rand(0,9)) {
+          const height=rand(3,layer*5+5)/2
+          poly(color,x-1,y+1,x,y-height,x+1,y+1)
+          rect(color,x-.5,y-height*.6,1,.75)
+        }
+      }
+    }
+  }
+  const cx=archX(width)
+  let wear=0
+  for(let i=-49;i<=49;i+=.25) {
+    const t=Math.abs(i)
+    if(i%1===0) wear=wear*.6+rand(-5,5)/4
+    const top=5+t*t/52+4*Math.sin(i/8)+wear
+    const foot=t<19?14+24*(1-Math.sqrt(1-(i/19)**2))+wear*.4:52
+    if(top>=foot) continue
+    const x=cx+i
+    rect(t>32?'#354657':'#26394e',x,top,.25,foot-top)
+    rect('#516479',x,top,.25,rand(6,14)/4)
+    rect('#8992a1',x,top,.25,.5)
+    rect('#17293c',x,foot-1.5,.25,1.5)
+    if(t>21 && i%4===0) {
+      const b=Math.min(50,top+rand(9,24))
+      poly('#17273b',x,top+3,x-1,top+5,x-3,b,x-1,b-5)
+      line('#455a70',x-1,top+4,x-3,b,.5)
+    }
+  }
+  return p
+}
+
+export function offshoreRocks4(width) {
+  const p=quarterGrid(surface(width*4,56*4))
+  const rand=random(615),chips=random(260)
+  for(let i=0;i<9;i++) {
+    const x=rand(0,Math.floor(width*.20))+(rand()?Math.floor(width*.80):0)
+    const y=rand(9,53)
+    if(Math.abs(x-width*.105)<24 && y>18) continue
+    const r=rand(4,10),top=y-Math.floor(r*.58)
+    p.oval('#17295788',x,y+1,r+5,1)
+    p.poly('#15283e',x-r,y,x-3,top,x+2,top-1,x+r,y)
+    p.poly('#495978',x-r,y,x-3,top,x+2,top-1,x-1,y-1)
+    p.poly('#26354b',x-1,y,x+2,top,x+r-1,y)
+    p.line('#ae9280',x-3,top,x+2,top-1,.5)
+    for(let j=0;j<12;j++) {
+      const u=x+chips(-r-3,r),v=y+chips(0,10)/4
+      p.rect(j%2?'#9fb5bc':'#59849c',u,v,chips(3,14)/4,.5)
     }
   }
   return p

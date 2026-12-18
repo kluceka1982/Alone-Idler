@@ -1,14 +1,18 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 import { newGame } from '../src/game/state.js'
+import { furniture, bedroomPieces } from '../src/game/workshop.js'
 
 const record=process.argv.includes('--baseline')
 const samples=process.argv.includes('--samples-4x')?4:process.argv.includes('--samples-3x')?3:process.argv.includes('--samples')?2:0
 const bedroomSamples=process.argv.includes('--samples-bedroom')
-const buildingSamples=process.argv.includes('--buildings')
-const samplePrefix=scale=>scale===2?'/preview-':'/preview-'+scale+'x-'
+const terrainSamples=process.argv.includes('--terrain') || samples===4
+const roomSamples=process.argv.includes('--rooms') || samples===4
+const roomPrefix='/rooms-4x-'
+const samplePrefix=scale=>scale===4?'/terrain-4x-':scale===2?'/preview-':'/preview-3x-'
 const quick=process.argv.includes('--quick')
 const dir='checks/graphics'
 const sizes=[['desktop',1440,900],['mobile',390,844]]
@@ -31,6 +35,7 @@ const server=await createServer({
         .replace('const app = new Application()', 'const app = window.stageApp = new Application()')
         .replace('app.init({ canvas','app.init({ autoStart:false, canvas')
         .replace('const current = frame.step(', 'const current = window.frame = frame.step(')
+        .replace('const pose = keeperPose(', 'const pose = window.pose = keeperPose(')
     },
   }],
 })
@@ -76,18 +81,12 @@ async function capture(page,scene,room) {
     const controls=['door','arch','map','glass','cat-clue','cup','scope','desk','bench']
       .map(id=>document.getElementById(id).style.cssText)
     let image
-    if(stageApp.renderer.resolution===1 || scene[0]==='rain') image=canvas
-    else if(stageApp.renderer.resolution===4 && room==='coast') {
-      // Keep just the affected part of the coast in the additional fixtures.
-      const garden=scene.length>2 && light
-      const left=canvas.width<360*4?128:164
-      image=document.createElement('canvas')
-      image.width=(left+(garden?-30:36))*4
-      image.height=(garden?58:180)*4
-      image.getContext('2d').drawImage(canvas,(left-frame.x)*4,4*(garden?32:153)-frame.y*4)
-    }
-    return {meta,png:image?image.toDataURL().split(',')[1]:'',controls,width:canvas.width,height:canvas.height,
-      state:JSON.stringify(state),frame:JSON.stringify(frame)}
+    if(stageApp.renderer.resolution===1 || scene[0]==='rain' ||
+      (stageApp.renderer.resolution===4 && room==='coast')) image=canvas
+    const glass=room==='coast'?null:stageApp.stage.children.find(group=>group.label===(room==='study'?'room':'bedroom'))
+      .children[0].texture.source.resource.toDataURL()
+    return {meta,png:image?image.toDataURL().split(',')[1]:'',glass,controls,width:canvas.width,height:canvas.height,
+      state:JSON.stringify(state),frame:JSON.stringify(frame),pose:JSON.stringify(window.pose)}
   },{scene,room})
 }
 
@@ -112,8 +111,8 @@ async function verifySwitch(page) {
         choice.value=String(scale)
         tick()
         const details=group.children.filter(sprite=>sprite.scale.x<=.5 && sprite.visible)
-        const buildings=room==='coast' && scale===4
-        const expected=scale===1?0:buildings?2:1 // facade and its daylight mask
+        // At 4× the facade has a daylight mask and each room has a moving cat.
+        const expected=scale===1?0:scale===4?2:1
         if(plane('weather').children[0]!==clouds || details.length!==expected ||
           stageApp.renderer.resolution!==scale) throw Error('Scene reset on switch')
         if(scale>1 && !frames.has(scale)) {
@@ -144,6 +143,81 @@ async function verifySwitch(page) {
     choice.value=String(measureScale)
     return sleeping.split(',')[1]
   },samples||4)
+}
+
+async function verifyRooms(page,name) {
+  const images=await page.evaluate(({furniture,bedroomPieces})=>{
+    const {ticker,canvas,stage}=stageApp
+    const {state}=sample
+    const choice=document.querySelector('#art-preview')
+    const previous=choice.value,saved=structuredClone(state)
+    const images={}
+    ticker.speed=0
+    choice.value='4'
+    Object.assign(state,{elapsed:90000,motion:false,light:100,sleepSince:null})
+    const tick=()=>ticker.update(ticker.lastTime+100)
+    const pieces=Object.fromEntries([...furniture,...bedroomPieces].map(key=>[key,{shown:true,at:0}]))
+    state.workshop={built:0,pieces,bound:[1,2],plans:[],years:{},active:null}
+    state.journal={...state.journal,return:1,shell:1,herb:1,scope:1}
+    for(const [room,keys] of [['study',furniture],['bedroom',bedroomPieces]]) {
+      visit(room)
+      tick()
+      const plane=stage.children.find(g=>g.label===(room==='study'?'room':'bedroom'))
+      const count=plane.children.length
+      const glass=plane.children[0]
+      function transmission(scale) {
+        choice.value=String(scale)
+        tick()
+        const wall=plane.children.find(s=>s.visible && s.width===canvas.width/scale && s.scale.x===1/scale)
+        if(!wall || wall.texture.source.resource.height!==canvas.height) throw Error('Missing wall in '+room)
+        const opening=wall.texture.source.resource.getContext('2d')
+          .getImageData(scale*glass.x,scale*glass.y,scale*glass.width,scale*glass.height)
+        // Candle and garland glows tint the glass. Compare with the original
+        // opening under the same lighting, drapes and furniture.
+        let light=0
+        for(let i=3;i<opening.data.length;i+=4) light+=255-opening.data[i]
+        return light/(255*opening.width*opening.height)
+      }
+      const original=transmission(1),fine=transmission(4)
+      if(!original || fine<original-.02) throw Error('Window covered in '+room+' ('+original+' → '+fine+')')
+      images[room+'Light']=[original,fine]
+      const full=canvas.toDataURL()
+      images[room]=full.split(',')[1]
+      for(const key of keys) {
+        pieces[key].shown=false
+        tick()
+        if(canvas.toDataURL()===full) throw Error('Cannot hide '+key)
+        pieces[key].shown=true
+        tick()
+        if(canvas.toDataURL()!==full || count!==plane.children.length || plane.children[0]!==glass) {
+          throw Error('Room changed after restoring '+key)
+        }
+      }
+      if(room==='study') {
+        state.journal.cleared=true
+        tick()
+        if(canvas.toDataURL()===full) throw Error('Second cup did not clear')
+        delete state.journal.cleared
+        tick()
+        if(canvas.toDataURL()!==full) throw Error('Second cup did not return')
+      }
+    }
+    Object.assign(state,saved)
+    choice.value=previous
+    tick()
+    return images
+  },{furniture,bedroomPieces})
+  for(const [room,png] of Object.entries(images)) {
+    if(Array.isArray(png)) {
+      console.log(name,room,png.map(v=>v.toFixed(3)))
+      continue
+    }
+    const file=dir+roomPrefix+name+'-'+room+'-furnished.png'
+    const bytes=Buffer.from(png,'base64')
+    if(roomSamples) await writeFile(file,bytes)
+    else assert.ok(bytes.equals(await readFile(file)),file)
+  }
+  console.log('OK',name,'both windows, nine furnishings and second cup')
 }
 
 async function verifyBuildings(page) {
@@ -225,6 +299,82 @@ async function verifyBuildings(page) {
   })
 }
 
+async function verifyTerrain(page) {
+  await page.evaluate(async()=>{
+    const {coastLayout}=await import('/src/art/anchors.js')
+    const {ticker,stage,canvas}=stageApp
+    const {state}=sample
+    const saved=structuredClone(state)
+    const choice=document.querySelector('#art-preview')
+    const previous=choice.value
+    const tick=()=>ticker.update(ticker.lastTime+100)
+    const sprite=name=>{
+      const visible=stage.children.find(g=>g.label===name).children.filter(s=>s.visible)
+      if(visible.length!==1 || visible[0].scale.x!==.25) throw Error('Expected one detailed '+name)
+      return visible[0]
+    }
+    const pixels=s=>s.texture.source.resource
+    const solid=(s,x,y)=>pixels(s).getContext('2d').getImageData(
+      (frame.x+x-s.x)*4,(frame.y+y-s.y)*4,1,1).data[3]===255
+    choice.value='4'
+    ticker.speed=0
+    Object.assign(state,{elapsed:990000,motion:false,light:100,task:'fish'})
+    for(const pier of [0,1]) {
+      state.levels.pier=pier
+      tick()
+      const w=canvas.width/4,h=canvas.height/4
+      const {end,lampPost,waterline}=coastLayout(w,h,Math.round(h*.56),pier)
+      const landing=sprite('landing')
+      if(pose.x!==end+18 || pose.y!==85 || !solid(landing,pose.x,pose.y) ||
+        !solid(landing,end+1,waterline-2) || !solid(landing,lampPost+1,60) ||
+        solid(landing,end-10,waterline-6)) throw Error('Pier, lantern or bottle clearance')
+      const crop=pixels(landing).getContext('2d').getImageData(
+        (frame.x+end-landing.x)*4,(frame.y+72-landing.y)*4,256,80)
+      const data=new Uint32Array(crop.data.buffer)
+      let edges=0
+      for(let i=0;i<data.length;i+=4) if(data[i]!==data[i+1]) edges++
+      if(edges<150) throw Error('No quarter-pixel grain on the pier')
+    }
+    const layout=coastLayout(canvas.width/4,canvas.height/4,frame.y,1)
+    state.task='wood'
+    tick()
+    if(pose.x!==layout.clearing.x || pose.y!==layout.clearing.y ||
+       !solid(sprite('island'),pose.x+14,pose.y-5)) throw Error('Axe missed stump')
+    state.task=null
+    state.campfire=60000
+    tick()
+    if(!pose.atFire || pose.x!==layout.camp.x+25 || pose.y!==layout.camp.y ||
+       !solid(sprite('landing'),layout.camp.x,layout.camp.y+3)) throw Error('Camp moved off ledge')
+    state.campfire=0
+    state.motion=true
+    state.elapsed=630000
+    tick()
+    const pine=pixels(sprite('forest'))
+    const quiet=pine.toDataURL()
+    state.elapsed=3400000
+    tick()
+    if(pine!==pixels(sprite('forest')) || quiet===pine.toDataURL()) throw Error('Missing gust in pines')
+    state.elapsed=630000
+    tick()
+    if(quiet!==pine.toDataURL()) throw Error('Pines did not settle')
+    const winter=elapsed=>{
+      state.elapsed=elapsed
+      tick()
+      return ['forest','landing'].map(name=>pixels(sprite(name)).toDataURL())
+    }
+    const frost=winter(20590000),snow=winter(26820000)
+    choice.value='1'
+    tick()
+    choice.value='4'
+    const thaw=winter(20590000)
+    if(frost.some((image,i)=>image===snow[i] || image!==thaw[i])) throw Error('Winter terrain did not recover')
+    Object.assign(state,saved)
+    choice.value=previous
+    tick()
+  })
+  console.log('OK',page.viewportSize(),'both piers, fishing, clearing, camp, wind, frost and snow')
+}
+
 // Measure the real capped ticker in steady rain, after twelve warm-up frames.
 async function measure(page,room) {
   return page.evaluate(async room=>{
@@ -267,6 +417,7 @@ try {
   if(record) await mkdir(dir)
   browser=await chromium.launch({channel:'chrome',args:['--enable-precise-memory-info']})
   const results={chrome:browser.version(),sizes,seed,frames:{},performance:{}}
+  const hashes={}
   for(const [name,width,height] of sizes) {
     const mobile=name==='mobile'
     const page=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:mobile?3:1})
@@ -292,9 +443,11 @@ try {
           } else {
             const base=originals.get(file)
             assert.deepEqual(info,{...base,width:base.width*preview,height:base.height*preview},file)
-            if(preview===4 && room==='coast') {
-              const sample=dir+'/buildings-4x-'+file
-              if(buildingSamples) await writeFile(sample,bytes)
+            if(preview===4 && room==='coast' && !['rain','summer','dark','snow'].includes(scene[0])) {
+              hashes[file]=createHash('sha256').update(bytes).digest('hex')
+            } else if(preview===4 && png) {
+              const sample=dir+(room==='coast'?samplePrefix(4):roomPrefix)+file
+              if(room==='coast'?terrainSamples:roomSamples) await writeFile(sample,bytes)
               else assert.ok(bytes.equals(await readFile(sample)),sample)
             } else if(scene[0]==='rain') {
               const sample=dir+samplePrefix(preview)+file
@@ -307,10 +460,12 @@ try {
     }
     if(!record) {
       const sleeping=Buffer.from(await verifySwitch(page),'base64')
-      const path=dir+'/preview-4x-'+name+'-bedroom-sleep.png'
-      if(samples===4) await writeFile(path,sleeping)
+      const path=dir+roomPrefix+name+'-bedroom-sleep.png'
+      if(roomSamples) await writeFile(path,sleeping)
       else assert.ok(sleeping.equals(await readFile(path)),path)
       await verifyBuildings(page)
+      await verifyTerrain(page)
+      await verifyRooms(page,name)
     }
     const stats=results.performance[name]=[]
     if(!quick) for(const room of rooms) {
@@ -325,7 +480,10 @@ try {
   if(record) await writeFile(dir+'/baseline.json',JSON.stringify(results,null,2)+'\n')
   else {
     assert.deepEqual(results.frames,JSON.parse(await readFile(dir+'/baseline.json')).frames)
-    if(samples && !quick) await writeFile(dir+samplePrefix(samples).slice(0,-1)+'.json',JSON.stringify({
+    const path=dir+'/terrain-4x-hashes.json'
+    if(terrainSamples) await writeFile(path,JSON.stringify(hashes,null,2)+'\n')
+    else assert.deepEqual(hashes,JSON.parse(await readFile(path)))
+    if((samples || roomSamples) && !quick) await writeFile(dir+(roomSamples?roomPrefix:samplePrefix(samples)).slice(0,-1)+'.json',JSON.stringify({
       chrome:results.chrome,performance:results.performance
     },null,2)+'\n')
   }

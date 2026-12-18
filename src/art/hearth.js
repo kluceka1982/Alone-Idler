@@ -1,11 +1,13 @@
 import { dozingCat } from './cat.js'
 import { fire, steam } from './interior.js'
 import { stove } from './study.js'
+import { stud } from './roomMaterials4.js'
 
 const ink='#100e1d', gold='#ffc069', piping='#e88a47'
 
 // The feet, padded back and arms share a centre line with the wool seat.
-function armchair({rect,line,poly,oval,gradient}) {
+function armchair(p) {
+  const {rect,line,poly,oval,gradient}=p
   oval('#0809188c',3,0,53,7)
   for(const x of [-32,26]) {
     rect(ink,x,-16,8,18)
@@ -29,6 +31,14 @@ function armchair({rect,line,poly,oval,gradient}) {
       }
       oval('#602032',x,y,3,2)
       rect('#e68445',x-1,y-1,2,2)
+      if(p.density===4) {
+        for(const d of [-1,1]) {
+          line('#40192c',x,y,x+8*d,y+9,.5)
+          line('#ffd08388',x,y+1,x+8*d,y+10,.5)
+          for(let j=1;j<8;j+=1.5) rect('#f0a563',x+j*d,y+j+.75,.5,.5)
+        }
+        stud(p,x,y,1.25)
+      }
     }
   }
   for(const d of [-1,1]) {
@@ -73,17 +83,34 @@ function armchair({rect,line,poly,oval,gradient}) {
     oval('#dc6032',x,-38,3,3)
     rect(gold,x-2,-40,3)
     rect('#ff984b',x-5,-29,2,9)
+    if(p.density===4) {
+      for(let i=0;i<32;i++) {
+        const t=i*Math.PI/16
+        line('#ffb961',x+8*Math.cos(t),-38+7*Math.sin(t),x+8.5*Math.cos(t+.09),-38+7.5*Math.sin(t+.09),.5)
+      }
+      stud(p,x,-38,2)
+      for(let i=-5;i<5;i+=1.25) line(i<0?'#f787454d':'#34122666',32*d+i,-73,32*d+i,-51,.5)
+    }
+  }
+  if(p.density===4) {
+    for(let i=0;i<18;i++) {
+      const b=-12+Math.sin(i/5)*2
+      rect('#ffecae',6+i,-32,.25,32+b)
+      for(let j=0;j<7;j++) rect('#8d433a88',6+i,b-2-j*2,.75,.25)
+      line(gold,6+i,b,5+i,b+3+i%3,.5)
+    }
+    for(let i=-22;i<22;i+=1.5) rect('#ffa05e',i,-18,.75,.5)
   }
 }
 
 function at(p,x,y,draw) {
   p.ctx.save()
-  p.ctx.translate(x,y)
+  p.ctx.translate(x*(p.density??1),y*(p.density??1))
   draw()
   p.ctx.restore()
 }
 
-function knitting({rect,oval,line},x,y) {
+function knitting({rect,oval,line,density},x,y) {
   oval('#0a091a91',x+5,y,31,5)
   oval(ink,x,y-17,21,6)
   for(const a of [-6,0]) {
@@ -96,6 +123,12 @@ function knitting({rect,oval,line},x,y) {
     oval(c,x+a,y+b,8)
     for(let i=-6;i<=0;i+=3) line(rim,x+a+i,y+b+3,x+a+i+6,y+b-5)
     line(rim,x+a-6,y+b-3,x+a,y+b-7)
+    if(density===4) for(let i=-6;i<=4;i+=1.25) {
+      const u=x+a+i,v=y+b-i/2
+      line(rim,u-1.5,v-3,u+1,v,.5)
+      line('#32182a88',u,v-3,u+2,v,.5)
+      line(rim,u+1,v,u+2,v+3,.5)
+    }
   }
   rect(ink,x-20,y-16,41,17)
   for(let i=0;i<5;i++) {
@@ -104,6 +137,14 @@ function knitting({rect,oval,line},x,y) {
     for(let a=-18+i%2*3;a<17;a+=6) rect('#c4723e',x+a,b,4,2)
   }
   rect(gold,x-20,y-17,40)
+  if(density===4) for(let i=0;i<7;i++) {
+    const b=y-15+2*i
+    for(let a=-18+i%2*2;a<17;a+=4) {
+      rect('#482021',x+a,b,4,.5)
+      rect('#ec934b',x+a,b+.5,2,.5)
+      rect('#3c1e24',x+a+3,b,.5,2)
+    }
+  }
   for(let i=0;i<37;i++) {
     const b=y+1+Math.round(3*Math.sin(i/4))
     rect('#411829',x+29+i,b,1,2)
@@ -121,7 +162,7 @@ export function hearth(p,{stove:x,chair,floor,seat}) {
   knitting(p,Math.min(x,Math.round(x/2)+23),seat+26)
 }
 
-export function firelight(p,{stove:x,chair,floor,seat},time) {
+export function firelight(p,{stove:x,chair,floor,seat},time,withCat=true) {
   at(p,x,floor,()=>{
     fire(p,6,-37,time)
     p.ctx.globalCompositeOperation='screen'
@@ -130,5 +171,5 @@ export function firelight(p,{stove:x,chair,floor,seat},time) {
     p.ctx.globalCompositeOperation='source-over'
     steam(p,25,-111,time*0.9,0.42)
   })
-  at(p,chair,seat-35,()=>dozingCat(p,time))
+  if(withCat) at(p,chair,seat-35,()=>dozingCat(p,time))
 }

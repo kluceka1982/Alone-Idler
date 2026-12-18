@@ -1,10 +1,13 @@
 import { surface } from './pixels.js'
+import { roomGrid } from './roomArt.js'
+import { stud, oak } from './roomMaterials4.js'
 
 const ink='#100f19', edge='#e3a65c', brass='#a45b25', cream='#ffe59b'
 const blue='#244565', sea='#4978a0', sky='#9abdd1'
 const colours={ wood:'#b85939', fish:'#457e98', ships:'#866496', lit:'#d79637' }
 
-function bench({rect,line,oval},x,y) {
+function bench(p,x,y) {
+  const {rect,line,oval}=p
   for (const a of [-26,19]) {
     rect(ink,x+a,y+3,8,33)
     rect('#79402a',x+a+1,y+4,5,30)
@@ -32,9 +35,19 @@ function bench({rect,line,oval},x,y) {
   line(sky,x-13,y-11,x-9,y-5)
   oval(edge,x-21,y-8,2)
   for(let i=0;i<4;i++) oval('#d69253',x-11+i*5,y+20-i%2,3,1)
+  if(p.density===4) {
+    for(let i=-26;i<4;i+=5) {
+      rect('#613126',x+i,y+3+i%2,4,.5)
+      rect('#ed9953',x+i,y+4,2,.25)
+    }
+    for(let i=-3;i<=8;i+=1.5) line('#262937',x+13,y+i,x+17,y+i+1,.5)
+    rect('#b9cbcb',x+9,y-4,.75,12)
+    stud(p,x+15,y+12,2)
+    rect(cream,x-22,y-6,7,.5)
+  }
 }
 
-function ship({line,poly,rect},x,y) {
+function ship({line,poly,rect,density},x,y) {
   line(ink,x-14,y-6,x+13,y-6,2)
   poly('#853721',x-13,y-5,x+13,y-5,x+8,y-1,x-10,y-1)
   rect(edge,x-11,y-5,21)
@@ -47,9 +60,17 @@ function ship({line,poly,rect},x,y) {
   }
   poly('#ffedba',x+6,y-21,x+13,y-8,x+6,y-8)
   rect('#d45335',x-11,y-26,6,3)
+  if(density===4) {
+    for(const d of [-1,1]) {
+      line('#eda85d',x+4,y-22,x+d*13,y-6,.5)
+      line('#b57d49',x-4,y-24,x+d*13,y-6,.25)
+    }
+    for(let i=-9;i<9;i+=3) rect('#ffe5a4',x+i,y-4,1,.75)
+    rect('#eea75a',x-10,y-2,18,.5)
+  }
 }
 
-function flowers({rect,line,oval},x,y) {
+function flowers({rect,line,oval,density},x,y) {
   for (let i=-3;i<=3;i++) {
     const a=x+i*4, b=y-16-(i*i+4*i+20)%7
     line('#41552d',x+i*3,y-6,a,b,2)
@@ -58,6 +79,11 @@ function flowers({rect,line,oval},x,y) {
     oval(ink,a,b,4,3)
     oval(i%2?'#bd4554':'#ef925d',a,b,3,2)
     rect('#ffd590',a-1,b-2,2,2)
+    if(density===4) {
+      for(let j=0;j<5;j++) oval(i%2?'#ed7475':'#ffb475',a+2*Math.cos(j*1.26),b+1.5*Math.sin(j*1.26),1,.75)
+      oval('#ffc765',a,b,1)
+      line('#c4c56f',a-4,b+4,a,b+6,.5)
+    }
   }
   rect(ink,x-16,y-10,32,10)
   rect('#9a4832',x-14,y-9,28,8)
@@ -65,7 +91,22 @@ function flowers({rect,line,oval},x,y) {
   for(let i=-12;i<=12;i+=4) rect('#662c24',x+i,y-6,1,5)
 }
 
-export function curtain({rect},x,y,dir,h) {
+export function curtain({rect,line,density},x,y,dir,h) {
+  if(density===4) {
+    for(let i=0;i<h;i+=.25) {
+      const t=i/h,w=6+14*Math.abs(1-t*1.6)
+      const trim=i>h-3 || Math.abs(t-.64)<.018
+      for(let j=0;j<w;j+=.25) {
+        const fold=3*j/w, u=fold%1
+        const c=trim?(u<.4?'#ffe9a7':'#ba6534'):
+          ['#13213c','#27466d','#5590ac','#81b3c1','#497b9b','#355879','#25416c','#162944'][Math.floor(u*8)]
+        rect(c,x+j*dir,y+i,.25,.25)
+        if(i%1===0) rect('#130e2a38',x+j*dir,y+i,.25,.25)
+      }
+    }
+    for(let i=0;i<14;i++) line(i%2?edge:cream,x+i*dir,y+h-1,x+i*dir,y+h+i%3,.5)
+    return
+  }
   for(let i=0;i<h;i++) {
     const t=i/h
     const width=Math.round(6+14*Math.abs(1-t*1.6))
@@ -79,24 +120,25 @@ export function curtain({rect},x,y,dir,h) {
 
 // Hang only the linen the keeper has put up. The top and the brass tie
 // stay fixed, with a little more play in the free hem below the tie.
-export function createCurtains(pane) {
+export function createCurtains(pane,density=1) {
   const {x,y,width,height}=pane
-  const cloth=surface(20,height+3)
+  const cloth=density===4?roomGrid(20,height+3):surface(20,height+3)
   curtain(cloth,0,0,1,height)
-  return (p,{storm,thunderstorm,wind,time,motion},withFlowers)=>{
+  return (p,{storm,thunderstorm,wind,time,motion},withFlowers,side)=>{
     const draft=motion ? Math.max(storm,0.65*thunderstorm)*wind : 0
     const ctx=p.ctx
     for(const dir of [1,-1]) {
+      if(side && side!==dir) continue
       ctx.save()
-      ctx.translate(x+(dir===1?0:width)-5*dir,y-3)
+      ctx.translate((x+(dir===1?0:width)-5*dir)*density,(y-3)*density)
       ctx.scale(dir,1)
       if(!draft) ctx.drawImage(cloth.canvas,0,0)
       else for(let row=0;row<height+3;row+=3) {
         const t=row/height
         const loose=t<0.64 ? 2*Math.sin(Math.PI*t/0.64) : 11*(t-0.64)
         const wave=0.46+0.54*Math.sin(3.1*time-4*t+dir)+0.26*Math.sin(5.3*time-7*t)
-        const offset=Math.round(dir*loose*draft*wave)
-        ctx.drawImage(cloth.canvas,0,row,20,3,offset,row,20,3)
+        const offset=Math.round(dir*loose*draft*wave*density)
+        ctx.drawImage(cloth.canvas,0,row*density,20*density,3*density,offset,row*density,20*density,3*density)
       }
       ctx.restore()
     }
@@ -122,6 +164,12 @@ export function fittings(p,l,w) {
       for (const dy of [3,6,22,25]) rect(edge,x,shelf-dy,6)
       rect(cream,x+1,shelf-18,4,6)
       rect('#9b5031',x+2,shelf-16,2,2)
+      if(p.density===4) {
+        rect('#f6b35a',x+.5,shelf-28,.5,27)
+        rect('#22152885',x+5,shelf-29,1.5,29)
+        for(let j=0;j<=i;j++) rect(cream,x+1+j*.75,shelf-10,.5,2)
+        rect(brass,x+1,shelf-19,4,.5)
+      }
     }
   }
   if (w.pieces.curtains?.shown) {
@@ -150,7 +198,7 @@ export function fittings(p,l,w) {
   })
 }
 
-export function bedsideLamp({rect,oval,poly},x,y) {
+export function bedsideLamp({rect,oval,poly,line,density},x,y) {
   oval(ink,x,y-2,10,3)
   oval(brass,x,y-3,9,2)
   rect(edge,x-7,y-4,14)
@@ -165,9 +213,16 @@ export function bedsideLamp({rect,oval,poly},x,y) {
   poly(cream,x-3,y-28,x+1,y-28,x+3,y-16,x-5,y-16)
   rect('#fff4bb',x-13,y-16,27,2)
   rect(edge,x-8,y-29,16)
+  if(density===4) {
+    for(let i=-8;i<=8;i+=2) line('#81331f77',x+i,y-29,x+i*1.55,y-16,.5)
+    rect('#fffeda',x-8,y-28,16,.5)
+    rect(brass,x-13,y-14,27,.5)
+    rect(cream,x-1,y-13,.5,9)
+  }
 }
 
-export function nightstand({rect,oval},x,y) {
+export function nightstand(p,x,y) {
+  const {rect,oval}=p
   for (const dx of [-16,10]) {
     rect(ink,x+dx,y-9,7,10)
     rect('#814332',x+dx+2,y-9,3,8)
@@ -183,6 +238,13 @@ export function nightstand({rect,oval},x,y) {
   rect(ink,x-18,y-31,37,6)
   rect('#af572c',x-17,y-30,35,3)
   rect(cream,x-17,y-30,32)
+  if(p.density===4) {
+    oak(p,x-17,y-30,35,4)
+    for(const top of [y-25,y-15]) {
+      oak(p,x-14,top,29,7)
+      stud(p,x,top+3,1.75)
+    }
+  }
 }
 
 export function seascape({rect,oval,poly,line},x,y) {

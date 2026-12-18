@@ -6,6 +6,9 @@ import { bedroomWall, candle } from './bedroomWall.js'
 import { hearth, firelight } from './hearth.js'
 import { bedroomPieces } from '../game/workshop.js'
 import { bedDetail } from './bedDetail.js'
+import { inset, movingDetail, roomArt } from './roomArt.js'
+import { rug4 } from './roomMaterials4.js'
+import { dozingCat } from './cat.js'
 
 const ink='#141323', honey='#ffcb74', wood='#86412c', cream='#ffe3ac'
 
@@ -27,7 +30,7 @@ export function bedroomLayout(w,h) {
 function cot(p,x,y,sleeping) {
   const {rect,poly,oval,line,ctx}=p
   ctx.save()
-  ctx.translate(x,y)
+  ctx.translate(x*(p.density??1),y*(p.density??1))
   oval('#0d0e1aa6',77,0,85,9)
   // Turned posts, pine rails and a down pillow.
   for(const a of [0,143]) {
@@ -63,6 +66,15 @@ function cot(p,x,y,sleeping) {
     poly('#bd572b',19,-47,21,-54,30,-59,40,-57,43,-53,30,-52)
     line('#ee9742',20,-49,40,-57,2)
     oval(cream,16,-45,3)
+    if(p.density===4) {
+      for(let i=0;i<9;i++) {
+        line('#f5ca91',28+i,-49,24+i,-42,.5)
+        line('#edcda0',34+i,-39,38+i,-34-i%3,.5)
+        line('#762e21',22+i*2,-52-i/2,23+i*2,-50-i/2,.5)
+      }
+      line('#4f2621',38,-44,40,-43,.5)
+      line('#4f2621',40,-43,43,-44,.5)
+    }
   }
   const top=sleeping ? -47 : -39
   poly(ink,49,top,68,top-2,96,-40,133,-38,143,-33,143,-14,46,-14)
@@ -90,7 +102,8 @@ function cot(p,x,y,sleeping) {
   ctx.restore()
 }
 
-function runner({rect,line,poly},x,y,radius) {
+function runner({rect,line,poly,density},x,y,radius) {
+  if(density===4) return rug4({rect,line,poly},x,y,radius-5,36,false,true)
   for(let i=0;i<36;i++) {
     const r=radius+Math.floor(i/2)-5
     const edge=Math.min(i,35-i)
@@ -159,6 +172,14 @@ function paint(p,l,shown,sleeping) {
     rect(['#593232','#472733','#62372e'][rand(0,2)],a+1,y-44,11,32)
     rect('#a65d3b',a+1,y-44,1,29)
     for(let i=0;i<5;i++) rect('#2b162b66',a+rand(2,9),y-rand(21,38),1,rand(3,8))
+    if(p.density===4) {
+      rect('#d0874b',a+2,y-42,.5,26)
+      rect('#291226',a+10,y-42,1,26)
+      for(let i=0;i<14;i++) {
+        const x=a+rand(12,38)/4,b=y-rand(24,42)
+        p.line(i%3?'#1f101e77':'#ce794566',x,b,x+.5,b+rand(2,8),.5)
+      }
+    }
   }
   plank(p,0,y-48,w,5)
   plank(p,0,y-17,w,5)
@@ -192,7 +213,7 @@ function furniture(p,l,shown,sleeping) {
   const {bed:x,floor:y}=l
   const {rect,oval,ctx,glow}=p
   ctx.save()
-  ctx.translate(x,y)
+  ctx.translate(x*(p.density??1),y*(p.density??1))
   if(shown.nightstand) {
     oval('#110d1f99',-23,1,23,4)
     nightstand(p,-24,1)
@@ -224,10 +245,10 @@ function furniture(p,l,shown,sleeping) {
 }
 
 export function createBedroom({w,h},layer,detail) {
-  const layout=bedroomLayout(w,h), room=surface(w,h)
+  const layout=bedroomLayout(w,h)
   const {pane,bed,floor,stove,scale}=layout
   const drawGlass=createWindowGlass(pane,layer,'bedroom')
-  const walls=layer('bedroom',room)
+  const art=roomArt('bedroom',layout,layer,detail,(density,sleeping)=>bedDetail(layout,density,sleeping))
   // Draw furniture at native resolution. Scale the finished pixels together
   // so adjacent stitches and the thin iron bars don't blur into each other.
   const front=surface(Math.round(w/scale),Math.round(h/scale))
@@ -243,29 +264,44 @@ export function createBedroom({w,h},layer,detail) {
   light.glow(stove+23,floor-52,103,'#ff752522')
   light.ctx.clearRect(pane.x,pane.y,pane.width,pane.height)
   const evening=layer('bedroom',light)
-  let previous,lastTime
+  const pet=movingDetail(layer,'bedroom',50,32,evening)
+  let lastTime,lastFine
   return {
     pane,
-    showDetail:detail(walls,(density,sleeping)=>bedDetail(layout,density,sleeping)),
+    showDetail:art.showDetail,
     draw(frame,pieces) {
       const {time,sky,sleeping}=frame
       drawGlass(frame)
       evening.alpha=1-sky.daylight*0.85
       const key=[sleeping,...bedroomPieces.map(k=>!!pieces?.[k]?.shown)].join()
-      if(previous!==key) {
-        previous=key
+      art.paint(key,room=>{
         const shown=Object.fromEntries(bedroomPieces.map(k=>[k,pieces?.[k]?.shown]))
         paint(room,layout,shown,sleeping)
-        front.ctx.clearRect(0,0,front.canvas.width,front.canvas.height)
-        furniture(front,local,shown,sleeping)
-        room.ctx.drawImage(front.canvas,0,0,w,h)
-        walls.texture.source.update()
+        if(art.fine) {
+          room.ctx.save()
+          room.ctx.scale(w/front.canvas.width,h/front.canvas.height)
+          furniture(room,local,shown,sleeping)
+          room.ctx.restore()
+          inset(room,bedDetail(layout,4,sleeping))
+        } else {
+          front.ctx.clearRect(0,0,front.canvas.width,front.canvas.height)
+          furniture(front,local,shown,sleeping)
+          room.ctx.drawImage(front.canvas,0,0,w,h)
+        }
         lastTime=undefined
-      }
-      if(lastTime!==time) {
+      })
+      if(lastTime!==time || lastFine!==art.fine) {
         front.ctx.clearRect(0,0,front.canvas.width,front.canvas.height)
-        firelight(front,local,time)
+        firelight(front,local,time,!art.fine)
         warmth.texture.source.update()
+        pet(art.fine,layout.chair-25,layout.seat-Math.round(35*scale)-24,p=>{
+          p.ctx.save()
+          p.ctx.translate(100,96)
+          p.ctx.scale(scale,scale)
+          dozingCat(p,time)
+          p.ctx.restore()
+        })
+        lastFine=art.fine
         lastTime=time
       }
     },

@@ -27,10 +27,10 @@ export async function createScene(canvas, state, controls, ambience, observe) {
   const app = new Application()
   await app.init({ canvas, preference: 'canvas', antialias: false, background: '#121a39' })
   app.ticker.maxFPS = 24
-  let world, ray, glow, sea, shore, land, water, tint, daylight, lastAppearance
-  let sun, moon, moonPixels, moonPhase, updateWeather, updateShadows, updateGround
+  let world, ray, glow, sea, water, tint, daylight, lastAppearance
+  let sun, moon, moonPixels, moonPhase, updateWeather, updateGround
   let cutter, cutting
-  let forest, trees, front, particles, showBuildings, landing, mirror
+  let front, particles, showIsland, mirror, terrainCache
   const fireflies = createFireflies()
   const frame = createSceneFrame()
   const particleStep = createParticleStep()
@@ -77,48 +77,64 @@ export async function createScene(canvas, state, controls, ambience, observe) {
     ray.anchor.set(0,0.5)
     const { layout } = view
     const base = island(layout,state.light>0,state.levels.pier,state.plot,state.readyAt !== null,date.season)
-    shore = surface(layout.width,layout.height)
     mirror = surface(layout.width,layout.height)
-    updateShadows = islandShadows(base.land.canvas,shore,layout)
-    trees = base.trees
-    forest = layer('forest',trees.pixels)
-    land = layer('island',shore)
+    const terrainKey=[w,h,layout.end,date.season].join()
+    if(terrainCache?.key!==terrainKey) terrainCache=null
     cutting = surface(40,36)
     cutting.ctx.translate(12,32)
     cutter = layer('woodcutter',cutting)
-    function mount({house,glass,shade,scale}) {
+    function mount({house,glass,shade,scale},terrain) {
+      const {land,front,trees}=terrain
+      const forest=layer('forest',trees.pixels)
+      const shore=surface(land.canvas.width,land.canvas.height)
+      const shadows=islandShadows(land.canvas,shore,terrain.bounds??layout,scale)
+      const ground=layer('island',shore)
+      const landing=layer('landing',front)
       const walls=layer('house',house)
       const shadow=layer('house',shade)
       const chamber=layer('gallery',glass)
-      const sprites=[walls,shadow,chamber]
+      const sprites=[forest,ground,landing,walls,shadow,chamber]
       for(const sprite of sprites) sprite.scale.set(1/scale)
       function place(sprite,pixels,{x,y}) {
         sprite.position.set(x+(pixels.x??-layout.originX),y+(pixels.y??-layout.originY))
       }
-      return {walls,chamber,sprites,position(current) {
+      function position(current) {
+        forest.position.set(current.x-48,current.landY)
+        place(ground,land,current)
+        place(landing,front,current)
         place(walls,house,current)
         place(shadow,house,current)
         place(chamber,glass,current)
         const {sky,rain,storm,thunderstorm,flash}=current
         shadow.alpha=(0.36*(1-sky.daylight)+0.16*(1-sky.direct)+0.08*rain+
           0.1*storm+0.15*thunderstorm)*(1-flash*0.6)
-      }}
+      }
+      function update(current,changed) {
+        if(trees.sway(current.wind*(1+current.storm))) forest.texture.source.update()
+        if(shadows(current,changed)) ground.texture.source.update()
+        if(changed) for(const sprite of [walls,chamber,landing]) sprite.texture.source.update()
+      }
+      function reflect(ctx) {
+        // The wave sampler uses the unshaded island on its original grid.
+        for(const {canvas,x=-layout.originX,y=-layout.originY} of [land,house,glass,front]) {
+          ctx.drawImage(canvas,layout.originX+x,layout.originY+y,canvas.width/scale,canvas.height/scale)
+        }
+      }
+      return {walls,sprites,position,update,reflect}
     }
-    const original=mount({...base,shade:houseShade(base.house,layout,state.plot),scale:1})
+    const original=mount({...base,shade:houseShade(base.house,layout,state.plot),scale:1},base)
     const sample=detail(original.walls,towerDetail)
-    let fine,active
-    landing = layer('landing',base.front)
+    let fine,active,switched
     function reflectIsland() {
       const {ctx}=mirror
       ctx.clearRect(0,0,layout.width,layout.height)
-      ctx.drawImage(base.land.canvas,0,0)
-      for(const sprite of [active.walls,active.chamber]) {
-        ctx.drawImage(sprite.texture.source.resource,sprite.x-land.x,sprite.y-land.y,sprite.width,sprite.height)
-      }
-      ctx.drawImage(base.front.canvas,0,0)
+      active.reflect(ctx)
     }
-    showBuildings=(scale,current)=>{
-      if(scale===4) fine??=mount(base.fineBuildings())
+    showIsland=(scale,current)=>{
+      if(scale===4 && !fine) {
+        terrainCache??={key:terrainKey,pixels:base.fineTerrain()}
+        fine=mount(base.fineBuildings(),terrainCache.pixels)
+      }
       const next=scale===4?fine:original
       next.position(current)
       sample(scale===4?1:scale,current.x,current.y)
@@ -126,13 +142,15 @@ export async function createScene(canvas, state, controls, ambience, observe) {
       for(const sprite of original.sprites) sprite.visible=next===original
       if(fine) for(const sprite of fine.sprites) sprite.visible=next===fine
       active=next
+      switched=true
       reflectIsland()
     }
     updateGround=current=>{
-      if(!base.settle?.(current)) return false
-      for(const sprite of [active.walls,active.chamber,landing]) sprite.texture.source.update()
-      reflectIsland()
-      return true
+      const fineChanged=active===fine && terrainCache.pixels.settle(current)
+      const changed=base.settle?.(current) || fineChanged
+      active.update(current,changed || switched)
+      switched=false
+      if(changed) reflectIsland()
     }
     const halo = surface(75,75)
     halo.glow(37,37,37,'#ffbb3c70')
@@ -172,8 +190,6 @@ export async function createScene(canvas, state, controls, ambience, observe) {
     }
     world.x = current.x
     world.y = current.y
-    for (const sprite of [land,landing]) sprite.position.set(current.landX,current.landY)
-    forest.position.set(current.x-48,current.landY)
     if (inside !== controls.inside || upstairs !== controls.bedroom) {
       inside = controls.inside
       upstairs = controls.bedroom
@@ -190,7 +206,7 @@ export async function createScene(canvas, state, controls, ambience, observe) {
     // continue on their original grid.
     const resolution = controls.detailScale
     if(app.renderer.resolution!==resolution) app.renderer.resize(world.w,world.h,resolution)
-    showBuildings(resolution,current)
+    showIsland(resolution,current)
     if(upstairs) bedroom.showDetail(resolution,0,0,current.sleeping)
     else if(inside) room.showDetail(resolution)
     if (!inside) controls.positionDoor(current,world)
@@ -209,12 +225,8 @@ export async function createScene(canvas, state, controls, ambience, observe) {
     sun.alpha = sky.sunAlpha*sky.direct
     sun.position.set(Math.round(world.w*sky.sunX),
       Math.round(world.horizon-16-(world.horizon-16-world.noonY)*sky.elevation))
-    const sight=updateWeather(current)
-    if (!inside) {
-      const changed=updateGround(current)
-      if(trees.sway(current.wind*(1+current.storm))) forest.texture.source.update()
-      if(updateShadows(current,changed)) land.texture.source.update()
-    }
+    const sight=updateWeather(current,resolution)
+    if (!inside) updateGround(current)
     animate(sea,world,mirror.canvas,current)
     seasonalLight(sea,world,current)
     drawWonder(sea,world,current)

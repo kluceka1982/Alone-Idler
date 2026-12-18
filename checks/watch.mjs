@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
+import { previewPlugins } from './preview.mjs'
 
-const server=await createServer({server:{host:'127.0.0.1',port:0}})
+const server=await createServer({server:{host:'127.0.0.1',port:0},plugins:previewPlugins})
 await server.listen()
 let browser
 try {

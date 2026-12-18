@@ -7,8 +7,9 @@ import { createServer } from 'vite'
 import { newGame } from '../src/game/state.js'
 import { SERVICE_SHIFT } from '../src/game/supplies.js'
 import { furniture } from '../src/game/workshop.js'
+import { previewPlugins } from './preview.mjs'
 
-const server=await createServer({server:{host:'127.0.0.1',port:0}})
+const server=await createServer({server:{host:'127.0.0.1',port:0},plugins:previewPlugins})
 await server.listen()
 let browser
 try {

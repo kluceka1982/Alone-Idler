@@ -6,6 +6,8 @@ import { drawCat } from './cat.js'
 import { keepsakes } from './discoveries.js'
 import { createCurtains } from './furnishings.js'
 import { reflectedLight, roomLight, roomShadows } from './studyLight.js'
+import { movingDetail, roomArt } from './roomArt.js'
+import { enamel } from './study4.js'
 
 function glass(p,{width,height},{time,rain,sky,wind,particleStep=1},drawDrops) {
   const {ctx,rect,line}=p
@@ -132,32 +134,52 @@ export function createWindowGlass(pane,layer,room) {
 
 export function createInterior(layout,layer,detail) {
   const drawGlass=createWindowGlass(layout.pane,layer,'room')
-  const walls=surface(layout.w,layout.h)
-  const furniture=layer('room',walls)
-  let previous,curtains
+  const art=roomArt('room',layout,layer,detail,scale=>deskDetail(layout,scale))
+  let curtains,linen
   const front=surface(layout.w,layout.h)
   const warmth=layer('room',front)
+  const pet=movingDetail(layer,'room',60,60)
+  const hems=[1,-1].map(()=>movingDetail(layer,'room',52,layout.pane.height+8,warmth))
   return {
     layout,
-    showDetail:detail(furniture,scale=>deskDetail(layout,scale)),
+    showDetail:art.showDetail,
     draw(frame,cat,second,journal,workshop) {
       const appearance=workshop ? [Object.values(workshop.pieces).map(p=>p.shown),workshop.bound.length,workshop.plans.length,workshop.active].join() : ''
-      if(previous!==appearance) {
+      const key=art.fine ? [appearance,second,Object.keys(journal)].join() : appearance
+      art.paint(key,walls=>{
         study(layout,workshop,walls)
-        furniture.texture.source.update()
-        previous=appearance
-      }
+        if(art.fine) {
+          keepsakes(walls,layout,journal)
+          if(second) enamel(walls,layout.second,layout.desk,1)
+        }
+      })
       drawGlass(frame)
       const levels=roomLight(frame)
       roomShadows(front,layout,levels)
-      if(workshop?.pieces.curtains?.shown) {
+      const draped=workshop?.pieces.curtains?.shown
+      if(draped && art.fine) {
+        linen??=createCurtains(layout.pane,4)
+        const {x,y,width}=layout.pane
+        hems.forEach((show,i)=>{
+          const left=i?x+width-40:x-12
+          show(true,left,y-4,p=>{
+            p.ctx.save()
+            p.ctx.translate(-4*left,-4*(y-4))
+            linen(p,frame,i && workshop.pieces.flowers?.shown,i?-1:1)
+            p.ctx.restore()
+          })
+        })
+      } else {
+        for(const show of hems) show(false)
+      }
+      if(draped && !art.fine) {
         curtains??=createCurtains(layout.pane)
         curtains(front,frame,workshop.pieces.flowers?.shown)
       }
       reflectedLight(front,layout,frame,levels)
       fireAndLamp(front,layout,frame.time)
-      keepsakes(front,layout,journal)
-      if(second) {
+      if(!art.fine) keepsakes(front,layout,journal)
+      if(second && !art.fine) {
         const {second:x,desk:y}=layout
         front.oval('#0e1725',x+8,y-7,5)
         front.oval('#9c6846',x+8,y-7,3)
@@ -166,9 +188,10 @@ export function createInterior(layout,layer,detail) {
         front.rect('#7493a5',x-5,y-12,2,10)
         front.oval('#ffe1a3',x,y-14,7,2)
         front.oval('#632e1d',x,y-14,5,1)
-        steam(front,x,y-17,frame.time+0.7,0.82)
       }
-      if(cat) drawCat(front,cat,frame.time)
+      if(second) steam(front,layout.second,layout.desk-17,frame.time+0.7,0.82)
+      if(cat && !art.fine) drawCat(front,cat,frame.time)
+      pet(art.fine && cat,cat?.x-30,cat?.y-44,p=>drawCat(p,{...cat,x:30,y:44},frame.time))
       warmth.texture.source.update()
     },
   }
