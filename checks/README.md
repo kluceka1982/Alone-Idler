@@ -4,8 +4,8 @@
 
 `npm run check:acceptance` startet Chrome mit einem lokalen Vite-Server und isolierten Spielständen. `npm run check:acceptance -- --quick` lässt die Zeitmessung und den Dauerlauf aus.
 
-- Je 156 Kombinationen auf Desktop und im emulierten Hochformat decken 13 Wetter- und Lichtsituationen, Küste und Stube, 0, 1 und 100 % Licht sowie beide Bewegungseinstellungen ab. Geprüft werden Wetterwerte, sichtbare Ebenen, Lichtkegel, Lichtschein, Bildänderungen bei laufender Animation und unveränderte Pixel im Standbild bei fester Spielzeit.
-- Bei Regen und Schneefall vergleicht der Test die Wetterwerte nach Zoomen, Betreten der Stube, Neuladen und Hinausgehen. Dazu gehören auch Frost und die Höhe der Schneedecke.
+- Je 216 Kombinationen auf Desktop und im emulierten Hochformat decken 18 Wetter- und Lichtsituationen, Küste und Stube, 0, 1 und 100 % Licht sowie beide Bewegungseinstellungen ab. Geprüft werden Wetterwerte, sichtbare Ebenen, Lichtkegel, Lichtschein, Bildänderungen bei laufender Animation und unveränderte Pixel im Standbild bei fester Spielzeit.
+- Bei Regen und Schneefall vergleicht der Test die Wetterwerte nach Zoomen, Betreten der Stube, Neuladen und Hinausgehen. Dazu gehören auch Frost und die Höhe der Schneedecke. Im emulierten Hochformat wechselt er in der Stube zusätzlich ins Querformat und zurück und vergleicht dabei Spielstand und Auflösung.
 - An Tag 6251 mit großen Vorräten werden die Höhe der Menüleiste und die Platzierung der Anzeigen bei 16 Fenstergrößen von 320 × 568 bis 1920 × 1080 geprüft. Bei 568 × 320 muss die Seekarte in der Stube unterhalb der Vorratsanzeige frei bleiben. Dazu kommen Ziehen per Touch, Ansichtswechsel, Tastaturfokus, Escape und die Bedienung mit ausgeschalteten Animationen.
 - Zwei echte Tabs wechseln viermal den Vordergrund. Die Prüfung wartet auf den Sichtbarkeitswechsel des Browsers und versetzt die Uhr um neun Stunden, null Sekunden, eine Sekunde und 16 Sekunden. Der Vergleich mit der Spielrechnung umfasst die Achtstundengrenze, das Tagesdatum, Restzeiten, Fänge, Münzen, die Flut und das Neuladen.
 - Der Zeitraffer durchläuft je Größe 100 Inseltage in Schritten von zwei Spielstunden mit 600 Ansichtswechseln. Er prüft die Anzahl der Ticker-Einträge und Grafikobjekte, vergleicht 20 Zwischenstände mit dem Browserspeicher und den Endstand nach dem Neuladen mit fünf gebündelten Achtstundenberechnungen.
@@ -39,6 +39,8 @@ In einer zusätzlichen Stichprobe mit Chrome 159.0.8154.58 im emulierten Hochfor
 | Stube | 16,2 ms | 9,9 ms | 8,7 ms |
 
 ### Echtzeitlauf
+
+Der [Abnahmebericht für 4×](graphics/abnahme.md) ergänzt die älteren Messungen. Für seltene Erscheinungen protokolliert der Test nach der Sichtprüfung den Zeitpunkt und die Art der Beobachtung. Die Kontrollrechnung spielt diese Ereignisse in zeitlicher Reihenfolge nach und prüft die Zeitfenster und die Einmaligkeit unabhängig vom gespeicherten Logbuch.
 
 `npm run check:realtime` startet zwei isolierte Chrome-Profile auf demselben Windows-Rechner. Nach zwei Sekunden Aufwärmzeit laufen die Wachen zwei Stunden parallel mit eingeschalteter Bewegung, Angelauftrag und Ölvorrat. Spieluhr, Wetter und automatische Speicherung laufen in Echtzeit. Für einen kurzen Probelauf lässt sich die Dauer in Minuten über `ALONE_MINUTES` einstellen.
 

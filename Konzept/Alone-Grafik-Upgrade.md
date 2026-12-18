@@ -4,7 +4,7 @@ Ergänzung zum [Spielkonzept](Alone-Konzept.md) und zu [Wetter und Atmosphäre](
 
 Grundlage des Plans ist Version 0.20.3. Die Auflösungen und Arbeitsanteile sind Vorschläge für die Erprobung.
 
-**Stand 0.20.14 · Etappen 1 bis 8.** Der [Bildvergleich](../checks/graphics/vergleich.html) zeigt den Wärter bei der Arbeit, die Tiere, den Küstendienst und die Bedienoberfläche vor und nach Etappe 8. Unter „Spielmenü → Einstellungen → Grafikprobe“ gilt die gewählte Auflösung bis zum Neuladen. [Messwerte und Prüfablauf](../checks/graphics/README.md) dokumentieren die Grundlage für die Schlussabnahme.
+**Etappe 9 · Optimierung und Abnahme.** Der [Bildvergleich](../checks/graphics/vergleich.html) zeigt die Küste und beide Zimmer auf dem Desktop sowie im Hoch- und Querformat. Der [Abnahmebericht](../checks/graphics/abnahme.md) hält Bildvergleich, Zeichenzeiten, Speicherverbrauch und Dauerlauf fest. Seit 0.20.18 startet Alone in 4×. Unter „Spielmenü → Einstellungen → Grafikauflösung“ bleibt das Original in 1× bis zum Neuladen wählbar.
 
 ## 1. Das Zielbild
 
@@ -204,6 +204,8 @@ Die [Dokumentation der Browserprüfungen](../checks/README.md) beschreibt die Ve
 npm test
 npm run build
 npm run check:scene
+npm run check:graphics
+npm run check:graphics -- --final
 npm run check:bedroom
 npm run check:controls
 npm run check:watch

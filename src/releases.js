@@ -1,6 +1,11 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.20.26',
+    title: 'Drei Ansichten',
+    story: 'Ich habe die Zeichnungen von der Küste, der Stube und dem Schlafzimmer nebeneinandergelegt. Unter jedes Blatt habe ich geschrieben, worauf ich beim nächsten Regen achten will.',
+  },
+  {
     version: '0.20.25',
     title: 'Die ersten Zeilen',
     story: 'Ganz vorn in meinen Aufzeichnungen habe ich ein paar Zeilen über die Wache am Steg ergänzt. Als ich die Feder weglegte, stand das Wasser schon wieder hoch an den Pfählen.',

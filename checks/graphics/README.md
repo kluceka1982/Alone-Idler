@@ -1,4 +1,4 @@
-# Alone · Grafikproben 0.20.14
+# Alone · Grafikproben und Abnahme
 
 [Direkter Bildvergleich](vergleich.html) · [Konzept](../../Konzept/Alone-Grafik-Upgrade.md) · [Bestehende Browserprüfungen](../README.md)
 
@@ -122,7 +122,13 @@ Vor Übernahme der neuen Prüfsummen wurden die 76 Szenen beider Versionen neben
 
 Die [Regenmessung in Chrome](figures-4x.json) erreichte 23,71 bis 23,75 Bilder/s bei voller Partikeldichte. Die Zeichenzeit am 95. Perzentil lag für Küste, Stube und Schlafzimmer auf dem Desktop bei 4,8, 3,9 und 3,6 ms, im emulierten Hochformat bei 8,5, 7,7 und 6,1 ms. Andere Browserprüfungen liefen teilweise gleichzeitig. Für beide Formate bestanden jeweils 216 Kombinationen aus Wetter, Licht, Bewegung und Ansicht sowie 100 simulierte Inseltage mit 600 Raumwechseln. Ein echtes Telefon und zwei Stunden in Echtzeit stehen noch aus.
 
+## Etappe 9 · Optimierung und Abnahme
+
+Der [Abnahmebericht](abnahme.md) enthält den Vergleich der beiden Grafikstände, die Speicherstichproben nach Raumwechseln und die Ergebnisse der Dauerläufe. Im [Bildvergleich](vergleich.html) öffnet „Schlussabnahme“ alle drei Ansichten nebeneinander in 1× und 4×. Die Bilder dokumentieren den damaligen Stand. Spätere Änderungen wie der eigene Ofen im Schlafzimmer haben separate Prüfsummen.
+
 ## Nachprüfen
+
+- `npm run check:graphics -- --final` ergänzt den normalen Grafiktest. Er vergleicht Spielstand, Kamera und Trefferflächen in drei Formaten und prüft das Fensterbild mit und ohne Auslassen der verdeckten Effekte. Anschließend zählt er nach 400 Wechseln durch alle drei Ansichten die vorhandenen Texturen und misst Regen, Schnee und Gewitter. Mit `--quick` entfallen die Zeitmessungen.
 
 - `npm run check:graphics` vergleicht die 52 Ausgangsbilder, sechs Regenbilder und zwei Schlafbilder in 4×. Sturm, abtropfende Dächer, Raureif und Nieselregen ergänzen die Reihe um 24 Aufnahmen. Für [70 Ansichten und 44 Fensterscheiben](figures-4x-hashes.json) in 4× liegen Prüfsummen vor. Der Test vergleicht Spielzustand, Körperhaltung, Katzenverhalten, Wetter, Licht, Kameradaten und Trefferflächen in beiden Durchläufen und misst die Leistung mit 4×.
 - Bei beiden Steglängen prüft der Test Standplatz, Bohlenstruktur, Pfosten, Laterne und Platz für die Flaschenpost. Hinzu kommen Axt und Hackklotz, der Sitzplatz am Feuer, Windstille nach einer Böe und der Wechsel von Raureif zu Schnee und zurück. Die Prüfungen der fünf Bauzustände, der Kammer bei 0, 1, 50 und 100 %, der sechs Linsenstufen und der Wolldecke nach dem Aufwachen bleiben erhalten.
