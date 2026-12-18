@@ -18,12 +18,13 @@ const ink='#141323', honey='#ffcb74', wood='#86412c', cream='#ffe3ac'
 export function bedroomLayout(w,h) {
   const scale=Math.min(1.1,w/380)
   const extra=w-380*scale
-  const stove=Math.round(42*scale+extra*0.32)
-  const chair=stove+Math.round(89*scale)
+  const anchor=Math.round(42*scale+extra*0.32)
+  const stove=anchor+Math.round(9*scale)
+  const chair=anchor+Math.round(89*scale)
   const bed=Math.round(222*scale+extra*0.58)
   const floor=Math.round(h*0.72)-Math.round(Math.max(0,325-h)*0.14)
   const seat=floor+Math.round(18*scale)
-  const left=stove+Math.round((h>355?17:39)*scale)
+  const left=anchor+Math.round((h>355?17:39)*scale)
   const width=bed-left+Math.round(12*scale)
   const bottom=floor-Math.round(69*scale), y=Math.max(36,Math.min(76,Math.round(h*0.15)),bottom-206)
   const pane={x:left,y,width,height:bottom-y,bottom,cols:width<145?3:5,rows:Math.max(2,Math.round((bottom-y)/49))}
@@ -189,7 +190,7 @@ function paint(p,l,shown,sleeping) {
   const {bed:x,floor:y,pane,w,h,scale,chair}=l
   const {rect,oval}=p
   const rand=random(711)
-  const lights=[[l.stove,y-60,100]]
+  const lights=[[l.stove,y-35*scale,80*scale]]
   if(p.density!==4) lights.unshift([x+62,y-60,112],[x-30,y-57,125])
   masonry(p,l,rand,lights)
   for(let a=0;a<w;a+=13) {
@@ -248,7 +249,7 @@ function furniture(p,l,shown,sleeping) {
     for(const a of [4,147]) contact(p,a,4,8)
     if(shown.nightstand) for(const a of [-37,-11]) contact(p,a,1,5)
     for(const a of [-29,29]) contact(p,l.chair-x+a,l.seat-y+2,8)
-    contact(p,l.stove-x,11,34)
+    contact(p,l.stove-x,9,27)
   }
   if(shown.nightstand) {
     oval('#110d1f99',-23,1,23,4)
@@ -301,9 +302,9 @@ export function createBedroom({w,h},layer,lightLayer) {
   local.pane={x:pane.x/scale,width:pane.width/scale,cols:pane.cols}
   const sx=w/front.canvas.width,sy=h/front.canvas.height
   const place=p=>layer('bedroom',p)
-  // Only the stove, its pool of light and the steam move on this layer.
-  const left=local.stove-64,top=local.floor-140
-  const lighting=weatherLayer(place,front,()=>weatherSurface(136,164))
+  // Only the little fire and its reflection move on this layer at 4×.
+  const left=local.stove-48,top=local.floor-72
+  const lighting=weatherLayer(place,front,()=>weatherSurface(96,92))
   const shade=weatherBuffer(layer,'bedroom',w,h)
   const reflections=lightLayer('bedroom',0,local.floor-130,local.bed+124,224,sx,sy)
   const pet=movingDetail(layer,'bedroom',50,32,shade(false).sprite)
@@ -323,7 +324,7 @@ export function createBedroom({w,h},layer,lightLayer) {
           roomShadows(light,layout,{shade:1})
           light.ctx.save()
           light.ctx.globalCompositeOperation='destination-out'
-          light.glow(stove+6*scale,floor-46*scale,86*scale,'#ffffffed')
+          light.glow(stove,floor-35*scale,68*scale,'#ffffffed')
           light.ctx.restore()
         }
         else {
@@ -332,7 +333,7 @@ export function createBedroom({w,h},layer,lightLayer) {
           light.rect('#100d291c',0,0,w,h)
           for(const a of [0,w]) light.glow(a,h*0.6,Math.round(w*0.18),'#080d2266')
           light.glow(bed+46,floor-42,158,'#ff7b2226')
-          light.glow(stove+23,floor-52,103,'#ff752522')
+          light.glow(stove+10*scale,floor-35*scale,82*scale,'#ff752522')
           light.ctx.clearRect(pane.x,pane.y,pane.width,pane.height)
         }
         evening.texture.source.update()

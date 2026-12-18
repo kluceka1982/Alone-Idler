@@ -1,6 +1,4 @@
 import { dozingCat } from './cat.js'
-import { fire, steam } from './interior.js'
-import { stove } from './study.js'
 import { stud } from './roomMaterials4.js'
 
 const ink='#100e1d', gold='#ffc069', piping='#e88a47'
@@ -153,24 +151,118 @@ function knitting({rect,oval,line,density},x,y) {
   }
 }
 
+// A small enamelled stove with a round fire door and a narrow, offset flue.
+// The stone slab rests on the local floor line.
+function bedroomStove(p,floor) {
+  const {rect,oval,line,poly}=p
+  const fine=p.density===4
+  const edge=fine?.5:1
+  for(const [w,c] of [[14,ink],[10,'#303443'],[6,'#1c2030'],[2,'#45404a']]) {
+    rect(c,-21-w/2,-floor,w,floor-87)
+    poly(c,-21-w/2,-87,-21+w/2,-87,w/2,-70,-w/2,-70)
+    rect(c,-w/2,-70,w,12)
+  }
+  rect('#976647',-17,-floor,edge,floor-87)
+  line('#c58b56',-17,-86,4,-69,edge)
+  for(let b=-89;b>-floor;b-=43) {
+    rect(ink,-29,b,16,5)
+    rect('#535260',-28,b+1,14,2)
+    rect('#cd8750',-18,b+1,3)
+  }
+
+  // Slate plinth and short splayed feet.
+  oval('#0b0a1c99',0,8,35,5)
+  poly(ink,-25,-6,25,-6,30,4,30,10,-30,10,-30,4)
+  poly('#75605a',-24,-5,24,-5,28,4,-28,4)
+  rect('#3d3843',-28,4,56,4)
+  rect('#bd8455',-28,4,56)
+  for(const d of [-1,1]) {
+    line(ink,d*12-3,-14,d*16-3,-3,6)
+    line('#57505a',d*12-1,-12,d*16-1,-2,2)
+    rect(ink,d*16-5,-2,10,3)
+    rect('#b16a3f',d*16-3,-2,5,edge)
+  }
+
+  // A rounded belly below the stepped cap. The warm rim faces the chair.
+  for(const [r,c] of [[23,ink],[21,'#373947'],[19,'#182232'],[16,'#253743']]) {
+    oval(c,0,-34,r,r+2)
+  }
+  for(const d of [-1,1]) {
+    const c=d<0?'#687081':'#b26b40'
+    line(c,d*18,-46,d*21,-38,edge)
+    line(c,d*21,-38,d*21,-31,edge)
+    line(c,d*21,-31,d*17,-22,edge)
+  }
+  for(const [y,r] of [[-65,10],[-60,18],[-56,21],[-15,18]]) {
+    rect(ink,-r,y,2*r+1,6)
+    rect('#47404a',1-r,y+1,2*r-1,3)
+    rect('#cb8753',2-r,y+1,2*r-3,edge)
+    rect('#ffcf7e',2,y+1,r-4,edge)
+  }
+  for(const [r,c] of [[17,ink],[15,'#b97945'],[14,'#5d3426'],[13,ink],[11,'#842914']]) oval(c,0,-35,r)
+  for(const y of [-44,-31]) {
+    rect(ink,-20,y,7,5)
+    rect('#946344',-19,y+1,5,2)
+    rect(gold,-19,y+1,4,edge)
+  }
+  rect(ink,14,-38,11,6)
+  rect('#d68544',15,-37,9,2)
+  oval(ink,24,-35,3,4)
+  oval(gold,24,-36,2)
+  for(let a=-6;a<=6;a+=3) rect('#ff9c40',a,-18,1,2)
+  if(fine) {
+    for(let i=0;i<16;i++) {
+      const t=i*Math.PI/8
+      stud(p,14.5*Math.cos(t),-35+14.5*Math.sin(t),.65)
+    }
+    for(const d of [-1,1]) {
+      stud(p,d*15,-53,1)
+      stud(p,d*13,-12,1)
+      line('#92969e',d*18,-44,d*19,-40,.5)
+      line('#bb8157',d*19,-29,d*16,-23,.5)
+    }
+    stud(p,24,-35,2.25)
+    rect('#ffdf9a',-7,-50.5,8,.5)
+    rect('#cea776',-10,-11.5,20,.5)
+  }
+}
+
 export function hearth(p,{stove:x,chair,floor,seat}) {
-  const {oval,glow}=p
-  oval('#0b0a1c99',x,floor+9,51,7)
-  glow(x+13,floor-43,119,'#ff632966')
-  stove(p,{stove:x,floor,narrow:x<57})
+  const {glow}=p
+  glow(x+6,floor-35,90,'#ff63295c')
+  at(p,x,floor,()=>bedroomStove(p,floor))
   at(p,chair,seat,()=>armchair(p))
-  glow(x+34,floor-39,68,'#ff76222e')
+  glow(x+26,floor-32,54,'#ff76222e')
   knitting(p,Math.min(x,Math.round(x/2)+23),seat+26)
 }
 
 export function firelight(p,{stove:x,chair,floor,seat},time,withCat=true) {
-  at(p,x,floor,()=>{
-    fire(p,6,-37,time)
-    p.ctx.globalCompositeOperation='screen'
-    p.glow(6,-53,43,'#ff681e66')
-    p.glow(6,-49,17,'#ffad3077')
-    p.ctx.globalCompositeOperation='source-over'
-    steam(p,25,-111,time*0.9,0.42)
+  at(p,x,floor-35,()=>{
+    const {ctx,line,poly,rect,glow}=p
+    const flicker=.86+.08*Math.sin(5*time)+.05*Math.sin(11*time)
+    for(const i of [-6,-2,3,6]) {
+      const lean=2*Math.sin(i+time*3)
+      const h=12-Math.abs(i)+2*Math.cos(i+time*6)
+      for(const [c,f] of [['#fa5417',1],['#ffae22',.75],['#fff394',.45]]) {
+        const tip=5-h*f
+        poly(c,i-3,5,i-2,1,i+lean,tip,i+2,1,i+3,5)
+      }
+    }
+    for(const d of [-1,1]) {
+      line('#391723',-7,5+d,6,5-d,2)
+      line('#fc7521',-7,5+d,6,5-d,p.fine?.5:1)
+      rect(ink,5*d,-9,1,19)
+      rect('#d37b38',5*d+1,-7,p.fine?.5:1,15)
+    }
+    rect(ink,-11,0,23,1)
+    rect('#d46628',-10,1,21,p.fine?.5:1)
+    ctx.globalAlpha=flicker
+    ctx.globalCompositeOperation='screen'
+    glow(0,0,34,'#ff681e7c')
+    glow(0,1,14,'#ffad3077')
+    ctx.translate(0,40)
+    ctx.scale(1,.24)
+    glow(0,0,46,'#ff92277a')
   })
   if(withCat) at(p,chair,seat-35,()=>dozingCat(p,time))
 }

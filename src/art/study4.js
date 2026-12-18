@@ -14,7 +14,7 @@ function arc({line},c,x,y,w,h,from,to,size=.5) {
   }
 }
 
-// Coordinates relative to the stove top, shared with the bedroom hearth.
+// Coordinates relative to the study stove top.
 export function ironwork(p,top) {
   const {rect,oval,line,poly}=p
   for(const [a,c] of [[-34,'#5d677c'],[-31,'#454857'],[-24,'#1b1b2b'],[-21,'#946345'],[-19,'#ffb255']]) {

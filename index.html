@@ -54,6 +54,17 @@
           <div id="clock"></div>
         </div>
         <div class="wallet frame" aria-label="Vorräte"></div>
+        <aside id="update" class="frame" aria-labelledby="update-title" hidden>
+          <div role="status">
+            <strong id="update-title"></strong>
+            <p id="update-advice" hidden></p>
+            <p id="update-error" hidden></p>
+          </div>
+          <div class="backup-actions">
+            <button type="button" id="update-now"></button>
+            <button type="button" id="update-later"></button>
+          </div>
+        </aside>
       </header>
       <section id="panel" aria-label="Inselsteuerung">
         <div class="toolbar">

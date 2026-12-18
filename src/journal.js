@@ -563,7 +563,7 @@ export function createJournal(state,{view,save,bell,openFeeding}) {
   for(const key of tools) $(key).onclick=()=>open(page===key?reading.page:key)
   for(const el of document.querySelectorAll('.clue')) el.onclick=()=>open(el.id)
   $('journal').onclick=()=>open(reading.page)
-  $('version').onclick=()=>open('history')
+  $('version').onclick=()=>open('history',!$('entries').contains($('update')))
   records.onclick=e=>{
     const target=e.target.closest('button')
     const {action,pin,chapter,filter}=target?.dataset??{}

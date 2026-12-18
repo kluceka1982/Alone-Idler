@@ -21,7 +21,7 @@ export function createAudio() {
   let song = songFor({season:0,night:false}), track
   const voices = new Set()
   let sea, breeze, shower, noise, lastCue, muteTimer
-  let sounds, hearth, stove, purr, glass, spatter, nextGull, nextCreak, nextShutter
+  let sounds, hearth, stove, kettle, purr, glass, spatter, nextGull, nextCreak, nextShutter
   let whistle, roof, wood, water, eaves, lastThunder, nextGale, nextHorn
   let birds, crickets, rustle, howl, campfire
   let calm=0, sleeping=false, nightSea, mutedCoast=false
@@ -92,7 +92,7 @@ export function createAudio() {
     crickets=noiseBand('bandpass',4200,outside,sounds.crickets)
     rustle=noiseBand('lowpass',3900,outside,sounds.rustle)
     howl=noiseBand('lowpass',560,outside,sounds.howl)
-    noiseBand('lowpass',2900,room,sounds.kettle).gain.value=0.11
+    kettle=noiseBand('lowpass',2900,room,sounds.kettle)
     glass=noiseBand('highpass',640,room,sounds.glass)
     spatter=noiseBand('lowpass',3100,room,sounds.spatter)
     purr=noiseBand('lowpass',580,hearth,sounds.purr)
@@ -174,6 +174,7 @@ export function createAudio() {
     fade(stove.frequency,bedroom?1350:2400,0.35)
     fade(purr.frequency,bedroom?360:580,0.35)
     fade(stove.gain,fireLevel,0.35)
+    fade(kettle.gain,bedroom?0:0.11,0.2)
     fade(purr.gain,catLevel,catAction==='startle'?0.06:0.4)
     fade(nightSea.gain,sleeping ? 0.058+0.018*Math.sin(context.currentTime*0.48) : 0,0.7)
     if (sleeping) {

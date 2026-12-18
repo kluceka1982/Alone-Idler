@@ -484,9 +484,57 @@ export function createUI(state, actions) {
   }
 
   const openMenu = setupMenu(state, actions)
-  function openGuide(event) {
+  function openGuide(selected) {
     $('#income').textContent = `Du hast Platz für ${capacity(state,'wood')} Holz, ${capacity(state,'fish')} Fisch und ${capacity(state,'coins')} Münzen. Solange die Lampe brennt, verliert sie alle 10 Sekunden einen Prozentpunkt Leuchtkraft. Dafür erhältst du jeweils bis zu ${income(state)} Münzen. Bei vollem Geldbeutel brennt das Licht weiter, bringt aber keine Münzen.`
-    openMenu(event.currentTarget.matches('.status'))
+    openMenu(selected)
+  }
+
+  function showUpdate(next, { reset, installed = false }) {
+    const notice = $('#update')
+    const later = $('#update-later')
+    const now = $('#update-now')
+    const error = $('#update-error')
+    const label = $('#version')
+    label.classList.remove('marked')
+    label.title = 'Inselchronik öffnen'
+    label.setAttribute('aria-label', version + ' – ' + label.title)
+    $('header').append(notice)
+    notice.hidden = later.hidden = false
+    error.hidden = true
+    $('#update-title').textContent = installed ? 'Alone v' + next + ' ist installiert' : 'Alone v' + next + ' ist verfügbar'
+    $('#update-advice').hidden = !reset
+    $('#update-advice').textContent = installed
+      ? 'Die Spielregeln haben sich geändert. Wir empfehlen, deinen Spielstand zuerst zu exportieren und dann zurückzusetzen. Du kannst auch weiterspielen.'
+      : 'Die Spielregeln ändern sich. Wir empfehlen, deinen Spielstand nach dem Update zurückzusetzen. Beim Aktualisieren bleibt er erhalten.'
+    later.textContent = installed ? 'Weiterspielen' : 'Später'
+    now.textContent = installed ? 'Zum Spielstand' : 'Jetzt aktualisieren'
+    later.onclick = () => {
+      if (installed) notice.hidden = true
+      else {
+        later.hidden = true
+        $('#entries').prepend(notice)
+        label.classList.add('marked')
+        label.title = 'Update auf v' + next + ' in der Inselchronik'
+        label.setAttribute('aria-label', version + ' – ' + label.title)
+      }
+      label.focus()
+    }
+    now.onclick = () => {
+      if (installed) {
+        notice.hidden = true
+        openGuide($('#save-tab'))
+        return
+      }
+      if (!navigator.onLine || !actions.save()) {
+        error.hidden = false
+        error.textContent = !navigator.onLine ? 'Du bist offline. Versuche es später erneut.' :
+          'Speichern fehlgeschlagen. Sichere deine Wache unter „Spielstand“ mit „Exportieren“.'
+        return
+      }
+      const url = new URL(location.href)
+      url.searchParams.set('update', Date.now())
+      location.replace(url)
+    }
   }
 
   function closeMenu() {
@@ -541,7 +589,8 @@ export function createUI(state, actions) {
     } else if (actions.purchase(key)) showMessage(upgrades[key].name + ' · Stufe ' + state.levels[key])
     update()
   }
-  $('#settings').onclick = $('.status').onclick = openGuide
+  $('#settings').onclick = () => openGuide($('#preferences-tab'))
+  $('.status').onclick = () => openGuide($('#help-tab'))
   $('#sound').onclick = $('#audio').onchange = async () => {
     if (!await actions.toggleAudio()) showMessage('Ton ist in diesem Browser nicht verfügbar.')
     audioButton()
@@ -594,5 +643,5 @@ export function createUI(state, actions) {
   }
   audioButton()
   update()
-  return { update, showGains, showMessage, audioButton }
+  return { update, showGains, showMessage, showUpdate, audioButton }
 }

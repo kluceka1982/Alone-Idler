@@ -191,7 +191,7 @@ export function bedroomWall(p,{w,bed,pane,stove,floor,scale},picture) {
   const rand=random(456)
   const end=pane.x+pane.width, foot=bed+Math.round(153*scale)
   const centre=Math.round((end+foot)/2), y=floor-Math.round(111*scale)
-  const left=stove-Math.round(39*scale)
+  const left=stove-Math.round(30*scale)
   if(left>51) {
     for(let b=floor-28,i=1;b>65;b-=46,i++) shelf(p,-6,left-7,b,rand,i)
   }
@@ -204,7 +204,7 @@ export function bedroomWall(p,{w,bed,pane,stove,floor,scale},picture) {
     if(i===2 && picture) compass(p,centre,b-10)
     else shelf(p,end+14,foot-6,b,rand,i)
   }
-  if(picture && pane.x-stove>=38 && floor-125*scale>78) compass(p,stove+4,54)
+  if(picture && pane.x-stove>=30 && floor-90*scale>78) compass(p,stove,54)
   if(w-foot>18 && w-foot<=55) {
     const a=foot+Math.round((w-foot)/3)
     p.line(ink,a,0,a,y-32,2)

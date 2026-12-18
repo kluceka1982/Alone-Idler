@@ -1,8 +1,21 @@
 import { defineConfig } from 'vite'
+import { releases } from './src/releases.js'
+import { releaseInfo } from './src/updates.js'
 
 // Keep the pixel painters cacheable separately from the simulation and UI.
 // Static imports keep every resolution available even when offline.
 export default defineConfig({
+  plugins: [{
+    name: 'alone-version',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({
+        type: 'asset',
+        fileName: 'version.json',
+        source: JSON.stringify(releaseInfo(releases)),
+      })
+    },
+  }],
   build: {
     rollupOptions: {
       output: {

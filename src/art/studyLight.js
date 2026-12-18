@@ -23,7 +23,7 @@ export function roomShadows(p,l,{shade}) {
   p.ctx.globalAlpha=1
 }
 
-// The stove and copper kettle use the same local coordinates upstairs.
+// The study stove and its copper kettle.
 function hearthLight(p,{stove:x,floor:y},time,{fire,moon,sun}) {
   const {ctx,rect,line,glow}=p
   const drift=Math.sin(5*time)+.5*Math.sin(11*time)
@@ -94,7 +94,11 @@ export function bedroomLight(p,l,frame,levels,pieces) {
   const {ctx,glow,rect}=p
   const {bed:x,floor:y,pane}=l
   const {lamp,sun,moon,flash}=levels
-  hearthLight(p,l,frame.time,levels)
+  ctx.globalAlpha=levels.fire
+  pool(p,l.stove,y+9,38,7,'#ff802794')
+  glow(l.stove,y-35,37,'#ff641852')
+  rect('#ffe197',l.stove+23,y-37,1.5,1.5)
+  rect('#ffb3449d',l.stove-12,y+4,24,.75)
   // The gaps between panes remain dark as the projection crosses the boards.
   const slant=moon>sun?.56:frame.sky.shadowX
   const span=pane.width/pane.cols

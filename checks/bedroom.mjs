@@ -41,10 +41,12 @@ async function sleepAudio(page) {
 // Isolate each loop from the surf and music. Compare the same stretch of
 // samples a loop later so random sparks don't skew the volume check.
 async function hearthAudio(page) {
-  for(const [name,period] of [['stove',11],['purr',8]]) {
-    const levels=await page.evaluate(async period=>{
+  for(const [name,period] of [['stove',11],['purr',8],['kettle',11]]) {
+    const levels=await page.evaluate(async ({period,kettle})=>{
       const {createAudio}=await import('/src/audio.js')
-      const rate=24000
+      // The fire is generated at the device rate, the kettle at 24 kHz.
+      // Both loop after 11 seconds. Leave seasonal sounds switched off.
+      const rate=48000
       const context=new OfflineAudioContext(1,rate*(period*2+10),rate)
       window.AudioContext=class { constructor(){ return context } }
       context.resume=async()=>{}
@@ -56,11 +58,15 @@ async function hearthAudio(page) {
         return node
       }
       const mix=createAudio()
-      mix.setMusic({season:0,night:true},true)
+      mix.setMusic({season:0,night:true},!kettle)
       await mix.enable(true,{musicMuted:true})
       delete context.resume
-      for(const node of sources) if(node.buffer.duration!==period) node.disconnect()
-      const room=bedroom=>mix.ambience({}, {},true,'sleep',bedroom)
+      const sampleRate=period===11 && !kettle?rate:24000
+      for(const node of sources) {
+        if(node.buffer.duration!==period || node.buffer.sampleRate!==sampleRate) node.disconnect()
+      }
+      const frame={wind:0,surf:0,rain:0,sky:{daylight:0}}
+      const room=home=>mix.ambience(frame,{},true,'sleep',kettle?!home:home)
       room(true)
       const half=context.suspend(period),leave=context.suspend(2*period)
       const back=context.suspend(2*period+5),mute=context.suspend(2*period+8)
@@ -84,12 +90,12 @@ async function hearthAudio(page) {
       }
       const start=2*period
       return [rms(3,period),rms(period+3,start),rms(start+4,start+5),rms(start+7,start+8),rms(start+9,start+10)]
-    },period)
+    },{period,kettle:name==='kettle'})
     const [full,half,away,back,muted]=levels
     assert.ok(full>0 && full<0.01,name+' should be audible but quiet')
     assert.ok(Math.abs(half/full-0.25)<0.01,name+' should follow the quadratic environment slider')
     assert.ok(away<full*0.001 && back>away && muted===0,name+' should fade out, return and mute')
-    console.log('OK',name,'sleep, volume, room change, mute',levels)
+    console.log('OK',name,name==='kettle'?'study':'sleep','volume, room change, mute',levels)
   }
 }
 

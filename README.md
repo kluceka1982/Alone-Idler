@@ -26,6 +26,7 @@ npm run dev
 - Mit Lagerstufe 2 kannst du das **Gartenbeet** anlegen. Nach zehn angerechneten Stunden hast du Platz für zwölf statt drei Kannen und kannst bis Lagerstufe 4 ausbauen. Dann kannst du das **Gewächshaus** errichten. Nach weiteren 40 Baustunden sind 29 Kannen und die letzte Lagerstufe möglich. Während der Bauzeit läuft deine Aufgabe weiter.
 - Der Lautsprecher schaltet den Ton ein oder aus. Das Zahnrad öffnet die Spielhilfe und die Einstellungen. Musik und Effekte starten erst nach einer Interaktion.
 - Ein Klick auf die Versionsnummer neben **Alone** öffnet das Insellogbuch. Dort erzählt der Leuchtturmwärter, was sich auf der Insel getan hat.
+- Ist eine neue Version verfügbar, kannst du sie mit **Jetzt aktualisieren** laden. Deine Wache wird vorher gespeichert. Mit **Später** verschiebst du den Hinweis ins Insellogbuch. Eine goldene Raute an der Versionsnummer zeigt dir den Weg zurück.
 
 ## Küstendienst
 
@@ -71,7 +72,7 @@ Pro Tätigkeit kannst du ein offenes Vorhaben haben. Nur das aktive zählt weite
 
 Über **Aufgaben → Schlafzimmer** oder die Wärterstube erreichst du das Bett von der ersten Wache an. Unter **Aufgaben** und im Zimmer kannst du schlafen und aufwachen. Beim manuellen Wechsel von Arbeit zu Schlaf verfällt wie sonst die angefangene Runde.
 
-Im Schlafzimmer döst die Katze im Sessel am Ofen. Beides gehört zur Grundausstattung. Das Ofenfeuer verbraucht kein Holz und hat keinen Einfluss auf die Erholung. Mit ausgeschalteter Bewegung ruhen auch Flammen, Dampf und Katze.
+Im Schlafzimmer döst die Katze im Sessel am kleinen Ofen. Beides gehört zur Grundausstattung. Der Teekessel steht nur in der Wärterstube. Das Ofenfeuer verbraucht kein Holz und hat keinen Einfluss auf die Erholung. Mit ausgeschalteter Bewegung ruhen auch Flammen und Katze.
 
 Während der Wärter schläft, kannst du im Schlafzimmer oder unter **Aufgaben** den **Nachtmodus** umschalten. Er dimmt die Szene und reduziert die Farbsättigung in allen Ansichten. Beim Aufwachen endet die Abdunklung. Die Einstellung bleibt lokal für den nächsten Schlaf gespeichert.
 
@@ -125,6 +126,10 @@ Nach der **zweiten Küste** kannst du pro Inseljahr eine Küstenskizze zeichnen.
 ## Neue Spielversion
 
 Aktualisiere die Versionsnummer mit `npm version patch --no-git-tag-version` (je nach Umfang auch `minor` oder `major`). Setze den neuen Eintrag in [src/releases.js](src/releases.js) an die erste Stelle. Verwende die Nummer ohne `v`, eine kurze Überschrift und ein paar Sätze aus Sicht des Leuchtturmwärters. `npm test` prüft, ob die angezeigte Version mit `package.json` übereinstimmt.
+
+Bei größeren Änderungen an den Spielmechaniken ergänzt du im neuen Eintrag `recommendReset: true`. Dann erhalten Spieler mit einem älteren Spielstand die Empfehlung, vor einem freiwilligen Neustart eine Sicherung zu exportieren. Das gilt auch bei übersprungenen Versionen. Das Update selbst löscht keinen Spielstand.
+
+Der Build erzeugt `dist/version.json` mit der aktuellen Version und der letzten Version mit Neustartempfehlung. Das veröffentlichte Spiel prüft die Datei beim Start, bei der Rückkehr zum Tab, nach Wiederherstellung der Verbindung und alle fünf Minuten im sichtbaren Tab.
 
 ## Speichern und Offline-Zeit
 

@@ -40,9 +40,9 @@ test('the armchair stays beside the stove and clear of the bedside table across 
   for(const [width,height] of [[276,284],[320,482],[390,758],[844,338],[1280,748],[1920,1028],[2560,1028]]) {
     const {w,h}=viewport(width,height)
     const {chair,stove,scale,seat,floor,bed,pane}=bedroomLayout(w,h)
-    const gap=chair-46*scale-(stove+38*scale)
+    const gap=chair-46*scale-(stove+30*scale)
     assert.ok(gap>=0 && gap<7)
-    assert.ok(stove-38*scale>=0 && bed+153*scale<w)
+    assert.ok(stove-30*scale>=0 && bed+153*scale<w)
     assert.ok(chair+46*scale<=bed-41*scale)
     assert.ok(seat>floor && seat+28*scale<h)
     assert.ok(pane.width>0 && pane.height>0 && pane.bottom<seat-60*scale)

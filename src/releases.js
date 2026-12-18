@@ -1,6 +1,16 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.20.20',
+    title: 'Post vom Festland',
+    story: 'Heute sah ich schon vom Turm aus den roten Wimpel am Postboot. Als ich nach der Wache zum Steg hinunterging, lag der Brief für mich unter einem flachen Stein.',
+  },
+  {
+    version: '0.20.19',
+    title: 'Eine Handvoll Glut',
+    story: 'Den Teekessel habe ich unten in der Stube gelassen. Oben glimmt noch eine Handvoll Glut hinter der runden Scheibe des kleinen Ofens. Vom Bett aus sehe ich ihren Schein auf der Sessellehne.',
+  },
+  {
     version: '0.20.18',
     title: 'Der erste Blick',
     story: 'Schon beim ersten Blick aus dem Fenster konnte ich jede Windung des Taus am Steg erkennen. Als ich nach der Runde um den Turm zurückkam, lag die Bucht noch genauso klar vor mir.',

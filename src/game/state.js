@@ -6,6 +6,7 @@ import { validWorkshop } from './workshop.js'
 import { validSurveys } from './surveys.js'
 import { readingState } from './reading.js'
 import { restDefaults, validRest } from './rest.js'
+import { releases } from '../releases.js'
 
 const SAVE_KEY = 'licht-ueber-der-see:v1'
 
@@ -20,12 +21,12 @@ export function migrate(data) {
   if (data.workshop === undefined) data = { ...data, workshop: null }
   if (data.surveys === undefined) data = { ...data, surveys: [] }
   if (data.campfire === undefined) data = { ...data, campfire: 0 }
-  return data.schema === base.schema ? { ...restDefaults, bedroom:false, ...data } : null
+  return data.schema === base.schema ? { ...restDefaults, bedroom:false, gameVersion:'0.0.0', ...data } : null
 }
 
 export function newGame(now) {
   return {
-    ...base, ...restDefaults, bedroom:false, savedAt: now, elapsed: 0, cycle: 0, surveys: [],
+    ...base, ...restDefaults, bedroom:false, gameVersion:releases[0].version, savedAt: now, elapsed: 0, cycle: 0, surveys: [],
     wood: 12, fish: 5, coins: 24, light: 80, campfire: 0,
     levels: { axe: 0, pier: 0, lens: 0 },
     task: null, progress: 0, sound: false,

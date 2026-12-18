@@ -10,6 +10,8 @@ import { provision, services, supplies } from './game/supplies.js'
 import { createUI } from './ui.js'
 import { createScene } from './scene.js'
 import { createAudio } from './audio.js'
+import { releases } from './releases.js'
+import { releaseInfo, recommendReset, watchUpdates } from './updates.js'
 
 const now = Date.now()
 const query=new URLSearchParams(location.search)
@@ -17,6 +19,14 @@ const trial=query.get('wache')==='flut'
 const restart=trial && query.has('start')
 const state = load(now,trial,restart)
 if(restart) history.replaceState(null,'','?wache=flut')
+if (query.has('update')) {
+  const url = new URL(location.href)
+  url.searchParams.delete('update')
+  history.replaceState(history.state, '', url)
+}
+const installed = releaseInfo(releases)
+const suggestRestart = recommendReset(installed, state.gameVersion)
+state.gameVersion = installed.version
 // During reload, pagehide and pending callbacks must not write the old game back.
 let replacing = false
 // state.savedAt advances on every tick, independently of browser storage.
@@ -143,6 +153,12 @@ if (state.sound) {
 }
 if (away > 15000) ui.showGains(initialGains,initialReport)
 if (!save(state)) ui.showMessage('Speichern fehlgeschlagen. Sichere deine Wache unter „Spielstand“ mit „Exportieren“.',5000)
+if (suggestRestart) ui.showUpdate(installed.version, { reset: true, installed: true })
+if (import.meta.env.PROD) {
+  watchUpdates(installed.version, info => {
+    ui.showUpdate(info.version, { reset: recommendReset(info, installed.version) })
+  })
+}
 
 let interval
 function resume() {

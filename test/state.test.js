@@ -108,7 +108,7 @@ test('unversioned local and exported saves migrate before validation without los
   }
   storage(t,JSON.stringify(legacy))
   const migrated = load(10000)
-  assert.deepEqual(migrated,{...newGame(10000),...legacy})
+  assert.deepEqual(migrated,{...newGame(10000),gameVersion:'0.0.0',...legacy})
   const imported = importProgress(exportProgress(legacy,false),false)
   assert.deepEqual(replacement(migrated,10000,false,imported),migrated)
   assert.equal(advance(migrated,10001).fish,4)

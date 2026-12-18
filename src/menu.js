@@ -104,11 +104,10 @@ export function setupMenu(state, actions) {
     } else if ($('#guide').open) ask(imported)
   }
 
-  return function openMenu(help) {
+  return function openMenu(selected) {
     $('#save-error').textContent = ''
     $('#motion').checked = state.motion
-    if (help) $('#income').parentElement.open = true
-    const selected = help ? $('#help-tab') : $('#preferences-tab')
+    if (selected === $('#help-tab')) $('#income').parentElement.open = true
     selectTab(selected)
     $('#guide').showModal()
     selected.focus()

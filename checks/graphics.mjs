@@ -13,6 +13,19 @@ const roomSamples=figureSamples || process.argv.includes('--rooms')
 const samplePrefix='/figures-4x-'
 const quick=process.argv.includes('--quick')
 const dir='checks/graphics'
+// Keep the original room images available for the historical comparison.
+const bedroomFile=dir+'/bedroom-hashes.json'
+const bedroomHashes=record?{}:JSON.parse(await readFile(bedroomFile))
+async function checkImage(path,bytes,update=false) {
+  const file=path.slice(dir.length+1)
+  if(file.includes('-bedroom-')) {
+    const hash=createHash('sha256').update(bytes).digest('hex')
+    if(roomSamples) bedroomHashes[file]=hash
+    else assert.equal(hash,bedroomHashes[file],file)
+  } else if(update) await writeFile(path,bytes)
+  else assert.ok(bytes.equals(await readFile(path)),file)
+}
+
 const finalCheck=process.argv.includes('--final')
 const sizes=[['desktop',1440,900],['mobile',390,844]]
 if(finalCheck) sizes.push(['landscape',844,390])
@@ -460,8 +473,7 @@ async function verifyRooms(page,name) {
     }
     const file=dir+samplePrefix+name+'-'+room+'-furnished.png'
     const bytes=Buffer.from(png,'base64')
-    if(roomSamples) await writeFile(file,bytes)
-    else assert.ok(bytes.equals(await readFile(file)),file)
+    await checkImage(file,bytes,roomSamples)
   }
   console.log('OK',name,'both windows, nine furnishings and second cup')
 }
@@ -731,7 +743,7 @@ async function finalProfile(page,name) {
       }
       if(name==='landscape' && scene[0]==='rain') {
         const path=dir+'/'+(scale===4?'figures-4x-':'')+file
-        assert.ok(bytes.equals(await readFile(path)),file)
+        await checkImage(path,bytes)
       }
     }
   }
@@ -780,7 +792,7 @@ try {
             if(transitions.includes(scene)) continue
             results.frames[file]=meta
             if(record) await writeFile(dir+'/'+file,bytes)
-            else assert.ok(bytes.equals(await readFile(dir+'/'+file)),file)
+            else await checkImage(dir+'/'+file,bytes)
           } else {
             const {glass:originalGlass,...base}=originals.get(file)
             const {glass,...state}=info
@@ -797,8 +809,7 @@ try {
             if(scene[0]==='rain' || (room==='coast' && ['dark','summer','fog','snow','storm','lightning'].includes(scene[0])) ||
               (room==='study' && scene[0]==='snow')) {
               const sample=dir+samplePrefix+file
-              if(room==='coast'?terrainSamples:roomSamples) await writeFile(sample,bytes)
-              else assert.ok(bytes.equals(await readFile(sample)),sample)
+              await checkImage(sample,bytes,room==='coast'?terrainSamples:roomSamples)
             }
           }
         }
@@ -808,8 +819,7 @@ try {
       await verifyWeather(page)
       const sleeping=Buffer.from(await verifySwitch(page),'base64')
       const path=dir+samplePrefix+name+'-bedroom-sleep.png'
-      if(roomSamples) await writeFile(path,sleeping)
-      else assert.ok(sleeping.equals(await readFile(path)),path)
+      await checkImage(path,sleeping,roomSamples)
       await verifyBuildings(page)
       await verifyTerrain(page)
       await verifyRooms(page,name)
@@ -850,6 +860,7 @@ try {
       chrome:results.chrome,performance:results.performance
     },null,2)+'\n')
   }
+  if(roomSamples) await writeFile(bedroomFile,JSON.stringify(bedroomHashes,null,2)+'\n')
   if(!finalCheck) console.log('OK',Object.keys(results.frames).length,'baseline frames',record?'':'+ 24 weather frames')
 } finally {
   await browser?.close()

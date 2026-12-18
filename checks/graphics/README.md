@@ -4,6 +4,8 @@
 
 ## Ausgangsstand und Rückkehr
 
+Seit 0.20.19 hat das Schlafzimmer einen eigenen kleinen Ofen. Für die früher direkt mit PNGs verglichenen Schlafzimmerbilder in 1× und 4× prüft der Test nun die SHA-256-Werte der PNGs in [bedroom-hashes.json](bedroom-hashes.json). So bleiben die historischen Bilder erhalten. `--quick --rooms` erneuert die Werte für Desktop und Hochformat, `--quick --rooms --final` die für Querformat.
+
 Vor der ersten Grafikänderung war der Arbeitsbaum sauber. Der vollständige Stand von 0.20.5 ist unter Git-Commit `0517bc267096bbb3816abfe5e2261a0593f35f90` erhalten. Mit `git archive --format=zip --output=Alone-0.20.5.zip 0517bc2` lässt sich der Quellstand separat ausgeben. Die alten Vergleichsbilder und Prüfsummen bleiben erhalten.
 
 Seit Version 0.20.18 startet das Spiel bei jedem Laden in 4×. Unter **Spielmenü → Einstellungen → Grafikauflösung** lässt sich für die geöffnete Seite auf 1× (Original) wechseln. Die Wahl wird weder im Spielstand noch im Export gespeichert.
