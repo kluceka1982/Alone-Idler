@@ -1,6 +1,11 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.20.22',
+    title: 'Ein Blatt für die Überfahrt',
+    story: 'Für die nächste Überfahrt habe ich auf einem Blatt festgehalten, wie die erste Wache hier oben beginnt. Auf die Rückseite passten die wichtigsten Stationen meiner Zeit auf der Insel.',
+  },
+  {
     version: '0.20.21',
     title: 'Neben der Stubenuhr',
     story: 'Ich habe den Inselkalender neben die Stubenuhr gehängt. Vier Zeilen hat das Blatt, eine für jede Jahreszeit. Bei der letzten Tasse Tee habe ich nachgezählt, wie viele Nächte es noch bis zum Vollmond sind.',

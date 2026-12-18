@@ -8,3 +8,7 @@
 - Ergänze bei größeren Änderungen der Spielmechaniken im neuen Eintrag `recommendReset: true`. Damit empfiehlt das Spiel den Betroffenen einen freiwilligen Neustart. Lass das Feld bei anderen Änderungen weg.
 - Schreibe auf Deutsch aus der Ich-Perspektive des Leuchtturmwärters. Orientiere dich an „Die erste Wache“. Gib dem Eintrag einen kurzen Titel und erzähle in ein bis drei ruhigen Sätzen, was sich auf der Insel verändert hat. Wähle ein konkretes Bild aus dem Inselalltag, das zur Änderung passt. Vermeide Fachbegriffe, technische Änderungslisten und erfundene Spielfunktionen.
 - Führe anschließend `npm test` und `npm run build` aus. Nenne in der Antwort die neue Version und den Titel des Logbucheintrags.
+
+## README auf GitHub
+
+- Halte die Versionshistorie in `README.md` bei höchstens fünf Zeilen. Fasse zusammengehörige Versionen nach Meilensteinen zusammen, die neuesten zuerst. Aktualisiere die Übersicht bei größeren Neuerungen und bündle bei Bedarf ältere Etappen. Einzelne Patches gehören nur ins Insellogbuch.
