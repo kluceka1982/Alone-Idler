@@ -15,11 +15,16 @@ export function feedingAt(elapsed,amount) {
 }
 
 // The tip of the beak is the anchor for both the flight and the catch.
-export function gull({ctx,poly,rect,oval,line},x,y,flap) {
+export function gull({ctx,poly,rect,oval,line,fine},x,y,flap) {
   ctx.save()
   ctx.translate(Math.round(x),Math.round(y))
   const wrist = Math.round(-3-6*flap)
   const tip = Math.round(-2-11*flap)
+  if(fine) {
+    gull4(fine,wrist,tip)
+    ctx.restore()
+    return
+  }
   poly('#627891',10,1,7,wrist,11,tip,11,wrist,16,1)
   poly(ink,8,-2,18,-1,24,-3,23,1,15,5,8,4)
   poly(grey,14,0,23,-2,20,1,13,3)
@@ -37,12 +42,44 @@ export function gull({ctx,poly,rect,oval,line},x,y,flap) {
   ctx.restore()
 }
 
-function fish({rect,oval,poly},x,y) {
+function gull4({poly,oval,line,rect},wrist,tip) {
+  poly('#516680',9,0,6,wrist,10,tip,11,wrist,16,2)
+  line('#c4d2de',6,wrist,10,tip,.75)
+  poly(ink,8,-2,18,-1,24,-3,23,1,15,4,8,4)
+  poly(grey,14,0,23,-2,20,1,13,3)
+  line(white,16,0,23,-2,.75)
+  oval(ink,7,-1,4,4)
+  oval('#c6d6df',12,1,7,3)
+  oval(white,12,.5,6.5,2.5)
+  oval(white,7,-1,3.5,3.5)
+  line('#d9d8c8',5,1,9,2.75,.75)
+  poly('#da7929',0,0,5,-.75,5,1,1,1.5,0,2)
+  line('#ffcd48',0,0,5,-.5,.75)
+  rect('#c7482d',1,1,1,.5)
+  oval(ink,6,-1.5,.875)
+  rect(white,5.75,-2,.5,.5)
+  const side=tip<wrist?1:-1
+  poly('#354763',9,0,14,wrist-side,26,tip,19,wrist+3*side,14,2)
+  poly('#9eb3c7',9,0,14,wrist,22,tip+side,17,wrist+3*side,14,2)
+  for(let i=0;i<5;i++) {
+    line(ink,20-i*.75,tip+side*(1+i*.7),26-i,tip+side*i,.75)
+    line('#d0dbe1',13+i,wrist+i*.25,12+i,1-i*.25,.75)
+  }
+  line(white,9,-1,14,wrist,1)
+  line(white,14,wrist,21,(wrist+tip)/2,.75)
+}
+
+function fish({rect,oval,poly,fine},x,y) {
   oval(ink,x,y,4,2)
   oval('#7ad2df',x,y,3,1)
   rect('#e7fffb',x-2,y+1,5)
   rect(ink,x-2,y)
   poly('#5298af',x+3,y,x+7,y-3,x+7,y+3)
+  if(fine) {
+    fine.line('#a8f3fa',x+3,y,x+7,y-2.5,.5)
+    fine.line('#e5ffff',x-1,y-.75,x+2,y-.5,.5)
+    fine.rect('#fffcea',x-2,y,.5,.5)
+  }
 }
 
 export function drawFeeding(p,{feeding,handX,handY}) {

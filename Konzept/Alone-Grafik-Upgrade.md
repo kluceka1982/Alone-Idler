@@ -4,7 +4,7 @@ Ergänzung zum [Spielkonzept](Alone-Konzept.md) und zu [Wetter und Atmosphäre](
 
 Grundlage des Plans ist Version 0.20.3. Die Auflösungen und Arbeitsanteile sind Vorschläge für die Erprobung.
 
-**Stand 0.20.13 · Etappen 1 bis 7.** Der [Bildvergleich](../checks/graphics/vergleich.html) zeigt Meer, Himmel und Fenster vor und nach dem Wetterumbau bei gleicher Inselzeit und Beleuchtung. Unter „Spielmenü → Einstellungen → Grafikprobe“ gilt die gewählte Auflösung bis zum Neuladen. [Messwerte und Prüfablauf](../checks/graphics/README.md) dokumentieren die Grundlage für die nächste Etappe.
+**Stand 0.20.14 · Etappen 1 bis 8.** Der [Bildvergleich](../checks/graphics/vergleich.html) zeigt den Wärter bei der Arbeit, die Tiere, den Küstendienst und die Bedienoberfläche vor und nach Etappe 8. Unter „Spielmenü → Einstellungen → Grafikprobe“ gilt die gewählte Auflösung bis zum Neuladen. [Messwerte und Prüfablauf](../checks/graphics/README.md) dokumentieren die Grundlage für die Schlussabnahme.
 
 ## 1. Das Zielbild
 

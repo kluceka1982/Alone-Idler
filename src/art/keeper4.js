@@ -1,0 +1,220 @@
+const ink='#0e1420', wool='#252738', leather='#572c25'
+const amber='#d47b1f', gold='#ffbd47', sun='#ffe697'
+
+// The same cap, folded brim and silver beard seen from either side.
+// Transforms on this surface are in world units, including at the clearing.
+function profile({ctx,poly,rect,line,oval},x,y,size=1) {
+  ctx.save()
+  ctx.translate(x,y)
+  ctx.scale(size<0?-1:1,1)
+  ctx.scale(Math.abs(size),Math.abs(size))
+  oval(ink,0,0,5.75,5.25)
+  poly('#88503a',-5,-2,3,-2,2,3,-3,6,-5,4)
+  poly('#e19b60',-5,0,-2,.25,-2,2.25,-5,3,-6.75,2.5)
+  rect('#ffd697',-6.75,2,1.5,.75)
+  line('#7b402f',-5,2.75,-3,2.5,.5)
+  line('#ffe4a8',-5.5,-.25,-2.5,-.5,.75)
+  rect(ink,-5,.75,2,.75)
+  rect('#fff4ca',-4.75,.75,.5,.5)
+  oval('#ba7651',.5,1.25,1.25,1.5)
+  line('#ffc179',0,.25,1,.5,.5)
+  poly('#666471',1,-2,5,-2,4.75,2.75,2.5,4,2,1)
+  for(let i=0;i<4;i++) line(i%2?'#393849':'#b8a790',2+i*.75,-1,2.75+i*.5,2+i*.25,.5)
+  poly(ink,-6.5,3,-3,3,0,1.5,1,4,-2,7,-5,8,-6.5,6.5)
+  poly('#77727a',-6,3,-3,3,-.25,2,-1,5.25,-4,7.25,-6,6)
+  poly('#dfc69e',-7,4.5,-5.5,3,-3,2.75,-1,4.5,-4,3.75)
+  line('#463140',-6,4.75,-4,4.5,.75)
+  for(let i=0;i<6;i++) {
+    const u=-5.75+i*.85
+    line(i%2?'#b8a48a':'#efe1ba',u,5.25-i*.25,u-.5,6.5-i*.25+(i%2)*.75,.5)
+  }
+  poly(ink,-6,-1,-5,-5.25,-1,-7,4,-6,6,-4,5.5,-1)
+  poly(amber,-5.5,-1.5,-4.5,-5,-1,-6.25,3.75,-5.5,5.25,-3.75,5,-2)
+  poly('#8e4220',-.5,-2,2,-5.5,4.5,-5,5,-2)
+  line(sun,-5,-4.5,-1,-6.25,.75)
+  line(gold,-1,-6.25,3.75,-5.5,.5)
+  line('#7e391d',-3,-3,-1,-5,.5)
+  line(wool,-6,-1.75,4.5,-3,1.5)
+  line(ink,-9,-.5,-1,-2,1.25)
+  line(gold,-9,-.5,-4,-1.5,.5)
+  oval(sun,2,-2,.625)
+  ctx.restore()
+}
+
+function sleeve({line,oval},sx,sy,ex,ey,hx,hy) {
+  for(const [color,r] of [[ink,2.5],[leather,2],[amber,1.5]]) {
+    line(color,sx-r,sy-r,ex-r,ey-r,2*r)
+    line(color,ex-r,ey-r,hx-r,hy-r,2*r)
+    oval(color,ex,ey,r)
+  }
+  line(gold,sx,sy-2,ex,ey-1,.75)
+  line('#ffdd77',ex,ey-1.5,hx,hy-1.5,.5)
+  line('#873f23',ex+1,ey-1,ex-.5,ey+1,.75)
+  line(ink,hx+1,hy-2,hx+1.5,hy+1,.75)
+  oval('#783e2d',hx,hy,1.5,1.75)
+  oval('#e3a167',hx-.25,hy-.5,1.25,1)
+  line('#ffe3a0',hx-1,hy-1.25,hx+.25,hy-1.5,.5)
+  line('#a85938',hx-1,hy,hx,hy-.25,.25)
+}
+
+function boot({poly,line,rect},x,y) {
+  poly(ink,x,y-6,x+4.5,y-6,x+4,y+.75,x-3.5,y+.75,x-3.25,y-1.25,x,y-2.5)
+  poly('#353040',x+.5,y-5,x+3.75,y-5,x+3,y-.5,x-2.5,y-.5,x+1,y-2)
+  line('#886052',x-3,y-1.25,x,y-2,.5)
+  rect('#b88655',x,y-5.75,4,.5)
+  rect('#edbb78',x+.5,y-5.5,.75,1)
+  rect('#58403a',x-3,y,6,.5)
+}
+
+export function keeper4(p,pose) {
+  const {rect,poly,oval,line,glow}=p
+  const {task,phase,breath,atFire}=pose
+  const standing=task==='light'
+  const reach=pose.reach??0
+  const sweep=standing?Math.sin(phase*Math.PI*8):0
+  const neck=standing?-1.5+sweep:-4.5-1.25*reach
+  const head=(standing?-24:-20)+breath+(standing?sweep:reach)
+  if(task==='fish') {
+    line('#804626',-3,head+5,-10,-14+breath,2.5)
+    oval('#eead6b',-10,-13.75+breath,1.25,1.5)
+    line(sun,-11,-14.5+breath,-10,-15+breath,.5)
+    rect(ink,-3,-8,12,9)
+    for(let i=0;i<3;i++) {
+      rect(i===1?'#683b2d':'#97512e',-2,-7+i*2.5,10,2)
+      rect('#d29252',-2,-7+i*2.5,9,.5)
+    }
+    for(const x of [-1,6]) {
+      rect(wool,x,-7,1.25,7)
+      rect(sun,x,-5,.75,.75)
+    }
+  }
+  if(standing) {
+    for(const side of [-1,1]) {
+      line(ink,side*2-2,-11,side*4-2,-4,4.5)
+      line('#484256',side*2-1,-11,side*4-1,-4,2)
+      boot(p,side*4-2,0)
+    }
+    // A braced hand stays by the mullion while the cloth follows the wipe.
+    line(leather,-5,-19,-12,-23,3)
+    line(gold,-5,-19,-12,-23,.75)
+    oval('#eaa466',-12,-22,1.25)
+  } else {
+    boot(p,-4,0)
+    poly(ink,-11,-10,2,-12,4,-6,-6,-5,-6,-3,-10,-3)
+    poly('#414253',-10,-9,0,-10,0,-7,-7,-6,-8,-4,-10,-5)
+    line('#998273',-10,-9,-4,-10,.75)
+    line('#64575a',-9,-7,-6,-6,.5)
+    boot(p,-10,0)
+  }
+  // Oilskin folds hang from the shoulder to the belt and over the hips.
+  const hem=standing?-7:-6
+  poly(ink,neck-2,head+3,0,head-1,6,head+2,9,hem,-6,hem)
+  poly('#9f4f20',neck-1.5,head+4,0,head,5,head+2,8,hem-1,-5,hem-1)
+  poly(amber,1,head+.5,5,head+3,7,hem-2,3,hem-4,2,hem-2,-1,hem-2)
+  line(gold,1,head,5,head+2,1.25)
+  line(sun,5,head+2,8,hem-2,.75)
+  line('#ffb033',3,head+5,6,hem-2,.75)
+  line('#793720',4,hem-3,6,hem-5,.75)
+  line('#ae5317',1,head+6,3,hem-4,.75)
+  line('#f5a831',2,head+5,4,hem-5,.5)
+  line('#9a411c',4,head+4,6,head+6,.5)
+  line(ink,-3,hem-2,6,hem-2,1.25)
+  rect('#eab15a',4,hem-2,1.5,1)
+  poly('#6a2227',neck-1,head+4,2,head+1,5,head+3,neck,head+7)
+  line('#dc5d32',neck,head+5,3,head+2,.75)
+  profile(p,neck,head)
+  const hx=pose.handX??(standing?-14:task?-9:-10)
+  const hy=pose.handY??(standing?-15+Math.round(sweep*5):task?-12+breath:-8)
+  if(standing) {
+    glow(hx,hy,12,'#ffb73a80')
+    poly('#9e7563',hx-2,hy-3,hx+2,hy-2,hx+1,hy+4,hx-3,hy+2)
+    poly('#fff1bc',hx-2.5,hy-3,hx+1.5,hy-3,hx-1,hy+2,hx-3,hy+1)
+    line('#ffd880',hx-2,hy+1,hx-2,hy+3,.75)
+  }
+  sleeve(p,1,head+5,standing?-5:-2.75-reach,standing?(head+hy)/2+6:-9.75,hx,hy)
+  if(atFire) {
+    line('#ffaf47',-13,-2,-10,-2,.75)
+    line('#ff9833',-10,-9,-10,-4,.75)
+    glow(-16,-11,22,'#ff802262')
+  }
+}
+
+export function tackle4({rect,oval,line,poly},{tipX,tipY,midX,midY,floatX:x,floatY:y,grip,cast,reel,time,wind}) {
+  line(ink,-6,grip+3,midX,midY,1.5)
+  line('#c58b4b',-6,grip+3,midX,midY,.75)
+  line(ink,midX,midY,tipX,tipY,1)
+  line('#ffe3a3',midX,midY,tipX,tipY,.5)
+  oval(ink,-10,grip+2,1.75)
+  oval(gold,-10,grip+2,1.25)
+  oval(leather,-10,grip+2,.75)
+  for(const [a,b] of [[midX,midY],[tipX,tipY]]) oval(sun,a,b,.5)
+  const sag=Math.round((tipY+y)/2),bow=Math.round((tipX+x)/2+wind*3)
+  line('#fff0bcc4',tipX,tipY,bow,sag,.5)
+  line('#fff0bcc4',bow,sag,x,y,.5)
+  if(cast===1 && reel===0) {
+    const r=3+Math.floor(time*4%6)
+    for(const s of [-1,1]) {
+      line('#c4eeffbd',x+s*r,y+1,x+s*(r-2.5),y+1.5,.5)
+      rect('#7bb9cfd9',x+s*(r+1),y+2,1,.25)
+    }
+    rect('#ff984b88',x-1,y+3,3,.75)
+  }
+  oval(ink,x,y-2,2.25,2.75)
+  oval('#ee4225',x,y-2,1.5,2)
+  rect('#ffebb3',x-1.5,y-3.5,3,1.5)
+  rect('#fffde4',x-.75,y-4.25,1.5,1.5)
+  if(reel>.12) {
+    const flip=Math.round(Math.sin(time*15)*2)
+    poly('#7ec6ca',x,y+8,x+4+flip,y+13,x+flip,y+12,x-3+flip,y+13)
+    line('#e1f7e1',x,y+9,x-3+flip,y+13,.5)
+    oval(ink,x,y+6,3,5)
+    oval('#71afba',x,y+6,2.5,4.5)
+    oval('#d2efdb',x-1,y+6,1.25,3.75)
+    oval(ink,x-.75,y+3.75,.75)
+    for(let i=0;i<4;i++) line('#ebffec',x+.5,y+5+i,x+1.5,y+4.5+i,.5)
+  }
+}
+
+export function chop4(p,{lean:x,shoulder:y,top,hx,hy,dx,dy,ax,ay,elbow}) {
+  const {poly,line,rect,oval}=p
+  for(const s of [-1,1]) {
+    const foot=s*4
+    line(ink,s-1,-7,foot-1,-2,3.5)
+    line('#575461',s,-7,foot,-2,1.5)
+    line('#9f8268',s-1,-6,foot-1,-2,.5)
+    rect(ink,foot-1.25,-2,3.5,2)
+    rect(ink,foot-1,-1.25,5,1.75)
+    rect('#995438',foot,-1.75,2,.75)
+    rect('#d9a055',foot+2,-1,1.5,.5)
+  }
+  poly(ink,x-4,y,x+2,y-2,5,-5,-5,-5)
+  poly('#49576a',x-3,y,x+1,y-1,4,-6,-4,-6)
+  line('#ffe59a',x-4,y,-5,-6,.75)
+  line('#718598',x-2,y+2,-3,-6,1)
+  line('#1f2233',-4,-6,4,-6,1)
+  rect(gold,2,-6,1,.75)
+  line('#9c3324',x-3,y,x+2,y-1,2)
+  line('#ef7842',x-3,y,x+2,y-1,.5)
+  profile(p,x+1,top,-.67)
+  // Two hands grip the same shaft as the blade swings into the log.
+  const a=hx+2*dx,b=hy+2*dy
+  line(ink,x+2,y+1,a,b,2)
+  line('#947959',x+2,y+1,a,b,1)
+  line(ink,x-2,y,3,elbow,3)
+  line(ink,3,elbow,hx-1,hy-1,3)
+  line('#70777a',x-2,y,3,elbow,2)
+  line('#70777a',3,elbow,hx-1,hy-1,2)
+  line('#ffcf7c',x-2,y,3,elbow,.5)
+  line('#825036',hx-3*dx,hy-3*dy,ax,ay,1.5)
+  line('#ecc180',hx-3*dx,hy-3*dy,ax,ay,.5)
+  for(const [u,v] of [[hx,hy],[a,b]]) {
+    oval('#74392b',u+.5,v+.5,1.25)
+    oval('#efae6e',u+.5,v,1)
+    rect(sun,u,v-.75,1,.5)
+  }
+  const point=(u,v)=>[ax+u*dx-v*dy,ay+u*dy+v*dx]
+  poly('#222d43',...point(-1.5,-1.5),...point(1.5,-1.5),...point(3,3),...point(-2,3))
+  poly('#8596ac',...point(-1,-1),...point(1,-1),...point(2.5,3),...point(-1.5,3))
+  line('#c2dbe4',...point(-1,1.75),...point(2,1.75),.75)
+  line('#fff2c9',...point(-2,3),...point(3,3),.5)
+}

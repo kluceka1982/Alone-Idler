@@ -4,7 +4,7 @@ import { firstWindow, nextStep } from './game/chapters.js'
 import { albumStatus } from './game/collections.js'
 import { surveyChoices } from './game/surveys.js'
 import { setupMenu } from './menu.js'
-import { glyph, icon } from './art/icons.js'
+import { glyph, icon, stylePreview } from './art/icons.js'
 import { releases } from './releases.js'
 import { tasks, upgrades, cost, canBuy, clock, income, reward, MAX_LEVEL, isFull, untilArrival, FIREWOOD_MS } from './game/rules.js'
 import { rainIntensity } from './game/weather.js'
@@ -20,6 +20,9 @@ const count = n => n < 10000 ? n : format.format(n)
 const $ = selector => document.querySelector(selector)
 
 export function createUI(state, actions) {
+  const preview=$('#art-preview')
+  stylePreview(preview.value)
+  preview.addEventListener('change',()=>stylePreview(preview.value))
   let tab, opener, lastTask, section = 'gear', summaryUntil = 0
   let lastTime, lastInventory, lastMeter, lastService, timer
   const cards = $('#cards')

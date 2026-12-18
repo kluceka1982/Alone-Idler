@@ -31,7 +31,7 @@ test('a full turn in fog lights the sea on axis, never behind the lens, at every
   const world={...view,x:frame.x,y:frame.y,waves:{swells:[]}}
   const ctx={clearRect(){},save(){},restore(){},scale(){},drawImage(){}}
   const mist=[],crests=[]
-  const p={ctx,oval(){},line(){},
+  const p={ctx,oval(){},line(){},poly(){},
     glow(x,y,r,color) {
       if(color==='#ffb46566' && ctx.globalAlpha>0) mist.push([x,y*.28+3])
     },

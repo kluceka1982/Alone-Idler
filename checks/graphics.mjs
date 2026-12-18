@@ -9,10 +9,10 @@ import { furniture, bedroomPieces } from '../src/game/workshop.js'
 const record=process.argv.includes('--baseline')
 const samples=process.argv.includes('--samples-4x')?4:process.argv.includes('--samples-3x')?3:process.argv.includes('--samples')?2:0
 const bedroomSamples=process.argv.includes('--samples-bedroom')
-const weatherSamples=process.argv.includes('--weather') || samples===4
-const terrainSamples=weatherSamples || process.argv.includes('--terrain')
-const roomSamples=weatherSamples || process.argv.includes('--rooms')
-const samplePrefix=scale=>scale===4?'/weather-4x-':scale===2?'/preview-':'/preview-3x-'
+const figureSamples=process.argv.includes('--figures') || samples===4
+const terrainSamples=figureSamples || process.argv.includes('--terrain')
+const roomSamples=figureSamples || process.argv.includes('--rooms')
+const samplePrefix=scale=>scale===4?'/figures-4x-':scale===2?'/preview-':'/preview-3x-'
 const quick=process.argv.includes('--quick')
 const dir='checks/graphics'
 const sizes=[['desktop',1440,900],['mobile',390,844]]
@@ -33,12 +33,13 @@ const server=await createServer({
   plugins:[{
     name:'graphics-check',
     transform(code,id) {
-      if(id.endsWith('/src/main.js')) return code+'\nwindow.sample={state,view}'
+      if(id.endsWith('/src/main.js')) return code+'\nwindow.sample={state,view,ui}'
       if(id.endsWith('/src/scene.js')) return code
         .replace('const app = new Application()', 'const app = window.stageApp = new Application()')
         .replace('app.init({ canvas','app.init({ autoStart:false, canvas')
         .replace('const current = frame.step(', 'const current = window.frame = frame.step(')
         .replace('const pose = keeperPose(', 'const pose = window.pose = keeperPose(')
+        .replace('const cat = stepCat(', 'const cat = window.petPose = stepCat(')
     },
   }],
 })
@@ -90,8 +91,101 @@ async function capture(page,scene,room) {
     if(pane && pane.scale.x!==(stageApp.renderer.resolution===4 ? .25 : 1)) throw Error('Wrong glass scale')
     const glass=pane?.texture.source.resource.toDataURL()
     return {meta,png:image?image.toDataURL().split(',')[1]:'',glass,controls,width:canvas.width,height:canvas.height,
-      state:JSON.stringify(state),frame:JSON.stringify(frame),pose:JSON.stringify(window.pose)}
+      state:JSON.stringify(state),frame:JSON.stringify(frame),pose:JSON.stringify(window.pose),cat:JSON.stringify(window.petPose)}
   },{scene,room})
+}
+
+// Three fishing phases, two axe positions, lamp, catch, camp and channel.
+async function figures(page) {
+  return page.evaluate(async()=>{
+    const {ticker,canvas,stage}=stageApp
+    const {state}=sample
+    const {archX}=await import('/src/art/anchors.js')
+    const sheet=document.createElement('canvas')
+    const scale=stageApp.renderer.resolution
+    const w=80,h=68
+    sheet.width=3*w*scale
+    sheet.height=3*h*scale
+    const ctx=sheet.getContext('2d')
+    const poses=[]
+    ticker.speed=0
+    visit('coast')
+    Object.assign(state,{elapsed:990000,motion:true,light:84,store:5,plot:2,campfire:0})
+    function shot(task,progress,x,y) {
+      Object.assign(state,{task,progress})
+      ticker.update(ticker.lastTime+100)
+      const cutters=stage.children.find(g=>g.label==='woodcutter').children.filter(s=>s.visible)
+      if(cutters.length!==(task==='wood'?1:0) || cutters.some(s=>s.scale.x!==1/scale ||
+        s.x!==frame.x+pose.x-12 || s.y!==frame.y+pose.y-32)) throw Error('Wrong clearing pose')
+      const i=poses.length
+      const sw=task===null && state.buoys?110:w,sh=sw*h/w
+      const u=Math.min(canvas.width/scale-sw,Math.max(0,sw>w?archX(canvas.width/scale)-39:frame.x+pose.x-x))
+      const v=Math.min(canvas.height/scale-sh,Math.max(0,sw>w?frame.y:frame.y+pose.y-y))
+      ctx.drawImage(canvas,scale*u,scale*v,sw*scale,sh*scale,i%3*w*scale,Math.floor(i/3)*h*scale,w*scale,h*scale)
+      poses.push({pose,cat:window.petPose,frame,state:JSON.stringify(state)})
+    }
+    shot('fish',560,55,50)
+    shot('fish',3900,60,37)
+    shot('fish',7320,53,48)
+    shot('wood',820,40,47)
+    shot('wood',1340,40,47)
+    shot('light',1900,47,37)
+    const feeding=Object.getOwnPropertyDescriptor(sample.view,'feeding')
+    Object.defineProperty(sample.view,'feeding',{value:{time:1.41,index:0},configurable:true})
+    shot(null,0,66,61)
+    Object.defineProperty(sample.view,'feeding',feeding)
+    state.campfire=60000
+    state.motion=false
+    shot(null,0,54,45)
+    state.buoys=state.provisions=60000
+    state.campfire=0
+    shot(null,0,0,0)
+    return {poses,png:sheet.toDataURL().split(',')[1]}
+  })
+}
+
+// The menus include browser-rendered text. Test geometry and live values,
+// and keep screenshots for visual comparison without hashing font rendering.
+async function verifyInterface(page,name) {
+  await setup(page,4)
+  await page.evaluate(()=>{
+    Object.assign(sample.state,{wood:121500,fish:60750,coins:242999,store:5,plot:2,elapsed:90000,progress:3400})
+    stageApp.ticker.update(stageApp.ticker.lastTime+100)
+    sample.ui.update()
+  })
+  await page.mouse.move(1,1)
+  for(const id of ['coast','tasks','upgrades','settings','journal']) {
+    if(id!=='coast') await page.click('#'+id)
+    await page.evaluate(async()=>{
+      const visible=selector=>[...document.querySelectorAll(selector)].filter(n=>n.offsetWidth)
+      const icons=visible('img[data-icon]')
+      await Promise.all(icons.map(img=>img.decode()))
+      if(!icons.length || icons.some(img=>![80,128].includes(img.naturalWidth))) throw Error('Missing 4× icon')
+      for(const node of visible('.wallet span, .toolbar, #cards, .card, dialog[open], dialog[open] p')) {
+        if(node.scrollWidth>node.clientWidth+1) throw Error('Clipped text: '+node.textContent.slice(0,40))
+      }
+      if(document.querySelector('#coins b').textContent!=='242.999') throw Error('Missing stock digits')
+    })
+    if(figureSamples) await page.screenshot({path:dir+samplePrefix(4)+name+'-ui-'+id+'.png',scale:'css',animations:'disabled'})
+    await page.keyboard.press('Escape')
+  }
+}
+
+async function verifyFigures(page,name) {
+  await setup(page,1)
+  const original=await figures(page)
+  await setup(page,4)
+  const fine=await figures(page)
+  assert.deepEqual(fine.poses,original.poses)
+  assert.equal(fine.poses[4].pose.impact,true)
+  assert.equal(fine.poses[6].pose.task,'feed')
+  assert.equal(fine.poses[7].cat.place,'camp')
+  const file=dir+samplePrefix(4)+name+'-actors.png'
+  const bytes=Buffer.from(fine.png,'base64')
+  if(figureSamples) await writeFile(file,bytes)
+  else assert.ok(bytes.equals(await readFile(file)),file)
+  await verifyInterface(page,name)
+  console.log('OK',name,'keeper, axe impact, gull, cat and shipping')
 }
 
 async function verifyWeather(page) {
@@ -478,6 +572,7 @@ try {
   browser=await chromium.launch({channel:'chrome',args:['--enable-precise-memory-info']})
   const results={chrome:browser.version(),sizes,seed,frames:{},performance:{}}
   const hashes={}
+  const previous=record?null:JSON.parse(await readFile(dir+'/weather-4x-hashes.json'))
   for(const [name,width,height] of sizes) {
     const mobile=name==='mobile'
     const page=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:mobile?3:1})
@@ -507,7 +602,7 @@ try {
             if(preview===4 && originalGlass) {
               // Droplet optics and ice branches now have their own raster.
               // Check each pane separately, including the hidden parts.
-              hashes['glass-'+file]=createHash('sha256').update(glass).digest('hex')
+              assert.equal(createHash('sha256').update(glass).digest('hex'),previous['glass-'+file],file)
               assert.ok(glass!==originalGlass,file)
             } else assert.ok(glass===originalGlass,file)
             assert.deepEqual(state,{...base,width:base.width*preview,height:base.height*preview},file)
@@ -545,14 +640,15 @@ try {
       console.log(name,row)
       assert.ok(row.fps>=23 && row.render95<1000/24 && row.particleStep===1)
     }
+    if(!record) await verifyFigures(page,name)
     await page.close()
     assert.deepEqual(errors,[])
   }
   if(record) await writeFile(dir+'/baseline.json',JSON.stringify(results,null,2)+'\n')
   else {
     assert.deepEqual(results.frames,JSON.parse(await readFile(dir+'/baseline.json')).frames)
-    const path=dir+'/weather-4x-hashes.json'
-    if(!weatherSamples) {
+    const path=dir+'/figures-4x-hashes.json'
+    if(!figureSamples) {
       const expected=JSON.parse(await readFile(path))
       for(const file of Object.keys(hashes)) {
         if(file.includes('-coast-')?terrainSamples:roomSamples) expected[file]=hashes[file]

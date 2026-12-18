@@ -121,6 +121,23 @@ try {
     await press('#settings')
     assert.ok(await page.isVisible('#preferences'))
     await checkMenu('#guide')
+    if(width===320 || width===1440) {
+      const select=page.locator('#art-preview')
+      const original=await select.inputValue()
+      await select.focus()
+      for(const scale of ['1','4','3','2',original]) {
+        await select.selectOption(scale)
+        const check=await page.evaluate(async()=>{
+          const el=document.querySelector('#art-preview')
+          const stock=document.querySelector('#wood img')
+          await stock.decode()
+          return [document.activeElement===el,document.documentElement.classList.contains('art4'),stock.naturalWidth]
+        })
+        assert.deepEqual(check,[true,scale==='4',scale==='4'?80:20])
+        assert.deepEqual(await bounds(),initial)
+        assert.equal(await page.textContent('#work'),'Fischen')
+      }
+    }
     await press('#help-tab')
     assert.ok(await page.isVisible('#income'))
     await checkMenu('#guide')

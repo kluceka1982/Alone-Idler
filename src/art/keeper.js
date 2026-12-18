@@ -1,6 +1,7 @@
 import { tasks } from '../game/rules.js'
 import { LAMP_Y } from './anchors.js'
 import { drawFeeding } from './gulls.js'
+import { keeper4, chop4, tackle4 } from './keeper4.js'
 
 const ink='#101626'
 const coat='#a45b21'
@@ -44,6 +45,7 @@ function fishing(p,pose,{time,wind,swell,date}) {
   const floatX=Math.round(-12-39*reach+2*wind)
   const floatY=Math.round(-24+(45+date.drop)*reach-24*Math.sin(Math.PI*cast)-swell*2)
   const midX=Math.round((tipX+hand)/2), midY=Math.round((tipY+grip)/2)-3
+  if(p.fine) return tackle4(p.fine,{tipX,tipY,midX,midY,floatX,floatY,grip,cast,reel,time,wind})
   line(ink,hand+3,grip+3,midX,midY,2)
   line('#c39458',hand+3,grip+3,midX,midY)
   line('#edbc74',midX,midY,tipX,tipY)
@@ -113,6 +115,13 @@ export function drawKeeper(p,world,frame,pose) {
   ctx.translate(world.x+pose.x,world.y+pose.y)
   if(pose.atFire) oval('#080d1a96',2,-5,8,1)
   else oval('#080d1a96',0,0,11,2)
+  if(p.fine) {
+    if(task==='fish') fishing(p,pose,frame)
+    keeper4(p.fine,pose)
+    if(task==='feed') drawFeeding(p,pose)
+    ctx.restore()
+    return
+  }
   if(task==='fish') {
     rect(ink,-3,-8,12,9)
     rect('#764333',-2,-7,10,6)
@@ -183,7 +192,7 @@ function ease(t) {
 
 // A separate, smaller silhouette for the distant clearing. Two strokes per round.
 export function drawWoodcutter(p,{cycle}) {
-  const {rect,poly,oval,line}=p
+  const {rect,oval,line}=p
   const lift=ease(cycle/0.32)
   const strike=ease((cycle-0.34)/0.14)
   const reset=ease((cycle-0.61)/0.30)
@@ -203,8 +212,35 @@ export function drawWoodcutter(p,{cycle}) {
     line('#341e20',x-1,-6,x+s*split*2-1,y,3)
     line('#b0743e',x,-6,x+s*split*2,y,2)
     rect('#ffcf7e',x+s*split*2,y,2)
+    if(p.fine) {
+      p.fine.line('#78442d',x+.75,-5,x+s*split*2+.75,y,.5)
+      p.fine.oval('#ffc674',x+s*split*2+1,y,1.25,.5)
+      p.fine.rect('#914b2b',x+s*split*2+.5,y,1,.25)
+    }
   }
   p.ctx.globalAlpha=1
+  // Use the same handle pivot, axe edge and split timing on both grids.
+  const hx=Math.round(7-raised), hy=Math.round(-11-10*raised)
+  const angle=-0.76-1.46*raised+0.76*bent
+  const dx=Math.cos(angle), dy=Math.sin(angle)
+  const ax=Math.round(hx+7*dx), ay=Math.round(hy+7*dy)
+  const elbow=shoulder+Math.round(1-raised*3+bent)
+  const rig={lean,shoulder,top,hx,hy,dx,dy,ax,ay,elbow}
+  if(p.fine) chop4(p.fine,rig)
+  else chop(p,rig)
+  const t=(cycle-0.48)/0.19
+  if(t>0 && t<1) {
+    for(const [vx,h] of [[-6,5],[5,7],[9,4],[7,2]]) {
+      const x=14+vx*t,y=-9-4*h*t*(1-t)+5*t
+      if(p.fine) {
+        p.fine.line('#b86b38',x,y,x+1,y+t,.75)
+        p.fine.line('#ffe7a0',x,y,x+1,y+t,.5)
+      } else rect('#ffd482',x,y,2)
+    }
+  }
+}
+
+function chop({rect,line,poly},{lean,shoulder,top,hx,hy,dx,dy,ax,ay,elbow}) {
   for(const s of [-1,1]) {
     line(ink,s,-7,s*4,-1,3)
     rect(ink,s*4,-1,4,2)
@@ -226,12 +262,6 @@ export function drawWoodcutter(p,{cycle}) {
   line(ink,lean-2,top-3,lean+6,top-1,2)
   rect('#d4a565',lean+5,top-1,3)
 
-  // Pivot the head around both hands, then leave it in the cut for a beat.
-  const hx=Math.round(7-raised), hy=Math.round(-11-10*raised)
-  const angle=-0.76-1.46*raised+0.76*bent
-  const dx=Math.cos(angle), dy=Math.sin(angle)
-  const ax=Math.round(hx+7*dx), ay=Math.round(hy+7*dy)
-  const elbow=shoulder+Math.round(1-raised*3+bent)
   line(ink,lean-2,shoulder,4,elbow,3)
   line(ink,4,elbow,hx-1,hy,3)
   line('#6c695a',lean-2,shoulder,4,elbow,2)
@@ -243,10 +273,4 @@ export function drawWoodcutter(p,{cycle}) {
   rect('#dea465',hx+2*dx,hy+2*dy,2,2)
   poly('#87969d',ax-dx+dy,ay-dy-dx,ax+dx+dy,ay+dy-dx,ax+3*dx-3*dy,ay+3*dy+3*dx,ax-2*dx-3*dy,ay-2*dy+3*dx)
   line('#f8ebce',ax+3*dx-3*dy,ay+3*dy+3*dx,ax-2*dx-3*dy,ay-2*dy+3*dx)
-  const t=(cycle-0.48)/0.19
-  if(t>0 && t<1) {
-    for(const [vx,h] of [[-6,5],[5,7],[9,4],[7,2]]) {
-      rect('#ffd482',14+vx*t,-9-4*h*t*(1-t)+5*t,2)
-    }
-  }
 }

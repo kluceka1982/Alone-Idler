@@ -270,6 +270,16 @@ export function animate(p, world, shore, frame) {
     const left = Math.round(x-shift.x*0.5+(dx-0.1)*w+Math.sin(t*0.15+i*0.6)*11)
     const top = Math.round(y-shift.y*0.5+dy+Math.cos(t*0.5+i)*2)
     const wing = Math.round(Math.sin(t*2.7+i)*1.15)
+    if(p.fine) {
+      p.fine.oval('#202238',left,top,.875,.625)
+      for(const s of [-1,1]) {
+        const joint=top-2+Math.min(1,wing)
+        p.fine.poly('#28254b',left,top,left+s*1.75,joint-.5,left+s*4.75,top-2+wing*2,
+          left+s*2,joint+.5,left,top+.75)
+        p.fine.line('#e4d7c6',left,top-.25,left+s*1.75,joint-.5,.5)
+      }
+      continue
+    }
     for (const sign of [-1,1]) {
       line('#28254b',left,top,left+sign*2,top-2+Math.min(1,wing))
       line('#28254b',left+sign*2,top-2+Math.min(1,wing),left+sign*4,top-2+wing*2)

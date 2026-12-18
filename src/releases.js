@@ -1,6 +1,11 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.20.14',
+    title: 'Ein Fisch für die Möwen',
+    story: 'Heute sah ich noch den silbernen Streifen am Bauch des Fisches, als die Möwe ihn schon im Schnabel hatte. Später, beim Schreiben, fiel ein schmaler goldener Schein über die Seiten meines Logbuchs.',
+  },
+  {
     version: '0.20.13',
     title: 'Schaum vor dem Fenster',
     story: 'Heute habe ich vom Fenster aus zugesehen, wie der Wind den Schaum von den Wellenkämmen hob. An der Scheibe fanden zwei Tropfen zueinander und liefen als einer bis zur Sprosse hinab.',

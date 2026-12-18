@@ -31,7 +31,7 @@ export async function createScene(canvas, state, controls, ambience, observe) {
   app.ticker.maxFPS = 24
   let world, ray, glow, water, tint, daylight, lastAppearance
   let sunDisc, moonDisc, updateWeather, updateGround
-  let cutter, cutting
+  let cutting
   let particles, showIsland, mirror, terrainCache
   const weatherCache={}
   const fireflies = createFireflies()
@@ -78,9 +78,7 @@ export async function createScene(canvas, state, controls, ambience, observe) {
     mirror = surface(layout.width,layout.height)
     const terrainKey=[w,h,layout.end,date.season].join()
     if(terrainCache?.key!==terrainKey) terrainCache=null
-    cutting = surface(40,36)
-    cutting.ctx.translate(12,32)
-    cutter = layer('woodcutter',cutting)
+    cutting=weatherBuffer(layer,'woodcutter',40,36)
     function mount({house,glass,shade,scale},terrain) {
       const {land,front,trees}=terrain
       const forest=layer('forest',trees.pixels)
@@ -278,11 +276,15 @@ export async function createScene(canvas, state, controls, ambience, observe) {
       driftLeaves(front,world,current,true)
       strand(front,world,current,journal)
       if (state.campfire) drawCamp(front,world,current)
+      const {pixels:block,sprite:cutter}=cutting(resolution===4)
       cutter.visible = pose.task==='wood'
       if (cutter.visible) {
         cutter.position.set(world.x+pose.x-12,world.y+pose.y-32)
-        cutting.ctx.clearRect(-12,-32,40,36)
-        drawWoodcutter(cutting,pose)
+        block.ctx.clearRect(0,0,40,36)
+        block.ctx.save()
+        block.ctx.translate(12,32)
+        drawWoodcutter(block,pose)
+        block.ctx.restore()
         cutter.texture.source.update()
       } else {
         drawKeeper(front,world,current,pose)

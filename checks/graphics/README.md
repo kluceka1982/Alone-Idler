@@ -1,4 +1,4 @@
-# Alone · Grafikproben 0.20.13
+# Alone · Grafikproben 0.20.14
 
 [Direkter Bildvergleich](vergleich.html) · [Konzept](../../Konzept/Alone-Grafik-Upgrade.md) · [Bestehende Browserprüfungen](../README.md)
 
@@ -104,21 +104,31 @@ Bei Regen lagen die [Messwerte](lighting-4x.json) in Chrome zwischen 23,75 und 2
 
 ## Etappe 7 · Meer, Himmel und Wetter in 4×
 
-Im [Bildvergleich](vergleich.html) steht links Etappe 6 und rechts Etappe 7. Über „Ansicht“ lassen sich [Nebel](weather-4x-desktop-coast-fog.png), [Sturm](weather-4x-desktop-coast-storm.png) und [Gewitter](weather-4x-desktop-coast-lightning.png) aufrufen. Unter „Raum“ sind die [Eisblumen in der Stube](weather-4x-desktop-study-snow.png) und der [Regen am Schlafzimmerfenster](weather-4x-mobile-bedroom-rain.png) zu sehen.
+Im [Bildvergleich](vergleich.html) zeigt „4× vor und nach dem Wetterumbau“ links Etappe 6 und rechts Etappe 7. Über „Ansicht“ lassen sich [Nebel](weather-4x-desktop-coast-fog.png), [Sturm](weather-4x-desktop-coast-storm.png) und [Gewitter](weather-4x-desktop-coast-lightning.png) aufrufen. Unter „Raum“ sind die [Eisblumen in der Stube](weather-4x-desktop-study-snow.png) und der [Regen am Schlafzimmerfenster](weather-4x-mobile-bedroom-rain.png) zu sehen.
 
 Die drei Wolkenbänke, zwei Nebelschichten, Wellenkämme, Gischt und Niederschläge nutzen in 4× ein feineres Raster. Die Bewegungen folgen weiter derselben Inselzeit, denselben Wind- und Wetterwerten und denselben Partikelbahnen. Die Lichtquellen und die Berechnung der Leuchtfeuerreflexe aus Etappe 6 bleiben erhalten.
 
 Bei Regen lagen die [Messwerte in Chrome](weather-4x.json) mit voller Partikeldichte bei 23,71 bis 23,79 Bildern/s. Die Zeichenzeit am 95. Perzentil lag für Küste, Stube und Schlafzimmer auf dem Desktop bei 6,1, 5,2 und 4,8 ms, im emulierten Hochformat bei 6,2, 6,6 und 5,5 ms. Die Zeichenzeit ist gegenüber Etappe 6 gestiegen. Beide Formate durchliefen jeweils 216 Kombinationen aus Wetter, Licht, Bewegung und Ansicht sowie 100 simulierte Inseltage mit 600 Raumwechseln. Unter künstlicher Last sank die Partikeldichte und kehrte danach zum Ausgangswert zurück. Ein echtes Telefon und zwei Stunden in Echtzeit stehen noch aus.
 
+## Etappe 8 · Figuren, Tiere und Bedienoberfläche in 4×
+
+Im [Bildvergleich](vergleich.html) steht links Etappe 7 und rechts Etappe 8. Die [neun Ausschnitte](figures-4x-desktop-actors.png) zeigen drei Phasen beim Angeln, Ausholen und Spalten, die Arbeit an der Lampe, die Möwenfütterung, die Katze am Feuer und die Fahrrinne. Der Test vergleicht dabei Spielzustand, Haltung des Wärters, Katzenverhalten, Licht und Wetter mit 1×. Die Bilder vor der Umstellung stammen aus Version 0.20.13.
+
+Unter „Motiv“ folgen [Vorräte](figures-4x-mobile-ui-coast.png), [Aufgaben](figures-4x-desktop-ui-tasks.png), [Ausbau](figures-4x-mobile-ui-upgrades.png), [Tagebuch](figures-4x-mobile-ui-journal.png) und [Spielmenü](figures-4x-mobile-ui-settings.png). Die Aufnahmen zeigen 121.500 Holz, 60.750 Fisch und 242.999 Münzen. Der Grafiktest prüft die Breite der Inhalte und die Symbolauflösung. Die Schriftwiedergabe wird visuell verglichen.
+
+Vor Übernahme der neuen Prüfsummen wurden die 76 Szenen beider Versionen nebeneinandergestellt und pixelweise verglichen. An der Küste änderten sich höchstens 0,49 % der Bildpunkte, in den Zimmern höchstens 0,05 %. Beide Fensterscheiben werden weiterhin gegen die Prüfsummen aus Etappe 7 geprüft.
+
+Die [Regenmessung in Chrome](figures-4x.json) erreichte 23,71 bis 23,75 Bilder/s bei voller Partikeldichte. Die Zeichenzeit am 95. Perzentil lag für Küste, Stube und Schlafzimmer auf dem Desktop bei 4,8, 3,9 und 3,6 ms, im emulierten Hochformat bei 8,5, 7,7 und 6,1 ms. Andere Browserprüfungen liefen teilweise gleichzeitig. Für beide Formate bestanden jeweils 216 Kombinationen aus Wetter, Licht, Bewegung und Ansicht sowie 100 simulierte Inseltage mit 600 Raumwechseln. Ein echtes Telefon und zwei Stunden in Echtzeit stehen noch aus.
+
 ## Nachprüfen
 
-- `npm run check:graphics` vergleicht die 52 Ausgangsbilder, je sechs Regenbilder in 2× bis 4× und zwei 4×-Schlafbilder. Sturm, abtropfende Dächer, Raureif und Nieselregen ergänzen die Reihe um 24 Aufnahmen. Für 70 Ansichten und 44 Fensterscheiben in 4× liegen [Prüfsummen](weather-4x-hashes.json) vor. Der Test vergleicht Spielzustand, Körperhaltung, Wetter, Licht, Kameradaten und Trefferflächen in allen vier Durchläufen und misst die Leistung mit 4×.
+- `npm run check:graphics` vergleicht die 52 Ausgangsbilder, je sechs Regenbilder in 2× bis 4× und zwei 4×-Schlafbilder. Sturm, abtropfende Dächer, Raureif und Nieselregen ergänzen die Reihe um 24 Aufnahmen. Für [70 Ansichten](figures-4x-hashes.json) und [44 Fensterscheiben](weather-4x-hashes.json) in 4× liegen Prüfsummen vor. Der Test vergleicht Spielzustand, Körperhaltung, Katzenverhalten, Wetter, Licht, Kameradaten und Trefferflächen in allen vier Durchläufen und misst die Leistung mit 4×.
 - Bei beiden Steglängen prüft der Test Standplatz, Bohlenstruktur, Pfosten, Laterne und Platz für die Flaschenpost. Hinzu kommen Axt und Hackklotz, der Sitzplatz am Feuer, Windstille nach einer Böe und der Wechsel von Raureif zu Schnee und zurück. Die Prüfungen der fünf Bauzustände, der Kammer bei 0, 1, 50 und 100 %, der sechs Linsenstufen und der Wolldecke nach dem Aufwachen bleiben erhalten.
 - `npm run check:graphics -- --quick` lässt die Zeitmessung aus. Der Wechseltest prüft bei ruhender Szene die feinen Bildpunkte, die Wiederholbarkeit jeder Stufe, die Anzahl der Grafikobjekte und den Erhalt der Wolkentextur.
 - `npm run check:acceptance -- --preview-4x` aktiviert 4× für den Wetter-, Sichtbarkeits-, Bedienungs- und Dauerlauf. Mit `--preview-3x` läuft die Prüfung in 3×, mit `--preview` in 2× und ohne Zusatz in 1×.
-- `npm run check:bedroom -- --preview-4x` prüft das Schlafzimmer einschließlich Möbeln, Schlaf, Ton und Nachtmodus. `npm run check:watch -- --preview-4x` folgt den Hinweisen bis zur zweiten Tasse. `npm run check:controls -- --preview-4x` prüft unter anderem die Werkbank.
+- `npm run check:bedroom -- --preview-4x` prüft das Schlafzimmer einschließlich Möbeln, Schlaf, Ton und Nachtmodus. `npm run check:watch -- --preview-4x` folgt den Hinweisen bis zur zweiten Tasse. `npm run check:chapters -- --preview-4x` prüft Kapitel II bis VI. `npm run check:controls -- --preview-4x` prüft unter anderem die Werkbank und den Fokus beim Umschalten der Grafikprobe.
 - Der Grafiktest prüft die Wiederholung der acht Wolken- und Nebeltexturen und die Rückkehr zum gleichen Bild nach einem Wechsel von 4× über 1× zu 4×. Er vergleicht die Glasschichten beider Fenster bei elf Wetteraufnahmen, prüft die Fensteröffnung, blendet jedes der neun Einrichtungsstücke einzeln aus und wieder ein und kontrolliert die zweite Tasse.
-- `npm run check:graphics -- --weather` oder `--samples-4x` erneuert alle Aufnahmen, Prüfsummen und Messwerte mit dem Präfix `weather-4x`. `--rooms` aktualisiert die Räume und Messwerte, `--terrain --quick` nur die Küste. Die früheren Bildreihen einschließlich `lighting-4x-` bleiben erhalten.
+- `npm run check:graphics -- --figures` oder `--samples-4x` erneuert die Aufnahmen, Prüfsummen und Messwerte mit dem Präfix `figures-4x`. `--rooms` aktualisiert die Räume und Messwerte, `--terrain --quick` nur die Küste. Die früheren Bildreihen einschließlich `weather-4x-` und `before-figures-4x-` bleiben erhalten.
 - Für 3× heißt der Zusatz `--samples-3x`, für 2× `--samples`. Mit `--samples-bedroom` werden die Regenbilder des Schlafzimmers in 2× und 3× neu aufgenommen. Die erstmalige Aufnahme mit `--baseline` verlangt ein noch nicht vorhandenes Zielverzeichnis und kann diesen Bestand daher nicht überschreiben.
 
 Bei abweichender Chrome-Version kann die PNG-Kodierung abweichen. Unterschiede vor einer Neuaufnahme überprüfen.

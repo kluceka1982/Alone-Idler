@@ -1,0 +1,136 @@
+/* The temporary 4× selection changes the finish, keeping the scene and
+   the hit targets in the same CSS coordinate system. */
+.art4 {
+  --gold: #f5cb83;
+  --brass: #b6925e;
+  --panel: #101c27;
+  --edge: #65573f;
+  --muted: #c9c6ba;
+  --paper: #fff1d2;
+  --inlay: linear-gradient(175deg, #253947, #172937 67%, #182431);
+  --lip: inset 0 0 0 1px #776347, inset 0 2px #f4e3ba22, inset 0 -3px #0a1620;
+  --lit: linear-gradient(#594331, #35291f);
+  --rule: linear-gradient(90deg, transparent, #ba9059 22%, #ffe1a3 50%, #ba9059 78%, transparent);
+  color: var(--paper);
+}
+
+.art4 h1 {
+  position: relative;
+  color: #ffe3ab;
+  letter-spacing: .025em;
+  text-shadow: 0 1px #db9652, 0 3px #482a1d, 0 4px #07111d, 0 0 12px #081421;
+}
+.art4 h1::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -2px;
+  height: 7px;
+  background: var(--rule) center / 100% 1px no-repeat, linear-gradient(#ffedba,#c68e4d);
+  clip-path: polygon(0 42%,45% 42%,50% 0,55% 42%,100% 42%,100% 58%,55% 58%,50% 100%,45% 58%,0 58%);
+}
+.art4 .game-title button, .art4 #clock { color: var(--paper) }
+.art4 .game-title button {
+  background: #101e2bef;
+  border-color: #9c8058;
+  box-shadow: inset 0 1px #ffda8d22, 0 2px #081321;
+}
+.art4 #clock i { transform: rotate(45deg); background: var(--gold) }
+.art4 .icon { image-rendering: auto; filter: drop-shadow(0 1px 1px #020913aa) }
+.art4 :is(.toolbar,.game-title,#clock,h2) svg {
+  color: var(--gold);
+  filter: drop-shadow(0 2px #0b1019);
+}
+.art4 .toolbar button:disabled svg { color: inherit }
+.art4 .wallet {
+  background: linear-gradient(160deg,#233646f7,#0d1824f7 70%);
+  box-shadow: 0 0 0 2px #09131ef0, inset 0 1px #ffebac39, inset 0 -2px #070d18, 0 4px 8px #08121c77;
+  white-space: nowrap;
+}
+.art4 .wallet span+span { border-color: #75634c }
+.art4 .wallet span::after {
+  background: linear-gradient(to right,#73b8ad, #c0e1bd var(--stock), #050e16 var(--stock));
+  box-shadow: 0 1px #ffffff18;
+}
+.art4 .wallet .full::after, .art4 .meter span, .art4 .progress {
+  background: linear-gradient(#fff0b0, #e6ac50 60%, #ad6d36);
+}
+.art4 .meter { background: #070f17; box-shadow: 0 1px #71614d }
+.art4 #panel {
+  background: var(--rule) top / 100% 1px no-repeat, linear-gradient(#192a39,#101c28 55%,#0d1620);
+  border-color: #775631;
+  box-shadow: 0 -2px #08101b, 0 -5px 18px #04101c66;
+}
+.art4 .toolbar nav button, .art4 .options :is(#enter,#sound,#settings),
+.art4 :is(.book-tabs,[role=tablist],.sections) button,
+.art4 .stock-actions button, .art4 .done, .art4 .backup-actions button {
+  background: var(--inlay);
+  box-shadow: var(--lip);
+  color: var(--paper);
+  border-color: #80694b;
+}
+.art4 .options :is(#minus,#zoom,#plus) { background: #0b151f; box-shadow: inset 0 -1px #594f3c }
+.art4 .toolbar button:enabled:hover,
+.art4 :is(.book-tabs,[role=tablist],.sections,.stock-actions,.backup-actions) button:enabled:hover,
+.art4 :is(.close,.done,.game-title button):hover {
+  background: #304757;
+  color: #fff1c7;
+  border-color: var(--gold);
+}
+.art4 .toolbar nav button[aria-expanded=true],
+.art4 :is(.book-tabs,[role=tablist],.sections) button:is([aria-pressed=true],[aria-selected=true]) {
+  color: var(--gold);
+  background: var(--lit);
+  box-shadow: inset 0 0 0 1px #c0995c, inset 0 -3px #f3c171;
+}
+.art4 #cards, .art4 dialog.frame {
+  background: radial-gradient(ellipse at 12% 0, #233645,transparent 58%),var(--panel);
+  border-color: var(--brass);
+  box-shadow: inset 0 0 0 3px #0b131c, inset 0 0 0 4px #b086493d, 0 0 0 2px #09121e, 0 12px 32px #040b14a6;
+}
+.art4 h2 {
+  color: #ffe0a2;
+  border-color: #ab8753;
+  box-shadow: inset 0 1px #e6b45838, 0 3px #080f18;
+}
+.art4 :is(#exit,#to-bedroom,#bed-tools,#decor,#toast) {
+  background: #101e2df7;
+  box-shadow: inset 0 0 0 1px var(--brass), inset 0 -4px #090f17, 0 3px #070e1b99;
+}
+.art4 :is(#exit,#to-bedroom):hover { background: #304757 }
+.art4 .card { background: var(--inlay); border-color: #887452; overflow-wrap: anywhere }
+.art4 .card:disabled { background: #162430; border-color: #44505a }
+.art4 .card:enabled:hover { background: linear-gradient(#374e5a,#233543); border-color: var(--gold) }
+.art4 .card.active { background: linear-gradient(135deg,#29423f,#1c3032); border-color: var(--gold) }
+.art4 .large { background: #0b1621; box-shadow: inset 0 0 0 1px #96744499, 0 1px #fff3cc33 }
+.art4 :is(.arrival,.benefit,.details .duration,#shop-stock) { color: #e4dcc7 }
+.art4 :is(#records,#entries,#crafts,#guide) p { color: #f2e7d2 }
+.art4 :is(#records,#entries,#crafts) article { border-color: #7d6a4b }
+.art4 :is(.volumes,#crafts article,#plan,.blueprint,#records .record,.coast-info) {
+  background-color: #10202d;
+  border-color: #675940;
+}
+.art4 #records .lead { background: #1c3435; border-color: #7b7352 }
+.art4 #records .record > summary { color: var(--paper) }
+.art4 :is(#records,#crafts,#preferences) :is(input:not([type=checkbox],[type=range]),select) {
+  border-color: #96805c;
+  background-color: #0b1520;
+  color: var(--paper);
+}
+.art4 #preferences > label { color: var(--paper) }
+.art4 #preferences input { accent-color: var(--gold) }
+.art4 :is(#cards,dialog,.toolbar,.game-title) :is(button,input,summary,select,a):focus-visible {
+  outline: 2px solid #fff1ba;
+  outline-offset: -3px;
+  box-shadow: inset 0 0 0 4px #743e1c, 0 0 0 1px #0b121e;
+}
+.art4 dialog.frame input:focus-visible { outline-offset: 2px }
+@media (max-width: 380px) {
+  .art4 .wallet { --slot: 4px; font-size: 13px }
+  .art4 .wallet span { min-width: 42px }
+  .art4 .game-title { gap: 4px }
+}
+@media (max-width: 350px) {
+  .art4 .wallet { --slot: 3px; font-size: 12px }
+  .art4 .game-title { gap: 3px }
+  .art4 h1 { font-size: 27px }
+}

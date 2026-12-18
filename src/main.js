@@ -1,4 +1,5 @@
 import './style.css'
+import './interface4.css'
 import { setupView } from './view.js'
 import { load, save as persist, replacement } from './game/state.js'
 import { calendar } from './game/calendar.js'

@@ -1,6 +1,6 @@
 import { garden as drawGarden } from './garden.js'
 import { buoy, raft } from './shipping.js'
-import { surface } from './pixels.js'
+import { surface, weatherSurface } from './pixels.js'
 import { gull } from './gulls.js'
 import { fire } from './campfire.js'
 
@@ -21,6 +21,13 @@ function log(p,x,y) {
   p.oval('#dd8040',x,y,3)
   p.oval('#ffca70',x,y,2)
   p.oval(rust,x,y,1)
+  if(p.fine) {
+    p.oval('#9c4c23',x,y,1.75,1.5)
+    p.oval('#ffd48c',x,y,1.25,1)
+    p.rect('#7c3718',x-.5,y-.25,1,.75)
+    p.line('#ffe1a3',x-2,y-2.5,x+4,y-6,.5)
+    p.line('#813721',x+3,y,x+8,y-4,.5)
+  }
 }
 
 function coin(p,x,y) {
@@ -32,6 +39,12 @@ function coin(p,x,y) {
   p.rect(yellow,x-1,y-2,3,5)
   p.rect(cream,x-3,y-5,5)
   p.rect(cream,x-5,y-3,1,2)
+  if(p.fine) {
+    p.oval('#a8551c',x,y,3.75)
+    p.oval('#f9ad2a',x,y,3.25)
+    p.poly('#fff4ab',x,y-3,x+.75,y-.75,x+2.5,y,x+.75,y+.75,x,y+3,x-.75,y+.75,x-2.5,y,x-.75,y-.75)
+    p.line('#fffaca',x-3,y-3,x-1,y-4,.75)
+  }
 }
 
 function fish(p) {
@@ -42,6 +55,12 @@ function fish(p) {
   p.rect('#e4ffef',11,11,5,2)
   p.rect(ink,15,7,2,2)
   p.rect('#2460ab',8,8,3,2)
+  if(p.fine) {
+    p.oval('#fffcd7',15.5,7.5,.5)
+    for(let i=0;i<4;i++) p.line('#b8f5fb',6+i*2,9,7+i*2,8,.5)
+    p.line('#b6fcff',7,7,10,5,.75)
+    p.line('#c7f7ff',1,5,4,8,.5)
+  }
 }
 
 function axe(p) {
@@ -67,6 +86,11 @@ function axe(p) {
   line('#fff9dc',8,18,15,14)
   rect(cream,3,6,2,2)
   rect(yellow,0,11,3)
+  if(p.fine) {
+    for(let i=0;i<5;i++) line('#edf8ff',7+i,14-i,9+i*1.25,16-i*.6,.5)
+    line('#ffe3a2',15,10,27,1,.75)
+    line('#7589a8',7,17,13,12,.5)
+  }
 }
 
 function lantern(p) {
@@ -96,7 +120,12 @@ function lantern(p) {
     line(yellow,16+sign*12,18,16+sign*15,18)
     line(cream,16+sign*12,13,16+sign*14,11)
     line(amber,16+sign*12,23,16+sign*14,25)
+    if(p.fine) {
+      line('#804326',16+sign*4,14,16-sign*4,24,.5)
+      line('#fffac4',16+sign*8,13,16+sign*8,25,.75)
+    }
   }
+  if(p.fine) p.glow(16,19,12,'#ffb12b99')
 }
 
 function catchFish(p) {
@@ -107,7 +136,7 @@ function catchFish(p) {
     rect('#3076bb',i*8+5,29,6)
   }
   ctx.save()
-  const sprite = surface(20,20)
+  const sprite = iconSurface(20,!!p.fine)
   fish(sprite)
   ctx.translate(-3,12)
   ctx.rotate(-0.49)
@@ -128,6 +157,11 @@ function pier(p) {
   p.rect(rust,1,15,30,5)
   p.rect('#ffa651',1,15,30,2)
   for(let i=0;i<4;i++) p.rect('#64c7e9',i*7+2,26+i%2*3,8,2)
+  if(p.fine) for(const x of [3,14,25]) {
+    p.line('#623027',x+2,11,x+2,25,.75)
+    p.rect('#ffce78',x,9,4,.75)
+    p.oval('#ffe4a3',x+2,17,.75)
+  }
 }
 
 function lens(p) {
@@ -139,6 +173,12 @@ function lens(p) {
   p.oval('#79cee9',16,15,8)
   p.line('#ecfff7',9,16,16,9,3)
   p.line(silver,13,21,21,13,2)
+  if(p.fine) for(const r of [5,7,9]) {
+    for(let i=0;i<64;i++) {
+      const a=i*Math.PI/32
+      p.rect(i>32?'#e1ffffae':'#276aa5ac',16+r*Math.cos(a),16+r*Math.sin(a),.75,.75)
+    }
+  }
 }
 
 const painters = {
@@ -174,15 +214,35 @@ const painters = {
   fish, axe, lantern, catch: catchFish, pier, lens,
 }
 
-const icons = {}
-export function icon(name, size = '') {
+function iconSurface(n,fine) {
+  if(!fine) return surface(n,n)
+  const p=weatherSurface(n,n)
+  return {...p,...p.fine,
+    rect:(c,x,y,w=1,h=1)=>p.fine.rect(c,x,y,w,h),
+    line:(c,x,y,a,b,w=1)=>p.fine.line(c,x,y,a,b,w)}
+}
+
+const original={}, detailed={}
+function source(name) {
+  const fine=document.documentElement.classList.contains('art4')
+  const icons=fine?detailed:original
   if (!icons[name]) {
     const n = ['wood','coins','fish'].includes(name) ? 20 : 32
-    const p = surface(n,n)
+    const p = iconSurface(n,fine)
     painters[name](p)
     icons[name] = p.canvas.toDataURL()
   }
-  return `<img class="icon ${size}" alt="" src="${icons[name]}">`
+  return icons[name]
+}
+
+export function icon(name, size = '') {
+  return `<img class="icon ${size}" alt="" data-icon="${name}" src="${source(name)}">`
+}
+
+// Keep focus, scroll position and live progress on the existing elements.
+export function stylePreview(scale) {
+  document.documentElement.classList.toggle('art4',scale==='4')
+  for(const image of document.querySelectorAll('img[data-icon]')) image.src=source(image.dataset.icon)
 }
 
 // Monochrome HUD symbols inherit their button's active color.

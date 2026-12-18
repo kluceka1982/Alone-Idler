@@ -36,10 +36,17 @@
     .pair section { grid-template-columns:repeat(2,minmax(0,1fr)) }
     .pair figure:last-child { grid-column:auto; width:100% }
   }
+  .stages { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; margin-top:1rem }
+  .stages a { color:#ffdd9b; text-decoration:none }
+  .stages img { position:static; width:100%; margin-top:.4em; border:1px solid #645746 }
+  .stages.interface img { image-rendering:auto }
+  .stages.portrait { max-width:860px; margin-inline:auto }
+  select, label, .tools { min-width:0; max-width:100% }
+  @media(max-width:680px) { .stages { grid-template-columns:1fr } }
 </style>
 <header>
   <div><h1>Alone · Grafikprobe</h1>
-    <p>Tag 1 · 21 Uhr · Regen · Leuchtkraft 100 %</p>
+    <p>Etappe 8 · Figuren, Tiere und Bedienoberfläche</p>
   </div>
   <div class="tools">
   <label>Vergleich
@@ -48,7 +55,8 @@
       <option value="1">1× und 4×</option>
       <option value="2">2× und 4×</option>
       <option value="3">3× und 4×</option>
-      <option value="7" selected>4× vor und nach dem Wetterumbau</option>
+      <option value="8" selected>4× vor und nach dem Figurenumbau</option>
+      <option value="7">4× vor und nach dem Wetterumbau</option>
       <option value="6">4× mit neuem und bisherigem Licht</option>
       <option value="5">4× und Vergleichsbild</option>
     </select>
@@ -60,6 +68,24 @@
   </fieldset>
   </div>
 </header>
+<div id="figures">
+  <h2>Vom Steg bis zur Laterne</h2>
+  <label>Motiv
+    <select id="subject">
+      <option value="actors">Wärter, Tiere und Schiffe</option>
+      <option value="ui-coast">Vorräte und Steuerung</option>
+      <option value="ui-tasks">Aufgaben und Fortschritt</option>
+      <option value="ui-upgrades">Ausbau</option>
+      <option value="ui-journal">Tagebuch</option>
+      <option value="ui-settings">Spielmenü</option>
+    </select>
+  </label>
+  <p id="moments">Oben wirft der Wärter aus, wartet und holt den Fang ein. In der Mitte spaltet er Holz und putzt die Lampe. Unten folgen die Möwenfütterung, die Katze am Feuer und die Fahrrinne.</p>
+  <div class="stages">
+    <a>Etappe 7 · 4×<img alt=""></a>
+    <a>Etappe 8 · 4×<img alt=""></a>
+  </div>
+</div>
 <h2>Die Küste in 4×</h2>
 <label>Ansicht
   <select id="shore">
@@ -122,6 +148,10 @@
   </select>
 </label>
 <a id="inside"><img id="interior" alt=""></a>
+<h2>Die Katze am Fenster</h2>
+<section id="sill" aria-label="Katze in der Stube"></section>
+<h2>Am Ofen im Schlafzimmer</h2>
+<section id="chair" aria-label="Katze im Sessel"></section>
 <h2>Regen am Fenster der Wärterstube</h2>
 <section id="pane" aria-label="Fensterscheiben"></section>
 <h2>Das Buch im Lampenlicht</h2>
@@ -148,6 +178,14 @@
       view:'study',
       desktop:[134,26,196,105],mobile:[53,168,166,135],
     },
+    sill:{
+      view:'study',
+      desktop:[205,111,85,58],mobile:[106,364,85,58],
+    },
+    chair:{
+      view:'bedroom',
+      desktop:[128,129,82,62],mobile:[70,342,58,47],
+    },
     study:{
       desktop:[207,123,180,90],mobile:[111,378,144,72],
       reference:['Turm-16bit.png',729,334,550,275],
@@ -160,7 +198,7 @@
     const size=document.querySelector('input:checked').value
     const choice=document.querySelector('#shore')
     const previous=choice.value==='previous'
-    const prefix=previous?'buildings':choice.value.startsWith('old-')?'terrain':choice.value.startsWith('light-')?'lighting':'weather'
+    const prefix=previous?'buildings':choice.value.startsWith('old-')?'terrain':choice.value.startsWith('light-')?'lighting':currentSeries()
     const path=prefix+'-4x-'+size+'-coast-'+(previous?'rain':choice.value.replace(/^(old|light)-/,''))+'.png'
     document.querySelector('#full').href=path
     const image=document.querySelector('#terrain')
@@ -172,7 +210,7 @@
     const size=document.querySelector('input:checked').value
     const choice=document.querySelector('#room')
     const previous=choice.value.startsWith('previous-')
-    const prefix=previous?'terrain':choice.value.startsWith('old-')?'rooms':choice.value.startsWith('light-')?'lighting':'weather'
+    const prefix=previous?'terrain':choice.value.startsWith('old-')?'rooms':choice.value.startsWith('light-')?'lighting':currentSeries()
     const path=prefix+'-4x-'+size+'-'+choice.value.replace(/^(previous|old|light)-/,'')+'.png'
     document.querySelector('#inside').href=path
     const image=document.querySelector('#interior')
@@ -180,11 +218,31 @@
     image.alt=choice.selectedOptions[0].textContent+' · 4×'
     image.style.maxWidth=size==='desktop'?'1932px':'440px'
   }
+  function currentSeries() {
+    return ['6','7'].includes(document.querySelector('#comparison').value)?'weather':'figures'
+  }
+  function showFigures() {
+    const choice=document.querySelector('#subject')
+    const size=document.querySelector('input:checked').value
+    const gallery=document.querySelector('.stages')
+    const menu=choice.value!=='actors'
+    document.querySelector('#moments').hidden=menu
+    gallery.classList.toggle('interface',menu)
+    gallery.classList.toggle('portrait',menu && size==='mobile')
+    gallery.querySelectorAll('a').forEach((link,i)=>{
+      const path=(i?'':'before-')+'figures-4x-'+size+'-'+choice.value+'.png'
+      link.href=path
+      link.firstElementChild.src=path
+      link.firstElementChild.alt=choice.selectedOptions[0].textContent+' · Etappe '+(7+i)
+    })
+  }
   function show() {
     showTerrain()
     showRoom()
     const size=document.querySelector('input:checked').value
     const comparison=document.querySelector('#comparison').value
+    document.querySelector('#figures').hidden=comparison!=='8'
+    if(comparison==='8') showFigures()
     const sceneChoice=document.querySelector('#scene')
     const buildings=document.querySelector('#buildings')
     buildings.src='buildings-4x-'+size+'-coast-'+sceneChoice.value+'.png'
@@ -214,6 +272,11 @@
         row.append(card)
       }
       const width=size==='desktop'?483:276
+      if(comparison==='8') {
+        add('Etappe 7 · 4×','weather-4x-'+name,shot[size],width)
+        add('Etappe 8 · 4×','figures-4x-'+name,shot[size],width)
+        continue
+      }
       if(comparison==='7') {
         add('Etappe 6 · 4×','lighting-4x-'+name,shot[size],width)
         add('Etappe 7 · 4×','weather-4x-'+name,shot[size],width)
@@ -228,16 +291,18 @@
       add('Ausgangsbild · 1×',name,shot[size],width)
       add('Grafikprobe · 2×','preview-'+name,shot[size],width)
       add('Grafikprobe · 3×','preview-3x-'+name,shot[size],width)
-      add('Meer und Wetter · 4×','weather-4x-'+name,shot[size],width)
+      add('Figuren und Tiere · 4×','figures-4x-'+name,shot[size],width)
       if(shot.reference) {
         const [reference,...crop]=shot.reference
         add('Vorlage','../../Konzept/'+reference,crop,1672)
       } else if(scene==='sea') {
-        add('Sturm · 4×','weather-4x-'+size+'-coast-storm.png',shot[size],width)
+        add('Sturm · 4×','figures-4x-'+size+'-coast-storm.png',shot[size],width)
+      } else if(scene==='sill' || scene==='chair') {
+        add('Eingerichtet · 4×','figures-4x-'+size+'-'+view+'-furnished.png',shot[size],width)
       } else if(scene==='pane') {
-        add('Eisblumen · 4×','weather-4x-'+size+'-study-snow.png',shot[size],width)
+        add('Eisblumen · 4×','figures-4x-'+size+'-study-snow.png',shot[size],width)
       } else {
-        add('Im Schlaf · 4×','weather-4x-'+size+'-bedroom-sleep.png',shot[size],width)
+        add('Im Schlaf · 4×','figures-4x-'+size+'-bedroom-sleep.png',shot[size],width)
       }
       if(comparison!=='all') {
         Array.from(row.children).forEach((item,index)=>{
@@ -248,6 +313,7 @@
   }
   document.querySelector('fieldset').onchange=show
   document.querySelector('#comparison').onchange=show
+  document.querySelector('#subject').onchange=showFigures
   document.querySelector('#scene').onchange=show
   document.querySelector('#shore').onchange=showTerrain
   document.querySelector('#room').onchange=showRoom

@@ -44,6 +44,17 @@ export function dozingCat({oval,line,poly,rect,density},time) {
   line('#453545',10,-2,16,-4)
   line('#c97541',-2,-2,2,-2)
   if(density===4) {
+    for(let i=0;i<9;i++) {
+      const a=i*.24
+      const x=4+13*Math.cos(a),y=-7-(8+breath)*Math.sin(a)
+      line(i%2?'#a9674d':'#ffc078',x,y,x-1,y-.75,.5)
+      line('#49394f',x-.75,y+.75,x-1.75,y,.5)
+    }
+    for(const x of [-14,-8]) {
+      line('#ffcf95',x,-8,x+1,-7,.5)
+      line('#ffcf95',x+3.5,-7,x+4.5,-8,.5)
+      for(let j=0;j<3;j++) line('#755054',x+j,0,x+j+.5,1.25,.25)
+    }
     for(let i=0;i<10;i++) {
       const x=2+i,y=-14-breath+i*.15
       line(i%2?'#635369':'#a56b51',x,y,x+2,y+.75,.5)
@@ -192,7 +203,7 @@ export function createCat(day=1) {
 
 // At island scale keep the ears, whiskers and the stripe of light on the
 // curled tail on whole pixels, even when the cat is only eight pixels tall.
-export function drawCoastCat({ctx,rect,oval,line,poly},world,cat,time) {
+export function drawCoastCat({ctx,rect,oval,line,poly,fine},world,cat,time) {
   const asleep=cat.action==='sleep', walking=cat.action==='walk'
   ctx.save()
   ctx.translate(world.x+cat.x,world.y+cat.y)
@@ -232,6 +243,30 @@ export function drawCoastCat({ctx,rect,oval,line,poly},world,cat,time) {
   rect(asleep?'#ffca79':'#ffd35b',x+1,y,2)
   rect('#ffe5a0',x+4,y+1)
   rect('#bd7d55',x+4,y+2,3)
+  if(fine) {
+    const {line,oval,poly,rect}=fine
+    const back=walking?-8:asleep?-7-(Math.sin(time*2.35)>.6?1:0):-9
+    for(let i=0;i<6;i++) {
+      const v=back+(i-4)**2*.08
+      line('#4c4051',i-6,v+1,i-5,v+2,.5)
+      line(i%2?'#ffe5a0':'#c0774c',i-6,v,i-5,v-.25,.5)
+    }
+    if(!walking) {
+      line('#9e5036',-7,-.5,-2,0,.5)
+      line('#ffbc65',-4,-.5,1,-1,.5)
+      oval('#eb9057',4,0,1.5,.5)
+    }
+    poly('#764141',x-3.5,y-4,x-2,y-2,x-3.5,y-1.5)
+    line('#ffcf86',x-4,y-5.5,x-2,y-3.5,.5)
+    line('#c97650',x+3,y-5,x+1,y-2,.5)
+    oval('#30293b',x-.75,y,2,1.75)
+    if(!asleep) {
+      oval('#ffb438',x+1.75,y,1,1.25)
+      rect(fur,x+2,y-.75,.5,1.75)
+      rect('#fff5cc',x+1.5,y-.75,.5,.5)
+    } else line('#ffbb7a',x+1,y,x+2,y+.5,.5)
+    for(const s of [-1,1]) line('#ffe5a0',x+3,y+1.75,x+7,y+1.5+s,.25)
+  }
   ctx.restore()
 }
 
@@ -286,6 +321,13 @@ export function drawCat(p,cat,time) {
     if(scale===4) {
       line('#f5c090',10,-4,17,-4,.25)
       line('#8d5350',3,-12,6,-10,.5)
+      for(let i=0;i<8;i++) {
+        const x=-13+i*1.5,y=-13-breath+x*x*.018
+        line(i%2?'#ae6340':'#fac780',x,y,x+1,y-.5,.5)
+        line('#584153',x,y+1,x+1.75,y+2,.5)
+      }
+      line('#f3c691',6,-7,7,-6,.5)
+      line('#ffdeae',9,-6,9.75,-6.75,.5)
     }
     ctx.restore()
     return
@@ -316,6 +358,19 @@ export function drawCat(p,cat,time) {
   const hy=startled?-6-lift:stretch?-7:moving?-14:grooming?-18+Math.round(swing*2):-23+breath-lift
   if(looking) oval(fur,2,-18,6,9)
   if(startled) oval(fur,5,-8-Math.round(lift/2),6,4+Math.round(lift/2))
+  if(scale===4) {
+    const y=long?-14:startled?-9-breath:-13
+    for(let j=0;j<7;j++) {
+      const u=-8+j*.5,v=y+j*1.25
+      line(j%2?'#383044':'#544253',u,v,u+2,v+1,.5)
+      line('#262639',u+2,v-1,u+4,v,.75)
+    }
+    if(!long && !startled) {
+      line('#5c4450',4,-9,4.5,-1,.5)
+      oval('#d38755',7,-.5,1.75,.5)
+      for(let j=0;j<3;j++) rect('#74464a',6+j,-.5,.25,.75)
+    }
+  }
   ctx.translate(hx*scale,hy*scale)
   for(const s of [-1,1]) {
     const ear=alert?-12:-10+(s===1 && time%6<0.24?2:0)
@@ -334,6 +389,11 @@ export function drawCat(p,cat,time) {
   if(away) {
     line(sheen,-5,2,-1,4)
     rect(sheen,2,2,4)
+    if(scale===4) for(const side of [-1,1]) {
+      for(let j=0;j<4;j++) line('#41374b',side*(1+j),-5,side*(3+j),-3+j*.5,.5)
+      line('#ac7661',side*6,2,side*10,1,.25)
+      line('#d0a489',side*5,2,side*10,3.5,.25)
+    }
   }
   if(!away) {
     for(const x of [-3,4]) {
@@ -344,6 +404,11 @@ export function drawCat(p,cat,time) {
     rect('#c0836a',2,2,2)
     for(const s of [-1,1]) line('#b99b80',5*s,2,10*s,3)
     if(scale===4) for(const s of [-1,1]) {
+      const y=lift>1?-2:-1,x=s<0?-3:4
+      line('#bd7957',x-.5,y+.5,x+.5,y-.5,.5)
+      line('#95624c',x+2,y-.5,x+3,y+.5,.5)
+      line('#604151',2.75,3,2.75+s*1.5,4,.5)
+      if(!blink && !grooming) rect('#ffe173',x,y+1,.5,alert?2:1)
       line('#efc7a2',s*5,2,s*11,1,.25)
       line('#c29d85',s*5,3,s*10,5,.25)
       if(!blink && !grooming) rect('#fff9ce',s<0?-3:4,lift>1?-2:-1,.75,.5)
