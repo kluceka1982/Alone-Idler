@@ -49,6 +49,33 @@ function precipitation({ w,h,y },density) {
   })
 }
 
+// A narrow trailing streak and a glint on the leading end. The same
+// trajectories and beam tests serve all resolutions, including the panes.
+export function streak(p,x,y,length,wind,index,lit=false) {
+  const {line,rect}=p.fine
+  const weight=.25*(index+1)
+  const half=length*.55
+  line(lit?'#ffd47891':'#bfdcff9c',x-length*wind,y-length,x-half*wind,y-half,Math.max(.25,weight-.25))
+  line(lit?'#fff5b9':'#c9e6ff',x-half*wind,y-half,x,y,weight)
+  if(index) rect(lit?'#fffde0':'#f3fcff',x,y,weight,weight+.25)
+}
+
+export function snowCrystal({rect},x,y,index,branched,color) {
+  const size=.75+index*.375
+  if(branched) {
+    rect(color,x-1,y,2.75,.75)
+    rect(color,x,y-1,.75,2.75)
+    for(const a of [-.5,.75]) for(const b of [-.5,.75]) rect(color,x+a,y+b,.5,.5)
+    if(color==='#fff5b9') {
+      rect('#fff1aa80',x-2,y+.25,4.75,.25)
+      rect('#fff1aa80',x+.25,y-2,.25,4.75)
+    }
+  } else {
+    rect(color,x,y,size,size*.6)
+    rect(color,x+.25,y-.25,size-.5,size)
+  }
+}
+
 export function drawRain(p,world,frame,index) {
   const {time:t,rain:amount,wind:breeze,particleStep:step=1,light,lampX,lampY,sky}=frame
   if (!amount) return
@@ -69,13 +96,22 @@ export function drawRain(p,world,frame,index) {
       const y = drop.end-height
       const lit=beam ? beam(x-length*wind/2,y-length/2)*(1-sky.daylight) : 0
       if(lit) p.ctx.globalAlpha=Math.min(1,opacity+lit*Math.sqrt(amount))
-      p.line(lit>0.1?'#fff5b9':'#c9e6ff',x,y,x-length*wind,y-length)
+      if(p.fine) streak(p,x,y,length,wind,index,lit>.1)
+      else p.line(lit>0.1?'#fff5b9':'#c9e6ff',x,y,x-length*wind,y-length)
       if(lit) p.ctx.globalAlpha=opacity
     } else if (index > 0 && amount > 0.4) {
       p.ctx.globalAlpha = plane.alpha*(amount-0.4)/0.6
-      const radius = Math.round((age-fall)*index*8)
-      p.rect('#deefff',x-radius,drop.end,2)
-      p.rect('#deefff',x+radius,drop.end,2)
+      const spread=(age-fall)*index*8
+      if(p.fine) {
+        p.ctx.globalAlpha*=1-(age-fall)/.32
+        p.fine.oval('#b8e4ff8c',x,drop.end,spread,spread*.23)
+        p.fine.rect('#deefff',x-spread,drop.end,1.5,.5)
+        p.fine.rect('#deefff',x+spread,drop.end,1,.5)
+      } else {
+        const radius=Math.round(spread)
+        p.rect('#deefff',x-radius,drop.end,2)
+        p.rect('#deefff',x+radius,drop.end,2)
+      }
       p.ctx.globalAlpha = opacity
     }
   }
@@ -103,7 +139,8 @@ export function drawSnow(p,world,frame,index) {
     const opacity=(0.47+index*0.19+0.1*Math.sin(phase+time*1.3))*density
     p.ctx.globalAlpha=Math.min(1,opacity+lit*brightness)*Math.min(1,(flake.end-y)/8)
     const color=lit>0.15?'#fff5b9':near?'#f4fcff':'#d6ecfa'
-    if(near && i%5===0) {
+    if(p.fine) snowCrystal(p.fine,x,y,index,near && i%5===0,color)
+    else if(near && i%5===0) {
       p.rect(color,x-1,y,3)
       p.rect(color,x,y-1,1,3)
       if(lit>0.15) {

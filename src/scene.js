@@ -15,6 +15,7 @@ import { island, islandShadows } from './art/island.js'
 import { houseShade, facadeLight } from './art/buildings.js'
 import { surfaceLight } from './art/lighting.js'
 import { atmosphere } from './art/weather.js'
+import { weatherBuffer } from './art/weatherLayer.js'
 import { drawWonder } from './art/wonders.js'
 import { driftLeaves, driftwood, seasonalLight } from './art/seasons.js'
 import { createFireflies, createParticleStep, createRain, createSnow, drawRain, drawSnow } from './art/particles.js'
@@ -28,10 +29,11 @@ export async function createScene(canvas, state, controls, ambience, observe) {
   const app = new Application()
   await app.init({ canvas, preference: 'canvas', antialias: false, background: '#121a39' })
   app.ticker.maxFPS = 24
-  let world, ray, glow, sea, water, tint, daylight, lastAppearance
-  let sun, moon, moonPixels, moonPhase, updateWeather, updateGround
+  let world, ray, glow, water, tint, daylight, lastAppearance
+  let sunDisc, moonDisc, updateWeather, updateGround
   let cutter, cutting
-  let front, particles, showIsland, mirror, terrainCache
+  let particles, showIsland, mirror, terrainCache
+  const weatherCache={}
   const fireflies = createFireflies()
   const frame = createSceneFrame()
   const particleStep = createParticleStep()
@@ -62,18 +64,13 @@ export async function createScene(canvas, state, controls, ambience, observe) {
     clear()
     layer('sky',landscape(w,h,y))
     daylight = layer('sky',landscape(w,h,y,true))
-    moonPhase=date.phase
-    moonPixels=disc(true,moonPhase)
-    moon = layer('sky',moonPixels,view.moonX,view.moonY)
-    moon.anchor.set(0.5)
-    sun = layer('sky',disc())
-    sun.anchor.set(0.5)
-    updateWeather = atmosphere((...args) => layer('weather',...args),view,state.journal?.coast!==undefined,date.season)
+    moonDisc=weatherBuffer(layer,'sky',68,68,view.moonX,view.moonY)
+    sunDisc=weatherBuffer(layer,'sky',68,68)
+    updateWeather = atmosphere((...args) => layer('weather',...args),view,state.journal?.coast!==undefined,date.season,weatherCache)
     const wash = surface(w,h)
     wash.rect(wash.gradient(0,y,[[0,'#07152288'],[0.6,'#162a4299'],[0.92,'#30445bde'],[1,'#162941aa']]),0,0,w,h)
     tint = layer('weather',wash)
-    sea = surface(w,h)
-    water = layer('water',sea)
+    water=weatherBuffer(layer,'water',w,h)
     ray = layer('farBeam',beam())
     ray.anchor.set(0,0.5)
     const { layout } = view
@@ -164,8 +161,7 @@ export async function createScene(canvas, state, controls, ambience, observe) {
     halo.glow(37,37,12,'#fff78bb0')
     glow = layer('halo',halo)
     glow.anchor.set(0.5)
-    front = surface(w,h)
-    particles = layer('foreground',front)
+    particles=weatherBuffer(layer,'foreground',w,h)
     room = null
     bedroom = null
     inside = undefined
@@ -188,13 +184,6 @@ export async function createScene(canvas, state, controls, ambience, observe) {
     const current = frame.step(ticker.deltaMS,world,state)
     current.particleStep = current.sleeping ? 4 : particleStep(state.motion && ticker.started && !document.hidden ? ticker.elapsedMS : 0)
     const { time, light, rain, sky } = current
-    // At midnight the moon alone changes. Keep the cloud banks, weather,
-    // island and room textures alive until the season actually turns.
-    if(current.date.phase!==moonPhase) {
-      moonPhase=current.date.phase
-      disc(true,moonPhase,moonPixels)
-      moon.texture.source.update()
-    }
     world.x = current.x
     world.y = current.y
     if (inside !== controls.inside || upstairs !== controls.bedroom) {
@@ -209,10 +198,24 @@ export async function createScene(canvas, state, controls, ambience, observe) {
       if(inside && !upstairs) controls.arrange(room.layout,world,bearings)
       showRoom(world,pane,upstairs)
     }
-    // Scale only the final output. Weather, glass, time and interactions
-    // continue on their original grid.
+    // Both resolutions share the same simulation, trajectories and camera.
     const resolution = controls.detailScale
     if(app.renderer.resolution!==resolution) app.renderer.resize(world.w,world.h,resolution)
+    const {sprite:moon,pixels:moonPixels}=moonDisc(resolution===4)
+    const {sprite:sun,pixels:sunPixels}=sunDisc(resolution===4)
+    // At midnight repaint only the moon, including after a resolution switch.
+    if(current.date.phase!==moonPixels.phase) {
+      moonPixels.phase=current.date.phase
+      disc(true,moonPixels.phase,moonPixels)
+      moon.anchor.set(.5)
+      moon.texture.source.update()
+    }
+    if(!sunPixels.drawn) {
+      disc(false,0,sunPixels)
+      sunPixels.drawn=true
+      sun.anchor.set(.5)
+      sun.texture.source.update()
+    }
     showIsland(resolution,current)
     if(upstairs) bedroom.showDetail(resolution,0,0,current.sleeping)
     else if(inside) room.showDetail(resolution)
@@ -234,6 +237,7 @@ export async function createScene(canvas, state, controls, ambience, observe) {
       Math.round(world.horizon-16-(world.horizon-16-world.noonY)*sky.elevation))
     const sight=updateWeather(current,resolution)
     if (!inside) updateGround(current)
+    const {pixels:sea,sprite:waterSprite}=water(resolution===4)
     animate(sea,world,mirror.canvas,current)
     seasonalLight(sea,world,current)
     drawWonder(sea,world,current)
@@ -247,7 +251,7 @@ export async function createScene(canvas, state, controls, ambience, observe) {
     drawRain(sea,world,current,1)
     drawSnow(sea,world,current,0)
     drawSnow(sea,world,current,1)
-    water.texture.source.update()
+    waterSprite.texture.source.update()
     const pose = keeperPose(state,world.layout,time,controls.feeding,current.fire)
     const clue = inside && lights===2 && journal.cat===undefined
     const cat = stepCat(current,world.roomLayout,state.workshop?.pieces.rug?.shown,{
@@ -266,6 +270,7 @@ export async function createScene(canvas, state, controls, ambience, observe) {
       }
       room.draw(current,roomCat,journal.return!==undefined && !journal.cleared,journal,state.workshop)
     } else {
+      const {pixels:front,sprite:foreground}=particles(resolution===4)
       const brightness = current.date.season===3 ? 0 : moon.alpha*Math.max(0,1-rain*2)
       front.ctx.clearRect(0,0,world.w,world.h)
       shoreline(front,world,current)
@@ -286,7 +291,7 @@ export async function createScene(canvas, state, controls, ambience, observe) {
       fireflies(front,world,time,brightness,cutter.visible ? pose : null)
       drawRain(front,world,current,2)
       drawSnow(front,world,current,2)
-      particles.texture.source.update()
+      foreground.texture.source.update()
     }
     ambience(current,pose,inside,roomCat?.action,upstairs)
     const {wonder}=current

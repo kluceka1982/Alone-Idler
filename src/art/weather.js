@@ -1,4 +1,5 @@
-import { random, surface } from './pixels.js'
+import { random, surface, weatherSurface } from './pixels.js'
+import { weatherLayer } from './weatherLayer.js'
 import { headlands, headlands4, offshoreRocks, offshoreRocks4 } from './coast.js'
 import { calendar, daylightAt } from '../game/calendar.js'
 import { weatherAt } from '../game/weather.js'
@@ -39,17 +40,24 @@ function repeat(p,width) {
   return p
 }
 
-function clouds(width,height,bank) {
+function cloudField(width,height,bank) {
   const rand=random(bank.seed)
-  const dusk=surface(width*2,height), day=surface(width*2,height)
   const fields=[32,14,6,2].map(size=>field(width,height,size,rand))
+  return (x,y)=>{
+    const centre=0.5+0.14*Math.sin(2*Math.PI*x/width*2+bank.seed)
+    return 0.35-2*Math.abs(y/height-centre)-Math.max(0,1-Math.min(y,height-1-y)/14)
+      +fields[0](x,y)*0.56+fields[1](x,y)*0.3+fields[2](x,y)*0.15+fields[3](x,y)*0.08
+  }
+}
+
+function clouds(width,height,bank) {
+  const dusk=surface(width*2,height), day=surface(width*2,height)
+  const shape=cloudField(width,height,bank)
   const above=new Float32Array(width*5)
   for(let y=0;y<height;y++) {
     let last=-1, left=0
     for(let x=0;x<width;x++) {
-      const centre=0.5+0.14*Math.sin(2*Math.PI*x/width*2+bank.seed)
-      const depth=0.35-2*Math.abs(y/height-centre)-Math.max(0,1-Math.min(y,height-1-y)/14)
-        +fields[0](x,y)*0.56+fields[1](x,y)*0.3+fields[2](x,y)*0.15+fields[3](x,y)*0.08
+      const depth=shape(x,y)
       const at=y%5*width+x
       const shade=depth<0 ? -1 : above[at]<-0.09 ? 0 : above[at]<0.04 ? 1 : depth<0.27 ? 2 : 3
       above[at]=depth
@@ -69,6 +77,71 @@ function clouds(width,height,bank) {
   return {dusk:repeat(dusk,width),day:repeat(day,width)}
 }
 
+// Sample the same billows as the small atlas. A short and a longer
+// upwind sample separate the silver lip from the shadow below each fold.
+function clouds4(width,height,bank) {
+  const w=4*width,h=4*height
+  const shape=cloudField(width,height,bank)
+  const curls=field(width,height,1.1,random(bank.seed+74))
+  function sheet(colors) {
+    const pixels=surface(2*w,h)
+    const image=pixels.ctx.createImageData(w,h)
+    const rgb=colors.map(c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)))
+    const palette=Array.from({length:13},(_,i)=>{
+      const stop=Math.min(2,i>>2),t=i/4-stop
+      const color=rgb[stop].map((v,k)=>Math.round(v+(rgb[stop+1][k]-v)*t))
+      return [...color,255]
+    })
+    return {
+      paint:(at,tone)=>image.data.set(palette[tone],at*4),
+      finish() {
+        pixels.ctx.putImageData(image,0,0)
+        return repeat(pixels,w)
+      },
+    }
+  }
+  const day=sheet(bank.day),dusk=sheet(bank.dusk)
+  const depth=new Float32Array(w*25)
+  for(let y=0;y<h;y++) {
+    const row=y%25*w,near=(y+20)%25*w,far=(y+1)%25*w
+    for(let x=0;x<w;x++) {
+      const d=shape(x/4,y/4)+.052*curls(x/4,y/4)
+      depth[row+x]=d
+      if(d<0) continue
+      const slope=d-depth[near+(x+w-3)%w]
+      const cover=depth[far+(x+w-13)%w]
+      const exposed=cover<0
+      const shade=exposed?3+cover*16:7+Math.min(4,cover*10)
+      const tone=Math.max(0,Math.min(12,Math.round(shade-18*slope+(d<.045 && slope<0?1:0))))
+      day.paint(y*w+x,tone)
+      dusk.paint(y*w+x,tone)
+    }
+  }
+  return {day:day.finish(),dusk:dusk.finish()}
+}
+
+function mist4(width,near) {
+  const w=width*4
+  const p=surface(2*w,192)
+  const rand=random(near?658:941)
+  const billow=field(width,48,13,rand),wisp=field(width,48,4,rand),lace=field(width,48,1.5,rand)
+  const image=p.ctx.createImageData(w,192)
+  for(let y=0;y<192;y++) for(let x=0;x<w;x++) {
+    const u=x/4,v=y/4
+    const fine=wisp(u,v)
+    const d=.77-Math.abs(v-25)/21+.28*billow(u,v)+.13*fine+.065*lace(u,v)
+    if(d<=0) continue
+    const i=4*(y*w+x)
+    const lift=Math.round(4*fine)*3
+    image.data[i]=(near?180:195)+lift
+    image.data[i+1]=(near?210:211)+lift
+    image.data[i+2]=(near?232:222)+lift
+    image.data[i+3]=Math.min(1,Math.round(d*32)/32)*(near?134:205)
+  }
+  p.ctx.putImageData(image,0,0)
+  return repeat(p,w)
+}
+
 function mist(width, near) {
   const p = surface(width*2,48)
   const rand = random(near ? 658 : 941)
@@ -84,19 +157,20 @@ function mist(width, near) {
 
 // In sea fog, wisps rise as high as the lantern. Mask the warm shaft by
 // the moving banks themselves so that clear gaps stay dark.
-function fogLight(layer,width,horizon,distant,close) {
-  const p=surface(width,horizon+44)
-  const glow=layer(p)
-  const {ctx}=p
-  return ({light,lampX,lampY,fog,sky},far,near)=>{
+function fogLight(layer,width,horizon) {
+  const select=weatherLayer(layer,surface(width,horizon+44),()=>weatherSurface(width,horizon+44))
+  return ({light,lampX,lampY,fog,sky},far,near,fine)=>{
+    const {pixels:p,sprite:glow}=select(fine)
     glow.alpha=fog*light.power*light.exposure*(1-0.65*sky.daylight)
     if(!glow.alpha) return
-    ctx.clearRect(0,0,width,p.canvas.height)
-    ctx.drawImage(distant.canvas,far.x,far.y)
-    ctx.drawImage(close.canvas,near.x,near.y)
-    ctx.drawImage(close.canvas,near.x,lampY-34)
-    ctx.drawImage(distant.canvas,far.x,lampY-5)
-    ctx.drawImage(close.canvas,near.x,lampY+27)
+    const {ctx}=p
+    ctx.clearRect(0,0,width,horizon+44)
+    const mask=(sprite,y)=>ctx.drawImage(sprite.texture.source.resource,sprite.x,y,width*2,48)
+    mask(far,far.y)
+    mask(near,near.y)
+    mask(near,lampY-34)
+    mask(far,lampY-5)
+    mask(near,lampY+27)
     ctx.save()
     ctx.globalCompositeOperation='source-in'
     ctx.translate(lampX+light.startX,lampY+light.startY)
@@ -154,7 +228,15 @@ export function drift(time, speed, width, offset=0) {
   return (Math.round(time*speed+offset) % width + width) % width
 }
 
-export function atmosphere(layer, {w:width,h:height,horizon,moonX,moonY}, mapped,season) {
+export function atmosphere(layer, {w:width,h:height,horizon,moonX,moonY}, mapped,season,cache={}) {
+  // Only a new viewport changes the periodic textures. Reuse them across
+  // seasons, building work and extinguishing or relighting the beacon.
+  if(cache.width!==width || cache.horizon!==horizon) {
+    cache.width=width
+    cache.horizon=horizon
+    cache.tiles={}
+  }
+  const {tiles}=cache
   // Silver cloud cover replaces the blue of both sky and sea. The two
   // palettes crossfade with daylight, including at the waterline.
   function veil(colors,water) {
@@ -167,17 +249,18 @@ export function atmosphere(layer, {w:width,h:height,horizon,moonX,moonY}, mapped
     [[0,'#a4b9c3'],[0.27,'#557384cf'],[1,'#213d52ad']])
   const dark=veil([[0,'#111d30'],[0.65,'#304056'],[1,'#58697a']],
     [[0,'#485c6f'],[0.25,'#25394ebd'],[1,'#0c182aaa']])
-  const banks = cloudBanks.map(bank => {
+  const banks = cloudBanks.map((bank,i) => {
     const height=Math.round(horizon*bank.depth)
     const y=Math.round(horizon*bank.altitude-height/2)
     const atlas=clouds(width,height,bank)
+    const detailed=()=>tiles[i]??=clouds4(width,height,bank)
     return {
       speed: bank.speed,
-      dusk: layer(atlas.dusk,0,y),
-      day: layer(atlas.day,0,y),
+      dusk:weatherLayer(layer,atlas.dusk,()=>detailed().dusk,0,y),
+      day:weatherLayer(layer,atlas.day,()=>detailed().day,0,y),
     }
   })
-  const squall=stormSky(layer,width,horizon)
+  const squall=stormSky(layer,width,horizon,tiles)
   const wonderSky=createWonderSky(layer,width,horizon,moonX,moonY)
   // Insert the detailed shoreline between the same moving mist banks. A
   // resolution switch must not restart the weather or summer refraction.
@@ -200,11 +283,10 @@ export function atmosphere(layer, {w:width,h:height,horizon,moonX,moonY}, mapped
     [0,'#d7e8ee00'],[0.34,'#c0d3dcb0'],[0.56,'#d1e0e6ff'],[0.65,'#bacee0db'],[1,'#93b7cd00'],
   ]),0,0,width,height)
   const blanket=layer(haze)
-  const distant=mist(width,false), close=mist(width,true)
-  const far = layer(distant,0,horizon-33)
+  const distant=weatherLayer(layer,mist(width,false),()=>tiles.far??=mist4(width,false),0,horizon-33)
   original.rocks = layer(offshoreRocks(width),0,horizon)
-  const near = layer(close,0,horizon-6)
-  const illuminate=fogLight(layer,width,horizon,distant,close)
+  const close=weatherLayer(layer,mist(width,true),()=>tiles.near??=mist4(width,true),0,horizon-6)
+  const illuminate=fogLight(layer,width,horizon)
   let fine
   return (frame,resolution) => {
     if(resolution===4 && !fine) {
@@ -217,20 +299,23 @@ export function atmosphere(layer, {w:width,h:height,horizon,moonX,moonY}, mapped
     original.coast.visible=original.rocks.visible=resolution!==4
     if(fine) fine.coast.visible=fine.rocks.visible=resolution===4
     const {driftTime,sky,shift,wind,rain,clouds,fog}=frame
-    squall(frame)
+    const detailed=resolution===4
+    squall(frame,detailed)
     const sight=wonderSky(frame)
     grey.alpha=sky.daylight*clouds**2*0.85
     const autumn=season===2 ? frame.seasonStrength : 0
     dark.alpha=clouds**2*(1-sky.daylight*(0.88-0.14*autumn-rain*0.38))
     for (const [i,bank] of banks.entries()) {
       const cover=Math.min(1,Math.max(0,clouds*2.35-i*0.48))
-      bank.day.x = bank.dusk.x = drift(driftTime,bank.speed,width,shift.x*bank.speed*0.12)-width
-      bank.day.alpha = cover*sky.daylight*(0.86-0.34*clouds-0.35*rain)
-      bank.dusk.alpha = cover*(0.85-0.64*sky.daylight*(1-clouds))
+      const day=bank.day(detailed).sprite,dusk=bank.dusk(detailed).sprite
+      day.x = dusk.x = drift(driftTime,bank.speed,width,shift.x*bank.speed*0.12)-width
+      day.alpha = cover*sky.daylight*(0.86-0.34*clouds-0.35*rain)
+      dusk.alpha = cover*(0.85-0.64*sky.daylight*(1-clouds))
     }
     if(shimmer) shimmer(frame)
     else coast.alpha=1-fog
     blanket.alpha=(fog+(1-fog)*frame.seasonal.haze)*(0.62+0.38*sky.daylight)
+    const far=distant(detailed).sprite,near=close(detailed).sprite
     far.x = drift(driftTime,1.1,width,shift.x*0.2)-width
     rocks.position.set(Math.round(shift.x*0.55),horizon+Math.round(shift.y*0.55))
     rocks.alpha=1-fog*0.78
@@ -238,7 +323,7 @@ export function atmosphere(layer, {w:width,h:height,horizon,moonX,moonY}, mapped
     near.y = horizon-6+Math.round(shift.y*0.7)
     far.alpha = Math.min(1,0.22+sky.mist)
     near.alpha = Math.min(1,sky.mist*(0.85+wind*0.25))
-    illuminate(frame,far,near)
+    illuminate(frame,far,near,detailed)
     return sight
   }
 }

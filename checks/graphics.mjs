@@ -9,10 +9,10 @@ import { furniture, bedroomPieces } from '../src/game/workshop.js'
 const record=process.argv.includes('--baseline')
 const samples=process.argv.includes('--samples-4x')?4:process.argv.includes('--samples-3x')?3:process.argv.includes('--samples')?2:0
 const bedroomSamples=process.argv.includes('--samples-bedroom')
-const lightingSamples=process.argv.includes('--lighting') || samples===4
-const terrainSamples=lightingSamples || process.argv.includes('--terrain')
-const roomSamples=lightingSamples || process.argv.includes('--rooms')
-const samplePrefix=scale=>scale===4?'/lighting-4x-':scale===2?'/preview-':'/preview-3x-'
+const weatherSamples=process.argv.includes('--weather') || samples===4
+const terrainSamples=weatherSamples || process.argv.includes('--terrain')
+const roomSamples=weatherSamples || process.argv.includes('--rooms')
+const samplePrefix=scale=>scale===4?'/weather-4x-':scale===2?'/preview-':'/preview-3x-'
 const quick=process.argv.includes('--quick')
 const dir='checks/graphics'
 const sizes=[['desktop',1440,900],['mobile',390,844]]
@@ -23,6 +23,9 @@ const scenes=[
   ['dark',270000,0,0,false,0],['foundation',990000,0,0,true],
   ['garden',990000,1],['construction',990000,1,1,true],['finished',990000,2],
 ]
+// Append extra transitions without changing the animation times of the
+// original 52 reference images or updating the historical baseline.
+const transitions=[['storm',3400000],['drips',220000],['frost',20590000],['drizzle',11220000]]
 const seed={...newGame(0),autoSleep:false,motion:true,light:100,task:'fish',progress:3400,
   levels:{axe:1,pier:1,lens:2}}
 const server=await createServer({
@@ -82,11 +85,54 @@ async function capture(page,scene,room) {
       .map(id=>document.getElementById(id).style.cssText)
     let image
     if([1,4].includes(stageApp.renderer.resolution) || scene[0]==='rain') image=canvas
-    const glass=room==='coast'?null:stageApp.stage.children.find(group=>group.label===(room==='study'?'room':'bedroom'))
-      .children[0].texture.source.resource.toDataURL()
+    const pane=room==='coast'?null:stageApp.stage.children.find(group=>group.label===(room==='study'?'room':'bedroom'))
+      .children.find(s=>s.visible)
+    if(pane && pane.scale.x!==(stageApp.renderer.resolution===4 ? .25 : 1)) throw Error('Wrong glass scale')
+    const glass=pane?.texture.source.resource.toDataURL()
     return {meta,png:image?image.toDataURL().split(',')[1]:'',glass,controls,width:canvas.width,height:canvas.height,
       state:JSON.stringify(state),frame:JSON.stringify(frame),pose:JSON.stringify(window.pose)}
   },{scene,room})
+}
+
+async function verifyWeather(page) {
+  await page.evaluate(()=>{
+    const {ticker,stage,canvas}=stageApp
+    const choice=document.querySelector('#art-preview')
+    const group=name=>stage.children.find(g=>g.label===name)
+    const tiles=()=>group('weather').children.filter(s=>s.visible && s.width===canvas.width/2)
+    const tick=()=>ticker.update(ticker.lastTime+100)
+    ticker.speed=0
+    visit('coast')
+    tick()
+    const banks=tiles()
+    if(banks.length!==8) throw Error('Expected six cloud and two fog layers')
+    for(const tile of banks) {
+      const source=tile.texture.source.resource
+      const {width,height}=source
+      if(width!==canvas.width*2 || tile.scale.x!==.25) throw Error('Wrong weather resolution')
+      const data=new Uint32Array(source.getContext('2d').getImageData(0,0,width,height).data.buffer)
+      let edges=0
+      for(let y=0;y<height;y++) for(let x=0;x<width/2;x++) {
+        const i=y*width+x
+        if(data[i]!==data[i+width/2]) throw Error('Seam in 4× sky')
+        if(x%4 && data[i]!==data[i-1]) edges++
+      }
+      if(edges<100) throw Error('Missing fine cloud or mist edges')
+    }
+    for(const name of ['water','foreground']) {
+      const active=group(name).children.filter(s=>s.visible)
+      if(active.length!==1 || active[0].scale.x!==.25) throw Error('Missing 4× '+name)
+    }
+    const before=JSON.stringify(frame)
+    const pixels=canvas.toDataURL()
+    choice.value='1'
+    tick()
+    choice.value='4'
+    tick()
+    if(JSON.stringify(frame)!==before || canvas.toDataURL()!==pixels ||
+       banks.some((tile,i)=>tiles()[i]!==tile)) throw Error('Weather changed across switch')
+  })
+  console.log('OK',page.viewportSize(),'4× cloud and fog tiles, sea, foreground and frozen weather')
 }
 
 async function verifySwitch(page) {
@@ -110,8 +156,8 @@ async function verifySwitch(page) {
         choice.value=String(scale)
         tick()
         const details=group.children.filter(sprite=>sprite.scale.x<=.5 && sprite.visible)
-        // Facade plus mask, or room plus moving cat and reflected light.
-        const expected=scale===1?0:scale===4?(room==='coast'?2:3):1
+        // Facade plus mask, or glass, room, moving cat and reflected light.
+        const expected=scale===1?0:scale===4?(room==='coast'?2:4):1
         for(const name of (room==='coast'?['gallery','landing']:[group.label])) {
           const lights=plane(name).children.filter(s=>s.visible && s.label==='reflections')
           if(lights.length!==(scale===4?1:0)) throw Error('Wrong lighting layer in '+name)
@@ -119,7 +165,7 @@ async function verifySwitch(page) {
         if(plane('weather').children[0]!==clouds || details.length!==expected ||
           stageApp.renderer.resolution!==scale) throw Error('Scene reset on switch')
         if(scale>1 && !frames.has(scale)) {
-          const {x,y,width,height}=details[0]
+          const {x,y,width,height}=details[scale===4 && room!=='coast'?1:0]
           const data=canvas.getContext('2d').getImageData(scale*x,scale*y,scale*width,scale*height)
           const pixels=new Uint32Array(data.data.buffer)
           let fine=0
@@ -167,7 +213,7 @@ async function verifyRooms(page,name) {
       tick()
       const plane=stage.children.find(g=>g.label===(room==='study'?'room':'bedroom'))
       const count=plane.children.length
-      const glass=plane.children[0]
+      const glass=plane.children.find(s=>s.visible)
       function transmission(scale) {
         choice.value=String(scale)
         tick()
@@ -195,7 +241,7 @@ async function verifyRooms(page,name) {
         if((key==='lamp' || key==='nightstand') && reflections()===lit) throw Error('Stale light for '+key)
         pieces[key].shown=true
         tick()
-        if(canvas.toDataURL()!==full || count!==plane.children.length || plane.children[0]!==glass) {
+        if(canvas.toDataURL()!==full || count!==plane.children.length || plane.children.find(s=>s.visible)!==glass) {
           throw Error('Room changed after restoring '+key)
         }
       }
@@ -444,23 +490,32 @@ try {
     const originals=new Map()
     for(const preview of (record?[1]:[1,2,3,4])) {
       await setup(page,preview)
-      for(const scene of scenes) {
+      for(const scene of (record?scenes:[...scenes,...transitions])) {
         for(const room of (scene.length===2?rooms:['coast'])) {
           const {png,meta,...info}=await capture(page,scene,room)
           const file=name+'-'+room+'-'+scene[0]+'.png'
           const bytes=Buffer.from(png,'base64')
           if(preview===1) {
             originals.set(file,info)
+            if(transitions.includes(scene)) continue
             results.frames[file]=meta
             if(record) await writeFile(dir+'/'+file,bytes)
             else assert.ok(bytes.equals(await readFile(dir+'/'+file)),file)
           } else {
-            const base=originals.get(file)
-            assert.deepEqual(info,{...base,width:base.width*preview,height:base.height*preview},file)
+            const {glass:originalGlass,...base}=originals.get(file)
+            const {glass,...state}=info
+            if(preview===4 && originalGlass) {
+              // Droplet optics and ice branches now have their own raster.
+              // Check each pane separately, including the hidden parts.
+              hashes['glass-'+file]=createHash('sha256').update(glass).digest('hex')
+              assert.ok(glass!==originalGlass,file)
+            } else assert.ok(glass===originalGlass,file)
+            assert.deepEqual(state,{...base,width:base.width*preview,height:base.height*preview},file)
             if(preview===4 && scene[0]!=='rain') {
               hashes[file]=createHash('sha256').update(bytes).digest('hex')
             }
-            if(preview===4 && (scene[0]==='rain' || (room==='coast' && ['dark','summer','fog','snow'].includes(scene[0])))) {
+            if(preview===4 && (scene[0]==='rain' || (room==='coast' && ['dark','summer','fog','snow','storm','lightning'].includes(scene[0])) ||
+              (room==='study' && scene[0]==='snow'))) {
               const sample=dir+samplePrefix(4)+file
               if(room==='coast'?terrainSamples:roomSamples) await writeFile(sample,bytes)
               else assert.ok(bytes.equals(await readFile(sample)),sample)
@@ -474,6 +529,7 @@ try {
       }
     }
     if(!record) {
+      await verifyWeather(page)
       const sleeping=Buffer.from(await verifySwitch(page),'base64')
       const path=dir+samplePrefix(4)+name+'-bedroom-sleep.png'
       if(roomSamples) await writeFile(path,sleeping)
@@ -495,8 +551,8 @@ try {
   if(record) await writeFile(dir+'/baseline.json',JSON.stringify(results,null,2)+'\n')
   else {
     assert.deepEqual(results.frames,JSON.parse(await readFile(dir+'/baseline.json')).frames)
-    const path=dir+'/lighting-4x-hashes.json'
-    if(!lightingSamples) {
+    const path=dir+'/weather-4x-hashes.json'
+    if(!weatherSamples) {
       const expected=JSON.parse(await readFile(path))
       for(const file of Object.keys(hashes)) {
         if(file.includes('-coast-')?terrainSamples:roomSamples) expected[file]=hashes[file]
@@ -508,7 +564,7 @@ try {
       chrome:results.chrome,performance:results.performance
     },null,2)+'\n')
   }
-  console.log('OK',Object.keys(results.frames).length,'frames')
+  console.log('OK',Object.keys(results.frames).length,'baseline frames',record?'':'+ 24 weather frames')
 } finally {
   await browser?.close()
   await server.close()

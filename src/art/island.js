@@ -1,6 +1,6 @@
 import { garden, garden4 } from './garden.js'
 import { verge } from './seasons.js'
-import { detailSurface, quarterGrid, random, surface } from './pixels.js'
+import { detailSurface, quarterGrid, random, surface, weatherGrid } from './pixels.js'
 import { winch4 } from './jetty4.js'
 import { tower, gallery, cottage, lantern, houseShade } from './buildings.js'
 import { tower4, gallery4, cottage4 } from './buildings4.js'
@@ -436,7 +436,7 @@ export function island(layout,lit,pier,plot,building,season) {
       p.ctx.translate(-4*x,-4*y)
       if(winter) {
         const paint=winterPlane(p,{width:w*4,height:h*4,originX:-4*x,originY:-4*y},false)
-        p.snow.ctx.scale(4,4)
+        weatherGrid(p.snow)
         coats.push(paint)
       }
       return p

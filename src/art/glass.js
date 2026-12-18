@@ -1,9 +1,10 @@
-import { random, surface } from './pixels.js'
+import { random, surface, weatherSurface } from './pixels.js'
+import { snowCrystal } from './particles.js'
 
 // Each crystal grows from a fixed corner. Shorten its branches from the
 // tips on warm afternoons, leaving the central bearings visible.
 function iceFlowers(p,{width,height,cols,rows},cold) {
-  const {ctx,rect,line}=p
+  const {ctx,rect,line}=p.fine??p
   const rand=random(7201)
   ctx.clearRect(0,0,width,height)
   for(let row=0;row<rows;row++) for(let col=0;col<cols;col++) {
@@ -20,19 +21,26 @@ function iceFlowers(p,{width,height,cols,rows},cold) {
       for(let i=0;i<reach;i++) {
         const depth=rand(1,4)*(1-i/reach)
         rect('#d3f0fc75',x+sx*i,y,1,sy*depth)
-        rect('#d3f0fc75',x,y+sy*i,sx*depth)
+        rect('#d3f0fc75',x,y+sy*i,sx*depth,p.fine ? .5 : 1)
       }
       if(!rim && rand()) continue
       const angle=rand(25,65)*Math.PI/180
       const dx=sx*Math.cos(angle), dy=sy*Math.sin(angle)
       const length=reach*cold
-      line('#e1faff',x,y,x+dx*length,y+dy*length)
+      line('#e1faff',x,y,x+dx*length,y+dy*length,p.fine ? .5 : 1)
       for(let j=2;j<length;j+=3) {
         const a=x+dx*j, b=y+dy*j
         const tip=Math.min(j*0.68,(length-j)*0.72)
         for(const sign of [-1,1]) {
           const u=dx-sign*dy*0.65, v=dy+sign*dx*0.65
           line('#e8fcffcc',a,b,a+u*tip,b+v*tip)
+          if(p.fine && tip>1) {
+            for(let k=1;k<tip;k+=.75) {
+              const s=a+u*k,t=b+v*k,n=Math.min(1.5,tip-k)
+              line('#e1fcffaa',s,t,s+dx*n,t+dy*n)
+              rect('#ffffff',s,t,.5,.5)
+            }
+          }
           if(tip>3) rect('#f6ffff',a+u*tip,b+v*tip)
         }
       }
@@ -53,20 +61,21 @@ export function createWinterGlass(pane) {
         const x=(width+rand(0,width)+driftTime*speed*0.57+6*Math.sin(phase+time))%width
         if(i%particleStep) continue
         p.ctx.globalAlpha=Math.sqrt(snow)*(0.74+0.16*Math.sin(phase+time))
-        p.rect('#f5fcff',x,y,2,2)
-        if(i%3===0) {
+        if(p.fine) snowCrystal(p.fine,x,y,2,i%3===0,'#f5fcff')
+        else p.rect('#f5fcff',x,y,2,2)
+        if(!p.fine && i%3===0) {
           p.rect('#f2faff',x-1,y,4)
           p.rect('#f2faff',x,y-1,1,4)
         }
       }
     }
     if(frost) {
-      ice??=surface(width,height)
+      ice??=p.fine?weatherSurface(width,height):surface(width,height)
       const cold=Math.round(Math.sqrt(frost)*48)/48
       if(cold!==last) iceFlowers(ice,pane,cold)
       last=cold
       p.ctx.globalAlpha=Math.sqrt(frost)
-      p.ctx.drawImage(ice.canvas,0,0)
+      p.ctx.drawImage(ice.canvas,0,0,width,height)
     }
     p.ctx.globalAlpha=1
   }
@@ -106,10 +115,20 @@ export function createGlassRain({width,height,cols,rows}) {
       runs.push({x,start,lower,bottom,dx:rand(-1,1),period:rand(48,96)/10,offset:rand(0,999)/10})
     }
   }
-  return ({ctx,rect},time,rain,step=1)=>{
+  return ({ctx,rect,fine},time,rain,step=1)=>{
     function bead(x,y,mass) {
       ctx.globalAlpha=Math.min(1,1.4*Math.sqrt(rain))*Math.min(1,mass*3)
       mass*=rain
+      if(fine) {
+        const r=Math.min(1.25,Math.sqrt(mass)*.9)
+        const center=y-r
+        fine.oval('#0a203caa',x,center,r,r*1.35)
+        fine.oval('#78b5d77f',x,center-.25,r*.78,r)
+        fine.rect('#c1eeff',x-r*.6,center+r*.6,r*1.4,.25)
+        fine.rect('#f3fcff',x-r*.55,center-r*.75,.5,.5)
+        if(mass>1) fine.rect('#d4f7ff',x+r*.5,center,.25,.75)
+        return
+      }
       if(mass<0.6) {
         rect('#cfefffaa',x,y)
         return
@@ -131,7 +150,11 @@ export function createGlassRain({width,height,cols,rows}) {
       if(trail>=bottom) continue
       if(end>trail) {
         ctx.globalAlpha=rain**2*Math.min(1,(bottom-trail)/8)
-        rect('#bde6fc55',x,trail,1,end-trail)
+        if(fine) {
+          fine.rect('#193e5d52',x-.5,trail,1,end-trail)
+          fine.rect('#d4f8ff70',x-.5,trail,.25,end-trail)
+          fine.rect('#adcce69c',x+.25,trail,.25,(end-trail)*.76)
+        } else rect('#bde6fc55',x,trail,1,end-trail)
       }
       if(satellite) bead(x+dx,lower,satellite)
       if(y<=bottom) bead(x,y,mass)

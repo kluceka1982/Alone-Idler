@@ -8,6 +8,8 @@ import { createCurtains } from './furnishings.js'
 import { deskLight, reflectedLight, roomLight, roomShadows } from './studyLight.js'
 import { surfaceLight } from './lighting.js'
 import { movingDetail, roomArt } from './roomArt.js'
+import { weatherBuffer } from './weatherLayer.js'
+import { streak } from './particles.js'
 import { enamel } from './study4.js'
 
 function glass(p,{width,height},{time,rain,sky,wind,particleStep=1},drawDrops) {
@@ -30,7 +32,8 @@ function glass(p,{width,height},{time,rain,sky,wind,particleStep=1},drawDrops) {
       const y=(rand(0,height)+time*speed)%(height+12)
       const slope=0.16+wind*0.3
       const x=(rand(0,width)+y*slope)%width
-      line('#bed5e6',x,y,x-len*slope,y-len)
+      if(p.fine) streak(p,x,y,len,slope,1)
+      else line('#bed5e6',x,y,x-len*slope,y-len)
     }
     drawDrops(p,time,rain,particleStep)
   }
@@ -124,13 +127,13 @@ function fireAndLamp(p,l,time,fine) {
 }
 
 export function createWindowGlass(pane,layer,room) {
-  const window=surface(pane.width,pane.height)
+  const buffer=weatherBuffer(layer,room,pane.width,pane.height,pane.x,pane.y)
   const drawDrops=createGlassRain(pane)
-  const drawWinter=createWinterGlass(pane)
-  const drops=layer(room,window,pane.x,pane.y)
-  return frame=>{
+  const drawWinter=[createWinterGlass(pane),createWinterGlass(pane)]
+  return (frame,fine)=>{
+    const {pixels:window,sprite:drops}=buffer(fine)
     glass(window,pane,frame,drawDrops)
-    drawWinter(window,frame)
+    drawWinter[Number(fine)](window,frame)
     drops.texture.source.update()
   }
 }
@@ -157,7 +160,7 @@ export function createInterior(layout,layer,detail,lightLayer) {
           if(second) enamel(walls,layout.second,layout.desk,1)
         }
       })
-      drawGlass(frame)
+      drawGlass(frame,art.fine)
       const levels=roomLight(frame)
       const fine=art.fine && surfaceLight(frame)
       if(fine) levels.shade=(levels.shade-.12*fine.moon)*(1-.55*fine.flash)

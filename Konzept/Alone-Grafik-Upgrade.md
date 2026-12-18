@@ -4,7 +4,7 @@ Ergänzung zum [Spielkonzept](Alone-Konzept.md) und zu [Wetter und Atmosphäre](
 
 Grundlage des Plans ist Version 0.20.3. Die Auflösungen und Arbeitsanteile sind Vorschläge für die Erprobung.
 
-**Stand 0.20.12 · Etappen 1 bis 6.** Der [Bildvergleich](../checks/graphics/vergleich.html) zeigt unter „4× mit neuem und bisherigem Licht“ die Reflexe an Steg, Turm, Schreibtisch und Bett bei gleichem Regen. Unter „Spielmenü → Einstellungen → Grafikprobe“ gilt die gewählte Auflösung bis zum Neuladen. [Messwerte und Prüfablauf](../checks/graphics/README.md) dokumentieren die Grundlage für die nächste Etappe.
+**Stand 0.20.13 · Etappen 1 bis 7.** Der [Bildvergleich](../checks/graphics/vergleich.html) zeigt Meer, Himmel und Fenster vor und nach dem Wetterumbau bei gleicher Inselzeit und Beleuchtung. Unter „Spielmenü → Einstellungen → Grafikprobe“ gilt die gewählte Auflösung bis zum Neuladen. [Messwerte und Prüfablauf](../checks/graphics/README.md) dokumentieren die Grundlage für die nächste Etappe.
 
 ## 1. Das Zielbild
 

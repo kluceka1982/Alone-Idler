@@ -14,12 +14,17 @@ export function drift4(p,x,y,width,depth=1.5,slope=0) {
   if(!p) return
   const rand=random(641+x*284+y*628)
   for(let i=0;i<width;) {
-    const w=Math.min(width-i,rand(3,14)/4)
+    const w=Math.min(width-i,rand(3,14)/4,Math.abs(slope)>.5 ? .5 : 4)
     const h=depth*(.6+rand(0,4)*.1)
     const top=y+i*slope-h
     p.rect('#7899b8',x+i,top,w,h+.75)
     p.rect('#c8deed',x+i,top,w,h+.25)
     p.rect('#effbff',x+i,top,w,.5)
+    if(w>=1.5) {
+      p.rect('#ffffff',x+i+.25,top-.25,w*.6,.25)
+      p.rect('#accbe2',x+i+w-.5,top+.5,.5,h*.6)
+      p.rect('#577b9ab0',x+i+.25,top+h+.5,w*.65,.25)
+    }
     if(!rand(0,4)) p.rect('#aac6db',x+i,top+h,.5,1.25)
     i+=w
   }
@@ -60,6 +65,7 @@ export function winterPlane(p,layout,rime) {
 
 // Broken blue undersides and a narrow bright lip on windswept ledges.
 export function snowCap(p,x,y,width,depth=2) {
+  if(p.fine) return drift4(p.fine,x,y,width,depth)
   const rand=random(641+x*71+y*157)
   for(let i=0;i<width;) {
     const span=Math.min(width-i,rand(2,7))
@@ -87,6 +93,14 @@ export function snowyRoof(p,compact,greenhouse) {
   }
   snowCap(p,-143,-22,114,3)
   snowCap(p,-123,-47,96)
+  if(p.fine) {
+    const flecks=random(388)
+    for(let i=0;i<180;i++) {
+      const b=flecks(-177,-102)/4,a=flecks(-121,-34)
+      p.fine.line(i%3?'#fbffffb0':'#6e91b094',a,b,a+flecks(2,17)/4,b-.25,.25)
+    }
+    drift4(p.fine,-143,-22,20,1,-1.2)
+  }
   // Snow parts around the two warm chimney bases.
   for(const [x,y] of [[-111,-53],[chimney.x,chimney.y]]) {
     ctx.clearRect(x-5,y,11,18)
@@ -101,6 +115,10 @@ export function snowyRoof(p,compact,greenhouse) {
   line('#a6bdd8',door.x,-18,door.x+14,-7,2)
   line('#eefaff',door.x-15,-8,door.x,-19)
   line('#dcebf6',door.x,-19,door.x+14,-8)
+  if(p.fine) {
+    drift4(p.fine,door.x-15,-7,15,1,-.74)
+    drift4(p.fine,door.x,-18,14,1,.78)
+  }
 }
 
 export function snowyGallery(p) {
@@ -111,6 +129,10 @@ export function snowyGallery(p) {
   snowCap(p,-21,y-13,43)
   snowCap(p,-27,y+6,55)
   snowCap(p,-27,y+15,54,1)
+  if(p.fine) for(const side of [-1,1]) {
+    p.fine.line('#8EADC7',side*4,y-25,side*16,y-15,.5)
+    p.fine.line('#f9fdff',side*5,y-25,side*17,y-15,.5)
+  }
 }
 
 export function snowyJetty(p,{end,lampPost}) {

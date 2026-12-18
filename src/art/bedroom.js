@@ -281,7 +281,7 @@ export function createBedroom({w,h},layer,detail,lightLayer) {
     showDetail:art.showDetail,
     draw(frame,pieces) {
       const {time,sky,sleeping}=frame
-      drawGlass(frame)
+      drawGlass(frame,art.fine)
       if(lastFine!==art.fine) {
         if(art.fine) {
           roomShadows(light,layout,{shade:1})

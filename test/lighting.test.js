@@ -51,7 +51,11 @@ test('a full turn in fog lights the sea on axis, never behind the lens, at every
         return {offset:offset*factor,start:row*factor,phase:.5,speed:0,size:2}
       })
       mist.length=crests.length=0
-      animate(p,world,{width:1},{...frame,time,light,wind:0})
+      const current={...frame,time,light,wind:0}
+      animate(p,world,{width:1},current)
+      const coarse={mist:mist.splice(0),crests:crests.splice(0)}
+      animate({...p,fine:p},world,{width:1},current)
+      assert.deepEqual({mist,crests},coarse)
       assert.equal(crests.length,power?1:0)
       assert.equal(mist.length>0,!!power)
       if(!power) continue

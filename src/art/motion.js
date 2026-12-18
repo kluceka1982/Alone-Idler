@@ -1,5 +1,5 @@
 import { chimney, moonFraction } from './anchors.js'
-import { random, surface } from './pixels.js'
+import { quarterGrid, random, surface } from './pixels.js'
 import { beamAxis, reflectedLight, waveScale } from './perspective.js'
 import { spray, wetShore } from './squall.js'
 import { lowerSteps, walls4 } from './terrain4.js'
@@ -51,7 +51,41 @@ function breaker(rand) {
     if(h>3) p.rect('#bcd5e0',x,y-rand(1,4))
     if(rand()) p.rect('#769cb866',x,y+rand(4,8),2)
   }
-  return p.canvas
+  return {canvas:p.canvas,peak}
+}
+
+// Six small, reusable crests share their peak with the original waves.
+// The lip breaks to windward and leaves strings of bubbles on the face.
+function breaker4(peak) {
+  const {ctx,rect,line,canvas}=quarterGrid(surface(94*4,24*4))
+  const rand=random(824+peak)
+  let noise=0
+  for(let x=0;x<94;x+=.25) {
+    const fall=Math.exp(-Math.abs(x-peak)/(x<peak?19:12))
+    noise=.76*noise+rand(-4,4)*.06
+    const y=15-10*fall-1.3*Math.sin(x/6)+.42*Math.sin(x*1.32)+noise+.58*Math.sin(x*.43+peak)
+    const h=1+fall*6
+    ctx.globalAlpha=Math.min(1,x/15,(94-x)/15)
+    rect('#061c30b0',x,y,.25,h+4)
+    rect('#134157',x,y,.25,h+1.5)
+    rect('#217185',x,y,.25,h*.76)
+    rect('#64aeb7',x,y,.25,h*.42)
+    const foam=(1+Math.sin(x*.75)+fall*3)*.42
+    if(foam>.45) {
+      rect('#bce4ea',x,y-.25,.25,foam)
+      rect('#f1fcff',x,y-.25,.25,.5)
+    }
+    if(!rand(0,6)) {
+      line('#9edee58a',x,y+.25,x-2*fall,y+h*.75,.25)
+      rect('#85b7d566',x-1,y+h+2,rand(3,14)/4,.25)
+    }
+    if(fall>.2 && !rand(0,3)) {
+      const lift=fall*rand(2,17)/4
+      rect('#eafaff',x+lift*.6,y-lift,.5,.5)
+      rect('#c4ecffad',x+lift,y-lift-.75,.5,.25)
+    }
+  }
+  return canvas
 }
 
 export function createWaves(w, depth, centre) {
@@ -98,7 +132,8 @@ function waves(p, world, frame) {
     const top=horizon+row+age*row*0.13+phase*6+shift.y
     const height=Math.round(width*(0.13+0.12*wind+0.21*storm+0.05*thunderstorm)*lift)+2
     p.ctx.globalAlpha=lift*(0.18+0.82*wind)*Math.min(1,0.35+row/27)
-    p.ctx.drawImage(crest,left+Math.round(age*width*0.19+shift.x),Math.round(top-height*0.68),width,height)
+    const image=p.fine?(crest.detail??=breaker4(crest.peak)):crest.canvas
+    p.ctx.drawImage(image,left+Math.round(age*width*0.19+shift.x),Math.round(top-height*0.68),width,height)
   }
   const ripples=world.waves.ripples
   for (let i=0;i<ripples.length;i+=step) {
@@ -119,25 +154,47 @@ function waves(p, world, frame) {
     const left = x + offset - width/2
     const fade = Math.sin(age*Math.PI) * (1-0.7*row/depth)
     p.ctx.globalAlpha = fade * (warm?0.86:0.39+0.5*shine+wind*0.1)
-    p.rect(shine>0.15 || warm ? '#ffb765' : '#98bfd6',left,top,width)
+    const amber=shine>0.15 || warm
+    if(p.fine) {
+      const {rect}=p.fine
+      const split=width*(.32+.36*crest.phase)
+      rect('#071628b3',left-.5,top+.75,width,Math.min(1.75,parallax))
+      rect(amber?'#ffae46':'#88bfd4',left,top,split,.5)
+      rect(amber?'#ffe4a3':'#c6ebf2',left+split+.5,top-.25,width-split,.5)
+      if(width>4) {
+        rect(amber?'#f68a3399':'#58adbd9c',left+1,top+.5,width*.58,.5)
+        rect('#abcbe077',left+split,top+2,width*.4,.25)
+      }
+    } else p.rect(amber?'#ffb765':'#98bfd6',left,top,width)
     if(storm && age>0.25 && age<0.7) {
       p.ctx.globalAlpha=storm*fade
-      p.rect('#e5faff',left-3,top-2,width+2)
-      p.rect('#b7e0ed',left+width*0.4,top-3,width*0.6)
+      if(p.fine) {
+        p.fine.rect('#e5faff',left-3,top-2,width*.65,.75)
+        p.fine.rect('#b7e0ed',left+width*.4,top-2.75,width*.6,.5)
+        p.fine.rect('#eaffff',left+width*.7,top-3-age*2,1.25,.5)
+      } else {
+        p.rect('#e5faff',left-3,top-2,width+2)
+        p.rect('#b7e0ed',left+width*0.4,top-3,width*0.6)
+      }
     }
     if(flash) {
       const d=Math.abs(left-w*boltX)
       p.ctx.globalAlpha=flash*fade*(0.42+0.58*Math.max(0,1-d/(36+row*0.32)))
-      p.rect('#edf8ff',left,top-1,width+3,2)
+      if(p.fine) {
+        p.fine.rect('#edf8ff',left,top-1,width+1,.75)
+        p.fine.rect('#a6b6ffab',left-1,top+1,width*.74,.5)
+      } else p.rect('#edf8ff',left,top-1,width+3,2)
     }
     if (wind>0.42 && age>0.28 && age<0.6 && row>25) {
       p.ctx.globalAlpha = fade*(wind-0.42)
-      p.rect('#e4faff',left+wind*2,top-1,width*0.66)
+      if(p.fine) p.fine.rect('#e4faff',left+wind*2,top-1,width*.66,.5)
+      else p.rect('#e4faff',left+wind*2,top-1,width*0.66)
     }
     if (shine>0) {
       p.ctx.globalAlpha = Math.min(1,fade * shine*1.6)
-      p.rect('#ffb666',left-width/3,top+1,width)
-      p.rect('#fff2c7',left+width/4,top-1,Math.ceil(width/2))
+      const glint=p.fine??p
+      glint.rect('#ffb666',left-width/3,top+1,width,p.fine ? .75 : 1)
+      glint.rect('#fff2c7',left+width/4,top-1,Math.ceil(width/2),p.fine ? .5 : 1)
     }
   }
   p.ctx.globalAlpha = 1
@@ -185,8 +242,10 @@ export function animate(p, world, shore, frame) {
     const width=3+Math.min(16,row*0.14)
     const dx=Math.sin(row*0.22+t)*width*0.48+drift
     ctx.globalAlpha=disc*(0.42+0.58*pulse)*(1-sky.mist*0.72)
-    rect(sky.sunAlpha?'#fffbd6':'#ffb25f',axis+dx-width*0.5,horizon+row,width*pulse+2)
-    rect('#ffe1a3',axis+dx+glint,horizon+row,size)
+    const face=p.fine??p
+    face.rect(sky.sunAlpha?'#fffbd6':'#ffb25f',axis+dx-width*.5,horizon+row,width*pulse+2,p.fine ? .75 : 1)
+    face.rect('#ffe1a3',axis+dx+glint,horizon+row,size,p.fine ? .5 : 1)
+    if(p.fine) face.rect('#fff4ce99',axis+dx-1,horizon+row+.75,width*pulse*.4,.25)
   }
   const stars = random(3040)
   for (let i=0; i<24; i++) {
@@ -237,6 +296,16 @@ function breakers(p,inlet,waterline,time,surf,step) {
       const b=y-height-Math.max(0,dx+w)*0.36+rand(-2,3)
       const width=rand(1,5), depth=rand(1,3), spray=up>0.38 ? rand(3,9) : 0
       if(i%step) continue
+      if(p.fine) {
+        p.fine.oval(i%3?'#456c85':'#8cb8c9',a,b,width*.6,depth*.62)
+        p.fine.line('#ccedf2',a-width*.5,b,a,b-depth*.6,.75)
+        p.fine.rect('#f2ffff',a,b-depth*.6,width*.46,.5)
+        if(spray) {
+          p.fine.rect('#e2eff7',a+2,b-spray,.75,.75)
+          p.fine.rect('#c1e9fa',a+3,b-spray*.76,.5,.5)
+        }
+        continue
+      }
       rect(i%3?'#5c788f':'#a2bfce',a,b,width,depth)
       rect('#d3e2e8',a,b-1,2)
       if(spray) rect('#e2eff7',a+2,b-spray)
@@ -335,8 +404,15 @@ export function shoreline(p,world,frame) {
       const lift=Math.sin(time*2.4+i+j*0.36)
       const y=row+Math.round(lift*(1+2*wind))
       ctx.globalAlpha=(0.12+surf*0.8)*alpha/10
-      rect('#d5f4ff',x,y,width)
-      rect('#97c5d6',x-1,y+2,tail)
+      if(p.fine) {
+        p.fine.rect('#68a6b8',x-1,y+.5,width+2,.75)
+        p.fine.rect('#efffff',x,y,width*.75,.5)
+        p.fine.rect('#c0eff9',x+width*.75+.5,y-.5,tail,.5)
+        p.fine.rect('#97c5d6',x-1,y+2,tail,.5)
+      } else {
+        rect('#d5f4ff',x,y,width)
+        rect('#97c5d6',x-1,y+2,tail)
+      }
     }
   }
   for(let x=end;x<-110;x+=18) {
@@ -346,7 +422,12 @@ export function shoreline(p,world,frame) {
       const arc=(time*0.96+rand(0,100)/100)%1
       const height=4*arc*(1-arc)*surf*rand(5,16)
       const dx=rand(-9,9)
-      if(i%particleStep===0) rect('#eafaff',x+2+dx*arc,waterline-height,2)
+      if(i%particleStep===0) {
+        if(p.fine) {
+          p.fine.rect('#eafaff',x+2+dx*arc,waterline-height,1,.75)
+          p.fine.rect('#c9f5ff',x+2+dx*arc*.7,waterline-height*.68,.5,.5)
+        } else rect('#eafaff',x+2+dx*arc,waterline-height,2)
+      }
     }
   }
   // The dock lamp has its own amber reflection even with the beacon out.

@@ -77,6 +77,50 @@ test('near rain falls faster and lands below the island', () => {
   assert.ok(rain[2].every(drop => drop.end > world.y+46))
 })
 
+test('4× rain keeps every drop and beam intersection on all three depth planes',()=>{
+  const world=viewport(1440,900)
+  world.rain=createRain({...world,y:world.horizon})
+  const frame=createSceneFrame().step(14000,world,{elapsed:90000,motion:true,light:100,levels:{lens:5}})
+  for(let index=0;index<3;index++) for(const particleStep of [1,2,4]) {
+    const coarse=[],fine=[]
+    const p={ctx:{},rect(){},line:(color,x,y)=>coarse.push([color,x,y,p.ctx.globalAlpha])}
+    drawRain(p,world,{...frame,particleStep},index)
+    p.fine={rect(){},oval(){},line(color,a,b,x,y) {
+      if(color==='#fff5b9' || color==='#c9e6ff') fine.push([color,x,y,p.ctx.globalAlpha])
+    }}
+    drawRain(p,world,{...frame,particleStep},index)
+    assert.ok(coarse.length)
+    assert.deepEqual(fine,coarse)
+    assert.equal(p.ctx.globalAlpha,1)
+  }
+})
+
+test('4× ice, rain beads and spray keep nested samples as particle density falls',()=>{
+  const world=viewport(390,844)
+  world.flakes=createSnow({...world,y:world.horizon})
+  const pane=roomLayout(world.w,world.h).pane
+  const drops=createGlassRain(pane)
+  const frame=createSceneFrame().step(14000,world,{elapsed:26550000,motion:true,light:80,levels:{lens:2}})
+  const sample=particleStep=>{
+    const calls=[]
+    const mark=(...coords)=>calls.push(JSON.stringify(coords))
+    const p={ctx:{save(){},restore(){},translate(){},scale(){}},rect:mark,line:mark,glow:mark,poly:mark,
+      fine:{line:mark,oval:mark,rect:mark}}
+    for(let i=0;i<3;i++) drawSnow(p,world,{...frame,particleStep},i)
+    const flakes=calls.splice(0)
+    drops(p,7,1,particleStep)
+    const beads=calls.splice(0)
+    shoreline(p,{...world,x:0,y:0},{...frame,storm:1,surf:.9,particleStep})
+    return [flakes,beads,calls]
+  }
+  const full=sample(1),half=sample(2),quarter=sample(4)
+  for(const [a,b] of [[full,half],[half,quarter]]) for(let i=0;i<a.length;i++) {
+    assert.ok(a[i].length>b[i].length && b[i].length>0)
+    const all=new Set(a[i])
+    assert.ok(b[i].every(mark=>all.has(mark)))
+  }
+})
+
 function sample(step,ms,count) {
   let result
   for(let i=0;i<count;i++) result=step(ms)

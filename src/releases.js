@@ -1,6 +1,11 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.20.13',
+    title: 'Schaum vor dem Fenster',
+    story: 'Heute habe ich vom Fenster aus zugesehen, wie der Wind den Schaum von den Wellenkämmen hob. An der Scheibe fanden zwei Tropfen zueinander und liefen als einer bis zur Sprosse hinab.',
+  },
+  {
     version: '0.20.12',
     title: 'Ein Streifen Gold',
     story: 'Auf dem Heimweg vom Steg habe ich im Schein der Laternen jede nasse Stufe glänzen sehen. Als ich die letzte Zeile ins Buch schrieb, wanderte ein schmaler Streifen Gold über das Papier.',

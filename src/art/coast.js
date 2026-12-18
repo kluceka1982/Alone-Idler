@@ -28,6 +28,18 @@ export function disc(crescent = false, phase = 0, p = surface(68,68)) {
   if (crescent && phase === 1) return p
   const offset = phase === 2 ? -5 : 5
   p.glow(34,34,33,'#ffdb9970')
+  if(p.fine) {
+    const rand=random(992)
+    for(let y=-12;y<=12;y+=.25) for(let x=-12;x<=12;x+=.25) {
+      const r=x*x+y*y
+      if(r>135 || (crescent && phase!==3 && (x-offset)**2+(y+4)**2<=115)) continue
+      const edge=r>121?'#ffcd83':r>106?'#ffe1a0':'#fff3bb'
+      const basin=Math.sin(x*.88+y*.5)+Math.cos(y*1.1-x*.24)+rand(-4,4)*.08
+      const tone=crescent && basin>1.3?'#ebd3a0':!crescent && r<92-y*3?'#fff9cf':edge
+      p.fine.rect(tone,34+x,34+y)
+    }
+    return p
+  }
   for (let y=-12; y<=12; y++) {
     for (let x=-12; x<=12; x++) {
       if (x*x+y*y <= 135 && (!crescent || phase === 3 || (x-offset)**2+(y+4)**2 > 115)) {

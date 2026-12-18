@@ -27,10 +27,25 @@ export function surface(w, h) {
   canvas.height = h
   const ctx = canvas.getContext('2d')
   ctx.imageSmoothingEnabled = false
+  return raster(canvas,ctx,1)
+}
 
+// Keep the coordinates of actors, signals and drawImage calls unchanged.
+// Only strokes explicitly drawn through .fine snap to the quarter grid.
+export function weatherSurface(w,h) {
+  return weatherGrid(surface(w*4,h*4))
+}
+
+export function weatherGrid(p) {
+  p.ctx.scale(4,4)
+  p.fine=quarterGrid(raster(p.canvas,p.ctx,.25))
+  return p
+}
+
+function raster(canvas,ctx,unit) {
   function rect(color, x, y, width = 1, height = 1) {
     ctx.fillStyle = color
-    ctx.fillRect(Math.round(x), Math.round(y), Math.round(width), Math.round(height))
+    ctx.fillRect(unit*Math.round(x),unit*Math.round(y),unit*Math.round(width),unit*Math.round(height))
   }
 
   function line(color, x, y, endX, endY, size = 1) {
@@ -62,14 +77,14 @@ export function surface(w, h) {
   }
 
   function glow(x, y, radius, color) {
-    const g = ctx.createRadialGradient(x, y, 0, x, y, radius)
+    const g = ctx.createRadialGradient(unit*x,unit*y,0,unit*x,unit*y,unit*radius)
     g.addColorStop(0, color)
     g.addColorStop(1, color.slice(0, 7) + '00')
     rect(g, x-radius, y-radius, radius*2, radius*2)
   }
 
   function gradient(y, endY, colors) {
-    const g = ctx.createLinearGradient(0, y, 0, endY)
+    const g = ctx.createLinearGradient(0,unit*y,0,unit*endY)
     for (const [stop, color] of colors) g.addColorStop(stop, color)
     return g
   }

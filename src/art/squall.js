@@ -1,10 +1,13 @@
-import { random, surface } from './pixels.js'
+import { random, surface, weatherSurface } from './pixels.js'
+import { weatherLayer } from './weatherLayer.js'
 
 // A low, ragged shelf over the water. Keep its silhouette legible even
 // without flashes, motion or sound.
-function shelf(width,horizon,electric) {
-  const p=surface(width,horizon)
+function shelf(width,horizon,electric,fine=false) {
+  const p=fine?weatherSurface(width,horizon):surface(width,horizon)
+  const {oval}=p.fine??p
   const rand=random(electric?637:941)
+  const fray=random(electric?129:871)
   p.rect(p.gradient(0,horizon,electric ? [
     [0,'#1d1b3a'],[0.65,'#493f68'],[0.9,'#a791b3'],[1,'#c7c1d9'],
   ] : [
@@ -16,9 +19,17 @@ function shelf(width,horizon,electric) {
     for(let x=-30;x<width+30;x+=rand(7,22)) {
       const y=base+Math.sin(x/47+i*3)*11+Math.sin(x/19+i)*4+rand(-3,3)
       const w=rand(16,54),h=rand(5,15)
-      p.oval(electric?'#28204465':'#10283866',x,y-h,w,h)
-      p.oval('#11193055',x-3,y-h-3,w-3,h-2)
-      if(rand()) p.oval('#15253a48',x+6,y+rand(1,6),rand(4,21),rand(1,3))
+      oval(electric?'#28204465':'#10283866',x,y-h,w,h)
+      oval('#11193055',x-3,y-h-3,w-3,h-2)
+      if(rand()) oval('#15253a48',x+6,y+rand(1,6),rand(4,21),rand(1,3))
+      if(fine) {
+        for(let j=0;j<5;j++) {
+          const a=x+fray(-w,w),b=y-h*.33+fray(-4,3)
+          const span=fray(4,17),depth=fray(3,14)/4
+          oval(electric?'#9987bc19':'#acd7e019',a,b,span,depth)
+          oval('#141a3755',a+1,b-1,span,depth)
+        }
+      }
     }
   }
   return p
@@ -26,7 +37,8 @@ function shelf(width,horizon,electric) {
 
 function strikePath(p,horizon,strike,boltX) {
   const rand=random(Math.round(strike*1000))
-  const w=p.canvas.width
+  const w=p.canvas.width/(p.fine?4:1)
+  const forks=random(Math.round(strike*1000)+612)
   const foot=Math.round(w*boltX)
   p.ctx.clearRect(0,0,w,horizon)
   p.glow(foot,horizon-52,122,'#c3c6ffba')
@@ -38,32 +50,44 @@ function strikePath(p,horizon,strike,boltX) {
       let a=x,b=y
       for(let j=0;j<4;j++) {
         const c=a+rand(1,8)*Math.sign(dx),d=b+rand(1,6)
-        p.line('#dce5ff9a',a,b,c,d)
+        if(p.fine) {
+          p.fine.line('#e2eaffc0',a,b,c,d,j<2 ? .5 : .25)
+          p.fine.line('#cbd5ff80',a,b,c+forks(-4,4),d-2)
+        } else p.line('#dce5ff9a',a,b,c,d)
         a=c
         b=d
       }
     }
-    p.line('#aeacff75',x-1,y,x+dx-1,y-dy,3)
-    p.line('#f9fdff',x,y,x+dx,y-dy)
+    if(p.fine) {
+      p.glow(x,y,10,'#b4baff3c')
+      const a=x+dx/2+forks(-7,7)/4,b=y-dy/2
+      for(const [color,size] of [['#939eff22',2.5],['#d7e4ff78',1.25],['#ffffff',.75]]) {
+        const r=size/2
+        p.fine.line(color,x-r,y-r,a-r,b-r,size)
+        p.fine.line(color,a-r,b-r,x+dx-r,y-dy-r,size)
+      }
+    } else {
+      p.line('#aeacff75',x-1,y,x+dx-1,y-dy,3)
+      p.line('#f9fdff',x,y,x+dx,y-dy)
+    }
     x+=dx
     y-=dy
   }
   p.glow(x,y,39,'#ece8ffb0')
 }
 
-export function stormSky(layer,width,horizon) {
-  const gale=layer(shelf(width,horizon,false))
-  const clouds=layer(shelf(width,horizon,true))
-  const bolt=surface(width,horizon)
-  const light=layer(bolt)
-  let last
-  return ({storm,thunderstorm,flash,strike,boltX})=>{
-    gale.alpha=storm*0.67
-    clouds.alpha=thunderstorm*0.77
-    if(flash && strike!==last) {
+export function stormSky(layer,width,horizon,cache) {
+  const gale=weatherLayer(layer,shelf(width,horizon,false),()=>cache.gale??=shelf(width,horizon,false,true))
+  const clouds=weatherLayer(layer,shelf(width,horizon,true),()=>cache.thunder??=shelf(width,horizon,true,true))
+  const lightning=weatherLayer(layer,surface(width,horizon),()=>weatherSurface(width,horizon))
+  return ({storm,thunderstorm,flash,strike,boltX},fine)=>{
+    gale(fine).sprite.alpha=storm*0.67
+    clouds(fine).sprite.alpha=thunderstorm*0.77
+    const {sprite:light,pixels:bolt}=lightning(fine)
+    if(flash && strike!==bolt.last) {
       strikePath(bolt,horizon,strike,boltX)
       light.texture.source.update()
-      last=strike
+      bolt.last=strike
     }
     light.alpha=flash
   }
@@ -83,6 +107,18 @@ export function spray(p,x,y,{time,storm,wind,particleStep=1}) {
     const left=x+a+vx*age
     const top=y+side*6-4*age*(1-age)*height*storm
     p.ctx.globalAlpha=storm*(1-age**2)
+    if(p.fine) {
+      const {rect,line}=p.fine
+      const trail=wind*age*3
+      if(fine) line('#ebfcff',left,top,left+trail,top+.25,.5)
+      else {
+        line('#73a0b7',left,top+1,left+3,top,1)
+        line('#e1fbff',left,top,left+2+trail,top-.75,.5)
+        rect('#ffffff',left+2+trail,top-2-age*3,.5,.5)
+        rect('#bbdfed',left-.5,top+.75,.75,.5)
+      }
+      continue
+    }
     p.rect(fine?'#e7f8ff':'#a2c5d5',left,top,fine?1:4,fine?1:2)
     if(!fine) p.rect('#ebffff',left+1,top-1,2)
   }
@@ -135,10 +171,21 @@ export function wetShore(p,{end,lampPost,compact},{wet,drips,wind,sky,time,flash
     const x=Math.round(rand(-142,-26)*(compact?0.78:1))
     const age=(time*rand(56,97)/100+rand(0,99)/100)%1
     ctx.globalAlpha=wet*0.55
-    rect('#badee7',x,-22,rand(2,5))
+    const span=rand(2,5)
+    if(p.fine) {
+      p.fine.rect('#badee7',x,-22,span,.5)
+      p.fine.rect('#e8faff',x,-20.5,span*.6,.25)
+    } else rect('#badee7',x,-22,span)
     // As the rain stops, only the deepest pockets keep dripping.
     ctx.globalAlpha=0.84*Math.max(0,Math.min(1,drips*3-i/6))
-    if(age<0.44) rect('#c9eeff',x,-21,1,1+age*3)
+    if(p.fine) {
+      const fall=Math.max(0,(age-.44)/.56)**2
+      const a=x+wind*fall*6,b=-20+fall*40
+      const r=fall ? .55 : age*1.6
+      p.fine.line('#b8def4ac',a-wind*fall*.5,b-1-fall*3,a,b,.5)
+      p.fine.oval('#7caacb',a,b,r,r+.25)
+      p.fine.rect('#f2fdff',a-.25,b-.25,.5,.5)
+    } else if(age<0.44) rect('#c9eeff',x,-21,1,1+age*3)
     else {
       const fall=((age-0.44)/0.56)**2
       line('#c4e6f4',x+wind*fall*6,-21+fall*37,x+wind*fall*6,-20+fall*40)
