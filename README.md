@@ -92,7 +92,9 @@ Mit dem Leseband am Rand markierst du eine Notiz, einen Fund oder den aktuellen 
 
 Unter **Tagebuch → Fangbuch** findest du die acht Fischarten, die ersten Fänge und die nächsten Fangzeiten. Öffne eine bereits gefangene Art, um die Notiz zum ersten Fang zu lesen. Die nächsten Wechsel von Gezeiten, Mond und Jahreszeiten findest du über der Liste. Auch beim Nachholen zählt der Zeitpunkt, zu dem eine Angelrunde endet. Bei vollem Korb kannst du im Fangbuch einen Fisch freilassen und anschließend wieder fischen.
 
-Hochwasser herrscht von 19 bis 1 Uhr, Ebbe von 1 bis 7 Uhr, Niedrigwasser von 7 bis 13 Uhr und Flut von 13 bis 19 Uhr. Um Mitternacht beginnt die nächste von vier Mondphasen. Eine Jahreszeit dauert fünf Spieltage. Sonne und Mond an der Uhr folgen dem jahreszeitlichen Licht der Insel. Die Uhr läuft auch bei ausgeschalteten Animationen weiter.
+Über **Tag, Uhrzeit und Jahreszeit** oben links öffnest du den **Inselkalender**. Jede Zeile zeigt die fünf Tage einer Jahreszeit mit ihren Mondphasen. Der heutige Tag ist golden eingerahmt. Mit den Pfeilen blätterst du durch die Inseljahre.
+
+Hochwasser herrscht von 19 bis 1 Uhr, Ebbe von 1 bis 7 Uhr, Niedrigwasser von 7 bis 13 Uhr und Flut von 13 bis 19 Uhr. Um Mitternacht beginnt die nächste von vier Mondphasen. Sonne und Mond an der Uhr folgen dem jahreszeitlichen Licht der Insel. Die Uhr läuft auch bei ausgeschalteten Animationen weiter.
 
 Nach der **zweiten Tasse** führt das Tagebuch durch fünf weitere Kapitel. Für die Flaschenpost brauchst du den ausgebauten Steg und einen Eintrag im Fangbuch. Später helfen Gartenbeet, Gewächshaus und Fänge aus verschiedenen Jahreszeiten. Das Tagebuch zeigt an, wann und wo du weitermachen kannst.
 

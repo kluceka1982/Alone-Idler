@@ -46,11 +46,11 @@ export function daylightAt(hour, extension) {
 }
 
 export function clock({ elapsed }) {
-  const { day, hours, extension } = calendar(elapsed)
+  const { day, hours, extension, season } = calendar(elapsed)
   const sun = daylightAt(hours, extension).sunAlpha > 0
   const hh = Math.floor(hours)
   const pad = n => String(n).padStart(2, '0')
-  return { day, hour: hh, sun, time: pad(hh) + ':' + pad(Math.floor((elapsed + start) / 1000) % 60) }
+  return { day, season, hour: hh, sun, time: pad(hh) + ':' + pad(Math.floor((elapsed + start) / 1000) % 60) }
 }
 
 // Only these boundaries change a story condition, phase or species.

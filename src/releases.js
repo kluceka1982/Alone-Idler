@@ -1,6 +1,11 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.20.21',
+    title: 'Neben der Stubenuhr',
+    story: 'Ich habe den Inselkalender neben die Stubenuhr gehängt. Vier Zeilen hat das Blatt, eine für jede Jahreszeit. Bei der letzten Tasse Tee habe ich nachgezählt, wie viele Nächte es noch bis zum Vollmond sind.',
+  },
+  {
     version: '0.20.20',
     title: 'Post vom Festland',
     story: 'Heute sah ich schon vom Turm aus den roten Wimpel am Postboot. Als ich nach der Wache zum Steg hinunterging, lag der Brief für mich unter einem flachen Stein.',

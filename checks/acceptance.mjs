@@ -3,7 +3,7 @@ import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 import { newGame } from '../src/game/state.js'
 import { advance, clock, OFFLINE_LIMIT } from '../src/game/rules.js'
-import { DAY } from '../src/game/calendar.js'
+import { DAY, seasons, yearEnd } from '../src/game/calendar.js'
 import { visibleWonder } from '../src/game/wonders.js'
 import { setTimeout as wait } from 'node:timers/promises'
 import { realtime } from './realtime.mjs'
@@ -130,9 +130,9 @@ async function background() {
     advance(expected,now)
     assert.deepEqual(await evaluate('watch.state'),expected)
     if (away>15000) assert.deepEqual(await evaluate('readSave()'),expected)
-    const {day,time}=clock(expected)
+    const {day,time,season}=clock(expected)
     const displayed=await evaluate("document.querySelector('#clock').textContent")
-    assert.equal(displayed.replace(/\s+/g,' '),'Tag '+day+' '+time)
+    assert.equal(displayed.replace(/\s+/g,' '),'Tag '+day+' '+time+' '+seasons[season])
   }
   assert.deepEqual(await evaluate('visibility'),Array(4).fill(['hidden','visible']).flat())
   await evaluate("sessionStorage.setItem('now',String(window.now)); location.reload()")
@@ -168,6 +168,11 @@ async function layout() {
     })
     assert.deepEqual(result,[],width+' × '+height)
   }
+  await page.setViewportSize({width:320,height:568})
+  await page.tap('#clock')
+  assert.equal(await page.locator('#calendar [aria-current=date]').innerText(),'6251')
+  assert.ok(await page.locator('#calendar').evaluate(el=>el.scrollWidth<=el.clientWidth))
+  await page.tap('#calendar .close')
   await page.setViewportSize({width:568,height:320})
   await page.tap('#enter')
   await page.waitForFunction(()=>document.querySelector('#map').style.left)
@@ -201,6 +206,40 @@ async function layout() {
   assert.ok(await page.locator('#tasks:focus-visible').count())
   console.log('OK header and controls at',sizes.length,'sizes, late game, touch drag, view and task')
   await close()
+}
+
+async function islandCalendar() {
+  const {page,close}=await open(1440,900,false)
+  const setTime=elapsed=>page.evaluate(at=>{
+    watch.state.elapsed=at
+    watch.ui.update()
+  },elapsed)
+  const current=page.locator('#calendar [aria-current=date]')
+  await page.locator('#clock').press('Enter')
+  assert.equal(await page.locator('#calendar-days td').count(),20)
+  assert.ok(await page.isDisabled('#previous-year'))
+  assert.equal(await current.getAttribute('aria-label'),'Tag 1 · Abnehmender Mond')
+  await setTime(yearEnd(1)-15*DAY)
+  assert.match(await page.textContent('#clock'),/Tag 6.*00:00 Sommer/)
+  assert.equal(await current.innerText(),'6')
+  await setTime(yearEnd(1)-1)
+  assert.equal(await page.textContent('#calendar-note'),'Frühling ab Tag 21')
+  assert.equal(await current.getAttribute('aria-label'),'Tag 20 · Vollmond')
+  await setTime(yearEnd(1))
+  assert.equal(await page.textContent('#calendar-year'),'Inseljahr 2')
+  assert.equal(await current.innerText(),'21')
+  await page.click('#previous-year')
+  assert.equal(await current.count(),0)
+  await page.click('#calendar-today')
+  assert.equal(await current.innerText(),'21')
+  await page.click('#next-year')
+  assert.equal(await page.textContent('#calendar-year'),'Inseljahr 3')
+  await page.keyboard.press('Escape')
+  assert.ok(await page.locator('#clock:focus').count())
+  await page.click('#clock')
+  assert.equal(await current.innerText(),'21')
+  await close()
+  console.log('OK calendar, seasons, moon phases, year changes and navigation')
 }
 
 async function keyboard() {
@@ -565,6 +604,7 @@ const sizes=[[1440,900,false],[390,844,true]]
 async function acceptance() {
   await background()
   await layout()
+  await islandCalendar()
   await keyboard()
   for (const size of sizes) {
     const birds=await open(...size)

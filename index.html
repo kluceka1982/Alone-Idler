@@ -51,7 +51,7 @@
             <button id="version" aria-haspopup="dialog" aria-controls="logbook" title="Inselchronik öffnen"></button>
             <button id="about" aria-haspopup="dialog" aria-controls="project" aria-label="Über das Projekt" title="Über das Projekt"><span>Über das Projekt</span></button>
           </div>
-          <div id="clock"></div>
+          <button id="clock" aria-haspopup="dialog" aria-controls="calendar" title="Inselkalender öffnen"></button>
         </div>
         <div class="wallet frame" aria-label="Vorräte"></div>
         <aside id="update" class="frame" aria-labelledby="update-title" hidden>
@@ -91,6 +91,24 @@
         <div id="cards" class="frame" hidden></div>
         <div id="toast" class="frame" role="status" hidden></div>
       </section>
+      <dialog id="calendar" class="frame" aria-labelledby="calendar-title">
+        <form method="dialog">
+          <button class="close" aria-label="Schließen"></button>
+          <h2 id="calendar-title">Inselkalender</h2>
+          <div class="calendar-year">
+            <button type="button" id="previous-year" aria-label="Vorheriges Inseljahr">‹</button>
+            <h3 id="calendar-year" aria-live="polite"></h3>
+            <button type="button" id="next-year" aria-label="Nächstes Inseljahr">›</button>
+          </div>
+          <table aria-labelledby="calendar-year"><tbody id="calendar-days"></tbody></table>
+          <div id="moon-key"></div>
+          <div class="calendar-summary">
+            <button type="button" id="calendar-today"></button>
+            <span id="calendar-note"></span>
+          </div>
+        </form>
+      </dialog>
+
       <dialog id="project" class="frame" aria-labelledby="project-title">
         <form method="dialog">
           <button class="close" aria-label="Schließen"></button>

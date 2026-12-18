@@ -1,4 +1,5 @@
 import { createJournal } from './journal.js'
+import { setupCalendar } from './islandCalendar.js'
 import { createWorkshop, planProgress } from './workshop.js'
 import { firstWindow, nextStep } from './game/chapters.js'
 import { albumStatus } from './game/collections.js'
@@ -6,7 +7,7 @@ import { surveyChoices } from './game/surveys.js'
 import { setupMenu } from './menu.js'
 import { glyph, icon, stylePreview } from './art/icons.js'
 import { releases } from './releases.js'
-import { tasks, upgrades, cost, canBuy, clock, income, reward, MAX_LEVEL, isFull, untilArrival, FIREWOOD_MS } from './game/rules.js'
+import { tasks, upgrades, cost, canBuy, income, reward, MAX_LEVEL, isFull, untilArrival, FIREWOOD_MS } from './game/rules.js'
 import { rainIntensity } from './game/weather.js'
 import { capacity, oilSlots, quote, supplies, services, MAX_STORE, HOUR, SERVICE_SHIFT } from './game/supplies.js'
 import { DAY, isNight } from './game/calendar.js'
@@ -24,7 +25,8 @@ export function createUI(state, actions) {
   stylePreview(preview.value)
   preview.addEventListener('change',()=>stylePreview(preview.value))
   let tab, opener, lastTask, section = 'gear', summaryUntil = 0
-  let lastTime, lastInventory, lastMeter, lastService, timer
+  let lastInventory, lastMeter, lastService, timer
+  const refreshClock = setupCalendar(state)
   const cards = $('#cards')
   const resources = Object.keys(labels)
   $('.wallet').innerHTML = resources.map(key =>
@@ -364,13 +366,7 @@ export function createUI(state, actions) {
   function update() {
     refreshJournal()
     shop.refresh()
-    const time = clock(state)
-    // A capped return jumps exactly 20 island days at the same time of day.
-    if (time.day !== lastTime?.day || time.time !== lastTime?.time || time.sun !== lastTime?.sun) {
-      lastTime = time
-      $('#clock').innerHTML = glyph(time.sun ? 'sun' : 'moon') +
-        `Tag ${time.day} <i></i> ${time.time}`
-    }
+    refreshClock()
     const inventory = [state.wood,state.fish,state.coins,state.store,state.oil,state.plot,
       state.readyAt === null ? '' : Math.ceil((state.readyAt - state.elapsed) / 1000)].join()
     if (inventory !== lastInventory) {

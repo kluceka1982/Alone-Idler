@@ -1,0 +1,62 @@
+import { glyph } from './art/icons.js'
+import { calendar, clock, DAY, DAYS_PER_SEASON, moons, nextWindow, seasons, yearEnd, yearOf } from './game/calendar.js'
+
+const seasonIcons = ['sprout', 'sun', 'leaf', 'snowflake']
+const moon = phase => `<i class="phase-${phase}" aria-hidden="true"></i>`
+
+function yearRows(year, today) {
+  const start = yearEnd(year - 1)
+  return seasons.map((name, season) => {
+    const days = Array.from({ length: DAYS_PER_SEASON }, (_, index) => {
+      const { day, phase } = calendar(start + (season * DAYS_PER_SEASON + index) * DAY)
+      const label = `Tag ${day} · ${moons[phase]}`
+      return `<td ${day === today ? 'aria-current="date"' : ''} title="${label}" aria-label="${label}">
+        <span>${day}${moon(phase)}</span></td>`
+    })
+    return `<tr><th scope="row"><span>${glyph(seasonIcons[season])}${name}</span></th>${days.join('')}</tr>`
+  }).join('')
+}
+
+export function setupCalendar(state) {
+  const $ = id => document.getElementById(id)
+  const button = $('clock'), dialog = $('calendar')
+  const previous = $('previous-year'), today = $('calendar-today')
+  let lastTime, viewedYear
+
+  $('calendar-title').insertAdjacentHTML('afterbegin', glyph('calendar'))
+  $('moon-key').innerHTML = moons.map((name, phase) => `<span>${moon(phase)}${name}</span>`).join('')
+
+  function render(year = yearOf(state.elapsed)) {
+    // Follow the turn of the year unless the player is browsing another page.
+    viewedYear = year === yearOf(state.elapsed) ? undefined : year
+    const { day, season } = calendar(state.elapsed)
+    $('calendar-year').textContent = 'Inseljahr ' + year
+    previous.disabled = year === 1
+    $('calendar-days').innerHTML = yearRows(year, day)
+    today.disabled = !viewedYear
+    today.textContent = viewedYear ? 'Zurück zu heute' : 'Heute · Tag ' + day
+    const next = calendar(nextWindow(state.elapsed, date => date.season !== season))
+    $('calendar-note').textContent = viewedYear ? `Heute · Tag ${day}` : `${seasons[next.season]} ab Tag ${next.day}`
+  }
+
+  button.onclick = () => {
+    render()
+    dialog.showModal()
+    dialog.scrollTop = 0
+  }
+  previous.onclick = () => render((viewedYear ?? yearOf(state.elapsed)) - 1)
+  $('next-year').onclick = () => render((viewedYear ?? yearOf(state.elapsed)) + 1)
+  today.onclick = () => render()
+
+  return function refreshClock() {
+    const time = clock(state)
+    const dayChanged = time.day !== lastTime?.day
+    if (!dayChanged && time.time === lastTime.time && time.sun === lastTime.sun) return
+    lastTime = time
+    const season = seasons[time.season]
+    button.innerHTML = `<span>${glyph(time.sun ? 'sun' : 'moon')}Tag ${time.day} <i></i> ${time.time}</span> ` +
+      `<span>${glyph('calendar')}${season}</span>`
+    button.setAttribute('aria-label', `Tag ${time.day}, ${time.time} Uhr, ${season} – Inselkalender öffnen`)
+    if (dayChanged && dialog.open) render(viewedYear)
+  }
+}
