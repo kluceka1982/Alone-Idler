@@ -1,6 +1,11 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.20.25',
+    title: 'Die ersten Zeilen',
+    story: 'Ganz vorn in meinen Aufzeichnungen habe ich ein paar Zeilen über die Wache am Steg ergänzt. Als ich die Feder weglegte, stand das Wasser schon wieder hoch an den Pfählen.',
+  },
+  {
     version: '0.20.24',
     title: 'Auf dem Umschlag',
     story: 'Heute habe ich den Namen der Insel in klaren Buchstaben auf den Umschlag meines Logbuchs geschrieben. Darunter blieb noch Platz für eine Zeile über das Leben am Turm.',
