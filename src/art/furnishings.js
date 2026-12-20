@@ -1,4 +1,6 @@
 import { surface } from './pixels.js'
+import { at } from './roomKeeper.js'
+import { easel, gramophone, homeIcon } from './home.js'
 import { roomGrid } from './roomArt.js'
 import { stud, oak } from './roomMaterials4.js'
 
@@ -47,7 +49,7 @@ function bench(p,x,y) {
   }
 }
 
-function ship({line,poly,rect,density},x,y) {
+export function ship({line,poly,rect,density},x,y) {
   line(ink,x-14,y-6,x+13,y-6,2)
   poly('#853721',x-13,y-5,x+13,y-5,x+8,y-1,x-10,y-1)
   rect(edge,x-11,y-5,21)
@@ -124,8 +126,8 @@ export function createCurtains(pane,density=1) {
   const {x,y,width,height}=pane
   const cloth=density===4?roomGrid(20,height+3):surface(20,height+3)
   curtain(cloth,0,0,1,height)
-  return (p,{storm,thunderstorm,wind,time,motion},withFlowers,side)=>{
-    const draft=motion ? Math.max(storm,0.65*thunderstorm)*wind : 0
+  return (p,{storm,thunderstorm,wind,time,motion,seasonal},withFlowers,side)=>{
+    const draft=motion ? Math.max(storm,.65*thunderstorm,seasonal?.leaves??0)*wind : 0
     const ctx=p.ctx
     for(const dir of [1,-1]) {
       if(side && side!==dir) continue
@@ -146,16 +148,32 @@ export function createCurtains(pane,density=1) {
   }
 }
 
-export function fittings(p,l,w) {
+export function fittings(p,l,w,action) {
   const {pane,station,floor,narrow}=l
   const {rect,poly}=p
   bench(p,station.x,station.y)
   const right=pane.x-10, shelf=floor-119
   if (w.pieces.ship?.shown) {
     rect('#171523',right-29,shelf-67,29,30)
-    ship(p,right-15,shelf-38)
+    if(action!=='rigging') ship(p,right-15,shelf-38)
+  }
+  if(w.pieces.gramophone?.shown) {
+    rect('#171523',l.playerX-15,l.playerY-29,30,31)
+    if(action!=='record') at(p,l.playerX,l.playerY,()=>{
+      p.ctx.scale(.7,.7)
+      gramophone(p)
+    })
+  }
+  if(w.pieces.easel?.shown && action!=='paint') {
+    if(narrow && l.h>=370) rect('#171523',right-32,shelf-143,31,31)
+    at(p,l.easelX,l.easelY,()=>{
+      const size=narrow?.64:.84
+      p.ctx.scale(size,size)
+      easel(p)
+    })
   }
   if (w.bound.length) {
+    const shelf=floor-(narrow && l.h<350 && w.pieces.gramophone?.shown?193:119)
     const count=Math.min(w.bound.length,narrow?3:6)
     for (let i=0;i<count;i++) {
       const x=right-8-i*8
@@ -287,7 +305,10 @@ export function furnishingSource(key) {
     } else if(key==='bench') {
       p.ctx.scale(0.55,0.55)
       bench(p,32,15)
-    } else ({flowers,ship,lamp:bedsideLamp,picture:seascape,nightstand})[key](p,18,key==='nightstand' || key==='lamp' ? 31 : 29)
+    } else if(['flowers','ship','lamp','picture','nightstand'].includes(key)) {
+      const draw={flowers,ship,lamp:bedsideLamp,picture:seascape,nightstand}[key]
+      draw(p,18,key==='nightstand' || key==='lamp' ? 31 : 29)
+    } else homeIcon(p,key)
     icons[key]=p.canvas.toDataURL()
   }
   return icons[key]

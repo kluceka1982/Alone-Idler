@@ -29,7 +29,13 @@ export function roomLayout(w,h) {
   const mapX=pane.x+pane.width+12
   const chart={x:mapX,y:desk-104,w:Math.min(w<530?62:80,w-mapX-7),h:narrow?55:64}
   const station={x:right-44,y:floor-36}
-  return {w,h,narrow,pane,chart,station,second:right-11,desk,floor,stove,chair,book,left,right,lamp,scope,tea:left+14}
+  // In landscape the clock sits over the top shelf. Park the gramophone
+  // beside the schooner, or one shelf below it on a narrow wall.
+  const low=h<350
+  return {w,h,narrow,pane,chart,station,second:right-11,desk,floor,stove,chair,book,left,right,lamp,scope,tea:left+14,
+    playerX:pane.x-(low && !narrow?61:26),playerY:floor-(low?(narrow?121:158):195),
+    easelX:narrow && h>=370?pane.x-26:w-20,
+    easelY:narrow && h>=370?floor-232:floor-(narrow || low?17:0)}
 }
 
 function local(p,x,y,draw) {
@@ -532,7 +538,7 @@ export function study(l,workshop,p=surface(l.w,l.h),action) {
   furniture(p,l,rand,workshop,action)
   if(p.density===4) inset(p,deskDetail(l,action))
   steps(p,l)
-  if(workshop) fittings(p,l,workshop)
+  if(workshop) fittings(p,l,workshop,action)
   return p
 }
 
@@ -818,7 +824,7 @@ function deskItems(p,l,rand,action) {
         rect('#f6d292',sign*rand(6,13),-6-i*2,2)
       }
     }
-    if(action==='write') return
+    if(['write','paint','record','rigging'].includes(action)) return
     rect('#091421',27,-11,12,11)
     rect('#3d3843',28,-9,4,8)
     rect('#dfad68',28,-7,1,5)

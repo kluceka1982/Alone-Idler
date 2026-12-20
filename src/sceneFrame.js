@@ -41,7 +41,10 @@ export function createSceneFrame() {
     const night = Math.max(0, Math.min(0.5, (Math.abs(12-hour)-8-extension)*0.25))
     const sky = sunlight(hour,extension)
     // Keep twilight and moon phase independent of how much light gets through.
-    sky.direct = (1-clouds**2)*(1-fog)
+    // At sunrise the top of the bank is below the cliff. The tower and
+    // upper window catch sunlight while the pier is still in the cloud.
+    const lowFog=fog*Math.exp(-.5*((hour+extension-7)/1.8)**2)
+    sky.direct = (1-clouds**2)*(1-fog+.92*lowFog)
     sky.moonlight = sky.moonAlpha * [0.45,0,0.45,1][date.phase]
     const seasonal=seasonalEffects(date,sky,weather)
     sky.mist = Math.min(1,sky.mist+rain*0.36+snow*0.48+fog+seasonal.haze)
@@ -49,7 +52,7 @@ export function createSceneFrame() {
     sky.shadowAlpha *= sky.direct
     return {
       seasonal, elapsed:state.elapsed, wonder:wonderAt(state.elapsed), lightning:!sleeping && state.lightning!==false,
-      ...weather, fire:state.campfire>0 && !rain, motion, sleeping, time, driftTime, hour, date, sky, light, shift, x, y,
+      ...weather, lowFog, fire:state.campfire>0 && !rain, motion, sleeping, time, driftTime, hour, date, sky, light, shift, x, y,
       tintAlpha: night + (0.65-night)*(0.12*clouds+rain*0.52+snow*0.17),
       landX: x-view.layout.originX, landY: y-view.layout.originY,
       lampX: x+LAMP_X, lampY: y+LAMP_Y,

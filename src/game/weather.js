@@ -30,7 +30,7 @@ function front(index,legacy) {
   const transition=rand(42,84), delay=rand(0,55), length=rand(15,100)/100
   // Spring showers leave more time for sunshine before the next front.
   const short=season===0 && !storm && !thunderstorm
-  return { start, fog, precipitation, clouds, wind, storm, thunderstorm,
+  return { start, fog, roll, precipitation, clouds, wind, storm, thunderstorm,
     transition, delay, length:short ? Math.min(length,0.45) : length }
 }
 
@@ -75,9 +75,55 @@ export function dryTime(from,to) {
   return dry
 }
 
-function winterWeather(elapsed,index,current,next,clouds) {
+// A bank can outlive several fair-weather fronts. Look back only as far
+// as the longest possible bank. Incoming precipitation clears the channel.
+function seaFog(t,index,current,next) {
+  let fog=0
+  for(let bank=current;!bank.precipitation && t-bank.start<daySeconds+240;bank=front(--index)) {
+    if(!bank.fog) continue
+    const age=t-bank.start
+    const length=bank.roll===2 ? daySeconds+240 : 420+bank.roll*13+Math.abs(bank.start%89)
+    if(age>=length) continue
+    const rise=Math.min(120+Math.abs(bank.start%121),length*.45)
+    const gaps=smooth((age-250)/65)*(.13+.12*Math.sin(t/27+Math.sin(t/16)))
+    const clearing=smooth((length-age)/155)
+    fog=Math.max(fog,smooth(age/rise)*clearing*(1-gaps*(2-clearing)))
+  }
+  return fog*(next.precipitation?smooth((next.start-t)/115):1)
+}
+
+const frontLength=daySeconds+180
+function winterPulse(age,offset) {
+  const phase=age+offset
+  const strength=smooth(age/90)*smooth((frontLength-age)/90)
+  const lull=smooth((Math.sin(phase/53+.65*Math.sin(phase/78))+.92)/.36)
+  const gust=smooth((Math.sin(phase/34+.53*Math.cos(phase/19))-.48)/.52)
+  const fall=lull*(.46+.19*Math.sin(phase/24)+.35*gust)
+  return {strength,fall,gust}
+}
+
+// Integrate only this year's long front, in ten-second strips. A lull
+// adds no powder. Wind packs snow against the walls later than on the roof.
+function winterFront(t,winter,year) {
+  const rand=random(997*year+273)
+  const start=winter+rand(daySeconds,2*daySeconds)
+  const age=t-start, offset=rand(0,359)
+  if(age<=0 || age>=frontLength+daySeconds) return
+  let pack=0,drift=0
+  for(let i=0;i<Math.min(age,frontLength);i+=10) {
+    const {strength,fall,gust}=winterPulse(i,offset)
+    const depth=strength*fall*Math.min(10,age-i)
+    pack+=depth/115
+    drift+=depth*gust/150
+    if(pack>=1 && drift>=1) break
+  }
+  const remaining=smooth(1+(frontLength-age)/daySeconds)
+  return {...winterPulse(age,offset),start,pack:Math.min(1,pack)*remaining,drift:Math.min(1,drift)*remaining}
+}
+
+function winterWeather(elapsed,index,current,next,clouds,bank) {
   const {season,hours}=calendar(elapsed)
-  if(season!==3) return {frost:0,snowCover:0}
+  if(season!==3) return {frost:0,snowCover:0,snowDrift:0}
   const t=elapsed/1000
   const {winter,spring}=winterBounds(t)
   const thaw=smooth((spring-t)/180)
@@ -86,20 +132,23 @@ function winterWeather(elapsed,index,current,next,clouds) {
   const frost=thaw*smooth((t-winter)/120)*(0.18+0.82*night)*(1-0.28*clouds)
   // Each fall leaves a layer for up to one island day. Reconstruct the
   // layers without storing an accumulator or advancing a hidden scene.
-  let cover=0
+  let cover=bank?.pack??0
   const earliest=Math.max(t-daySeconds,winter)
   for(let i=index;next.start>earliest;i--) {
     if(current.precipitation) {
       const {start,end,snow}=shower(current,next)
       if(snow && t>start) {
-        const depth=Math.min(1,(Math.min(t,end)-start)*Math.sqrt(current.precipitation)/115)
+        const until=Math.min(t,end)
+        // The slow front displaces any short shower in its core.
+        const overlap=bank?Math.max(0,Math.min(until,bank.start+frontLength-45)-Math.max(start,bank.start+45)):0
+        const depth=Math.min(1,(until-start-overlap)*Math.sqrt(current.precipitation)/115)
         cover+=depth*smooth(1-(t-end)/daySeconds)
       }
     }
     next=current
     current=front(i-1)
   }
-  return {frost,snowCover:Math.min(1,cover)*thaw}
+  return {frost,snowCover:Math.min(1,cover)*thaw,snowDrift:(bank?.drift??0)*thaw}
 }
 
 // Each strike has a quiet interval on either side. Use island timestamps
@@ -118,7 +167,7 @@ function lightning(t,start,end) {
   }
 }
 
-export function weatherAt(elapsed,legacy=false) {
+export function weatherAt(elapsed,legacy=false,{longFronts=true}={}) {
   const t = elapsed/1000
   const {index,current} = frontAt(t,legacy)
   const previous = front(index-1,legacy)
@@ -128,7 +177,7 @@ export function weatherAt(elapsed,legacy=false) {
   const transition = Math.min(duration*0.32,current.transition)
   const blend = smooth(age/transition)
   const mix = key => previous[key]*(1-blend)+current[key]*blend
-  const fog = mix('fog')
+  let fog = longFronts ? seaFog(t,index,current,next) : mix('fog')
   let clouds = mix('clouds'), wind = mix('wind'), rain = 0, snow = 0
   let storm=0, thunderstorm=0, wet=0, drips=0, stillness=0, bolt
   // Stone stays wet longer than the eaves drip. A late shower can still
@@ -165,16 +214,31 @@ export function weatherAt(elapsed,legacy=false) {
     }
   }
   wind+=0.34*storm+0.12*thunderstorm
+  let bank
+  if(longFronts) {
+    const {winter,year}=winterBounds(t)
+    if(t>=winter) bank=winterFront(t,winter,year)
+    if(bank) {
+      const {strength,fall,gust}=bank
+      snow+=(fall-snow)*strength
+      storm+=(gust*fall-storm)*strength
+      wind+=(.16+.2*fall+.45*gust-wind)*strength
+      clouds+=(.66+.34*fall-clouds)*strength
+      fog*=1-strength
+    }
+    wind+=(.05-wind)*fog
+    clouds+=(.62-clouds)*fog
+  }
   // Passing gaps in broken cloud modulate the light, even on dry days.
   clouds += 0.18*Math.sin(t/23+Math.sin(t/41))*Math.max(0,1-Math.abs(clouds-0.46)*4)*(1-fog)
   clouds=Math.min(1,clouds)
   return { clouds, fog, rain, snow, wind, wet, drips, stillness, storm, thunderstorm, ...bolt,
-    ...winterWeather(elapsed,index,current,next,clouds) }
+    snowFront:bank?.strength??0,...winterWeather(elapsed,index,current,next,clouds,bank) }
 }
 
 export const rainIntensity = elapsed => weatherAt(elapsed).rain
 
 export function weatherLabel(elapsed) {
-  const {rain,snow,frost}=weatherAt(elapsed)
-  return snow ? 'Schneefall' : rain ? 'Regen' : frost>=0.5 ? 'Frost' : 'Trocken'
+  const {rain,snow,frost,fog}=weatherAt(elapsed)
+  return snow ? 'Schneefall' : rain ? 'Regen' : frost>=.5 ? 'Frost' : fog>=.5 ? 'Nebel' : 'Trocken'
 }

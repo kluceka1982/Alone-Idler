@@ -76,13 +76,17 @@ export function snowCrystal({rect},x,y,index,branched,color) {
   }
 }
 
+export function rainSlope({wind,time,storm=0}) {
+  return .12+.32*wind+.025*Math.sin(time*.6)+storm*wind*1.6
+}
+
 export function drawRain(p,world,frame,index) {
-  const {time:t,rain:amount,wind:breeze,particleStep:step=1,light,lampX,lampY,sky}=frame
+  const {time:t,rain:amount,particleStep:step=1,light,lampX,lampY,sky}=frame
   if (!amount) return
   const beam=light?.power && sky.daylight<1 ? beamLight(light,lampX,lampY) : null
   const plane = planes[index]
   const length = Math.max(1,Math.round(plane.length*amount))
-  const wind = 0.12 + 0.32*breeze + 0.025*Math.sin(t*0.6)
+  const wind = rainSlope(frame)
   const opacity = plane.alpha*Math.min(1,1.35*Math.sqrt(amount))
   p.ctx.globalAlpha = opacity
   const drops=world.rain[index]
@@ -92,9 +96,9 @@ export function drawRain(p,world,frame,index) {
     const fall = drop.end/drop.speed
     const age = (t + drop.phase*(fall+0.32)) % (fall+0.32)
     const height = Math.max(0,drop.end-age*drop.speed)
-    const x = (drop.x + world.w - height*wind) % world.w
+    const x = ((drop.x - height*wind) % world.w + world.w) % world.w
     // Include the slanted tail and the splash at the end of a drop.
-    if(bounds && (x>bounds.right+length+6 || drop.end-height<bounds.top-2 ||
+    if(bounds && (x>bounds.right+length*wind+6 || drop.end-height<bounds.top-2 ||
       drop.end-height>bounds.bottom+length+2)) continue
     if (age < fall) {
       const y = drop.end-height
@@ -140,14 +144,17 @@ export function drawSnow(p,world,frame,index) {
     const sway=Math.sin(phase+time*0.86)*(2+index)+Math.sin(time*1.7+phase)*1.5
     const x=(world.w+flake.x+driftTime*flake.speed*0.09+sway)%world.w
     if(bounds && x>bounds.right+3) continue
-    const lit=beam(x,y)
+    const lamp=near && !bounds ? Math.max(0,1-Math.hypot(x-frame.x-world.layout.lampPost+13,y-frame.y-54)/19) : 0
+    const shaft=beam(x,y)
+    const lit=Math.max(shaft,lamp*(1-frame.sky.daylight*.8))
     // Thin out a light flurry while retaining a few bright flakes.
     const density=Math.min(1,snow*2.7)*(i%3 ? snow : 1)
     const opacity=(0.47+index*0.19+0.1*Math.sin(phase+time*1.3))*density
     p.ctx.globalAlpha=Math.min(1,opacity+lit*brightness)*Math.min(1,(flake.end-y)/8)
-    const color=lit>0.15?'#fff5b9':near?'#f4fcff':'#d6ecfa'
-    if(p.fine) snowCrystal(p.fine,x,y,index,near && i%5===0,color)
-    else if(near && i%5===0) {
+    const color=shaft>.15?'#fff5b9':lit>.15?'#ffdfa3':near?'#f4fcff':'#d6ecfa'
+    const large=near && (i%5===0 || lamp>.35)
+    if(p.fine) snowCrystal(p.fine,x,y,index,large,color)
+    else if(large) {
       p.rect(color,x-1,y,3)
       p.rect(color,x,y-1,1,3)
       if(lit>0.15) {

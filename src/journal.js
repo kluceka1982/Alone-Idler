@@ -339,7 +339,7 @@ export function createJournal(state,{view,save,bell,openFeeding}) {
     const kinds=['Karten','Skizzen','Fundstücke','Muscheln','Pflanzen','Briefe','Träume','Sternbilder']
     if(filters.includeBooks) kinds.push('Fische','Naturwunder')
     const locations=[...new Set(Object.values(entries).map(e=>e[3]).filter(Boolean))].sort()
-    const conditions=[...seasons,...tides,...moons,'Regen','Trocken','Schneefall','Frost']
+    const conditions=[...seasons,...tides,...moons,'Regen','Trocken','Nebel','Schneefall','Frost']
     if(!kinds.includes(filters.category)) filters.category=''
     if(!locations.includes(filters.place)) filters.place=''
     if(!conditions.includes(filters.condition)) filters.condition=''

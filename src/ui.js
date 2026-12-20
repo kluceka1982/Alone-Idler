@@ -6,7 +6,7 @@ import { albumStatus } from './game/collections.js'
 import { surveyChoices } from './game/surveys.js'
 import { setupMenu } from './menu.js'
 import { leisureMenu, pastimeIcon, taskTabs } from './leisure.js'
-import { places } from './game/leisure.js'
+import { breaks, places } from './game/leisure.js'
 import { glyph, icon, stylePreview } from './art/icons.js'
 import { releases } from './releases.js'
 import { tasks, upgrades, cost, canBuy, income, reward, MAX_LEVEL, isFull, untilArrival, FIREWOOD_MS } from './game/rules.js'
@@ -14,7 +14,7 @@ import { rainIntensity } from './game/weather.js'
 import { capacity, oilSlots, quote, supplies, services, MAX_STORE, HOUR, SERVICE_SHIFT } from './game/supplies.js'
 import { DAY, isNight } from './game/calendar.js'
 import { activity, energyPercent, needsLight } from './game/rest.js'
-import { bedroomPieces, furnish, recipes } from './game/workshop.js'
+import { bedroomPieces, furnish, placed, recipes } from './game/workshop.js'
 import { furnishingIcon } from './art/furnishings.js'
 
 const labels = { wood: 'Holz', fish: 'Fisch', coins: 'Münzen' }
@@ -33,6 +33,18 @@ export function createUI(state, actions) {
   const invite=place=>showMessage(actions.leisure.cat.invite(place,actions.leisure.current))
   const pauses = leisureMenu(cards,state,actions,invite)
   $('#wool').onclick=()=>invite('yarn')
+  $('#katzenkorb').onclick=()=>invite('basket')
+  const habits=document.querySelectorAll('[data-habit]')
+  for(const button of habits) button.onclick=()=>{
+    opener=button
+    const key=button.dataset.habit
+    showTab(breaks[key].place)
+    if(tab) {
+      const option=cards.querySelector('[data-break="'+key+'"]')
+      option?.scrollIntoView({block:'nearest'})
+      option?.focus({preventScroll:true})
+    }
+  }
   const inLeisure = () => tab === 'leisure' || Object.hasOwn(places,tab)
   const resources = Object.keys(labels)
   $('.wallet').innerHTML = resources.map(key =>
@@ -237,7 +249,8 @@ export function createUI(state, actions) {
     $('#tasks').setAttribute('aria-expanded', tab === 'tasks' || tab === 'leisure')
     $('#upgrades').setAttribute('aria-expanded', tab === 'upgrades')
     $('#current').setAttribute('aria-expanded',tab === 'tasks' || tab === 'leisure')
-    for (const id of Object.keys(places)) $('#'+id).setAttribute('aria-expanded',tab === id)
+    for (const id of Object.keys(places)) $('#'+id).setAttribute('aria-expanded',tab === id && opener.id===id)
+    for(const button of habits) button.setAttribute('aria-expanded',!!tab && opener===button)
     if (!tab) return
     renderCards()
     const focus = focusTab ? '[data-duty][aria-pressed=true]' :
@@ -383,6 +396,14 @@ export function createUI(state, actions) {
   }
 
   function update() {
+    for (const [id,{piece}] of Object.entries(places)) {
+      if (piece) $('#'+id).hidden=!placed(state,piece)
+    }
+    $('#katzenkorb').hidden=!placed(state,'basket')
+    for(const button of habits) {
+      const key=button.dataset.habit
+      button.hidden=!placed(state,breaks[key].piece) || (key!=='lamplight' && actions.leisure.current?.key===key)
+    }
     if (inLeisure()) pauses.refresh()
     refreshJournal()
     shop.refresh()

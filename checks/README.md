@@ -1,5 +1,9 @@
 # Browserprüfungen und Bildvergleich
 
+## Bewohnte Zimmer
+
+`npm run check:graphics -- --home` vergleicht auf Desktop und Smartphone die leeren und vollständig eingerichteten Zimmer bei gleichem Licht. Der Test räumt jedes Stück einzeln weg und prüft, ob nach dem Aufstellen wieder dasselbe Bild erscheint. Er prüft beide Fenster und das Licht der Messinglampe. Die historischen Wetterbilder bleiben dem vollständigen Grafikvergleich vorbehalten.
+
 ## Auf leisen Pfoten
 
 `npm run check:cat` prüft Einladungen während des Fischens, Wechsel zwischen den drei Ansichten, den Wollfaden, den Brief, die Falterjagd und den Hinweis am Fenster auf Desktop und Smartphone. Für diese Probe nimmt die Katze jede freie Einladung sofort an. Verzögerungen und Ablehnungen prüft `test/catLife.test.js`. Mit `-- --preview` landen die Aufnahmen im temporären Verzeichnis oder im Ordner aus `PREVIEW_DIR`.

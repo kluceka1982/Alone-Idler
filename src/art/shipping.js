@@ -56,10 +56,8 @@ export function raft({rect, line, oval, poly, fine}, x, y) {
   }
 }
 
-function fishingBoat({rect, poly, line, glow, fine}, x, y, lit) {
-  poly(ink,x-11,y-5,x+12,y-5,x+7,y+1,x-8,y+1)
-  rect('#c45f39',x-8,y-3,16,2)
-  rect('#ffce80',x-10,y-5,20)
+function fishingBoat({rect, poly, line, glow, fine,ctx}, x, y, lit, fog) {
+  ctx.globalAlpha=1-fog**3
   line(ink,x-1,y-6,x-1,y-21)
   poly('#c08058',x-2,y-20,x-2,y-7,x-10,y-7)
   poly('#ffd99c',x-3,y-18,x-3,y-9,x-9,y-8)
@@ -75,19 +73,26 @@ function fishingBoat({rect, poly, line, glow, fine}, x, y, lit) {
       fine.line('#c18a5b',x-7+i*2,y-8,x-2,y-16+i*3,.25)
       fine.line('#fff5d5',x+.5,y-16+i*3,x+3+i*2,y-9,.5)
     }
+  }
+  ctx.globalAlpha=Math.max(0,1-fog*1.65)
+  poly(ink,x-11,y-5,x+12,y-5,x+7,y+1,x-8,y+1)
+  rect('#c45f39',x-8,y-3,16,2)
+  rect('#ffce80',x-10,y-5,20)
+  if(fine) {
     fine.poly('#783136',x-9,y-4,x+10,y-4,x+7,y,x-6,y)
     fine.line('#e97239',x-8,y-3.5,x+9,y-3.5,.75)
     fine.line('#ffe3a2',x-10,y-5,x+11,y-5,.5)
     for(let i=-6;i<7;i+=3) fine.oval('#ffca76',x+i,y-2,.5)
   }
   if (lit) {
+    ctx.globalAlpha=1-fog**2
     glow(x+6,y-6,5,'#ffb95588')
     rect('#fff0ae',x+5,y-7,2,2)
   }
 }
 
 // Keep the channel below the arch and the western ruin, clear of the pier.
-export function shipping(p, {w,horizon}, {time, date, swell}, state) {
+export function shipping(p, {w,horizon}, {time, date, swell, fog=0}, state) {
   const x = archX(w), y = horizon + Math.round(date.drop * 0.6)
   const lit = state.light > 0
   const scale=p.fine?4:1
@@ -117,8 +122,10 @@ export function shipping(p, {w,horizon}, {time, date, swell}, state) {
     const drift = Math.sin(time*0.08)
     const bx = snap(narrow ? Math.max(14,x-39)+drift*2 : w*0.245+6*drift)
     const by = y+(narrow?24:34)+bob(2)
-    fishingBoat(p,bx,by,lit)
+    fishingBoat(p,bx,by,lit,fog)
+    p.ctx.globalAlpha=Math.max(0,1-fog*1.65)
     wake(bx-10,by+1,17)
+    p.ctx.globalAlpha=1
   }
   if (state.provisions) {
     const rx = x-5+snap(4*Math.sin(time*0.13)), ry = y+75+bob(3)

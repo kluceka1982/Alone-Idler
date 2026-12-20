@@ -9,7 +9,9 @@ import { bedroomPieces } from '../game/workshop.js'
 import { bedDetail } from './bedDetail.js'
 import { inset, roomActor, roomArt } from './roomArt.js'
 import { roomPose } from './roomKeeper.js'
-import { drawBedroomKeeper } from './bedroomKeeper.js'
+import { book, drawBedroomKeeper } from './bedroomKeeper.js'
+import { basket, rocker } from './home.js'
+import { looseThread } from './traces.js'
 import { rug4 } from './roomMaterials4.js'
 import { dozingCat, drawCat } from './cat.js'
 import { bedroomLight, roomShadows } from './studyLight.js'
@@ -32,7 +34,8 @@ export function bedroomLayout(w,h) {
   const pane={x:left,y,width,height:bottom-y,bottom,cols:width<145?3:5,rows:Math.max(2,Math.round((bottom-y)/49))}
   const woolX=(Math.min(Math.round(stove/scale),Math.round(stove/scale/2)+23)+29)*scale
   const woolY=seat+19*scale
-  return {w,h,bed,floor,pane,stove,chair,seat,scale,woolX,woolY}
+  return {w,h,bed,floor,pane,stove,chair,seat,scale,woolX,woolY,
+    rockX:bed+107*scale,basketX:bed+24*scale,basketY:seat+21*scale}
 }
 
 function cot(p,x,y,sleeping) {
@@ -310,6 +313,10 @@ export function createBedroom({w,h},layer,lightLayer) {
   const shade=weatherBuffer(layer,'bedroom',w,h)
   const reflections=lightLayer('bedroom',0,local.floor-130,local.bed+124,224,sx,sy)
   const keeper=roomActor(layer,'bedroom',120,146,65,123)
+  const chair=roomActor(layer,'bedroom',124,149,62,126)
+  const cushion=roomActor(layer,'bedroom',76,62,38,50)
+  const marks=roomActor(layer,'bedroom',72,42,36,28)
+  const thread=roomActor(layer,'bedroom',38,15,0,1)
   const wool=roomActor(layer,'bedroom',52,38,12,12)
   const pet=roomActor(layer,'bedroom',60,60,30,44)
   let lastTime,lastFine,lastTravel,lastLift
@@ -344,7 +351,7 @@ export function createBedroom({w,h},layer,lightLayer) {
         evening.texture.source.update()
       }
       const levels=art.fine && surfaceLight(frame)
-      evening.alpha=art.fine?(.05+.32*levels.twilight-.12*levels.moon)*(1-.65*levels.flash):1-sky.daylight*.85
+      evening.alpha=art.fine?(.05+.32*levels.twilight-.12*levels.moon)*(1-.65*levels.flash):1-sky.daylight*(.42+.43*sky.direct)
       reflections(art.fine,p=>bedroomLight(p,local,frame,levels,pieces??{}))
       const key=[sleeping,...bedroomPieces.map(k=>!!pieces?.[k]?.shown)].join()
       art.paint(key,room=>{
@@ -379,15 +386,38 @@ export function createBedroom({w,h},layer,lightLayer) {
         lastFine=art.fine
         lastTime=time
       }
-      const x=scene?.bedside?bed+72*scale:layout.chair
-      const byHand=cat?.place==='knee' && present && !scene.bedside
-      keeper(present,art.fine,x,scene?.bedside?floor+6*scale:layout.seat,scale,p=>{
+      const rocking=present && scene.action==='rock'
+      const lamp=present && scene.key==='lamplight'
+      const x=lamp?bed+21*scale:scene?.bedside?bed+72*scale:layout.chair
+      const byHand=cat?.place==='knee' && present && !scene.bedside && !rocking
+      keeper(present && !rocking,art.fine,x,scene?.bedside?floor+6*scale:layout.seat,scale,p=>{
         const pose=roomPose(scene,frame.elapsed,frame.motion)
         pose.knee=byHand
         if(!byHand) pose.pet=0
         drawBedroomKeeper(p,pose,frame,cat?.kick??0)
+        if(lamp) p.glow(-20,-49,55,'#ffb13c68')
       })
-      pet(cat && !byHand,art.fine,cat?.x,cat?.y,scale,p=>{
+      thread(frame.traces?.runner,art.fine,bed+118*scale,floor+31*scale,scale,p=>looseThread(p,frame.traces.runner))
+      chair(pieces?.rocker?.shown,art.fine,layout.rockX,layout.seat+19*scale,.88*scale,p=>{
+        const pose=rocking && roomPose(scene,frame.elapsed,frame.motion)
+        const u=pose?Math.min(1,pose.age/8):0
+        p.oval('#110d2099',0,10,48,6)
+        p.ctx.rotate(-.11*Math.sin(6*Math.PI*u)*(1-u)**1.4)
+        rocker(p,false)
+        if(rocking) drawBedroomKeeper(p,pose,frame,Math.max(0,1-u*6))
+        rocker(p,true)
+      })
+      const nested=cat?.place==='basket'
+      cushion(pieces?.basket?.shown,art.fine,layout.basketX,layout.basketY,scale,p=>{
+        basket(p,false)
+        if(nested) drawCat(p,{...cat,x:(cat.x-layout.basketX)/scale,y:(cat.y-layout.basketY)/scale},time)
+        basket(p,true)
+      })
+      marks(frame.traces?.book,art.fine,layout.chair+26*scale,layout.seat-45*scale,scale,p=>{
+        p.ctx.globalAlpha=frame.traces.book
+        book(p,0)
+      })
+      pet(cat && !byHand && !nested,art.fine,cat?.x,cat?.y,scale,p=>{
         if(cat.action==='curl') dozingCat(p,time)
         else drawCat(p,{...cat,x:0,y:0},time)
         if(cat.basket) {

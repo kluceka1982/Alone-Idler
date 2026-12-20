@@ -29,6 +29,7 @@ export function roomActor(layer,name,w,h,cx,cy,before) {
     draw(pixels)
     pixels.ctx.restore()
     sprite.texture.source.update()
+    return pixels.canvas
   }
 }
 

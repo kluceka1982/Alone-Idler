@@ -1176,6 +1176,7 @@ dialog :is(button,input,summary,select):focus-visible, #cards button:focus-visib
 #crafts article, #plan, .blueprint { margin-block: 12px; padding: 12px; background: #1b2b39; border-left: 3px solid #6a7180 }
 #crafts article:has(.piece), .blueprint { border-color: #b4824d; display: flow-root }
 .piece { float: left; width: 60px; margin-right: 14px; image-rendering: pixelated }
+.pastimes .piece, #current .piece { width: 28px; margin: 0; flex: none }
 #crafts button {
   min-height: 44px; padding: 6px 12px; background: #563822; border: 1px solid #bf864d;
   font: 400 24px var(--display); margin-top: 8px
@@ -1222,8 +1223,8 @@ header, .toolbar, #bed-tools { transition: filter 1.4s ease }
 .channels { display: flex; flex-wrap: wrap; gap: 5px 22px; margin-bottom: 12px }
 .volumes .channels label { display: flex; min-height: 32px; gap: 8px; margin: 0 }
 .volumes .channels input { width: 20px; height: 20px }
-#entry:has(#bedroom:not([hidden])) > button:not(#sessel,#wool),
-#entry:has(#bedroom[hidden]) > :is(#sessel,#wool) { display: none }
+#entry:has(#bedroom:not([hidden])) > button:not(#sessel,#wool,#schaukelstuhl,#lichtkreis,#katzenkorb),
+#entry:has(#bedroom[hidden]) > :is(#sessel,#wool,#schaukelstuhl,#lichtkreis,#katzenkorb) { display: none }
 #to-bedroom {
   position: absolute; bottom: 5px; left: 1.5%; padding: 8px 12px; gap: 6px;
   font: 400 21px var(--display);

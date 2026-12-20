@@ -8,16 +8,19 @@ import { createInterior } from './art/interior.js'
 import { bedroomLayout, createBedroom } from './art/bedroom.js'
 import { createIslandCat } from './art/catPaths.js'
 import { drawCoastCat } from './art/cat.js'
+import { createTracks, winterShore } from './art/snowfall.js'
+import { createTraces } from './art/traces.js'
+import { sling } from './art/home.js'
 import { Application } from 'pixi.js'
 import { surface, weatherSurface } from './art/pixels.js'
 import { landscape, disc } from './art/coast.js'
 import { fineBuildings, fineTerrain, island, islandShadows } from './art/island.js'
 import { houseShade, facadeLight } from './art/buildings.js'
 import { surfaceLight } from './art/lighting.js'
-import { atmosphere } from './art/weather.js'
+import { atmosphere, bayFog, pierFog } from './art/weather.js'
 import { skyWash, weatherBuffer, weatherLayer } from './art/weatherLayer.js'
 import { drawWonder } from './art/wonders.js'
-import { driftLeaves, driftwood, seasonalLight } from './art/seasons.js'
+import { driftLeaves, driftwood, seasonalLight, seasonalShore } from './art/seasons.js'
 import { createFireflies, createParticleStep, createRain, createSnow, drawRain, drawSnow } from './art/particles.js'
 import { drawKeeper, drawWoodcutter, keeperPose } from './art/keeper.js'
 import { drawCamp } from './art/campfire.js'
@@ -40,6 +43,9 @@ export async function createScene(canvas, state, controls, ambience, observe, le
   const particleStep = createParticleStep()
   document.addEventListener('visibilitychange',()=>particleStep(0))
   const stepCat = createIslandCat(calendar(state.elapsed).day)
+  const stepTracks = createTracks()
+  const traces = createTraces()
+  let lastOutside,wetBoots
   let room, inside, bearings, bedroom, upstairs
   const { camera } = frame
   const { layer, lightLayer, placeBeam, clear, showRoom, inSight } = createLayers(app.stage)
@@ -289,22 +295,37 @@ export async function createScene(canvas, state, controls, ambience, observe, le
     const journal=state.journal??{}
     west(sea,world,current,journal)
     if (state.buoys || state.provisions) shipping(sea,world,current,state)
-    const lights=signals(state,inside)
-    if(lights) drawSignals(sea,world,bearings,lights,time)
+    bayFog(sea,world,current)
     drawRain(sea,world,current,0)
     drawRain(sea,world,current,1)
     drawSnow(sea,world,current,0)
     drawSnow(sea,world,current,1)
+    const lights=signals(state,inside)
+    if(lights) drawSignals(sea,world,bearings,lights,time)
     waterSprite.texture.source.update()
     const pose = keeperPose(state,world.layout,time,controls.feeding,current.fire,leisure?.current)
+    // The keeper can come in while the camera is still on the coast.
+    const now=current.elapsed
+    if(current.wet && pose.indoor?.room==='study' && now>=lastOutside && now-lastOutside<1000) {
+      wetBoots={since:now,wet:current.wet}
+    }
+    lastOutside=Number.isFinite(pose.x)?now:undefined
+    if(wetBoots) {
+      const age=now-wetBoots.since
+      if(age<0 || age>=85000) wetBoots=null
+      else current.wetBoots=wetBoots.wet*(1-age/85000)
+    }
     const visit=leisure.cat.step(leisure.current,current)
-    const cat = stepCat(current,world,pose,visit,journal,state.workshop?.pieces.rug?.shown)
+    const pieces=state.workshop?.pieces
+    const cat = stepCat(current,world,pose,visit,journal,pieces?.rug?.shown,pieces?.feeder?.shown)
     if(cat.makeRoom) pose.x-=cat.makeRoom
+    const tracks=stepTracks(current,world.layout,pose,cat)
+    current.traces=traces(current,pose,cat,pieces)
     const roomCat=cat.room===controls.room?cat:null
     const horn=ambience(current,pose,inside,roomCat?.action==='curl'?'sleep':roomCat?.action,upstairs)
     if (upstairs) {
       controls.positionWool(bedroom.layout,roomCat)
-      bedroom.draw(current,state.workshop?.pieces,pose.indoor,roomCat)
+      bedroom.draw(current,pieces,pose.indoor,roomCat)
     } else if (inside) {
       room.draw(current,roomCat,journal.return!==undefined && !journal.cleared,journal,state.workshop,pose.indoor,horn)
     } else {
@@ -312,10 +333,28 @@ export async function createScene(canvas, state, controls, ambience, observe, le
       const brightness = current.date.season===3 ? 0 : moon.alpha*Math.max(0,1-rain*2)
       front.ctx.clearRect(0,0,world.w,world.h)
       shoreline(front,world,current)
+      seasonalShore(front,world,current)
       driftwood(front,world,current)
       driftLeaves(front,world,current,true)
       strand(front,world,current,journal)
+      winterShore(front,world,current,tracks)
+      pierFog(front,world,current)
       if (state.campfire) drawCamp(front,world,current)
+      const {hammock,clearing}=world.layout
+      if(pieces?.hammock?.shown) {
+        front.ctx.save()
+        front.ctx.translate(world.x+hammock.x,world.y+hammock.y)
+        front.ctx.scale(Math.min(1,hammock.width/40),1)
+        sling(front,pose.action==='hammock',pose.t??time,Math.max(40,hammock.width))
+        front.ctx.restore()
+      }
+      if(current.traces.chips) {
+        front.ctx.save()
+        front.ctx.translate(world.x+clearing.x+10,world.y+clearing.y)
+        front.ctx.globalAlpha=current.traces.chips
+        for(let i=0;i<10;i++) front.line(i%2?'#ffc886':'#d19153',i-8,i*7%5,i-6,i*7%5-1)
+        front.ctx.restore()
+      }
       const {pixels:block,sprite:cutter}=cutting(resolution===4)
       cutter.visible = pose.task==='wood'
       if (cutter.visible) {
@@ -326,7 +365,7 @@ export async function createScene(canvas, state, controls, ambience, observe, le
         drawWoodcutter(block,pose)
         block.ctx.restore()
         cutter.texture.source.update()
-      } else {
+      } else if(pose.action!=='hammock') {
         drawKeeper(front,world,current,pose)
         if(pose.task==='light') active.maskKeeper(front.ctx)
       }

@@ -1,13 +1,17 @@
 import { weatherAt } from './weather.js'
 import { wouldSleep } from './rest.js'
 import { createCatLife } from './catLife.js'
+import { calendar } from './calendar.js'
+import { placed } from './workshop.js'
 
 export const places = {
   bank: { room:'coast', name:'Bank vor dem Haus' },
   steg: { room:'coast', name:'Am Steg' },
+  kiefern: { room:'coast', name:'Zwischen den Kiefern', piece:'hammock' },
   tisch: { room:'study', name:'Schreibtisch' },
   fenster: { room:'study', name:'Stubenfenster' },
   sessel: { room:'bedroom', name:'Roter Sessel' },
+  schaukelstuhl: { room:'bedroom', name:'Schaukelstuhl', piece:'rocker' },
 }
 
 export const breaks = {
@@ -25,14 +29,27 @@ export const breaks = {
   book: { place:'sessel', action:'read', name:'Ein Buch lesen', status:'Liest im Sessel' },
   doze: { place:'sessel', action:'doze', name:'Dösen', status:'Döst im Sessel' },
   sky: { place:'sessel', action:'watch', name:'In den Himmel schauen', status:'Schaut hinaus' },
+  rigging: { place:'tisch', piece:'ship', action:'rigging', name:'Segel ausrichten', status:'Am Modellschoner', fallback:'watch' },
+  record: { place:'tisch', piece:'gramophone', action:'record', name:'Eine Platte auflegen', status:'Hört eine Platte', fallback:'letters' },
+  paint: { place:'tisch', piece:'easel', action:'paint', name:'Den Felsbogen malen', status:'Malt den Felsbogen', fallback:'watch' },
+  lamplight: { place:'sessel', piece:'lamp', action:'read', name:'Im Lampenschein lesen', status:'Liest bei Lampenlicht', fallback:'book' },
+  rock: { place:'schaukelstuhl', piece:'rocker', action:'rock', name:'Leise schaukeln', status:'Im Schaukelstuhl', fallback:'doze' },
+  hammock: { place:'kiefern', piece:'hammock', action:'hammock', name:'In der Hängematte dösen', status:'Unter den Kiefern', fallback:'bench' },
 }
 
 export function unavailable(state, key, weather = weatherAt(state.elapsed)) {
   if (state.sleepSince != null || wouldSleep(state)) return 'Schlafenszeit'
-  const { action, place } = breaks[key]
+  const { action, place, piece } = breaks[key]
+  if (piece && !placed(state,piece)) return 'Erst aufstellen'
+  if (key==='lamplight' && calendar(state.elapsed).hours<17) return 'Ab 17 Uhr'
   if (places[place].room !== 'coast') return ''
   const { rain, snow, storm, thunderstorm } = weather
   if (storm > .5 || thunderstorm > .5) return 'Nach dem Sturm'
+  if (key==='hammock') {
+    const {season,hours}=calendar(state.elapsed)
+    if (season>1 || hours<10 || hours>=18 || rain || snow || weather.fog || weather.wet>.25)
+      return 'Trocken und warm · Frühling oder Sommer, 10–18 Uhr'
+  }
   if (rain > .4 && place === 'steg') return 'Nach dem Regen'
   if ((action === 'read' || action === 'pipe') && (rain > .1 || snow > .1)) return 'Bei trockenem Wetter'
   return ''
@@ -55,7 +72,8 @@ export function createLeisure(state, random = Math.random) {
     if (state.task || unavailable(state,key)) return false
     const room=places[breaks[key].place].room
     cat.step(current)
-    const bedside=room==='bedroom' && (current?.room==='bedroom' ? current.bedside : cat.chairTaken)
+    const bedside=key==='lamplight' || (breaks[key].place==='sessel' &&
+      (current?.place==='sessel' && current.key!=='lamplight' ? current.bedside : cat.chairTaken))
     clear()
     let minutes = Infinity
     if (manual) state.manualLeisure=key
@@ -67,7 +85,8 @@ export function createLeisure(state, random = Math.random) {
     recent.unshift(key)
     recent.length = Math.min(2,recent.length)
     current = { key, ...breaks[key], room, bedside, manual, since:state.elapsed, until:state.elapsed+Math.round(minutes*60000) }
-    if (bedside) current.status=({book:'Liest',doze:'Döst',sky:'Sitzt'})[key]+' am Bettrand'
+    if (bedside && key!=='lamplight') current.status=({book:'Liest',doze:'Döst',sky:'Sitzt'})[key]+' am Bettrand'
+    cat.step(current)
     return true
   }
   function stop() {
@@ -86,8 +105,13 @@ export function createLeisure(state, random = Math.random) {
     }
     if (current) {
       if (unavailable(state,current.key)) {
+        if (current.piece && (!placed(state,current.piece) || current.room!=='coast')) {
+          if (!start(current.fallback,current.manual)) clear()
+          return
+        }
         badWeather ??= now
         if (now-badWeather >= 20000) {
+          if (current.key==='hammock' && start('watch',current.manual)) return
           clear()
           ready = now+60000
         }

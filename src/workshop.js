@@ -1,6 +1,6 @@
 import { DAYS_PER_YEAR, yearOf } from './game/calendar.js'
 import { HOUR, MAX_STORE } from './game/supplies.js'
-import { recipes, furniture, bedroomPieces, canCraft, craft, furnish, volumeYears, goals, startPlan, selectPlan, target } from './game/workshop.js'
+import { recipes, furniture, outdoor, bedroomPieces, canCraft, craft, furnish, volumeYears, goals, startPlan, selectPlan, target } from './game/workshop.js'
 import { stamp } from './almanac.js'
 import { glyph, icon } from './art/icons.js'
 import { furnishingIcon } from './art/furnishings.js'
@@ -49,7 +49,7 @@ export function createWorkshop(state,actions,prices,readVolume) {
   $('bench').onclick = () => open()
 
   function purchase(key,label) {
-    const name = furniture.includes(key) || bedroomPieces.includes(key) ? recipes[key].name + ' herstellen' : label
+    const name = key==='bench' || key==='binding' ? label : recipes[key].name + ' herstellen'
     return '<div class="offer"><span class="details"></span><button aria-label="' + name + '" data-buy="' + key + '">' + label + '</button></div>'
   }
 
@@ -58,8 +58,8 @@ export function createWorkshop(state,actions,prices,readVolume) {
       '<h3>Ein Platz zum Arbeiten</h3><p>An der Werkbank kann ich Stücke für die Stube und das Schlafzimmer anfertigen und nach jedem Winter meine Aufzeichnungen binden. Sobald der erste Band im Regal steht, will ich mir eigene Ziele setzen.</p></div>' +
       (state.plot < 2 ? '<p>Stelle zuerst unter „Insel &amp; Vorräte“ das Gewächshaus fertig.</p>' : '') +
       purchase('bench','Werkbank bauen')
-    return '<p>Jedes fertige Stück kommt gleich in die Stube. Du kannst es jederzeit kostenlos wegräumen und wieder aufstellen.</p>' +
-      furniture.map(key => {
+    return '<p>Die Hängematte kommt zwischen die Kiefern, das Vogelhäuschen vors Stubenfenster. Im Winter kommen die Vögel von selbst. Alle Stücke kannst du kostenlos wegräumen und wieder aufstellen.</p>' +
+      [...furniture,...outdoor].map(key => {
         const shown = w.pieces[key]?.shown
         return '<article>' + furnishingIcon(key) + '<h3>' + recipes[key].name + '</h3>' +
           (shown === undefined ? purchase(key,'Herstellen') :
@@ -70,7 +70,7 @@ export function createWorkshop(state,actions,prices,readVolume) {
 
   function bedroom(w) {
     if (!w) return room(w)
-    return '<p>Stelle jedes Stück einmal her. Im Schlafzimmer kannst du es unter „Einrichten“ kostenlos aufstellen und wegräumen. Alle Stücke sind rein dekorativ.</p>' +
+    return '<p>Im Schlafzimmer kannst du die fertigen Stücke unter „Einrichten“ kostenlos aufstellen und wegräumen. Die Messinglampe lädt abends zum Lesen ein.</p>' +
       bedroomPieces.map(key => '<article>' + furnishingIcon(key) + '<h3>' + recipes[key].name + '</h3>' +
         (w.pieces[key] ? '<button data-place="' + key + '">' + (w.pieces[key].shown ? 'Im Zimmer ansehen' : 'Zum Einrichten') + '</button>' :
           purchase(key,'Herstellen')) + '</article>').join('') + '<button class="visit">Zum Schlafzimmer</button>'

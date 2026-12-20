@@ -85,7 +85,8 @@ export async function checkStudy(page,name) {
     const {roomLayout}=await import('/src/art/study.js')
     const {pane}=roomLayout(app.canvas.width,app.canvas.height)
     const fabric=()=>{
-      const ctx=room.children.at(-1).texture.source.resource.getContext('2d')
+      const lighting=room.children.find(child=>child.visible && child.label==='study-lighting')
+      const ctx=lighting.texture.source.resource.getContext('2d')
       // Only count opaque cloth over the glass, away from flickering lamps.
       const pixels=ctx.getImageData(pane.x,pane.y,18,Math.floor(pane.height/2)).data
       return pixels.filter((_,i)=>i%4===3).map(alpha=>Number(alpha===255)).join('')

@@ -8,6 +8,7 @@ const note=['shell','Muscheln','Watt',0,'Das weiÃŸe Ohr','Eine Muschel an der KÃ
 test('winter archive conditions follow the island time of the observation',()=>{
   const matches=(condition,at)=>archiveMatcher(readingState({filters:{condition}}))('shell','Muscheln','Watt',at)
   assert.ok(matches('Frost',20590000))
+  assert.ok(matches('Nebel',630000) && !matches('Trocken',630000))
   assert.ok(matches('Schneefall',26550000))
   assert.ok(!matches('Regen',26550000) && !matches('Trocken',26550000))
   assert.ok(matches('Regen',90000) && matches('Trocken',0))

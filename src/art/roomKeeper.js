@@ -24,9 +24,9 @@ export function roomPose(scene,elapsed,motion,hornAt=-Infinity) {
   const age=phase<34?phase:phase<92?phase-34:phase-92
   const listening=action==='write' && motion && hornAt>=scene.since && elapsed-hornAt<7500
   const pause=listening?(elapsed-hornAt)/1000:age-14
-  const look=action==='watch'
-  const brim=look?1:hold(pause,1,1.3,5.6,6)
-  const head=look?1:hold(pause,1.5,2.4,5,5.8)
+  const look=action==='watch'?1:action==='paint'?hold(age,0,.8,2.7,3.8):0
+  const brim=Math.max(look,hold(pause,1,1.3,5.6,6))
+  const head=Math.max(look,hold(pause,1.5,2.4,5,5.8))
   const sip=action==='tea'?hold(age,2,4.4,6.3,8.5):0
   const page=action==='read'?hold(age,2,3.8,6.6,8):0
   const pet=action==='read' && !bedside ? hold(age,17,19,24,26) : 0
@@ -75,7 +75,7 @@ export function portrait(p,{head,brim,action}) {
   // Like the outdoor profile, keep the eyes just under the brim and catch
   // a little light on the tip of the nose. The far eye is foreshortened.
   at(p,turn-2,-turn,()=>{
-    const closed=action==='doze'
+    const closed=action==='doze' || action==='record'
     line('#c39875',3,5,7,5)
     line('#c39875',12,5,15,5)
     rect('#2b2026',4,7,4,closed?1:2)

@@ -38,6 +38,19 @@ export async function checkWinter(page,name) {
     check(night===tick(26550),'Snow changed after returning to the same island time')
     tick(26820,'schneedecke')
     check(texture('house')!==bare,'Roof cleared as soon as the snow stopped')
+    for(const [at,key] of [[4450,'nebelnacht'],[5000,'nebelmeer'],[23860,'verwehung'],[24040,'schneepause']]) {
+      const coast=tick(at,key)
+      document.getElementById('enter').click()
+      const study=tick(at,key+'-stube')
+      document.getElementById('to-bedroom').click()
+      const bedroom=tick(at,key+'-oben')
+      check(group('bedroom').visible && bedroom===tick(at),'Unstable upper window')
+      check(new Set([coast,study,bedroom]).size===3,'Missing weather view')
+      document.getElementById('to-study').click()
+      check(study===tick(at),'Study changed during trip upstairs')
+      document.getElementById('exit').click()
+      check(coast===tick(at),'Weather changed during room trip')
+    }
     state.motion=true
     tick(27120,'flocken')
     const flakes=texture('foreground')

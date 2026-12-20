@@ -121,11 +121,13 @@ export function visibleWonder(elapsed) {
 }
 
 // Old saves carry a date, not the version of the weather model. Accept only
-// a real sighting on one of the two timelines, including its fade threshold.
+// a real sighting on a historical timeline, including its fade threshold.
 export function validMemory(key,at) {
   if(visibleWonder(at)===key) return true
-  const old=schedule(Math.floor(at/span),t=>weatherAt(t,true))
-  return old?.key===key && appearance(old,at)?.alpha>=0.5
+  return [false,true].some(legacy=>{
+    const old=schedule(Math.floor(at/span),t=>weatherAt(t,legacy,{longFronts:false}))
+    return old?.key===key && appearance(old,at)?.alpha>=0.5
+  })
 }
 
 export function rememberWonder(state,key) {

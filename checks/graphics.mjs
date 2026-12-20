@@ -4,7 +4,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 import { newGame } from '../src/game/state.js'
-import { furniture, bedroomPieces } from '../src/game/workshop.js'
+import { furniture, bedroomPieces, outdoor } from '../src/game/workshop.js'
 
 const record=process.argv.includes('--baseline')
 const figureSamples=process.argv.includes('--figures') || process.argv.includes('--samples-4x')
@@ -27,6 +27,7 @@ async function checkImage(path,bytes,update=false) {
 }
 
 const finalCheck=process.argv.includes('--final')
+const homeCheck=process.argv.includes('--home')
 const sizes=[['desktop',1440,900],['mobile',390,844]]
 if(finalCheck) sizes.push(['landscape',844,390])
 const rooms=['coast','study','bedroom']
@@ -184,7 +185,7 @@ async function verifyInterface(page,name) {
       }
     }
     rack.remove()
-  },['bench',...furniture,...bedroomPieces])
+  },['bench',...furniture,...outdoor,...bedroomPieces])
   await page.mouse.move(1,1)
   for(const id of ['coast','tasks','upgrades','settings','journal']) {
     if(id!=='coast') await page.click('#'+id)
@@ -419,7 +420,6 @@ async function verifyRooms(page,name) {
       visit(room)
       tick()
       const plane=stage.children.find(g=>g.label===(room==='study'?'room':'bedroom'))
-      const count=plane.children.length
       const glass=plane.children.find(s=>s.visible)
       function transmission(scale) {
         choice.value=String(scale)
@@ -435,12 +435,26 @@ async function verifyRooms(page,name) {
         return light/(255*opening.width*opening.height)
       }
       const original=transmission(1),fine=transmission(4)
+      const count=plane.children.length
       if(!original || fine<original-.02) throw Error('Window covered in '+room+' ('+original+' → '+fine+')')
       images[room+'Light']=[original,fine]
       const full=canvas.toDataURL()
       const reflections=()=>plane.children.find(s=>s.label==='reflections').texture.source.resource.toDataURL()
       const lit=reflections()
-      images[room]=full.split(',')[1]
+      // The reference pictures predate the new pieces. Check those exact
+      // rooms as well as toggling every piece in the fully furnished house.
+      const additions=room==='study'?['gramophone','easel','feeder']:['rocker','basket']
+      for(const key of additions) pieces[key].shown=false
+      tick()
+      images[room]=canvas.toDataURL().split(',')[1]
+      for(const key of additions) pieces[key].shown=true
+      tick()
+      if(canvas.toDataURL()!==full) throw Error('Could not restore the furnished '+room)
+      for(const key of keys) pieces[key].shown=false
+      tick()
+      if(canvas.toDataURL()===full) throw Error('Empty '+room+' matches furnished room')
+      for(const key of keys) pieces[key].shown=true
+      tick()
       for(const key of keys) {
         pieces[key].shown=false
         tick()
@@ -471,11 +485,12 @@ async function verifyRooms(page,name) {
       console.log(name,room,png.map(v=>v.toFixed(3)))
       continue
     }
+    if(homeCheck) continue
     const file=dir+samplePrefix+name+'-'+room+'-furnished.png'
     const bytes=Buffer.from(png,'base64')
     await checkImage(file,bytes,roomSamples)
   }
-  console.log('OK',name,'both windows, nine furnishings and second cup')
+  console.log('OK',name,'both windows, all indoor furnishings and second cup')
 }
 
 async function verifyBuildings(page) {
@@ -773,6 +788,13 @@ try {
       Date.now=()=>0
       localStorage.setItem('licht-ueber-der-see:v1',JSON.stringify(data))
     },seed)
+    if(homeCheck) {
+      await setup(page,4)
+      await verifyRooms(page,name)
+      await page.close()
+      assert.deepEqual(errors,[])
+      continue
+    }
     if(finalCheck) {
       await finalProfile(page,name)
       await page.close()
@@ -843,7 +865,8 @@ try {
     await page.close()
     assert.deepEqual(errors,[])
   }
-  if(finalCheck) console.log('OK',browser.version(),'final profiles')
+  if(homeCheck) console.log('OK',browser.version(),'empty and furnished rooms')
+  else if(finalCheck) console.log('OK',browser.version(),'final profiles')
   else if(record) await writeFile(dir+'/baseline.json',JSON.stringify(results,null,2)+'\n')
   else {
     assert.deepEqual(results.frames,JSON.parse(await readFile(dir+'/baseline.json')).frames)
@@ -861,7 +884,7 @@ try {
     },null,2)+'\n')
   }
   if(roomSamples) await writeFile(bedroomFile,JSON.stringify(bedroomHashes,null,2)+'\n')
-  if(!finalCheck) console.log('OK',Object.keys(results.frames).length,'baseline frames',record?'':'+ 24 weather frames')
+  if(!finalCheck && !homeCheck) console.log('OK',Object.keys(results.frames).length,'baseline frames',record?'':'+ 24 weather frames')
 } finally {
   await browser?.close()
   await server.close()

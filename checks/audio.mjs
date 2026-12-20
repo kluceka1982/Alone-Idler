@@ -99,6 +99,23 @@ export async function checkAudio(page) {
           check(shutters()===1,'Missing or repeated shutter')
           mix.ambience({...night,...coastalWeather(630000,true)}, {},false,'sit')
           check(calls.some(b=>b.duration===4) && calls.some(b=>[1.3,1.5].includes(b.duration)),'Missing horn or storm sounds')
+          const book={indoor:{action:'read',room:'bedroom',since:0}}
+          const read=(elapsed,upstairs)=>mix.ambience({...night,motion:true,elapsed},book,true,'sit',upstairs)
+          const pages=()=>calls.filter(b=>b.duration===.81).length
+          read(3700,false)
+          read(4100,false)
+          read(4200,true)
+          read(42000,true)
+          check(!pages(),'Replayed a page turn after changing rooms or returning')
+          read(95700,true)
+          read(96000,true)
+          read(96100,true)
+          check(pages()===1,'Missing or repeated page turn in the bedroom')
+          const step=(elapsed,jetty)=>mix.ambience({...night,elapsed,snowCover:1},{jetty},false)
+          step(97000,true)
+          step(97200,false)
+          step(97300,false)
+          check(calls.filter(b=>b.duration===1.66).length===1,'Missing or repeated steps in snow')
           check(mix.effect('bell'),'Feedback disabled in music rest')
         } else if(i===7+starts.length) {
           mix.setMusic({season:2,night:false})

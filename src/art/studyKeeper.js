@@ -2,6 +2,8 @@ import { at, arm, boot, hand, indoorLight, ink, jersey, portrait } from './roomK
 import { chairBack } from './study.js'
 import { roomGrid } from './roomArt.js'
 import { surface } from './pixels.js'
+import { ship } from './furnishings.js'
+import { easel, gramophone } from './home.js'
 
 function seated(p,breath) {
   const {line,poly}=p
@@ -113,7 +115,8 @@ export function drawStudyKeeper(p,l,pose,frame,cat) {
   seated(p,breath)
   if(watch) arm(p,jersey,14,-20+breath,23,-22,sill-4,-27)
   else arm(p,jersey,14,-20+breath,30,-13,tea?hx+8:letter?hx+13:book-17,tea?hy-5:hy)
-  at(p,(watch?3:9)-head*3,-45-4*head-2*sip,()=>portrait(p,pose))
+  const placing=action==='record' && frame.motion && t<2.4
+  at(p,(watch?3:9)-head*3,-45-4*head-2*sip,()=>portrait(p,placing?{...pose,action:'listen'}:pose))
   // The checked shawl and the spindles are in front of his back.
   if(!p.back) {
     p.back=p.density===4?roomGrid(62,78):surface(62,78)
@@ -122,7 +125,33 @@ export function drawStudyKeeper(p,l,pose,frame,cat) {
   const n=p.density??1
   p.ctx.drawImage(p.back.canvas,-35*n,-14*n)
   let x=book-16,y=-5
-  if(tea) {
+  if(action==='record') {
+    const age=frame.motion?t:4
+    const height=Math.max(0,1-age/2.4)
+    at(p,book+7,-1,()=>gramophone(p,age))
+    x=book-17-8*height
+    y=-14-12*height+9*Math.min(1,Math.max(0,age-2.4))
+  } else if(action==='paint') {
+    const stroke=Math.max(0,Math.min(1,(pose.age-4)/2))
+    at(p,book+9,-1,()=>easel(p,stroke))
+    x=book-21+8*stroke
+    y=-10-6*trace
+    line(ink,x-3,y+3,x+18,y-5,2)
+    line('#eeaa4d',x-3,y+3,x+18,y-5)
+    line('#fff0bc',x+18,y-5,x+21,y-6,2)
+  } else if(action==='rigging') {
+    const turn=.72+.5*trace
+    const a=book+2
+    p.poly('#2718289c',a,-2,a+6+10*trace,12,a+23,12,a+12,1)
+    at(p,a,-1,()=>{
+      p.ctx.scale(turn,1.3)
+      ship(p,0,0)
+    })
+    x=a-20+trace*5
+    y=-7-11*trace
+    line('#ffd588',a-5*turn,-34,x+4,y)
+    line('#efb36c',x+4,y,a-12*turn,-8)
+  } else if(tea) {
     oval('#f0b971',34,-2,10,2)
     oval('#845032',34,-2,8,1)
     x=hx-15

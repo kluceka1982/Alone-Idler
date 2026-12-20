@@ -140,10 +140,14 @@ test('coastal poses align with their seats at both pier lengths and freeze in st
     for (const [key,item] of Object.entries(breaks)) {
       if(places[item.place].room!=='coast') continue
       const state={...morning(),motion:false}, leisure=createLeisure(state)
+      if(item.piece) {
+        state.workshop={pieces:{[item.piece]:{shown:true}}}
+        state.elapsed=990000
+      }
       assert.ok(leisure.start(key))
       const pose=()=>keeperPose(state,layout,0,null,false,leisure.current)
       const first=pose()
-      assert.equal(first.x,item.place==='bank'?layout.benchX:layout.end+19)
+      assert.equal(first.x,item.place==='kiefern'?layout.hammock.x:item.place==='bank'?layout.benchX:layout.end+19)
       state.elapsed+=3000
       assert.deepEqual(pose(),first)
       state.motion=true
@@ -157,6 +161,10 @@ test('indoor poses survive storms and leave no duplicate on the coast',()=>{
   for(const [key,item] of Object.entries(breaks)) {
     const room=places[item.place].room
     if(room==='coast') continue
+    if(item.piece) {
+      state.workshop={pieces:{[item.piece]:{shown:true}}}
+      state.elapsed=1440000
+    }
     assert.equal(unavailable(state,key,{storm:1,rain:1,snow:1}),'')
     assert.ok(leisure.start(key))
     const scene=leisure.current

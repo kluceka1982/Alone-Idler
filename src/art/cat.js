@@ -230,11 +230,6 @@ export function drawCoastCat({ctx,rect,oval,line,poly,fine},world,cat,time) {
   ctx.translate(world.x+cat.x,world.y+cat.y)
   ctx.scale(cat.dir,1)
   oval('#08091890',0,0,9,1)
-  if(cat.track) {
-    const x=door.x+11-cat.x
-    oval('#667090',x,1,2,1)
-    rect('#b9c9de',x-1,0,2)
-  }
   if(cat.leaf) {
     const a=cat.paw?8:12
     line('#974729',a-2,0,a+3,-2,2)
@@ -320,6 +315,19 @@ export function drawCat(p,cat,time) {
   const scale=p.density??1
   ctx.translate(cat.x*scale,cat.y*scale)
   ctx.scale(cat.dir,1)
+  if(action==='tail') {
+    for(let i=0;i<21;i++) {
+      const y=-6+Math.sin(i*.18+time*1.6)*i*.25+i*.65
+      oval(fur,i,y,2)
+      rect(i>17?'#ad7653':sheen,i,y-2,1,1)
+    }
+    ctx.restore()
+    return
+  }
+  if(cat.fringe!=null) {
+    line('#ffc685',27,-1,18,-2-cat.fringe,2)
+    line('#e4924f',18,-2-cat.fringe,11,0)
+  }
   oval('#08091880',0,0,16,2)
   const swing=Math.sin(time*1.7)
   const looking=action==='gaze'
@@ -385,6 +393,13 @@ export function drawCat(p,cat,time) {
     oval(sheen,-4,-7,5,6)
     rect(fur,4,-9,4,9)
     rect('#ce9062',6,-1,3)
+  }
+  if(cat.knead!=null) {
+    for(const d of [-1,1]) {
+      const y=-3+3*d*cat.knead
+      line(fur,4+4*d,-9,6+4*d,y,3)
+      oval('#ad7054',7+4*d,y,2,1)
+    }
   }
   if(cat.paw) {
     line(fur,6,-8,14,-3,3)

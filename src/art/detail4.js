@@ -170,7 +170,7 @@ export function writingTable(p,span,metal,action) {
   }
   oilLamp(p,span*4,metal)
   openBook(p)
-  if(action==='write') return // The writer can slide the ink away from the cat.
+  if(['write','paint','record','rigging'].includes(action)) return
   rect(ink,110,-35,46,35)
   rect('#343341',114,-33,38,29)
   rect('#0f1524',124,-30,19,25)

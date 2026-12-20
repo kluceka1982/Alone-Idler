@@ -133,7 +133,10 @@ test('winter footsteps replace the autumn leaf on the doorstep',()=>{
 test('one continuous route per invitation at both scales, no trip on changing views',()=>{
   for(const world of [island(320,480),island(1440,845)]) {
     for(const place of Object.keys(invitations)) {
-      const s=noon(),cat=createCatLife(s,()=>.8)
+      const s=noon()
+      if(place==='feeder') s.elapsed=22590000
+      if(invitations[place].piece) s.workshop={pieces:{[place]:{shown:true}}}
+      const cat=createCatLife(s,()=>.8)
       const frame=createSceneFrame(),draw=createIslandCat(1)
       const keeper={task:'fish',reel:0}
       const sample=()=>draw(frame.step(0,world,s),world,keeper,cat.visit,{})

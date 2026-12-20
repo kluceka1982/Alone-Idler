@@ -197,6 +197,27 @@ function foghorn(context) {
   return buffer
 }
 
+function paper(context) {
+  const {buffer,add}=sample(context,.81)
+  let fibre=0
+  for(const [start,length,gain] of [[0,.23,.06],[.12,.54,.11],[.58,.22,.07]]) {
+    add(start,length,(t,u)=>{
+      fibre=.76*fibre+.24*noise()
+      return gain*fibre*Math.sin(Math.PI*u)**2*(.8+.2*Math.sin(t*82))
+    })
+  }
+  return buffer
+}
+
+function footsteps(context) {
+  const {buffer,add}=sample(context,1.66)
+  for(const start of [0,.48,1.06,1.42]) {
+    add(start,.22,(t,u)=>Math.sin(Math.PI*u)*Math.exp(-5*u)*
+      (.18*noise()+.24*Math.sin(tau*(126-t*170)*t)))
+  }
+  return buffer
+}
+
 // Impact density, resonance and decay distinguish the roof, dock and sea.
 function drops(context,count,pitch,length) {
   const {buffer,add}=sample(context,8)
@@ -216,7 +237,7 @@ export function islandSounds(context) {
     kettle:simmer(context), glass:patter(context), purr:purr(context),
     thunder:thunder(context), whistle:whistle(context), rope:creak(context,276,1.5),
     shutter:shutter(context), spatter:drops(context,325,1240,0.065),
-    posts:posts(context), horn:foghorn(context),
+    posts:posts(context), horn:foghorn(context), paper:paper(context), footsteps:footsteps(context),
     roof:drops(context,380,310,0.09), wood:drops(context,138,590,0.11),
     water:drops(context,640,1850,0.04), eaves:drops(context,14,820,0.19),
   }

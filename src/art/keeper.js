@@ -3,6 +3,7 @@ import { LAMP_Y } from './anchors.js'
 import { drawFeeding } from './gulls.js'
 import { keeper4, chop4, tackle4 } from './keeper4.js'
 import { leisurePose, drawPastime } from './leisure.js'
+import { winterCoat } from './snowfall.js'
 
 const ink='#101626'
 const coat='#a45b21'
@@ -128,6 +129,9 @@ export function drawKeeper(p,world,frame,pose) {
   if(p.fine) {
     if(task==='fish') fishing(p,pose,frame)
     keeper4(p.fine,pose)
+    const reach=pose.reach??0
+    winterCoat(p,task==='light'?-1.5+pose.sweep:-4.5-1.25*reach,
+      head+(task==='light'?pose.sweep:reach-1),frame)
     if(pose.action) drawPastime(p,pose,frame)
     if(task==='feed') drawFeeding(p,pose)
     ctx.restore()
@@ -178,6 +182,7 @@ export function drawKeeper(p,world,frame,pose) {
   poly('#652f2f',neck-1,head+4,4,head+1,3,head+5,neck,head+7)
   line('#9a5340',0,head+3,4,head+1)
   portrait(p,neck-(task?0:1),head+(task||pose.action?0:1))
+  winterCoat(p,neck-(task?0:1),head+(task||pose.action?0:1),frame)
 
   const handX=pose.handX ?? (seated?-10:-14)
   const handY=pose.handY ?? (task?-12+breath:-8)

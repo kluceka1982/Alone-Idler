@@ -113,6 +113,10 @@ export function bedroomLight(p,l,frame,levels,pieces) {
   ctx.globalAlpha=.62*moon+.46*sun+.34*flash
   glow(x+6,y-53,76,moon>sun?'#88cfffac':'#ffefbca9')
   rect('#fffae5',x+2,y-66,3,.75)
+  if(frame.snow) {
+    ctx.globalAlpha=frame.snow*(.55+.25*frame.sky.daylight)
+    glow(l.chair,y-89,65,'#bfdef859')
+  }
   if(!pieces.lamp?.shown) return
   const raised=pieces.nightstand?.shown
   const base=y-(raised?30:0)

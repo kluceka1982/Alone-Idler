@@ -113,6 +113,7 @@ export function setupView(startInside=false,startBedroom=false,saveRoom) {
       style.height=height/h*100+'%'
     }
     spot('bank',layout.benchX,10,layout.compact?25:32,21)
+    spot('kiefern',layout.hammock.x,layout.hammock.y,layout.hammock.width,26)
     spot('steg',layout.end+20,81,43,25)
     $('arch').style.left=archX(w)/w*100+'%'
     $('arch').style.top=(horizon-16)/h*100+'%'
@@ -125,7 +126,8 @@ export function setupView(startInside=false,startBedroom=false,saveRoom) {
     style.left=(woolX+(cat?.travel??0)*scale)/w*100+'%'
     style.top=(woolY-(cat?.lift??0)*scale)/h*100+'%'
   }
-  function arrange({w,h,scope,pane,desk,book,chart,second,station,chair,seat,scale,woolX,woolY},world,bearings) {
+  function arrange(layout,world,bearings) {
+    const {w,h,scope,pane,desk,book,chart,second,station,chair,seat,scale,woolX,woolY,rockX,floor}=layout
     function place(id,x,y,width,height) {
       const style=$(id).style
       style.left=x/w*100+'%'
@@ -135,9 +137,15 @@ export function setupView(startInside=false,startBedroom=false,saveRoom) {
     }
     if (seat!=null) {
       place('wool',woolX,woolY,26*scale,25*scale)
+      place('schaukelstuhl',rockX,seat-13*scale,69*scale,89*scale)
+      place('katzenkorb',layout.basketX,layout.basketY-8*scale,55*scale,28*scale)
+      place('lichtkreis',layout.bed-24*scale,floor-31*scale,34*scale,58*scale)
       return place('sessel',chair,seat-52*scale,86*scale,90*scale)
     }
     place('tisch',chair-4,desk+7,49,78)
+    place('schoner',pane.x-25,floor-170,30,30)
+    place('platte',layout.playerX,layout.playerY-14,30,30)
+    place('staffelei',layout.easelX,layout.easelY-18,32,36)
     // Keep the centre of the leisure target clear of the arch observation.
     place('fenster',pane.x+pane.width*.73,pane.y+pane.height*.45,pane.width*.5,pane.height*.85)
     place('map',chart.x+chart.w/2,chart.y+chart.h/2,chart.w,chart.h)

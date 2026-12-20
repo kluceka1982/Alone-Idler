@@ -1,5 +1,5 @@
 import { random } from './pixels.js'
-import { createGlassRain, createWinterGlass } from './glass.js'
+import { createGlassRain, createWinterGlass, fogGlass } from './glass.js'
 import { study } from './study.js'
 import { drawCat } from './cat.js'
 import { keepsakes } from './discoveries.js'
@@ -7,13 +7,16 @@ import { createCurtains } from './furnishings.js'
 import { deskLight, reflectedLight, roomLight, roomShadows } from './studyLight.js'
 import { surfaceLight } from './lighting.js'
 import { movingDetail, roomActor, roomArt } from './roomArt.js'
-import { roomPose } from './roomKeeper.js'
+import { at, roomPose } from './roomKeeper.js'
 import { drawStudyKeeper } from './studyKeeper.js'
 import { weatherBuffer } from './weatherLayer.js'
-import { streak } from './particles.js'
+import { rainSlope, streak } from './particles.js'
 import { enamel } from './study4.js'
+import { feeder } from './home.js'
+import { looseThread } from './traces.js'
 
-function glass(p,{width,height},{time,rain,sky,wind,particleStep=1},drawDrops) {
+function glass(p,{width,height},frame,drawDrops) {
+  const {time,rain,sky,particleStep=1}=frame
   const {ctx,rect,line}=p
   ctx.clearRect(0,0,width,height)
   rect(p.gradient(0,height,[[0,'#08162466'],[0.62,'#142d3e12'],[1,'#0c182b3d']]),0,0,width,height)
@@ -33,11 +36,11 @@ function glass(p,{width,height},{time,rain,sky,wind,particleStep=1},drawDrops) {
   ctx.globalAlpha=1
   if(rain) {
     const rand=random(149)
+    const slope=rainSlope(frame)
     ctx.globalAlpha=Math.min(0.38,Math.sqrt(rain)*0.5)
     for(let i=0;i<width*height/320/particleStep;i++) {
       const speed=rand(80,138), len=Math.max(1,Math.round(rand(4,12)*rain))
       const y=(rand(0,height)+time*speed)%(height+12)
-      const slope=0.16+wind*0.3
       const x=(rand(0,width)+y*slope)%width
       if(p.fine) streak(p,x,y,len,slope,1)
       else line('#bed5e6',x,y,x-len*slope,y-len)
@@ -150,15 +153,16 @@ export function createWindowGlass(pane,layer,room) {
   const buffer=weatherBuffer(layer,room,pane.width,pane.height,pane.x,pane.y)
   const drawDrops=createGlassRain(pane)
   const drawWinter=[createWinterGlass(pane),createWinterGlass(pane)]
-  return (frame,fine)=>{
+  return (frame,fine,reflection)=>{
     const {pixels:window,sprite:drops}=buffer(fine)
     // Each resolution owns a pane. Dry glass only changes with daylight
     // and frost. A shower must always invalidate it, even on its last frame.
-    const {rain,snow,frost,sky}=frame
-    if(!rain && !snow && window.daylight===sky.daylight && window.frost===frost) return
-    window.daylight=rain || snow ? undefined : sky.daylight
+    const {rain,snow,frost,sky,fog}=frame
+    if(!rain && !snow && !fog && window.daylight===sky.daylight && window.frost===frost) return
+    window.daylight=rain || snow || fog ? undefined : sky.daylight
     window.frost=frost
     glass(window,pane,frame,drawDrops)
+    if(fog) fogGlass(window,pane,frame,room==='room',reflection)
     drawWinter[Number(fine)](window,frame)
     drops.texture.source.update()
   }
@@ -171,7 +175,13 @@ export function createInterior(layout,layer,lightLayer) {
   const lighting=weatherBuffer(layer,'room',layout.w,layout.h)
   const light=lightLayer('room',0,layout.floor-130,layout.lamp+44,155)
   const keeper=roomActor(layer,'room',152,180,40,82)
-  const pet=roomActor(layer,'room',60,60,30,44)
+  // The keeper and the cat acquire their textures on first use, in either
+  // order. Keep the clue at the window in front of tall tabletop objects.
+  const pet=roomActor((name,pixels)=>{
+    const sprite=layer(name,pixels)
+    sprite.zIndex=1
+    return sprite
+  },'room',60,60,30,44)
   let hems,hornAt
   return {
     layout,
@@ -181,7 +191,7 @@ export function createInterior(layout,layer,lightLayer) {
       const action=scene?.room==='study'?scene.action:null
       if(horn && action==='write') hornAt=elapsed
       const appearance=workshop ? [Object.values(workshop.pieces).map(p=>p.shown),workshop.bound.length,workshop.plans.length,workshop.active].join() : ''
-      const key=[appearance,art.fine && second,art.fine && Object.keys(journal),action==='write',action==='tea'].join()
+      const key=[appearance,art.fine && second,art.fine && Object.keys(journal),action].join()
       art.paint(key,walls=>{
         study(layout,workshop,walls,action)
         if(art.fine) {
@@ -189,12 +199,40 @@ export function createInterior(layout,layer,lightLayer) {
           if(second) enamel(walls,layout.second,layout.desk,1)
         }
       })
-      drawGlass(frame,art.fine)
       const levels=roomLight(frame)
       const fine=art.fine && surfaceLight(frame)
       const {pixels:front,sprite:warmth}=lighting(art.fine)
+      warmth.label='study-lighting'
       if(fine) levels.shade=(levels.shade-.12*fine.moon)*(1-.55*fine.flash)
       roomShadows(front,layout,levels)
+      if(frame.traces?.ring) {
+        front.ctx.save()
+        front.ctx.globalAlpha=frame.traces.ring
+        const x=layout.chair+30,y=layout.desk+2
+        for(let i=0;i<38;i++) front.rect(i<22?'#53241b':'#e99e58',x+9*Math.cos(i*.16),y+2*Math.sin(i*.16),1.5)
+        front.ctx.restore()
+      }
+      if(frame.traces?.rug) at(front,layout.w*.77-29,layout.floor+9,()=>looseThread(front,frame.traces.rug))
+      if(workshop?.pieces.feeder?.shown) {
+        const {x,y,width,height}=layout.pane
+        const drop=Math.min(52,height*.48)
+        front.line('#3d2430',x+width*.73,y,x+width*.73,y+drop-28,2)
+        front.line('#d1984e',x+width*.73,y,x+width*.73,y+drop-28)
+        at(front,x+width*.73,y+drop,()=>{
+          feeder(front,frame.date.season===3,frame.motion?frame.time:5)
+        })
+      }
+      if(frame.wetBoots) {
+        const {ctx,oval,rect}=front
+        for(let i=0;i<6;i++) {
+          const x=layout.w-12-i*17,y=layout.floor+15-i+(i%2?4:-3)
+          ctx.globalAlpha=frame.wetBoots*(.65-i*.08)
+          oval('#110f20',x,y,5,2)
+          rect('#191322',x+6,y-1,4,3)
+          rect('#9ca4b785',x-3,y+1,6,front.fine?.5:1)
+        }
+        ctx.globalAlpha=1
+      }
       const draped=workshop?.pieces.curtains?.shown
       if(draped && art.fine) {
         hems??=[1,-1].map(()=>movingDetail(layer,'room',52,layout.pane.height+8,warmth))
@@ -231,9 +269,10 @@ export function createInterior(layout,layer,lightLayer) {
         front.oval('#632e1d',x,y-14,5,1)
       }
       if(second) steam(front,layout.second,layout.desk-17,frame.time+0.7,0.82)
-      keeper(action,art.fine,layout.chair,layout.desk,1,p=>{
+      const reflection=keeper(action,art.fine,layout.chair,layout.desk,1,p=>{
         drawStudyKeeper(p,layout,roomPose(scene,elapsed,frame.motion,hornAt),frame,cat)
       })
+      drawGlass(frame,art.fine,reflection)
       pet(cat,art.fine,cat?.x,cat?.y,1,p=>drawCat(p,{...cat,x:0,y:0},frame.time))
       warmth.texture.source.update()
     },

@@ -1,5 +1,6 @@
 import { islandSounds } from './ambience.js'
 import { playPhrase, songFor } from './music.js'
+import { roomPose } from './art/roomKeeper.js'
 
 // Fine taps on the pane give way to a denser, lower patter on the
 // windward glass. Leave space for the last drops at the eaves.
@@ -19,11 +20,13 @@ export function createAudio() {
   let context, output, loop, outside, room, coast, background, musicLevel
   const buses = {}
   let song = songFor({season:0,night:false}), track
+  let record=false
   const voices = new Set()
   let sea, breeze, shower, noise, lastCue, muteTimer
   let sounds, hearth, stove, kettle, purr, glass, spatter, nextGull, nextCreak, nextShutter
   let whistle, roof, wood, water, eaves, lastThunder, nextGale, nextHorn
-  let birds, crickets, rustle, howl, campfire
+  let birds, crickets, rustle, howl, campfire, page
+  let lastFrame, lastRoom, lastSeat, turning
   let calm=0, sleeping=false, nightSea, mutedCoast=false
 
   function noiseBand(type,frequency,bus=outside,buffer=noise) {
@@ -152,6 +155,30 @@ export function createAudio() {
     voices.add(source)
     source.onended=()=>voices.delete(source)
     source.start()
+    return source
+  }
+
+  function localSounds({elapsed,motion,snowCover},pose,inside,bedroom) {
+    const here=bedroom?'bedroom':inside?'study':'coast'
+    const scene=pose.indoor
+    const reading=scene?.action==='read' && scene.room===here
+    const turn=reading && roomPose(scene,elapsed,motion).turn
+    const seat=scene?.room ?? (pose.jetty || pose.task==='fish'?'pier':pose.task || (pose.atFire?'camp':'bench'))
+    const continuous=elapsed>=lastFrame && elapsed-lastFrame<1000 && lastRoom===here
+    if(!continuous || !reading || sleeping) {
+      page?.stop()
+      page=undefined
+    } else if(turn>0 && turn<1 && turning===0) {
+      page=playSample(sounds.paper,buses.environment)
+    }
+    if(continuous && !inside && !sleeping && snowCover && seat!==lastSeat &&
+       (seat==='bench' || seat==='pier') && lastSeat!=='feed') {
+      playSample(sounds.footsteps,outside)
+    }
+    lastSeat=seat
+    lastRoom=here
+    lastFrame=elapsed
+    turning=turn
   }
 
   // The scene paints faster than the island clock. Leave existing audio
@@ -165,6 +192,12 @@ export function createAudio() {
 
   function ambience(frame,pose,inside,catAction,bedroom=false) {
     if(!loop) return
+    const listening=inside && !bedroom && pose.indoor?.action==='record'
+    if(record!==listening) {
+      record=listening
+      startTrack()
+    }
+    localSounds(frame,pose,inside,bedroom)
     const {wind,surf,rain,snow=0,fog=0,sky,storm=0,thunderstorm=0,thunder,drips=0,seasonal,stillness=0}=frame
     const levels=sleeping ? null : roomSounds(frame)
     const study=inside && !sleeping && !bedroom ? 1-0.8*levels.lull : 0
@@ -195,15 +228,15 @@ export function createAudio() {
       mutedCoast=false
       calm=stillness
     }
-    fade(outside.frequency,inside?660:18000*(1-hush)**3,0.21)
+    fade(outside.frequency,bedroom?390:inside?660:18000*(1-hush)**3,0.21)
     const quiet=Math.max(0.91*levels.lull,hush)
-    fade(coast.gain,(inside?0.28:1)*(1-quiet),0.22)
+    fade(coast.gain,(bedroom?.18:inside?.28:1)*(1-quiet),0.22)
     fade(campfire.gain,frame.fire && !inside ? 0.32 : 0,0.16)
     fade(birds.gain,(seasonal?.birds??0)*0.041,0.8)
     fade(crickets.gain,(seasonal?.crickets??0)*0.047,1.3)
     fade(rustle.gain,(seasonal?.rustle??0)*0.15,0.3)
     fade(howl.gain,(seasonal?.howl??0)*0.13,0.65)
-    fade(room.gain,inside?1-0.8*levels.lull:0,0.26)
+    fade(room.gain,inside?(bedroom?.68:1)*(1-0.8*levels.lull):0,0.26)
     fade(glass.gain,levels.glass,0.25)
     fade(glass.frequency,1400-960*rain,0.24)
     fade(spatter.gain,levels.spatter,0.18)
@@ -214,10 +247,11 @@ export function createAudio() {
     fade(breeze.frequency,160+wind*350,0.17)
     fade(shower.gain,rain*(inside?0.035:0.067),0.25)
     fade(shower.frequency,4800-1600*rain,0.25)
-    fade(roof.gain,levels.roof,0.28)
+    fade(roof.gain,levels.roof*(bedroom?1.7:1),0.28)
     fade(wood.gain,rain*0.27,0.25)
     fade(water.gain,rain*0.15,0.25)
-    fade(eaves.gain,drips*(0.31-0.22*rain),0.45)
+    const melt=(frame.snowCover??0)*(1-snow)*sky.daylight*(1-(frame.frost??0))
+    fade(eaves.gain,Math.max(drips*(.31-.22*rain),.13*melt)*(inside?.55:1),.45)
     fade(whistle.gain,Math.max(0,wind-0.58)*0.46+storm*0.09,0.35)
     fade(whistle.frequency,280+wind*245,0.28)
     if(thunder!=null && thunder!==lastThunder) {
@@ -279,7 +313,7 @@ export function createAudio() {
     const {next,seconds} = playPhrase(song,index,(pitch,offset,...voice) =>
       note(pitch,now+offset,...voice))
     // Leave 24–48 seconds for the island alone after the last note fades.
-    const rest = next===0 ? 24+Math.random()*24 : 0
+    const rest = next===0 && !record ? 24+Math.random()*24 : 0
     loop = setTimeout(() => music(next),(seconds+rest)*1000)
   }
 
@@ -294,7 +328,14 @@ export function createAudio() {
       nextTrack.gain.setTargetAtTime(1,now,0.35)
     }
     track = nextTrack
-    track.connect(buses.music)
+    if(record) {
+      const horn=context.createBiquadFilter()
+      horn.type='bandpass'
+      horn.frequency.value=960
+      horn.Q.value=.55
+      track.connect(horn)
+      horn.connect(buses.music)
+    } else track.connect(buses.music)
     music()
   }
 

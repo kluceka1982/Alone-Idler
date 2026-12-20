@@ -18,6 +18,7 @@ export function coastLayout(w,h,horizon,pier) {
   const end = -Math.min(203,Math.round(w*0.46)) - (pier ? 14 : 0)
   return {
     centre, clearing, camp, compact:w<360, originX, originY, width: originX+w-centre+16, height: originY+h-horizon+10,
+    hammock:w-centre<96?{x:54,y:-45,width:32}:{x:66,y:-37,width:50},
     benchX:Math.round(-71*(w<360 ? .78 : 1)), end, lampPost:end+Math.round((-end-30)*0.4), waterline: 102,
     inlet:h-horizon<136?Math.min(88,w-centre-22):null,
   }

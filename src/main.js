@@ -110,6 +110,7 @@ const ui = createUI(state, {
   workshop(change, ...args) {
     tick()
     if (!change(state,...args)) return false
+    leisure.step(true)
     audio.effect('buy')
     save(state)
     return true

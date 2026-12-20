@@ -1,6 +1,35 @@
 import { random, surface, weatherSurface } from './pixels.js'
 import { snowCrystal } from './particles.js'
 
+// Keep the centre of the pane clear for the green bearings. The lower
+// study looks into the bank, the bedroom looks across its top.
+export function fogGlass(p,{width:w,height:h,cols},{fog,lowFog,sky},study,reflection) {
+  const {ctx,rect,oval,line}=p
+  const top=study ? .38-.65*lowFog : .42+.36*lowFog
+  ctx.globalAlpha=fog*(.28+sky.daylight*.5)
+  rect(p.gradient(h*top,h,[[0,'#ccdee700'],[.7,'#c4dbe3ce'],[1,'#e1eff4']]),0,0,w,h)
+  if(study) {
+    ctx.globalAlpha=fog**2*(1-sky.daylight)*.55
+    const x=w*(1-.58/cols),y=h*.74
+    p.glow(x,y,30,'#ffb74ead')
+    oval('#ffc460',x,y,4,8)
+    oval('#fff1aa',x,y+1,2,5)
+    for(const s of [-1,1]) line('#ffe5a0',x+s*6,y-9,x+s*6,y+8)
+    rect('#efb261',x-6,y-11,13,2)
+    rect('#ffb655',x-7,y+10,15,2)
+    if(reflection) {
+      ctx.save()
+      ctx.globalAlpha*=.66
+      ctx.globalCompositeOperation='multiply'
+      ctx.translate(w*.26+31,h-67)
+      ctx.scale(-.68,.68)
+      ctx.drawImage(reflection,0,0,152,180)
+      ctx.restore()
+    }
+  }
+  ctx.globalAlpha=1
+}
+
 // Each crystal grows from a fixed corner. Shorten its branches from the
 // tips on warm afternoons, leaving the central bearings visible.
 function iceFlowers(p,{width,height,cols,rows},cold) {

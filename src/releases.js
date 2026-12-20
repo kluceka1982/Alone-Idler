@@ -1,6 +1,16 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.25.0',
+    title: 'Bewohnte Zimmer',
+    story: 'Heute Abend habe ich den kleinen Schoner ins Licht gedreht und eine lose Leine festgezogen. Auf der Tischkante wanderte der Schatten der Segel hin und her. Unten auf dem Teppich ging ein Paar gelber Augen mit.',
+  },
+  {
+    version: '0.24.0',
+    title: 'Ein Tag im Nebel',
+    story: 'Den ganzen Tag habe ich den Felsbogen nicht gesehen. Auf dem Weg von der Bank zur Tür fand ich neben meinen Stiefelspuren vier kleine Pfotenabdrücke. Als ich noch einmal nachsah, hatte der Schnee sie fast zugedeckt.',
+  },
+  {
     version: '0.23.0',
     title: 'Auf leisen Pfoten',
     story: 'Auf der Wiese habe ich die Katze noch hinter einem gelben Falter herspringen sehen. Jetzt rollt mir das rote Wollknäuel an den Stiefel. Ich schiebe es ihr zurück und lese weiter.',

@@ -42,7 +42,7 @@ function shirt(p,breath) {
   }
 }
 
-function book(p,turn) {
+export function book(p,turn) {
   const {poly,line,rect}=p
   poly(ink,-21,-18,-9,-18,0,-14,9,-18,21,-18,18,-1,0,4,-18,-1)
   poly('#972e25',-20,-17,-9,-16,0,-13,9,-16,20,-17,17,-2,0,3,-17,-2)

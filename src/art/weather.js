@@ -200,14 +200,15 @@ export function coastalWeather(elapsed,motion,lightning=true,date=calendar(elaps
   const weather = weatherAt(elapsed)
   const { wind:mean,storm } = weather
   const t = elapsed/1000
-  const pulse = (1+Math.sin(t*0.52+0.74*Math.sin(t*0.26)))/2
+  const pulse = t=>(1+Math.sin(t*0.52+0.74*Math.sin(t*0.26)))/2
   const strength=seasonStrength(date)
   const gust=date.season===2 ? 1+strength*0.24*weather.clouds**2 : 1
-  const wind = Math.min(1,mean*gust*(motion?0.78+0.96*pulse**3:1))
+  const wind = Math.min(1,mean*gust*(motion?0.78+0.96*pulse(t)**3:1))
+  const drifting=motion && weather.snowCover ? Math.min(1,Math.max(0,mean*2.6-.42)*pulse(t-.85)**5) : 0
   const swell = motion ? (1+Math.sin(t*1.52+0.38*Math.sin(t*0.57)))/2 : 0.5
   const surf=(0.25+0.75*wind)*(swell+(1-swell)*storm*0.52)
   const flash=motion && lightning ? weather.flash ?? 0 : 0
-  return { ...weather, flash, wind, meanWind:mean*gust, swell, surf, seasonStrength:strength }
+  return { ...weather, flash, wind, drifting, meanWind:mean*gust, swell, surf, seasonStrength:strength }
 }
 
 export function sunlight(hour, extension=0) {
@@ -226,6 +227,41 @@ export function sunlight(hour, extension=0) {
 
 export function drift(time, speed, width, offset=0) {
   return (Math.round(time*speed+offset) % width + width) % width
+}
+
+// Draw between the shipping lane and the watch signals. The low bank
+// conceals the water but leaves the crown of the arch in sunlight.
+export function bayFog(p,{w,horizon:y},{fog,lowFog,sky,snow,meanWind}) {
+  const whiteout=snow**2*meanWind
+  if(!fog && !whiteout) return
+  const top=y-65+lowFog*43
+  const color=sky.daylight
+  const opacity=Math.max(fog*(.72+.28*lowFog),whiteout*.57)
+  for(const [tint,strength] of [['#546e88',1-color],['#d7e6ea',color]]) {
+    if(!strength) continue
+    p.ctx.globalAlpha=opacity*strength
+    p.rect(p.gradient(top,y+104,[[0,tint+'00'],[(y-top)/(y+104-top),tint],
+      [.63,tint+'db'],[1,tint+'00']]),0,top,w,y+104-top)
+  }
+  p.ctx.globalAlpha=1
+}
+
+// Short, faster wisps pass in front of the pilings, behind both figures.
+export function pierFog(p,{x,y,layout},{fog,sky,driftTime}) {
+  if(!fog) return
+  const {ctx}=p
+  const span=-layout.end+140
+  ctx.save()
+  ctx.translate(x+layout.end-105,y+92)
+  ctx.scale(1,.27)
+  const night=1-sky.daylight
+  for(let i=0;i<17;i++) {
+    const u=(i*67+driftTime*(7+i%4))%span
+    const fade=Math.min(1,u/52,(span-u)/88)
+    ctx.globalAlpha=fog*fade*(.32+.25*night)
+    p.glow(u,Math.sin(i*53+driftTime*.12)*28-28*night,46+i%5*11,'#c6dceca4')
+  }
+  ctx.restore()
 }
 
 export function atmosphere(layer, {w:width,h:height,horizon,moonX,moonY}, mapped,season,cache={}) {
@@ -311,12 +347,15 @@ export function atmosphere(layer, {w:width,h:height,horizon,moonX,moonY}, mapped
       dusk.alpha = cover*(0.85-0.64*sky.daylight*(1-clouds))
     }
     if(shimmer) shimmer(frame)
-    else coast.alpha=1-fog
-    blanket(detailed).alpha=(fog+(1-fog)*frame.seasonal.haze)*(0.62+0.38*sky.daylight)
+    const squallVeil=frame.snow**2*(.35+.55*frame.meanWind)
+    const highFog=fog-.84*frame.lowFog
+    coast.alpha=(1-highFog)*(1-squallVeil)
+    blanket(detailed).alpha=Math.max(highFog,frame.seasonal.haze,squallVeil)*(.62+.38*sky.daylight)
     const far=distant(detailed).sprite,near=close(detailed).sprite
     far.x = drift(driftTime,1.1,width,shift.x*0.2)-width
+    far.y = horizon-33+Math.round(11*frame.lowFog)
     rocks.position.set(Math.round(shift.x*0.55),horizon+Math.round(shift.y*0.55))
-    rocks.alpha=1-fog*0.78
+    rocks.alpha=1-Math.max(fog*.91,squallVeil*.7)
     near.x = drift(driftTime,3.8,width,shift.x*0.7)-width
     near.y = horizon-6+Math.round(shift.y*0.7)
     far.alpha = Math.min(1,0.22+sky.mist)

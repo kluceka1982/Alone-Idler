@@ -519,6 +519,12 @@ export function shoreline(p,world,frame) {
   const warmth=(1-sky.daylight*0.78)*(0.85+0.15*Math.sin(time*3))
   ctx.globalAlpha=warmth
   for(const [x,y] of [[lamp,54],[15,22],[-19,60],[9,-2],[61,-10]]) {
+    if(frame.fog) {
+      ctx.globalAlpha=warmth*frame.fog
+      p.glow(x,y,39,'#ffd99166')
+      p.glow(x,y,25,'#ffc46844')
+      ctx.globalAlpha=warmth
+    }
     p.glow(x,y,16,'#ffb53755')
     p.glow(x,y,6,'#ffe9a688')
     if(p.fine) {

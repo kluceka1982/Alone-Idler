@@ -8,8 +8,7 @@ export function summerCoast(layer,source,width,horizon,scale=1) {
   const coast=layer(p,0,horizon-50)
   const veil=p.gradient(11*scale,55*scale,[[0,'#ffecac00'],[0.78,'#fff2bcac'],[1,'#ffdf8200']])
   let lastHeat,lastPhase
-  return ({time,motion,fog,seasonal:{heat}})=>{
-    coast.alpha=1-fog
+  return ({time,motion,seasonal:{heat}})=>{
     const level=Math.round(heat*32)
     const phase=motion && level>5?Math.floor(time*9):-1
     if(level===lastHeat && phase===lastPhase) return
@@ -32,6 +31,50 @@ export function summerCoast(layer,source,width,horizon,scale=1) {
 
 const amber=['#cf5629','#e78a32','#bb4021','#eeab47']
 const rose=['#fff2d6','#ffc4bf','#ffdfd3','#ffe8a3']
+
+// Petals stick to the wet planks. Leaves collect in the lee of the wall
+// until a gust carries the top layer down the steps.
+export function seasonalShore(p,{x,y,layout},{time,date,wind,rain,wet,seasonStrength,seasonal}) {
+  const {ctx,rect,oval,line}=p
+  if(date.season===3 || !seasonStrength) return
+  ctx.save()
+  ctx.translate(x,y)
+  const rand=random(829)
+  if(date.season===0 && wet) {
+    ctx.globalAlpha=wet*seasonStrength
+    for(let i=0;i<13;i++) {
+      const u=rand(layout.end+7,-30),v=rand(82,86)
+      rect(rose[i%4],u,v,2)
+      rect('#be7977',u+1,v+1,1,p.fine?.5:1)
+    }
+    for(const [a,b] of [[layout.lampPost-13,85],[-20,81],[23,47]]) {
+      const u=(time*1.35+a*.37+100)%1
+      ctx.globalAlpha=rain*seasonStrength*(1-u)
+      for(const s of [-1,1]) {
+        line('#dcfaff',a+s*7*u,b,a+s*3*u,b+u,p.fine?.5:1)
+        line('#9dcbe3',a+s*7*u,b,a+s*3*u,b-u,p.fine?.5:1)
+      }
+    }
+  } else if(date.season===1 && seasonal.heat) {
+    ctx.globalAlpha=seasonal.heat
+    for(let i=0;i<4;i++) {
+      const a=-73+i*12+Math.sin(time*1.4+i*5)*9,b=36+3*Math.sin(time*2+i)
+      rect('#30202b',a,b,3,2)
+      rect('#ffbc31',a+1,b,1,2)
+      oval('#fff3bc',a+1,b-1,1,Math.abs(Math.sin(time*22))+.25)
+    }
+  } else if(date.season===2) {
+    for(let i=0;i<28;i++) {
+      const u=(time*.32+i*.17)%1
+      const flight=i<10 ? Math.min(1,wind**2*1.7) : 0
+      const a=rand(-54,-24)+flight*u*67,b=rand(40,42)+flight*(u*u*37-8*Math.sin(u*Math.PI))
+      ctx.globalAlpha=seasonStrength*(1-flight*u**3)
+      line(amber[i%4],a,b,a+2,b-1,1.5)
+      rect('#ffbc5f',a+1,b,2,p.fine?.5:1)
+    }
+  }
+  ctx.restore()
+}
 
 // These small pockets of colour stay attached to the path, even in a gale.
 export function verge(p,season) {

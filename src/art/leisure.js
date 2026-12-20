@@ -3,6 +3,7 @@
 export function leisurePose(state,layout,scene,breath) {
   const { action, place, since } = scene
   const t = state.motion ? (state.elapsed-since)/1000 : 0
+  if(action==='hammock') return {task:null,action,t,...layout.hammock}
   const phase = t % 119
   const age = phase < 29 ? phase : phase < 80 ? phase-29 : phase-80
   const lift = age < 6 ? Math.sin(age*Math.PI/6)**2 : 0

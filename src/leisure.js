@@ -4,8 +4,11 @@ import { calendar } from './game/calendar.js'
 import { weatherAt } from './game/weather.js'
 import { isFull, tasks } from './game/rules.js'
 import { icon } from './art/icons.js'
+import { furnishingIcon } from './art/furnishings.js'
+import { placed } from './game/workshop.js'
 
-export function pastimeIcon({action,place}) {
+export function pastimeIcon({action,place,piece}) {
+  if(piece) return furnishingIcon(piece)
   return icon(action==='sit' ? (place==='bank'?'seat':'pier') : action)
 }
 
@@ -18,14 +21,17 @@ export function taskTabs(active) {
 export function leisureMenu(cards,state,actions,invite) {
   const { leisure,view } = actions
   let place, last
+  const visible=item=>!item.piece || placed(state,item.piece)
   function cats() {
-    const buttons=Object.entries(invitations).filter(([,item])=>!place || item.near===place)
+    const buttons=Object.entries(invitations).filter(([,item])=>visible(item) && (!place || item.near===place))
+    if(!buttons.length) return ''
     return '<div class="pastimes" role="group" aria-label="Katze einladen"><h3>Katze einladen</h3>'+
       buttons.map(([key,item])=>'<button data-invite="'+key+'">'+icon('paw')+'<span><span></span><small></small></span></button>').join('')+
       '<p>Einmal locken genügt. Sie kommt gleich, später oder bleibt liegen. Deine Arbeit läuft weiter.</p></div>'
   }
   function group(id) {
-    const options = Object.entries(breaks).filter(([,item])=>item.place===id)
+    const options = Object.entries(breaks).filter(([,item])=>item.place===id && visible(item))
+    if(!options.length) return ''
     return '<div class="pastimes" role="group" aria-label="'+places[id].name+'"><h3 data-place="'+id+'">'+places[id].name+'</h3>'+
       (place==='steg'?'<button data-jetty></button>':'')+
       (place==='tisch'?'<button data-diary>Tagebuch öffnen</button>':'')+
@@ -63,10 +69,10 @@ export function leisureMenu(cards,state,actions,invite) {
     const reasons=Object.fromEntries(Object.keys(breaks).map(key=>[key,unavailable(state,key,weather)]))
     const active=leisure.current?.key
     const full=isFull(state,'fish')
-    const bedside=leisure.current?.room==='bedroom' ? leisure.current.bedside : leisure.cat.chairTaken
+    const bedside=leisure.current?.place==='sessel' && leisure.current.key!=='lamplight' ? leisure.current.bedside : leisure.cat.chairTaken
     const date=calendar(state.elapsed)
     const snow=date.season===3
-    const limits=Object.fromEntries(Object.keys(invitations).map(k=>[k,catRestriction(k,date,weather)]))
+    const limits=Object.fromEntries(Object.keys(invitations).map(k=>[k,catRestriction(k,date,weather,state)]))
     const stamp=[state.task,active,full,view.room,bedside,snow,...Object.values(limits),...Object.values(reasons)].join()
     if (last===stamp) return
     last=stamp
