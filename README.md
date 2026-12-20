@@ -13,7 +13,9 @@
 
 Wähle **Holz sammeln** oder **Fischen**. Der Wärter wiederholt die Aufgabe, bis du ihn stoppst, die Arbeit wechselst oder das Lager voll ist. Solange das Leuchtfeuer brennt, verdienst du Münzen. Mit **Lampe warten** bringst du es wieder auf volle Leuchtkraft.
 
-Über **Aufgaben → Freizeit** oder direkt an Bank und Steg kannst du den Wärter lesen, Tee trinken oder Pfeife rauchen lassen. Nach drei Minuten ohne Eingabe sucht er sich selbst eine Beschäftigung, wenn er wach ist und keine Arbeit ansteht. Unter **Freizeit** kannst du den automatischen Inselalltag abschalten.
+Über **Aufgaben → Freizeit** oder direkt an Bank und Steg kannst du den Wärter lesen, Tee trinken oder Pfeife rauchen lassen. In der Stube wählst du am Schreibtischstuhl oder am Fenster eine Beschäftigung. Oben liest er im roten Sessel oder auf der Bettkante, wenn die Katze schon im Sessel schläft. Nach drei Minuten ohne Eingabe sucht sich der freie, wache Wärter selbst einen Platz. Unter **Freizeit** kannst du die Automatik abschalten und die Ansicht wechseln.
+
+Die Katze sucht sich selbst einen Platz an der Küste oder im Haus. Unter **Freizeit → Katze einladen** kannst du sie auch während der Arbeit locken. Probier im Schlafzimmer das rote Wollknäuel aus. Manchmal kommt sie gleich, manchmal lässt sie sich Zeit oder schläft weiter.
 
 Ein Inseltag dauert **24 Minuten**. Bei Ebbe findest du Muscheln im Watt, bei Hochwasser treibt Flaschenpost an den Steg. Dein Tagebuch führt dich zur nächsten Spur. Mit der Zeit baust du den Steg aus, legst einen Garten an und richtest die Stube ein.
 
@@ -45,7 +47,7 @@ npm run dev
 
 | Versionen | Meilensteine |
 | --- | --- |
-| 0.21 | Freie Stunden auf der Bank und am Steg mit automatischen Pausen |
+| 0.21–0.23 | Freie Stunden an der Küste und im Haus, Nahansichten des Wärters, Katzenwege und Einladungen |
 | 0.19–0.20 | Lagerfeuer auf den Klippen, Schlafzimmer mit Nachtmodus und Inselkalender mit Mondphasen |
 | 0.12–0.18 | Küstenstürme, Schnee, jahreszeitliche Geräusche und seltene Inselwunder |
 | 0.6–0.11 | Spielstandsicherung, Garten, Küstendienst, Werkbank und Sammelbuch |

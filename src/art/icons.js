@@ -183,6 +183,51 @@ function lens(p) {
 }
 
 const painters = {
+  paw({oval}) {
+    for (const [x,y,r] of [[5,13,3],[12,7,3],[20,7,3],[27,13,3],[16,21,7],[11,24,4],[21,24,4]]) {
+      oval(ink,x,y,r+1)
+      oval(amber,x,y,r)
+      oval(cream,x,y-1,r-1)
+    }
+  },
+  write({poly,line,rect}) {
+    rect(ink,3,19,12,10)
+    rect('#6086af',5,21,8,6)
+    rect(amber,4,18,10,3)
+    poly(cream,11,19,14,9,23,3,29,2,26,10,19,16)
+    line(brown,9,22,26,5,2)
+    line(yellow,10,22,26,6)
+  },
+  letters({rect,line}) {
+    rect(ink,2,6,28,21)
+    rect(cream,3,7,26,18)
+    for (const x of [3,28]) line(rust,x,7,15,17,2)
+    rect('#bc3c2b',13,14,6,6)
+  },
+  chart({poly,line,rect}) {
+    poly(cream,2,4,11,7,21,3,30,6,30,28,21,25,11,29,2,26)
+    for (const x of [10,20]) rect('#c79059',x,7,2,18)
+    line('#22526c',5,21,16,14,3)
+    line('#22526c',16,14,24,16,3)
+    rect(rust,22,9,5,4)
+  },
+  watch({rect,oval,line}) {
+    rect(ink,2,2,28,28)
+    rect('#5687ac',4,4,24,24)
+    oval(cream,21,10,3)
+    rect('#204467',4,19,24,9)
+    line(silver,6,22,12,22)
+    rect(brown,15,3,2,26)
+    rect(brown,3,14,26,2)
+  },
+  doze({rect,oval}) {
+    oval(ink,16,11,12,10)
+    rect(ink,2,13,28,16)
+    oval('#b44438',16,12,10,9)
+    rect('#842735',4,15,24,12)
+    rect(amber,8,19,16,4)
+    for (const x of [6,25]) oval('#da6333',x,17,4)
+  },
   seat({rect}) {
     for (const x of [6,23]) {
       rect(ink,x,6,4,22)

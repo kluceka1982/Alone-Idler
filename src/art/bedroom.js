@@ -4,12 +4,14 @@ import { masonry, plank, windowFrame } from './study.js'
 import { bedsideLamp, curtain, nightstand } from './furnishings.js'
 import { createWindowGlass } from './interior.js'
 import { bedroomWall, candle } from './bedroomWall.js'
-import { hearth, firelight } from './hearth.js'
+import { hearth, firelight, yarnBall } from './hearth.js'
 import { bedroomPieces } from '../game/workshop.js'
 import { bedDetail } from './bedDetail.js'
-import { inset, movingDetail, roomArt } from './roomArt.js'
+import { inset, roomActor, roomArt } from './roomArt.js'
+import { roomPose } from './roomKeeper.js'
+import { drawBedroomKeeper } from './bedroomKeeper.js'
 import { rug4 } from './roomMaterials4.js'
-import { dozingCat } from './cat.js'
+import { dozingCat, drawCat } from './cat.js'
 import { bedroomLight, roomShadows } from './studyLight.js'
 import { contact, surfaceLight } from './lighting.js'
 
@@ -28,7 +30,9 @@ export function bedroomLayout(w,h) {
   const width=bed-left+Math.round(12*scale)
   const bottom=floor-Math.round(69*scale), y=Math.max(36,Math.min(76,Math.round(h*0.15)),bottom-206)
   const pane={x:left,y,width,height:bottom-y,bottom,cols:width<145?3:5,rows:Math.max(2,Math.round((bottom-y)/49))}
-  return {w,h,bed,floor,pane,stove,chair,seat,scale}
+  const woolX=(Math.min(Math.round(stove/scale),Math.round(stove/scale/2)+23)+29)*scale
+  const woolY=seat+19*scale
+  return {w,h,bed,floor,pane,stove,chair,seat,scale,woolX,woolY}
 }
 
 function cot(p,x,y,sleeping) {
@@ -59,25 +63,23 @@ function cot(p,x,y,sleeping) {
     // The keeper's silver beard rests above the turned edge of the quilt.
     oval(ink,33,-42,14,12)
     oval('#716263',32,-43,12,10)
-    oval('#da8d5c',36,-43,10,8)
+    oval('#231d2e',36,-43,10,8)
     poly('#c9b698',28,-48,37,-52,32,-45,29,-39,23,-40)
     oval('#9e8d7e',41,-36,10,6)
     oval('#dbc8a1',41,-38,7,3)
-    rect('#efa76c',43,-44,6,4)
-    rect(ink,38,-44,5)
-    rect('#724637',39,-45,3)
-    poly(ink,17,-43,18,-54,28,-61,41,-59,45,-52,31,-50)
-    poly('#bd572b',19,-47,21,-54,30,-59,40,-57,43,-53,30,-52)
+    poly(ink,17,-43,18,-54,28,-61,41,-59,46,-52,47,-42,29,-45)
+    poly('#bd572b',19,-47,21,-54,30,-59,40,-57,44,-51,45,-44,29,-47)
     line('#ee9742',20,-49,40,-57,2)
+    line('#87352b',26,-49,44,-46,3)
+    line('#ffbb66',26,-49,44,-46)
     oval(cream,16,-45,3)
     if(p.density===4) {
       for(let i=0;i<9;i++) {
-        line('#f5ca91',28+i,-49,24+i,-42,.5)
+        line('#f5ca91',28+i,-44,24+i,-41,.5)
         line('#edcda0',34+i,-39,38+i,-34-i%3,.5)
         line('#762e21',22+i*2,-52-i/2,23+i*2,-50-i/2,.5)
       }
-      line('#4f2621',38,-44,40,-43,.5)
-      line('#4f2621',40,-43,43,-44,.5)
+      for(let i=0;i<9;i++) line('#e88c4b',27+2*i,-48+i/3,27+2*i,-46+i/3,.5)
     }
   }
   const top=sleeping ? -47 : -39
@@ -307,13 +309,16 @@ export function createBedroom({w,h},layer,lightLayer) {
   const lighting=weatherLayer(place,front,()=>weatherSurface(96,92))
   const shade=weatherBuffer(layer,'bedroom',w,h)
   const reflections=lightLayer('bedroom',0,local.floor-130,local.bed+124,224,sx,sy)
-  const pet=movingDetail(layer,'bedroom',50,32,shade(false).sprite)
-  let lastTime,lastFine
+  const keeper=roomActor(layer,'bedroom',120,146,65,123)
+  const wool=roomActor(layer,'bedroom',52,38,12,12)
+  const pet=roomActor(layer,'bedroom',60,60,30,44)
+  let lastTime,lastFine,lastTravel,lastLift
   return {
-    pane,
+    pane,layout,
     showDetail:art.showDetail,
-    draw(frame,pieces) {
+    draw(frame,pieces,scene,cat) {
       const {time,sky,sleeping}=frame
+      const present=scene?.room==='bedroom' && !sleeping
       drawGlass(frame,art.fine)
       const {pixels:light,sprite:evening}=shade(art.fine)
       const {pixels:fire,sprite:warmth}=lighting(art.fine)
@@ -358,23 +363,38 @@ export function createBedroom({w,h},layer,lightLayer) {
         }
         lastTime=undefined
       })
+      const {travel=0,lift=0}=cat??{}
+      if(travel!==lastTravel || lift!==lastLift || lastFine!==art.fine) {
+        wool(true,art.fine,layout.woolX+travel*scale,layout.woolY-lift*scale,scale,p=>yarnBall(p,travel,lift))
+        lastTravel=travel
+        lastLift=lift
+      }
       if(lastTime!==time || lastFine!==art.fine) {
         fire.ctx.clearRect(0,0,fire.canvas.width,fire.canvas.height)
         fire.ctx.save()
         if(art.fine) fire.ctx.translate(-left,-top)
-        firelight(fire,local,time,!art.fine)
+        firelight(fire,local,time)
         fire.ctx.restore()
         warmth.texture.source.update()
-        pet(art.fine,layout.chair-25,layout.seat-Math.round(35*scale)-24,p=>{
-          p.ctx.save()
-          p.ctx.translate(100,96)
-          p.ctx.scale(scale,scale)
-          dozingCat(p,time)
-          p.ctx.restore()
-        })
         lastFine=art.fine
         lastTime=time
       }
+      const x=scene?.bedside?bed+72*scale:layout.chair
+      const byHand=cat?.place==='knee' && present && !scene.bedside
+      keeper(present,art.fine,x,scene?.bedside?floor+6*scale:layout.seat,scale,p=>{
+        const pose=roomPose(scene,frame.elapsed,frame.motion)
+        pose.knee=byHand
+        if(!byHand) pose.pet=0
+        drawBedroomKeeper(p,pose,frame,cat?.kick??0)
+      })
+      pet(cat && !byHand,art.fine,cat?.x,cat?.y,scale,p=>{
+        if(cat.action==='curl') dozingCat(p,time)
+        else drawCat(p,{...cat,x:0,y:0},time)
+        if(cat.basket) {
+          const n=p.density??1
+          p.ctx.clearRect(-30*n,-6*n,60*n,22*n)
+        }
+      })
     },
   }
 }

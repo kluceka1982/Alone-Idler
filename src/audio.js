@@ -170,7 +170,7 @@ export function createAudio() {
     const study=inside && !sleeping && !bedroom ? 1-0.8*levels.lull : 0
     const cat=catAction==='sleep'?0.21:catAction==='wash'?0.1:0
     const fireLevel=bedroom ? (sleeping?0.09:0.14) : 0.34*study
-    const catLevel=bedroom ? (sleeping?0.04:0.065) : cat*study
+    const catLevel=bedroom ? (sleeping?0.04:catAction==='sleep'?.065:0) : cat*study
     fade(stove.frequency,bedroom?1350:2400,0.35)
     fade(purr.frequency,bedroom?360:580,0.35)
     fade(stove.gain,fireLevel,0.35)
@@ -232,7 +232,8 @@ export function createAudio() {
       playSample(sounds.shutter,room)
       nextShutter=now+14+Math.random()*21
     }
-    if(fog>0.9 && now>=nextHorn) {
+    const horn=fog>0.9 && now>=nextHorn
+    if(horn) {
       playSample(sounds.horn,outside)
       nextHorn=now+72+Math.random()*74
     }
@@ -255,6 +256,7 @@ export function createAudio() {
       else splash(now)
     }
     lastCue=cue
+    return horn
   }
 
   function note(midi, start, duration, level, attack, type = 'sine',bus=track) {

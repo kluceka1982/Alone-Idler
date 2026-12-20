@@ -6,6 +6,32 @@ export function roomGrid(w,h) {
   return {...logicalBrush(quarterGrid(surface(4*w,4*h))),density:4}
 }
 
+// Keep a small, transparent actor texture in the same grid as the furniture.
+export function roomActor(layer,name,w,h,cx,cy,before) {
+  const buffers=new Map()
+  return (visible,fine,x,y,scale,draw)=>{
+    for (const {sprite} of buffers.values()) sprite.visible=false
+    if (!visible) return
+    if (!buffers.has(fine)) {
+      const pixels=fine?roomGrid(w,h):surface(w,h)
+      const sprite=layer(name,pixels)
+      if(before) sprite.parent.setChildIndex(sprite,sprite.parent.getChildIndex(before))
+      buffers.set(fine,{pixels,sprite})
+    }
+    const {pixels,sprite}=buffers.get(fine)
+    const n=pixels.density??1
+    sprite.visible=true
+    sprite.scale.set(scale/n)
+    sprite.position.set(x-cx*scale,y-cy*scale)
+    pixels.ctx.clearRect(0,0,w*n,h*n)
+    pixels.ctx.save()
+    pixels.ctx.translate(cx*n,cy*n)
+    draw(pixels)
+    pixels.ctx.restore()
+    sprite.texture.source.update()
+  }
+}
+
 // Both wall textures participate in the line-of-sight test when visible.
 export function roomArt(name,layout,layer) {
   const {w,h}=layout
@@ -42,22 +68,6 @@ export function inset(p,{canvas,x,y}) {
 
 // Only the small moving cutout needs a fresh 4× texture on each frame.
 export function movingDetail(layer,name,w,h,before) {
-  let sprite,pixels
-  return (visible,x,y,draw)=>{
-    if(!visible) {
-      if(sprite) sprite.visible=false
-      return
-    }
-    if(!sprite) {
-      pixels=roomGrid(w,h)
-      sprite=layer(name,pixels)
-      sprite.scale.set(.25)
-      if(before) sprite.parent.setChildIndex(sprite,sprite.parent.getChildIndex(before))
-    }
-    sprite.visible=true
-    sprite.position.set(x,y)
-    pixels.ctx.clearRect(0,0,4*w,4*h)
-    draw(pixels)
-    sprite.texture.source.update()
-  }
+  const show=roomActor(layer,name,w,h,0,0,before)
+  return (visible,x,y,draw)=>show(visible,true,x,y,1,draw)
 }

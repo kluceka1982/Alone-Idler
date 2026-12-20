@@ -48,7 +48,7 @@ export function createSceneFrame() {
     light.exposure=beaconExposure(sky,1-sky.direct)
     sky.shadowAlpha *= sky.direct
     return {
-      seasonal, wonder:wonderAt(state.elapsed), lightning:!sleeping && state.lightning!==false,
+      seasonal, elapsed:state.elapsed, wonder:wonderAt(state.elapsed), lightning:!sleeping && state.lightning!==false,
       ...weather, fire:state.campfire>0 && !rain, motion, sleeping, time, driftTime, hour, date, sky, light, shift, x, y,
       tintAlpha: night + (0.65-night)*(0.12*clouds+rain*0.52+snow*0.17),
       landX: x-view.layout.originX, landY: y-view.layout.originY,

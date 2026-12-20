@@ -5,8 +5,9 @@ import { strand, west } from './art/discoveries.js'
 import { shipping } from './art/shipping.js'
 import { roomLayout } from './art/study.js'
 import { createInterior } from './art/interior.js'
-import { createBedroom } from './art/bedroom.js'
-import { createCat, drawCoastCat } from './art/cat.js'
+import { bedroomLayout, createBedroom } from './art/bedroom.js'
+import { createIslandCat } from './art/catPaths.js'
+import { drawCoastCat } from './art/cat.js'
 import { Application } from 'pixi.js'
 import { surface, weatherSurface } from './art/pixels.js'
 import { landscape, disc } from './art/coast.js'
@@ -38,7 +39,7 @@ export async function createScene(canvas, state, controls, ambience, observe, le
   const frame = createSceneFrame()
   const particleStep = createParticleStep()
   document.addEventListener('visibilitychange',()=>particleStep(0))
-  const stepCat = createCat(calendar(state.elapsed).day)
+  const stepCat = createIslandCat(calendar(state.elapsed).day)
   let room, inside, bearings, bedroom, upstairs
   const { camera } = frame
   const { layer, lightLayer, placeBeam, clear, showRoom, inSight } = createLayers(app.stage)
@@ -57,7 +58,7 @@ export async function createScene(canvas, state, controls, ambience, observe, le
     if (!view) return
     const { w,h,horizon: y } = view
     const date=calendar(state.elapsed)
-    world = { ...view, roomLayout: roomLayout(w,h), waves: createWaves(w,h-y,view.layout.centre) }
+    world = { ...view, roomLayout: roomLayout(w,h), bedLayout:bedroomLayout(w,h), waves: createWaves(w,h-y,view.layout.centre) }
     if(date.season===3) world.flakes=createSnow({w,h,y})
     else world.rain=createRain({w,h,y})
     app.renderer.resize(w,h)
@@ -236,7 +237,7 @@ export async function createScene(canvas, state, controls, ambience, observe, le
       }
       const pane=upstairs ? bedroom.pane : inside ? room.layout.pane : null
       bearings=signalLayout(world,pane)
-      if(inside && !upstairs) controls.arrange(room.layout,world,bearings)
+      if(inside) controls.arrange(upstairs?bedroom.layout:room.layout,world,bearings)
       showRoom(world,pane,upstairs)
     }
     // Both resolutions share the same simulation, trajectories and camera.
@@ -296,22 +297,16 @@ export async function createScene(canvas, state, controls, ambience, observe, le
     drawSnow(sea,world,current,1)
     waterSprite.texture.source.update()
     const pose = keeperPose(state,world.layout,time,controls.feeding,current.fire,leisure?.current)
-    const clue = inside && lights===2 && journal.cat===undefined
-    const cat = stepCat(current,world.roomLayout,state.workshop?.pieces.rug?.shown,{
-      camp:world.layout.camp,join:pose.atFire && !clue,inside,bedroom:upstairs,
-    })
-    const roomCat=cat?.place==='camp'?null:cat
+    const visit=leisure.cat.step(leisure.current,current)
+    const cat = stepCat(current,world,pose,visit,journal,state.workshop?.pieces.rug?.shown)
+    if(cat.makeRoom) pose.x-=cat.makeRoom
+    const roomCat=cat.room===controls.room?cat:null
+    const horn=ambience(current,pose,inside,roomCat?.action==='curl'?'sleep':roomCat?.action,upstairs)
     if (upstairs) {
-      bedroom.draw(current,state.workshop?.pieces)
+      controls.positionWool(bedroom.layout,roomCat)
+      bedroom.draw(current,state.workshop?.pieces,pose.indoor,roomCat)
     } else if (inside) {
-      const {pane}=room.layout
-      if(clue && roomCat) {
-        const lookingRight=state.journal.shore!==undefined
-        // Keep the clue on the sill even while the cat reacts to thunder.
-        Object.assign(roomCat,{x:pane.x+Math.round(pane.width*0.72),y:pane.bottom,dir:lookingRight?1:-1})
-        if(!roomCat.reacting) roomCat.action=lookingRight?'sit':'watch'
-      }
-      room.draw(current,roomCat,journal.return!==undefined && !journal.cleared,journal,state.workshop)
+      room.draw(current,roomCat,journal.return!==undefined && !journal.cleared,journal,state.workshop,pose.indoor,horn)
     } else {
       const {pixels:front,sprite:foreground}=particles(resolution===4)
       const brightness = current.date.season===3 ? 0 : moon.alpha*Math.max(0,1-rain*2)
@@ -335,13 +330,12 @@ export async function createScene(canvas, state, controls, ambience, observe, le
         drawKeeper(front,world,current,pose)
         if(pose.task==='light') active.maskKeeper(front.ctx)
       }
-      if(cat?.place==='camp') drawCoastCat(front,world,cat,time)
+      if(roomCat) drawCoastCat(front,world,cat,time)
       fireflies(front,world,time,brightness,cutter.visible ? pose : null)
       drawRain(front,world,current,2)
       drawSnow(front,world,current,2)
       foreground.texture.source.update()
     }
-    ambience(current,pose,inside,roomCat?.action,upstairs)
     const {wonder}=current
     if(!upstairs && wonder?.alpha>=0.5 && journal[wonder.key]===undefined &&
        Math.abs(state.elapsed-lastProbe)>=200 && !document.hidden && !document.querySelector('dialog[open]')) {

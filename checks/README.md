@@ -1,5 +1,13 @@
 # Browserprüfungen und Bildvergleich
 
+## Auf leisen Pfoten
+
+`npm run check:cat` prüft Einladungen während des Fischens, Wechsel zwischen den drei Ansichten, den Wollfaden, den Brief, die Falterjagd und den Hinweis am Fenster auf Desktop und Smartphone. Für diese Probe nimmt die Katze jede freie Einladung sofort an. Verzögerungen und Ablehnungen prüft `test/catLife.test.js`. Mit `-- --preview` landen die Aufnahmen im temporären Verzeichnis oder im Ordner aus `PREVIEW_DIR`.
+
+## Der Mann im Sessel
+
+`npm run check:rooms` prüft die Freizeit in beiden Zimmern auf dem Desktop und in zwei Smartphone-Formaten. Mit `-- --preview` entstehen zusätzlich Standbilder im temporären Verzeichnis oder im Ordner aus `PREVIEW_DIR`. Für die Aufnahmen ist der Abwesenheitshinweis ausgeblendet.
+
 ## Schritt 9 · Bedienung und Dauerlauf
 
 `npm run check:acceptance` startet Chrome mit einem lokalen Vite-Server und isolierten Spielständen. `npm run check:acceptance -- --quick` lässt die Zeitmessung und den Dauerlauf aus.

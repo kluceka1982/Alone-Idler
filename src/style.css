@@ -150,6 +150,10 @@ header #update {
 .spot { position: absolute; transform: translate(-50%,-50%); min-width: 44px; min-height: 36px }
 .spot:hover, .spot:focus-visible { box-shadow: 0 0 12px #ffbd5b88, inset 0 0 8px #fabb5355; outline: 2px solid #ffc26b }
 .spot:is(:hover,:focus-visible)::after { content: attr(title); position: absolute; bottom: calc(100% + 6px); background: #101725e6; border: 1px solid #ae8157; font: 400 20px var(--display); padding: 4px 10px; white-space: nowrap }
+#fenster:hover:not(:focus-visible) { box-shadow:none; outline:none }
+#fenster:hover:not(:focus-visible)::after { display:none }
+/* The left panes share the action. The scope and clues above them stay clickable. */
+#fenster::before { content:''; position:absolute; inset:0 100% 0 -92% }
 @media (max-width: 560px) {
   #exit { font-size: 18px; padding: 8px }
 }
@@ -296,7 +300,9 @@ nav { gap: 5px }
   width:min(94vw,306px);
   grid-template-columns:minmax(0,1fr);
   left:clamp(min(50vw,164px),var(--anchor-x),max(50vw,100vw - 164px));
-  bottom:clamp(var(--bar) + 10px,100dvh - var(--anchor-y) + 8px,100dvh - 364px);
+  --offset:clamp(var(--bar) + 10px,100dvh - var(--anchor-y) + 8px,100dvh - 440px);
+  bottom:var(--offset);
+  max-height:calc(100dvh - var(--offset) - 10px);
   padding:12px;
 }
 .pastimes { display:flex; flex-direction:column; gap:5px }
@@ -304,15 +310,18 @@ nav { gap: 5px }
   margin:0 0 3px; color:var(--gold);
   font:400 25px/1 var(--display);
 }
-.pastimes button, .break-tools button {
+.break-views { display:flex; gap:6px; flex-wrap:wrap }
+.break-views button { flex:auto; font:400 21px/1 var(--display) }
+.pastimes button, .break-tools button, .break-views button {
   background:linear-gradient(#2c4556,#1a2e3e); box-shadow:inset 0 0 0 1px #556374, inset 0 -3px #101c29;
   padding:6px 10px; min-height:44px; border-radius:4px;
 }
 .pastimes button { justify-content:flex-start; text-align:left; gap:10px; font:400 22px/1 var(--display) }
 .pastimes small { display:block; font:700 13px/1.3 'Nunito Variable',sans-serif; color:var(--gold) }
+.pastimes p { font-size:14px; color:var(--muted) }
 .pastimes button:disabled { color:var(--muted); background:#142332 }
 .pastimes button[aria-pressed=true] { color:var(--gold); box-shadow:inset 0 0 0 1px var(--brass) }
-.pastimes button:enabled:hover, .break-tools button:hover { color:var(--gold); background:#36576c }
+.pastimes button:enabled:hover, .break-tools button:hover, .break-views button:hover { color:var(--gold); background:#36576c }
 .break-tools { display:flex; flex-wrap:wrap; align-items:center; gap:8px; border-top:1px solid #57616a; padding-top:8px; font-size:15px }
 .break-tools label { gap:6px; margin:0; cursor:pointer }
 .break-tools p { font-size:14px; color:var(--muted) }
@@ -1213,7 +1222,8 @@ header, .toolbar, #bed-tools { transition: filter 1.4s ease }
 .channels { display: flex; flex-wrap: wrap; gap: 5px 22px; margin-bottom: 12px }
 .volumes .channels label { display: flex; min-height: 32px; gap: 8px; margin: 0 }
 .volumes .channels input { width: 20px; height: 20px }
-#entry:has(#bedroom:not([hidden])) > button { display: none }
+#entry:has(#bedroom:not([hidden])) > button:not(#sessel,#wool),
+#entry:has(#bedroom[hidden]) > :is(#sessel,#wool) { display: none }
 #to-bedroom {
   position: absolute; bottom: 5px; left: 1.5%; padding: 8px 12px; gap: 6px;
   font: 400 21px var(--display);
@@ -1278,6 +1288,8 @@ header, .toolbar, #bed-tools { transition: filter 1.4s ease }
   #bed-tools { gap: 4px; justify-content: center; padding: 6px }
   #bed-status { display: flex; align-items: center; justify-content: center; width: 100%; gap: 12px }
   #bed-tools button { font-size: 19px; padding: 6px; flex: 1 }
+  #bed-tools #sleep { flex:1.75 }
+  #bed-tools :is(#decorate,#to-study) { flex:0 0 auto; white-space:nowrap }
   #bed-tools #night-mode { gap: 4px; padding-inline: 4px }
   .asleep #bed-status { display: grid; gap: 0; min-width: 0; width: auto; padding: 0 4px }
   .asleep #bed-tools button { flex: auto; white-space: nowrap }
@@ -1302,7 +1314,14 @@ header, .toolbar, #bed-tools { transition: filter 1.4s ease }
   #bed-tools button { min-height: 32px; font-size: 18px }
   #decor { max-height: calc(100dvh - var(--bar) - 112px) }
 }
+@media (orientation: landscape) and (max-height: 550px) {
+  #bedroom { left:auto; right:6px; align-items:flex-end }
+  #bed-tools { max-width:67vw }
+  #bed-status { min-width:0; padding-inline:4px }
+}
 @media (max-height: 640px) and (max-width: 480px) {
+  #bed-tools { padding:4px; gap:3px }
+  #bed-tools button { padding:4px; font-size:18px }
   #cards[data-layout=tasks] .card { min-height: 60px }
   .rest-row { display: grid; grid-template-columns: repeat(2,1fr); gap: 5px }
   .rest-row div, .rest-row label { grid-column: 1 / -1 }

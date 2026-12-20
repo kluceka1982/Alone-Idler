@@ -1,10 +1,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { breaks, createLeisure, unavailable } from '../src/game/leisure.js'
+import { breaks, createLeisure, places, unavailable } from '../src/game/leisure.js'
 import { advance, selectTask } from '../src/game/rules.js'
 import { newGame, exportProgress, replacement } from '../src/game/state.js'
 import { capacity } from '../src/game/supplies.js'
 import { keeperPose } from '../src/art/keeper.js'
+import { roomPose } from '../src/art/roomKeeper.js'
 import { viewport } from '../src/sceneFrame.js'
 
 // From 05:30 the first morning has an uninterrupted dry stretch.
@@ -133,10 +134,11 @@ test('weather changes allow time to finish a gesture and delay the next choice',
   assert.equal(unavailable(state,'read',{storm:1}),'Nach dem Sturm')
 })
 
-test('all poses align with their seats at both pier lengths and freeze in still mode',()=>{
+test('coastal poses align with their seats at both pier lengths and freeze in still mode',()=>{
   for (const width of [320,1440]) for (const level of [0,5]) {
     const {layout}=viewport(width,800,level)
     for (const [key,item] of Object.entries(breaks)) {
+      if(places[item.place].room!=='coast') continue
       const state={...morning(),motion:false}, leisure=createLeisure(state)
       assert.ok(leisure.start(key))
       const pose=()=>keeperPose(state,layout,0,null,false,leisure.current)
@@ -148,4 +150,77 @@ test('all poses align with their seats at both pier lengths and freeze in still 
       assert.notDeepEqual(pose(),first)
     }
   }
+})
+
+test('indoor poses survive storms and leave no duplicate on the coast',()=>{
+  const state=morning(), leisure=createLeisure(state)
+  for(const [key,item] of Object.entries(breaks)) {
+    const room=places[item.place].room
+    if(room==='coast') continue
+    assert.equal(unavailable(state,key,{storm:1,rain:1,snow:1}),'')
+    assert.ok(leisure.start(key))
+    const scene=leisure.current
+    assert.equal(scene.room,room)
+    const pose=keeperPose(state,viewport(390,750).layout,0,null,false,scene)
+    assert.equal(pose.indoor,scene)
+    assert.equal(pose.x,undefined)
+    assert.deepEqual(roomPose(scene,scene.since,false),roomPose(scene,scene.since+36000,false,scene.since+34000))
+    const restored=createLeisure(structuredClone(state))
+    restored.restore({})
+    assert.equal(restored.current.key,key)
+    assert.equal(restored.current.room,room)
+  }
+})
+
+test('automatic leisure prefers the room in view and never changes production or sleep',()=>{
+  for(const room of ['study','bedroom']) {
+    const state=morning(), control=structuredClone(state)
+    const leisure=createLeisure(state,()=>0)
+    for(let now=0;now<=1440000;now+=5000) {
+      const report={}
+      advance(state,now,report)
+      advance(control,now)
+      leisure.step(false,report,room)
+      if(now===180000) assert.equal(leisure.current.room,room)
+      if(leisure.current) assert.equal(leisure.current.room,room)
+      assert.deepEqual(state,control)
+    }
+  }
+})
+
+test('the cat keeps the cushion for a whole visit, unless needed for the story',()=>{
+  const state=morning(), leisure=createLeisure(state)
+  leisure.start('book')
+  assert.ok(leisure.current.bedside)
+  state.elapsed+=180000
+  leisure.start('doze')
+  assert.ok(leisure.current.bedside)
+  const control=structuredClone(state)
+  tick(state,leisure,90000)
+  advance(control,90000)
+  assert.deepEqual(state,control)
+  assert.equal(state.slept,0)
+  leisure.stop()
+  leisure.start('book')
+  assert.equal(leisure.current.bedside,false)
+  const clue={...morning(),journal:{map:1,three:2,tide:150000}}
+  const reading=createLeisure(clue)
+  reading.start('book')
+  assert.equal(reading.current.bedside,false)
+})
+
+test('the brim tilts at the horn, hands lift the cup and turn a single page',()=>{
+  const pose=(action,t,horn)=>roomPose({action,since:0},t*1000,true,horn)
+  const first=pose('write',1.4,0)
+  assert.equal(first.brim,1)
+  assert.equal(first.head,0)
+  assert.equal(pose('write',3,0).pen,1)
+  assert.equal(pose('write',4.1,0).head,1)
+  assert.equal(pose('write',8,0).pen,0)
+  assert.equal(pose('tea',5).sip,1)
+  assert.equal(pose('tea',9).sip,0)
+  assert.ok(Math.abs(pose('read',4.7).turn-.5)<.001)
+  assert.equal(pose('read',6.5).smooth,1)
+  assert.equal(pose('read',21).pet,1)
+  assert.equal(pose('read',29).pet,0)
 })

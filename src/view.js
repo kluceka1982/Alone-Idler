@@ -120,7 +120,12 @@ export function setupView(startInside=false,startBedroom=false,saveRoom) {
     $('arch').style.height=36/h*100+'%'
     spot('door',door.x,door.y,21,29)
   }
-  function arrange({w,h,scope,pane,desk,book,chart,second,station},world,bearings) {
+  function positionWool({w,h,scale,woolX,woolY},cat) {
+    const style=$('wool').style
+    style.left=(woolX+(cat?.travel??0)*scale)/w*100+'%'
+    style.top=(woolY-(cat?.lift??0)*scale)/h*100+'%'
+  }
+  function arrange({w,h,scope,pane,desk,book,chart,second,station,chair,seat,scale,woolX,woolY},world,bearings) {
     function place(id,x,y,width,height) {
       const style=$(id).style
       style.left=x/w*100+'%'
@@ -128,9 +133,16 @@ export function setupView(startInside=false,startBedroom=false,saveRoom) {
       style.width=width/w*100+'%'
       style.height=height/h*100+'%'
     }
+    if (seat!=null) {
+      place('wool',woolX,woolY,26*scale,25*scale)
+      return place('sessel',chair,seat-52*scale,86*scale,90*scale)
+    }
+    place('tisch',chair-4,desk+7,49,78)
+    // Keep the centre of the leisure target clear of the arch observation.
+    place('fenster',pane.x+pane.width*.73,pane.y+pane.height*.45,pane.width*.5,pane.height*.85)
     place('map',chart.x+chart.w/2,chart.y+chart.h/2,chart.w,chart.h)
-    const scale=windowScale(world,pane)
-    place('glass',pane.x+bearings.x*scale,pane.y+pane.height*0.72-16*scale,24*scale,31*scale)
+    const zoom=windowScale(world,pane)
+    place('glass',pane.x+bearings.x*zoom,pane.y+pane.height*0.72-16*zoom,24*zoom,31*zoom)
     place('cat-clue',pane.x+Math.round(pane.width*0.72),pane.bottom-15,24,32)
     place('cup',second,desk-9,24,26)
     place('scope',scope,pane.bottom-5,49,20)
@@ -143,11 +155,12 @@ export function setupView(startInside=false,startBedroom=false,saveRoom) {
     return [Math.round(left),Math.round(top),Math.round(w/zoom),Math.round(h/zoom)]
   }
   return {
-    positionDoor,arrange,visibleArea,showCoast,
+    positionDoor,positionWool,arrange,visibleArea,showCoast,
     get feeding(){ return feedingAt((performance.now()-feedingStart)/1000,fish) },
     onChange(fn){onChange=fn},
     get inside(){ return !$('entry').hidden },
     get bedroom(){ return !$('bedroom').hidden },
+    get room(){ return this.bedroom ? 'bedroom' : this.inside ? 'study' : 'coast' },
     get detailScale(){ return preview.value==='1'?1:4 },
   }
 }

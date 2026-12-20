@@ -57,7 +57,7 @@ function tick() {
   const sleepSince = state.sleepSince
   const report = {}
   const gains = advance(state, now, report)
-  leisure.step(!!document.querySelector('dialog[open], #cards:not([hidden]), #decor:not([hidden])'),report)
+  leisure.step(!!document.querySelector('dialog[open], #cards:not([hidden]), #decor:not([hidden])'),report,view.room)
   audio.setMusic(calendar(state.elapsed),state.sleepSince !== null)
   ui.update()
   ui.showGains(gains, offline ? report : null)

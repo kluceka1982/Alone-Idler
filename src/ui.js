@@ -6,6 +6,7 @@ import { albumStatus } from './game/collections.js'
 import { surveyChoices } from './game/surveys.js'
 import { setupMenu } from './menu.js'
 import { leisureMenu, pastimeIcon, taskTabs } from './leisure.js'
+import { places } from './game/leisure.js'
 import { glyph, icon, stylePreview } from './art/icons.js'
 import { releases } from './releases.js'
 import { tasks, upgrades, cost, canBuy, income, reward, MAX_LEVEL, isFull, untilArrival, FIREWOOD_MS } from './game/rules.js'
@@ -29,8 +30,10 @@ export function createUI(state, actions) {
   let lastInventory, lastMeter, lastService, timer
   const refreshClock = setupCalendar(state)
   const cards = $('#cards')
-  const pauses = leisureMenu(cards,state,actions)
-  const inLeisure = () => tab === 'leisure' || tab === 'bank' || tab === 'steg'
+  const invite=place=>showMessage(actions.leisure.cat.invite(place,actions.leisure.current))
+  const pauses = leisureMenu(cards,state,actions,invite)
+  $('#wool').onclick=()=>invite('yarn')
+  const inLeisure = () => tab === 'leisure' || Object.hasOwn(places,tab)
   const resources = Object.keys(labels)
   $('.wallet').innerHTML = resources.map(key =>
     `<span id="${key}">${icon(key)}<b></b></span>`).join('')
@@ -234,7 +237,7 @@ export function createUI(state, actions) {
     $('#tasks').setAttribute('aria-expanded', tab === 'tasks' || tab === 'leisure')
     $('#upgrades').setAttribute('aria-expanded', tab === 'upgrades')
     $('#current').setAttribute('aria-expanded',tab === 'tasks' || tab === 'leisure')
-    for (const id of ['bank','steg']) $('#'+id).setAttribute('aria-expanded',tab === id)
+    for (const id of Object.keys(places)) $('#'+id).setAttribute('aria-expanded',tab === id)
     if (!tab) return
     renderCards()
     const focus = focusTab ? '[data-duty][aria-pressed=true]' :
@@ -568,7 +571,7 @@ export function createUI(state, actions) {
   document.addEventListener('keydown',e => {
     if (e.key === 'Escape') closeMenu()
   })
-  $('#bank').onclick = $('#steg').onclick = $('#current').onclick = $('#tasks').onclick = $('#upgrades').onclick = event => {
+  for (const id of [...Object.keys(places),'current','tasks','upgrades']) $('#'+id).onclick = event => {
     opener = event.currentTarget
     if (opener.id==='current') showTab(actions.leisure.current?'leisure':'tasks')
     else if (opener.id==='tasks' && tab==='leisure') closeMenu()

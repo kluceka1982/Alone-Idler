@@ -37,6 +37,7 @@ export function keeperPose(state,layout,time,feeding,atFire = false,leisure) {
     const cycle=phase*2%1
     return { task,phase,breath,...layout.clearing,cycle,impact:cycle>=0.48 && cycle<0.58 }
   }
+  if(leisure?.room && leisure.room!=='coast') return {task:null,indoor:leisure}
   if(leisure) return leisurePose(state,layout,leisure,breath)
   if(atFire) return {task,phase,breath,atFire,x:layout.camp.x+25,y:layout.camp.y}
   return { task,phase,breath,x:layout.benchX,y:19 }
@@ -112,7 +113,7 @@ function portrait(p,x,y) {
 }
 
 export function drawKeeper(p,world,frame,pose) {
-  if(pose.task==='sleep') return
+  if(pose.task==='sleep' || pose.indoor) return
   const {rect,line,oval,poly,ctx}=p
   const {task,breath}=pose
   const seated=task!=='light'

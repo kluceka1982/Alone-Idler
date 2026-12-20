@@ -69,7 +69,12 @@ export function dozingCat({oval,line,poly,rect,density},time) {
   }
 }
 
-function position(place,l) {
+function position(place,l,occupied) {
+  if(occupied) {
+    if(place==='chair') return [l.book+20,l.floor+9]
+    if(place==='desk') return [l.book+22,l.desk-1]
+    if(place==='sill') return [Math.max(l.book+25,l.pane.x+Math.round(l.pane.width*.72)),l.pane.bottom]
+  }
   switch(place) {
     case 'hearth': return [l.stove+43,l.floor+11]
     case 'rug': return [l.chair+22,l.floor+11]
@@ -120,15 +125,15 @@ export function createCat(day=1) {
   return (frame,layout,woven=false,coast)=>{
     const {time,rain,sky}=frame
     const dt=time-lastTime
+    if(coast?.quiet && lastTime===0) rest=180
     lastTime=time
-    // The bedroom draws its own curled pose. Cancel even a trip in progress.
-    if(frame.sleeping || coast?.bedroom) {
+    if(frame.sleeping) {
       trip=0
       return null
     }
     if(coast && (trip || coast.join)) {
-      const {camp,join,inside}=coast
-      if(!frame.motion || inside) trip=join?1:0
+      const {camp,join}=coast
+      if(!frame.motion) trip=join?1:0
       else trip=Math.min(1,Math.max(0,trip+dt*(join?1/2.8:-1/1.6)))
       if(trip>0) return campPose(camp,trip,join)
       // Back indoors, dry off by the stove before picking the next bed.
@@ -157,7 +162,7 @@ export function createCat(day=1) {
         wash=place!=='sill' && (settled?rand():place==='chair' && goal<index)
         gaze=settled && !rand(0,4)
         dir=place==='hearth'?1:place==='sill'?-1:goal<index?-1:1
-        rest=settled?rand(11,18):0.7
+        rest=settled?(coast?.quiet?rand(180,420):rand(11,18)):0.7
         if(wash) rest+=3
         if(gaze) rest+=4
         if(place==='hearth') rest+=9*rain+6*(1-sky.daylight)
@@ -172,9 +177,9 @@ export function createCat(day=1) {
     }
     const elapsed=time-since
     const place=supports[index]
-    const [x,y]=position(place,layout)
+    const [x,y]=position(place,layout,coast?.occupied)
     if(travel) {
-      const [a,b]=position(supports[next],layout)
+      const [a,b]=position(supports[next],layout,coast?.occupied)
       const t=elapsed/travel
       const leap=y!==b
       return {x:Math.round(x+(a-x)*t),y:Math.round(y+(b-y)*t-(leap?16*Math.sin(t*Math.PI):0)),
@@ -204,11 +209,37 @@ export function createCat(day=1) {
 // At island scale keep the ears, whiskers and the stripe of light on the
 // curled tail on whole pixels, even when the cat is only eight pixels tall.
 export function drawCoastCat({ctx,rect,oval,line,poly,fine},world,cat,time) {
-  const asleep=cat.action==='sleep', walking=cat.action==='walk'
+  const asleep=cat.action==='sleep', walking=cat.action==='walk' || cat.action==='jump'
   ctx.save()
+  if(cat.butterfly) {
+    const {x,y,wing}=cat.butterfly
+    const brush=fine??{oval,line,rect}
+    ctx.save()
+    ctx.translate(world.x+x,world.y+y)
+    const spread=1.5+wing
+    for(const d of [-1,1]) {
+      brush.oval('#301c30',d*spread,-1,spread,3)
+      brush.oval('#fa942b',d*spread,-1,Math.max(1,spread-.6),2)
+      brush.oval('#ffdb52',d*1.5,2,1)
+      brush.rect('#fff7ab',d*spread,-2,1,1)
+      brush.line('#241e30',0,-2,d,-4,fine ? .5 : 1)
+    }
+    brush.line('#3d2430',0,-2,0,2,1)
+    ctx.restore()
+  }
   ctx.translate(world.x+cat.x,world.y+cat.y)
   ctx.scale(cat.dir,1)
   oval('#08091890',0,0,9,1)
+  if(cat.track) {
+    const x=door.x+11-cat.x
+    oval('#667090',x,1,2,1)
+    rect('#b9c9de',x-1,0,2)
+  }
+  if(cat.leaf) {
+    const a=cat.paw?8:12
+    line('#974729',a-2,0,a+3,-2,2)
+    line('#ffb337',a,-1,a+2,-2)
+  }
   if(asleep) {
     const breath=Math.sin(time*2.35)>0.6?1:0
     oval(rim,-2,-4,6,3+breath)
@@ -229,12 +260,19 @@ export function drawCoastCat({ctx,rect,oval,line,poly,fine},world,cat,time) {
     oval(fur,0,-5,7,3)
     line(rim,-5,-7,2,-8)
   } else {
-    oval(fur,-1,-4,5,5)
+    const rise=cat.rise??0
+    oval(fur,-1,-4-rise,5,5+rise)
     line(fur,-2,-1,-8,0,2)
     line(rim,-4,-7,-1,-9)
     rect('#efad60',3,0,2)
   }
-  const x=walking?6:asleep?4:2, y=walking?-8:asleep?-5:-11
+  if(cat.paw) {
+    const paw=-4+(cat.shake??0)
+    line(fur,2,-7,7,paw,2)
+    line(rim,7,paw,9,paw)
+    if(cat.snow) rect('#eaf4ff',8,paw+1,2)
+  }
+  const x=walking?6:asleep?4:2, y=walking?-8:asleep?-5:-11-(cat.rise??0)
   oval(fur,x,y,4,3)
   poly(fur,x-4,y,x-4,y-5,x,y-2,x+3,y-5,x+4,y)
   line(rim,x-4,y-6,x-2,y-3)
@@ -347,6 +385,11 @@ export function drawCat(p,cat,time) {
     oval(sheen,-4,-7,5,6)
     rect(fur,4,-9,4,9)
     rect('#ce9062',6,-1,3)
+  }
+  if(cat.paw) {
+    line(fur,6,-8,14,-3,3)
+    oval(fur,15,-2,3,2)
+    line(rim,14,-3,17,-2)
   }
   const grooming=action==='wash'
   // Follow an unseen point overhead, pausing with ears pricked.

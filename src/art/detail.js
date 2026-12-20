@@ -143,12 +143,12 @@ function wood(p,x,width,scale) {
   }
 }
 
-export function deskDetail({desk,book,lamp:lampX}) {
+export function deskDetail({desk,book,lamp:lampX},action) {
   const scale=4
   const span=lampX-book
   const p=detailSurface(book-28,desk-55,span+43,70,scale)
   p.ctx.translate(28*scale,55*scale)
   wood(p,-25*scale,(span+39)*scale,scale)
-  writingTable(p,span,metal)
+  writingTable(p,span,metal,action)
   return p
 }

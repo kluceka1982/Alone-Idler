@@ -1,6 +1,56 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.23.0',
+    title: 'Auf leisen Pfoten',
+    story: 'Auf der Wiese habe ich die Katze noch hinter einem gelben Falter herspringen sehen. Jetzt rollt mir das rote Wollknäuel an den Stiefel. Ich schiebe es ihr zurück und lese weiter.',
+  },
+  {
+    version: '0.22.8',
+    title: 'Ein Sonnenfaden',
+    story: 'Beim Schreiben spüre ich einen schmalen Streifen Sonne auf dem Nasenrücken. Ich halte die Feder einen Augenblick still.',
+  },
+  {
+    version: '0.22.7',
+    title: 'Eine kalte Nase',
+    story: 'Am Ofen taue ich langsam wieder auf. Nur meine kleine Knollennase ist noch kalt vom Wind.',
+  },
+  {
+    version: '0.22.6',
+    title: 'Eine Prise Salz',
+    story: 'Nach der Runde über den Steg streiche ich mir das Salz aus dem Bart. Auf der Nasenspitze ist noch ein Körnchen geblieben.',
+  },
+  {
+    version: '0.22.5',
+    title: 'Ein Blick zum Horizont',
+    story: 'Über den Rand meines Buches hinweg schaue ich aufs Meer. Knapp unter dem Mützenschirm sehe ich ein weißes Segel am Horizont.',
+  },
+  {
+    version: '0.22.4',
+    title: 'Ein Funkeln unter der Mütze',
+    story: 'Ich hob den Blick vom Buch und sah mich im dunklen Fenster. Unter dem Schirm funkelte das Ofenfeuer in meinen Augen, und auf der Nasenspitze saß ein winziger goldener Fleck.',
+  },
+  {
+    version: '0.22.3',
+    title: 'Im letzten Licht',
+    story: 'Als ich mich über mein Buch beugte, fing sich das letzte Licht vom Fenster in den Spitzen meines Bartes. Unter der Mütze war es schon Abend.',
+  },
+  {
+    version: '0.22.2',
+    title: 'Eine Handbreit Schatten',
+    story: 'Mit dem Daumen bin ich der Rundung meines Mützenschirms gefolgt. Als die Abendsonne durch das Stubenfenster fiel, lag ein schmaler Streifen Licht auf der Kante.',
+  },
+  {
+    version: '0.22.1',
+    title: 'Unter dem Schirm',
+    story: 'Im dunklen Fensterglas sehe ich unter dem Schirm meiner Mütze nur einen hellen Streifen Bart. Als ich im Sessel die Füße ausstrecke, rieselt noch ein wenig Sand aus den Sohlen meiner Stiefel.',
+  },
+  {
+    version: '0.22.0',
+    title: 'Der Mann im Sessel',
+    story: 'Über meinem Brief ist der Tee kalt geworden. Eine ganze Weile habe ich vom Schreibtisch aus einem Segel nachgesehen. Jetzt sitze ich mit dem Buch im roten Sessel und spüre an der linken Hand die Wärme vom Ofen.',
+  },
+  {
     version: '0.21.0',
     title: 'Die freie Stunde',
     story: 'Als der Fischkorb voll war, habe ich mich an die Kante des Stegs gesetzt und die Beine baumeln lassen. Eine Weile sah ich dem Rauch meiner Pfeife nach, bis ich ihn vom Dunst über der Bucht kaum noch unterscheiden konnte.',

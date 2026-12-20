@@ -1,0 +1,181 @@
+import { createCat } from './cat.js'
+import { door } from './anchors.js'
+
+const clamp=t=>Math.max(0,Math.min(1,t))
+const smooth=t=>clamp(t)**2*(3-2*clamp(t))
+const point=(room,x,y,action='sit',dir=1)=>({room,x,y,action,dir})
+
+// A path is described by supports, from the entrance to the chosen spot.
+// Reversing the old path gives the walk back, even after a resize.
+function path(place,world,local) {
+  const {layout:l,roomLayout:s,bedLayout:b}=world
+  const coast=(...args)=>point('coast',...args)
+  const study=(...args)=>point('study',...args)
+  const bed=(...args)=>point('bedroom',...args)
+  const doorstep=coast(door.x,door.y+14)
+  const steps=[doorstep,coast(1,38),coast(-12,63),coast(-24,84)]
+  const {seat,chair,scale:k}=b
+  const landing=bed(b.w+22,seat+8*k)
+  const carpet=bed(chair+42*k,seat+8*k)
+  const foot=bed(chair-38*k,seat+6*k)
+  const floor=study(s.w+22,s.floor+11)
+  const table=study(s.book+22,s.desk-1,'sit',-1)
+  const toDesk=[floor,study(table.x,s.floor+11),table]
+  const window=study(s.pane.x+Math.round(s.pane.width*.72),s.pane.bottom,'watch',-1)
+  switch(place) {
+    case 'nap': case 'sleep': return [landing,carpet,bed(chair,seat-35*k,'curl')]
+    case 'quilt': return [landing,bed(b.bed+123*k,b.floor+8*k),bed(b.bed+118*k,b.floor-36*k,'curl')]
+    case 'knee': return [landing,carpet,foot]
+    case 'yarn': return [landing,carpet,foot,bed(b.woolX-20*k,b.woolY+4*k)]
+    case 'door': return [doorstep]
+    case 'bench': return [doorstep,coast(l.benchX+27,21),coast(l.benchX+12,12,'sit',-1)]
+    case 'pier': return [...steps,coast(l.end+39,85,'sit',-1)]
+    case 'meadow': return [doorstep,coast(14,38),coast(l.compact?42:57,54)]
+    case 'camp': return [doorstep,coast(14,38),coast(l.camp.x-16,l.camp.y+5),coast(l.camp.x+15,l.camp.y+9,'sleep',-1)]
+    case 'chair': return [floor,study(s.chair+25,s.floor+11),study(s.chair+6,s.desk+43)]
+    case 'paper': return [...toDesk,study(s.book+5,s.desk-2,'sleep',-1)]
+    case 'window': case 'clue': return [...toDesk,window]
+    case 'study': {
+      const spot={...local,room:'study'}
+      if(spot.y>=s.floor) return [floor,spot]
+      if(spot.y<s.desk-4) return [...toDesk,spot]
+      return [floor,study(spot.x,s.floor+11),spot]
+    }
+  }
+}
+
+function travel(from,to,t) {
+  const a=from.length-1,b=to.length-1
+  if(from[0].room===to[0].room) {
+    let common=0
+    while(common<a && common<b && from[common+1].x===to[common+1].x && from[common+1].y===to[common+1].y) common++
+    from=from.slice(common)
+    to=to.slice(common+1)
+  }
+  const route=from.reverse().concat(to)
+  for(let i=1;i<route.length;i++) {
+    const start=route[i-1],end=route[i]
+    const cross=start.room!==end.room
+    const outside=start.room==='coast'
+    const dx=end.x-start.x,dy=end.y-start.y
+    const jump=!cross && (outside?Math.abs(dy)===9:Math.abs(dy)>18)
+    const duration=cross ? .3 : jump ? .78 : Math.hypot(dx,dy)/(outside?54:108)
+    if(t<duration) {
+      if(cross) return {pose:{...start,action:'sit'}}
+      const u=t/duration
+      return {pose:point(start.room,Math.round(start.x+dx*u),Math.round(start.y+dy*u-(jump?Math.sin(Math.PI*u)*(outside?6:15):0)),jump?'jump':'walk',dx<0?-1:1)}
+    }
+    t-=duration
+  }
+  return {t}
+}
+
+function play(cat,t,world,keeper,frame) {
+  const {place}=cat
+  const {bedLayout:b,layout:l}=world
+  const still=!frame.motion
+  const age=still?0:t
+  const phase=age%174
+  const cycle=phase<47?phase:phase<116?phase-47:phase-116
+  if(place==='yarn') {
+    // The paw bats the ball uphill. A boot nudges it back to the basket.
+    const u=still?1:cycle
+    const out=smooth((u-1)/2.3),back=smooth((u-4.1)/2.7)
+    const reading=keeper.indoor?.action==='read' && !keeper.indoor.bedside
+    cat.travel=Math.round((out-back)*((b.chair-b.woolX)/b.scale-26))
+    cat.lift=Math.round((out-back)*8)
+    cat.kick=reading?Math.max(0,1-Math.abs(u-4.1)*2.5):0
+    cat.paw=still || (u>.6 && u<1.6) || (u>6.1 && u<7.2)
+    if(u<8) {
+      cat.x+=b.scale*(5*smooth(u-1)-5*smooth(u-5))
+      cat.action=cat.paw?'stretch':'sit'
+    } else if(u>=10 && u<29) {
+      // Jump into the basket, tuck the paws behind its woven rim, jump out.
+      const up=clamp((u-10)/.85)-clamp((u-28)/.85)
+      cat.x-=b.scale*9*up
+      cat.y-=b.scale*(8*up+Math.sin(Math.PI*up)*17)
+      cat.action=up===1?(u<14?'wash':'sit'):'jump'
+      cat.basket=up===1
+    } else if(u>=31) {
+      const reach=smooth((u-31)/2)-smooth((u-36)/2)
+      cat.x+=b.scale*reach*7
+      cat.action=reach>0?'stretch':'sit'
+      cat.paw=reach>.8
+    }
+  }
+  if(place==='quilt' && age<10) {
+    cat.action='sit'
+    cat.dir=-1
+    cat.paw=still || Math.sin(t*5)>0
+  }
+  if(place==='meadow') {
+    const u=still?2:cycle
+    const hop=Math.sin(Math.PI*clamp((u-1.6)/.9))
+    const offset=14*(smooth((u-1.6)/.9)-smooth((u-12)/2))
+    cat.x+=Math.round(offset)
+    cat.y-=Math.round(hop*12)
+    cat.dir=u>8 && u<18?-1:1
+    cat.action=hop>.01?'jump':u>12 && u<14?'walk':u>18?'sleep':'sit'
+    cat.paw=hop>.25
+    const hover=1-smooth((u-2.5)/2)
+    cat.butterfly={x:Math.min(l.camp.x+21,cat.x+Math.round(9+(1-hover)*15*Math.sin(u*.87))),
+      y:Math.round(30+7*Math.cos(u*1.35)+9*hover),wing:Math.sin(u*11)}
+  }
+  if(place==='door') {
+    const winter=frame.date.season===3
+    const reach=still ? .8 : smooth(cycle-1)-smooth(cycle-4)
+    cat.x+=Math.round(reach*7)
+    cat.paw=reach>.5
+    cat.snow=winter && cycle<12
+    cat.track=winter && cycle>2 && cycle<12
+    cat.shake=winter && cycle>3 && cycle<4?Math.round(Math.sin(cycle*20)*2):0
+    cat.leaf=!winter && cycle<12
+    if(cycle>12) cat.action='sleep'
+  }
+  if(place==='pier') {
+    cat.paw=keeper.task==='fish' && keeper.reel>0 && keeper.reel<1
+    if(cat.paw) cat.rise=Math.round(3*Math.sin(Math.PI*keeper.reel))
+  }
+  if(place==='bench') {
+    if(age>14) cat.action='sleep'
+    cat.makeRoom=keeper.x===l.benchX?Math.round(3*smooth(still?1:age)):0
+  }
+  if(place==='paper' && keeper.indoor?.action==='write') cat.letter=still?4:age
+  if(place==='window' && (cycle<5 || frame.wind>.6)) {
+    cat.action='gaze'
+    cat.focus=still ? .4 : (age%5)/5
+  }
+  if(place==='chair' && age>9) cat.action='sleep'
+  return cat
+}
+
+export function createIslandCat(day) {
+  const localCat=createCat(day)
+  let last,source,local,journey=0
+  return (frame,world,keeper,visit,journal,woven)=>{
+    if(last!==visit) {
+      source=local
+      last=visit
+      journey=!visit.from || visit.from===visit.place || !frame.motion?0:null
+    }
+    const {place}=visit
+    if(!local || place==='study') {
+      local=localCat(frame,world.roomLayout,woven,{occupied:keeper.indoor?.room==='study',quiet:true})
+    }
+    const dest=path(place,world,local)
+    const t=(frame.elapsed-visit.since)/1000
+    if(!frame.motion) journey=0
+    if(journey===null) {
+      const segment=travel(path(visit.from,world,source??local),dest,t)
+      if(segment.pose) return segment.pose
+      journey=t-segment.t
+    }
+    const cat=dest.at(-1)
+    if(place==='clue') {
+      if(journal.shore!==undefined) Object.assign(cat,{action:'sit',dir:1})
+      return {...cat,place}
+    }
+    if(place==='study') return cat
+    return play({...cat,place},t-journey,world,keeper,frame)
+  }
+}

@@ -6,7 +6,9 @@ import { keepsakes } from './discoveries.js'
 import { createCurtains } from './furnishings.js'
 import { deskLight, reflectedLight, roomLight, roomShadows } from './studyLight.js'
 import { surfaceLight } from './lighting.js'
-import { movingDetail, roomArt } from './roomArt.js'
+import { movingDetail, roomActor, roomArt } from './roomArt.js'
+import { roomPose } from './roomKeeper.js'
+import { drawStudyKeeper } from './studyKeeper.js'
 import { weatherBuffer } from './weatherLayer.js'
 import { streak } from './particles.js'
 import { enamel } from './study4.js'
@@ -110,7 +112,7 @@ export function fire(p,x,y,time) {
   p.ctx.restore()
 }
 
-function fireAndLamp(p,l,time,fine) {
+function fireAndLamp(p,l,time,fine,action) {
   const {rect,oval,poly,ctx}=p
   const {stove,floor,lamp,desk}=l
   fire(p,stove+6,floor-37,time)
@@ -141,7 +143,7 @@ function fireAndLamp(p,l,time,fine) {
   }
   ctx.globalAlpha=1
   steam(p,stove+25,floor-111,time*0.9,0.42)
-  steam(p,l.tea,desk-17,time,0.7)
+  if(action!=='tea') steam(p,l.tea,desk-17,time,0.7)
 }
 
 export function createWindowGlass(pane,layer,room) {
@@ -168,16 +170,20 @@ export function createInterior(layout,layer,lightLayer) {
   let curtains,linen
   const lighting=weatherBuffer(layer,'room',layout.w,layout.h)
   const light=lightLayer('room',0,layout.floor-130,layout.lamp+44,155)
-  const pet=movingDetail(layer,'room',60,60)
-  let hems
+  const keeper=roomActor(layer,'room',152,180,40,82)
+  const pet=roomActor(layer,'room',60,60,30,44)
+  let hems,hornAt
   return {
     layout,
     showDetail:art.showDetail,
-    draw(frame,cat,second,journal,workshop) {
+    draw(frame,cat,second,journal,workshop,scene,horn) {
+      const {elapsed}=frame
+      const action=scene?.room==='study'?scene.action:null
+      if(horn && action==='write') hornAt=elapsed
       const appearance=workshop ? [Object.values(workshop.pieces).map(p=>p.shown),workshop.bound.length,workshop.plans.length,workshop.active].join() : ''
-      const key=art.fine ? [appearance,second,Object.keys(journal)].join() : appearance
+      const key=[appearance,art.fine && second,art.fine && Object.keys(journal),action==='write',action==='tea'].join()
       art.paint(key,walls=>{
-        study(layout,workshop,walls)
+        study(layout,workshop,walls,action)
         if(art.fine) {
           keepsakes(walls,layout,journal)
           if(second) enamel(walls,layout.second,layout.desk,1)
@@ -211,7 +217,7 @@ export function createInterior(layout,layer,lightLayer) {
         curtains(front,frame,workshop.pieces.flowers?.shown)
       }
       reflectedLight(front,layout,frame,levels)
-      fireAndLamp(front,layout,frame.time,art.fine)
+      fireAndLamp(front,layout,frame.time,art.fine,action)
       light(art.fine,p=>deskLight(p,layout,frame,fine))
       if(!art.fine) keepsakes(front,layout,journal)
       if(second && !art.fine) {
@@ -225,8 +231,10 @@ export function createInterior(layout,layer,lightLayer) {
         front.oval('#632e1d',x,y-14,5,1)
       }
       if(second) steam(front,layout.second,layout.desk-17,frame.time+0.7,0.82)
-      if(cat && !art.fine) drawCat(front,cat,frame.time)
-      pet(art.fine && cat,cat?.x-30,cat?.y-44,p=>drawCat(p,{...cat,x:30,y:44},frame.time))
+      keeper(action,art.fine,layout.chair,layout.desk,1,p=>{
+        drawStudyKeeper(p,layout,roomPose(scene,elapsed,frame.motion,hornAt),frame,cat)
+      })
+      pet(cat,art.fine,cat?.x,cat?.y,1,p=>drawCat(p,{...cat,x:0,y:0},frame.time))
       warmth.texture.source.update()
     },
   }

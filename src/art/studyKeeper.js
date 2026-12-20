@@ -1,0 +1,177 @@
+import { at, arm, boot, hand, indoorLight, ink, jersey, portrait } from './roomKeeper.js'
+import { chairBack } from './study.js'
+import { roomGrid } from './roomArt.js'
+import { surface } from './pixels.js'
+
+function seated(p,breath) {
+  const {line,poly}=p
+  for (const [x,y] of [[43,78],[24,87]]) {
+    poly(ink,-8,22,x-6,19,x+9,26,x+6,y-8,x-9,y-7,x-11,44,-4,43)
+    poly('#2f3041',-7,24,x-5,21,x+7,27,x+4,y-12,x-7,y-14,x-9,38,-3,40)
+    poly('#4b4754',-6,24,x-3,22,x+6,27,x+5,41,x,30,-5,32)
+    line('#776466',x+5,29,x+3,53)
+    boot(p,x,y)
+  }
+  const b=breath
+  poly(ink,-19,30,-20,-14,-13,-28+b,1,-37+b,16,-32+b,27,-16,23,26,10,33)
+  poly(jersey[0],-17,28,-18,-14,-11,-27+b,2,-34+b,15,-30+b,25,-15,21,23,9,30)
+  poly(jersey[1],-17,11,-16,-15,-9,-28+b,8,-33+b,20,-21,23,-7,11,15,17,21,-4,18)
+  poly(jersey[2],-17,-10,-11,-26+b,4,-33+b,9,-26,0,-13,-11,9)
+  line('#aed3dc',-16,-17,-10,-26+b)
+  line('#a2c0cf',-10,-26+b,0,-32+b)
+  for(const y of [15,19,24]) line('#0f1b30',-12,y,15,y-4,2)
+  poly('#8c382a',-9,-33,1,-38,17,-31,17,-24,-9,-24)
+  line('#df6939',-10,-33,9,-35,2)
+  poly(ink,-11,-31,12,-28,17,-23,15,-15,-9,-23)
+  for(let i=0;i<13;i++) line(i%2?jersey[2]:jersey[1],-10+2*i,-30+i*.4,-9+2*i,-24+i*.58,2)
+  if (p.density===4) {
+    for(let i=0;i<29;i++) line('#86aab044',-15+i,-17,-16+i,11,.5)
+    for(let i=0;i<12;i++) line('#93b6c2',-9+2*i,-29+i*.4,-8+2*i,-24+i*.58,.5)
+  }
+}
+
+function paper(p,x,y,map=false) {
+  at(p,x,y,()=>{
+    const {rect,poly,line,oval}=p
+    poly('#542732',-18,1,-15,-22,17,-21,20,1)
+    poly('#efc689',-17,0,-14,-21,16,-20,19,0)
+    poly('#ffe6ae',-16,-2,-14,-21,14,-20,16,-3)
+    line('#fff5cc',-14,-21,15,-20)
+    if(map) {
+      poly('#588385',-14,-19,12,-19,6,-15,8,-12,-1,-10,-4,-5,-16,-4)
+      line('#2d5060',-4,-6,9,-15)
+      oval('#a65334',10,-8,4)
+      oval('#ffdc94',10,-8,3)
+      line(ink,10,-11,10,-5)
+      line(ink,7,-8,13,-8)
+      for(let i=0;i<6;i++) rect('#f8df99',i*2-12,-14+i%3,1,1)
+    } else {
+      for(let i=0;i<4;i++) {
+        const b=-17+3*i
+        line('#99553d',-9,b,8-i%2*4,b+1,p.density===4?.5:1)
+        if(p.density===4) for(let j=0;j<13;j+=1.75) {
+          line('#86432f',j-9,b+1,j-8,b-.75+j/18,.5)
+        }
+      }
+      rect('#ba4130',9,-7,5,5)
+      rect('#fc9050',10,-6,3)
+    }
+  })
+}
+
+function feather(p,x,y,rest) {
+  const {line,poly}=p
+  const dx=16+11*rest,dy=-30+26*rest
+  const a=x+dx,b=y+dy
+  const u=x+dx*.38,v=y+dy*.38
+  line(ink,x,y,a,b,2)
+  poly('#70412e',u,v,u+2,v-10,a+1,b-2,a-2,b+8,u+4,v+3)
+  poly('#ffe0a4',u,v,u+3,v-8,a,b,a-3,b+7,u+4,v+2)
+  line('#fff8d5',u,v,a,b)
+  if(p.density===4) for(let i=1;i<13;i++) {
+    const m=i/14,h=3*Math.sin(m*3.14)
+    const s=u+(a-u)*m,t=v+(b-v)*m
+    line('#b4713e',s,t,s-h*.5,t-h,.5)
+    line('#fffbdf',s+1,t,s+1+h,t-h*.4,.5)
+  }
+  line('#b88042',x+1,y-1,a,b,.75)
+}
+
+function mug(p,x,y,pose) {
+  const {rect,oval,line}=p
+  oval(ink,x-8,y-7,6,6)
+  oval('#7298ad',x-8,y-7,5,5)
+  oval('#23324b',x-8,y-7,3,3)
+  rect(ink,x-7,y-14,16,15)
+  rect('#2f5275',x-6,y-13,14,12)
+  rect('#729bb2',x-4,y-12,3,10)
+  rect('#a1d1d6',x-4,y-12,1,8)
+  oval('#fff1c8',x,y-14,8,2)
+  oval('#733620',x,y-14,6,1)
+  hand(p,x-11,y-6)
+  line('#ffbc77',x-12,y-11,x-7+2*pose.thumb,y-11,2)
+  for(let i=0;i<3;i++) {
+    line('#843b29',x+10,y-9+3*i,x+4,y-9+3*i,3)
+    line('#f7ab69',x+10,y-9+3*i,x+4,y-9+3*i,2)
+  }
+  for(let i=0;i<9;i++) {
+    const t=(pose.t*.38+i/9)%1
+    oval('#fff3cb42',x+Math.sin(7*t+pose.t)*2,y-17-13*t,1,1)
+  }
+}
+
+export function drawStudyKeeper(p,l,pose,frame,cat) {
+  const {oval,rect,line}=p
+  const {action,head,breath,pen,sip,trace,t,lift}=pose
+  const book=l.book-l.chair
+  const pause=cat?.letter
+  const windowCat=cat?.place==='window' && action==='watch'
+  const sill=windowCat?Math.min(54,cat.x-l.chair-17):36
+  const tea=action==='tea', letter=action==='letters', watch=action==='watch'
+  const hx=tea?34-sip*8:book-4
+  const hy=tea?-3-19*sip:letter?-18-3*trace:-8
+  seated(p,breath)
+  if(watch) arm(p,jersey,14,-20+breath,23,-22,sill-4,-27)
+  else arm(p,jersey,14,-20+breath,30,-13,tea?hx+8:letter?hx+13:book-17,tea?hy-5:hy)
+  at(p,(watch?3:9)-head*3,-45-4*head-2*sip,()=>portrait(p,pose))
+  // The checked shawl and the spindles are in front of his back.
+  if(!p.back) {
+    p.back=p.density===4?roomGrid(62,78):surface(62,78)
+    at(p.back,35,14,()=>chairBack(p.back))
+  }
+  const n=p.density??1
+  p.ctx.drawImage(p.back.canvas,-35*n,-14*n)
+  let x=book-16,y=-5
+  if(tea) {
+    oval('#f0b971',34,-2,10,2)
+    oval('#845032',34,-2,8,1)
+    x=hx-15
+    y=hy-5
+  } else if (watch) {
+    hand(p,sill,-27)
+    x=13
+    y=-32-2*trace
+  } else if (letter) {
+    paper(p,hx,hy+5)
+    hand(p,hx+14,hy,true)
+    x=hx-19
+    y=hy+2
+  } else {
+    paper(p,book,-1,action==='chart')
+    hand(p,book-17,-13,false,pen*3)
+    x=book-13+trace*14
+    if(action==='write') {
+      const push=pause==null?0:Math.min(1,pause/1.3)
+      const pot=book+33+Math.round(push*Math.min(13,l.lamp-l.book-45))
+      rect(ink,pot-6,-10,12,10)
+      rect('#363748',pot-5,-8,10,7)
+      rect('#151622',pot-2,-8,5,7)
+      rect('#dc9842',pot-5,-11,10,2)
+      oval(ink,pot,-11,4,1)
+      line('#ffe5a0',pot-4,-7,pot-4,-4)
+      rect(ink,book+2,-3,31,5)
+      rect('#996337',book+3,-2,29,3)
+      line('#eec07c',book+3,0,book+30,0)
+      x=book-12+(1-pen)*Math.round(3*Math.sin(t*2.7))+pen*8
+      y=-9+Math.round(Math.sin(t*5))*(1-pen)+pen*6
+      y-=2*lift
+      if(pause!=null) {
+        x=book-14
+        y=-18+Math.round(2*Math.sin(pause*3))
+        feather(p,book-17,-4,1)
+      } else feather(p,x+9,y+3-2*Math.sin(Math.PI*pen),pen)
+    }
+  }
+  arm(p,jersey,-6,-18+breath,5,0,x,y)
+  oval('#17182b',3,2,7,5)
+  oval('#794636',3,2,6,4)
+  for(const a of [-1,2,5]) line('#e9a973',a,-1,a+1,0,p.density===4?.5:1)
+  if(tea) mug(p,hx,hy,pose)
+  else if(watch) hand(p,x,y-1,true)
+  else hand(p,x+4,y,false,action==='chart'?4:0)
+  if(action==='write' && pause==null) {
+    line(ink,x+7,y-2,x+10,y+3)
+    rect('#ffcf89',x+4,y-4,4,2)
+  }
+  indoorLight(p,frame,false)
+}

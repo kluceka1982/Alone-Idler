@@ -1,4 +1,3 @@
-import { dozingCat } from './cat.js'
 import { stud } from './roomMaterials4.js'
 
 const ink='#100e1d', gold='#ffc069', piping='#e88a47'
@@ -116,7 +115,7 @@ function knitting({rect,oval,line,density},x,y) {
     line('#d79755',x+a,y-13,x+a-12,y-39)
     oval(gold,x+a-12,y-39,2)
   }
-  for(const [a,b,c,rim] of [[-11,-21,'#a13e37','#f58153'],[1,-25,'#ca8854','#ffe2a2'],[11,-20,'#285562','#64a3a2'],[29,-7,'#a13e37','#ff875b']]) {
+  for(const [a,b,c,rim] of [[-11,-21,'#a13e37','#f58153'],[1,-25,'#ca8854','#ffe2a2'],[11,-20,'#285562','#64a3a2']]) {
     oval(ink,x+a,y+b,9)
     oval(c,x+a,y+b,8)
     for(let i=-6;i<=0;i+=3) line(rim,x+a+i,y+b+3,x+a+i+6,y+b-5)
@@ -143,12 +142,29 @@ function knitting({rect,oval,line,density},x,y) {
       rect('#3c1e24',x+a+3,b,.5,2)
     }
   }
+}
+
+export function yarnBall({oval,line,rect,density},travel,lift) {
   const step=density===4 ? .25 : 1
-  for(let i=0;i<37;i+=step) {
-    const b=y+1+step*Math.round(3*Math.sin(i/4)/step)
-    rect('#411829',x+29+i,b,step,2)
-    rect('#d35438',x+29+i,b,step)
+  const length=Math.max(16,36-travel*.5)
+  for(let i=0;i<=length;i+=step) {
+    const y=8+lift*Math.min(1,i/12)+step*Math.round(3*Math.sin(i/4)/step)
+    rect('#411829',i,y,step,2)
+    rect('#d35438',i,y,step)
   }
+  oval('#0a091a91',1,8,11,3)
+  oval(ink,0,0,9)
+  oval('#a13e37',0,0,8)
+  // Parallel strands follow the rolling ball. The highlight stays by the fire.
+  const a=travel/8+.65,c=Math.cos(a),s=Math.sin(a)
+  for(let i=-6;i<=6;i+=2) {
+    const r=Math.sqrt(56-i*i)
+    const x=i*c,y=i*s,dx=r*s,dy=r*c
+    line('#702134',x-dx,y+dy,x+dx,y-dy)
+    line('#ff875b',x-dx,y+dy-1,x+dx,y-dy-1,Math.max(step,.5))
+    if(density===4) line('#f4ae6e',x-dx*.8,y+dy*.8-1,x,y-1,.25)
+  }
+  line('#ffbd83',-6,-3,-1,-7)
 }
 
 // A small enamelled stove with a round fire door and a narrow, offset flue.
@@ -236,7 +252,7 @@ export function hearth(p,{stove:x,chair,floor,seat}) {
   knitting(p,Math.min(x,Math.round(x/2)+23),seat+26)
 }
 
-export function firelight(p,{stove:x,chair,floor,seat},time,withCat=true) {
+export function firelight(p,{stove:x,floor},time) {
   at(p,x,floor-35,()=>{
     const {ctx,line,poly,rect,glow}=p
     const flicker=.86+.08*Math.sin(5*time)+.05*Math.sin(11*time)
@@ -264,5 +280,4 @@ export function firelight(p,{stove:x,chair,floor,seat},time,withCat=true) {
     ctx.scale(1,.24)
     glow(0,0,46,'#ff92277a')
   })
-  if(withCat) at(p,chair,seat-35,()=>dozingCat(p,time))
 }

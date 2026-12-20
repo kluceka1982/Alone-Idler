@@ -159,7 +159,7 @@ function openBook({rect,line,poly}) {
   poly('#9c261d',0,48,8,48,9,56,4,52,0,56)
 }
 
-export function writingTable(p,span,metal) {
+export function writingTable(p,span,metal,action) {
   const {rect,oval,line}=p
   const rand=random(651)
   for(let a=-88;a<span*4+32;a+=rand(32,57)) {
@@ -170,6 +170,7 @@ export function writingTable(p,span,metal) {
   }
   oilLamp(p,span*4,metal)
   openBook(p)
+  if(action==='write') return // The writer can slide the ink away from the cat.
   rect(ink,110,-35,46,35)
   rect('#343341',114,-33,38,29)
   rect('#0f1524',124,-30,19,25)

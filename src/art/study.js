@@ -523,14 +523,14 @@ function steps(p,l) {
   }
 }
 
-export function study(l,workshop,p=surface(l.w,l.h)) {
+export function study(l,workshop,p=surface(l.w,l.h),action) {
   const rand=random(1893)
   walls(p,l,rand,workshop?.pieces.rug?.shown)
   shelves(p,l,rand)
   chart(p,l,rand)
   stove(p,l)
-  furniture(p,l,rand,workshop)
-  if(p.density===4) inset(p,deskDetail(l))
+  furniture(p,l,rand,workshop,action)
+  if(p.density===4) inset(p,deskDetail(l,action))
   steps(p,l)
   if(workshop) fittings(p,l,workshop)
   return p
@@ -604,8 +604,8 @@ function fishingNet({rect,oval,line,density},x,y) {
   }
 }
 
-function furniture(p,l,rand,workshop) {
-  const {left,right,desk,floor,chair,book,lamp,scope,tea,pane,narrow}=l
+function furniture(p,l,rand,workshop,action) {
+  const {left,right,desk,floor,chair,book,scope,pane,narrow}=l
   const {rect,poly,oval,line}=p
   // Telescope on the sill.
   local(p,scope,pane.bottom,()=>{
@@ -699,6 +699,13 @@ function furniture(p,l,rand,workshop) {
     }
     line(edge,-19,73,18,73)
     plank(p,-22,43,46,6)
+    chairBack(p)
+  })
+  deskItems(p,l,rand,action)
+}
+
+export function chairBack(p) {
+    const {line,rect,oval}=p
     for(let i=0;i<6;i++) {
       const x=-23+i*7
       line(ink,x,-9,x+5,43,4)
@@ -731,7 +738,11 @@ function furniture(p,l,rand,workshop) {
       }
       if(i%2===0) rect('#d7a268',i-32,len-11,1,6)
     }
-  })
+}
+
+function deskItems(p,l,rand,action) {
+  const {lamp,desk,narrow,tea,right,book}=l
+  const {oval,rect,line,poly}=p
   // Brass oil lamp.
   if(p.density!==4) local(p,lamp,desk-4,()=>{
     oval(ink,0,0,13,3)
@@ -782,15 +793,18 @@ function furniture(p,l,rand,workshop) {
   // Blue enamel cup.
   if(p.density===4) {
     if(!narrow) ropeAndMap(p,l)
-    return enamel(p,tea,desk,-1)
+    if(action!=='tea') enamel(p,tea,desk,-1)
+    return
   }
-  oval(ink,tea-8,desk-8,5,5)
-  oval('#987058',tea-8,desk-8,3,3)
-  rect(ink,tea-6,desk-14,13,14)
-  rect('#26395a',tea-5,desk-12,11,11)
-  rect('#84a8b7',tea+4,desk-12,1,10)
-  oval(cream,tea,desk-14,7,2)
-  oval('#632e1d',tea,desk-14,5,1)
+  if(action!=='tea') {
+    oval(ink,tea-8,desk-8,5,5)
+    oval('#987058',tea-8,desk-8,3,3)
+    rect(ink,tea-6,desk-14,13,14)
+    rect('#26395a',tea-5,desk-12,11,11)
+    rect('#84a8b7',tea+4,desk-12,1,10)
+    oval(cream,tea,desk-14,7,2)
+    oval('#632e1d',tea,desk-14,5,1)
+  }
   // Open log and quill.
   local(p,book,desk,()=>{
     rect('#842323',0,0,2,13)
@@ -804,6 +818,7 @@ function furniture(p,l,rand,workshop) {
         rect('#f6d292',sign*rand(6,13),-6-i*2,2)
       }
     }
+    if(action==='write') return
     rect('#091421',27,-11,12,11)
     rect('#3d3843',28,-9,4,8)
     rect('#dfad68',28,-7,1,5)
