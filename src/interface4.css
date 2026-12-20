@@ -60,7 +60,7 @@
   border-color: #775631;
   box-shadow: 0 -2px #08101b, 0 -5px 18px #04101c66;
 }
-.art4 .toolbar nav button, .art4 .options :is(#enter,#sound,#settings),
+.art4 .toolbar nav button, .art4 .options :is(#enter,#sound,#pause,#settings),
 .art4 :is(.book-tabs,[role=tablist],.sections) button,
 .art4 .stock-actions button, .art4 .done, .art4 .backup-actions button {
   background: var(--inlay);

@@ -7,6 +7,7 @@ import { calendar } from './game/calendar.js'
 import { rememberWonder } from './game/wonders.js'
 import { advance, buy, selectTask, takeFish, addFirewood } from './game/rules.js'
 import { toggleSleep, wake } from './game/rest.js'
+import { absenceThreshold, prepareTime, continueWatch } from './game/time.js'
 import { createLeisure, unavailable } from './game/leisure.js'
 import { provision, services, supplies } from './game/supplies.js'
 import { createUI } from './ui.js'
@@ -33,27 +34,34 @@ state.gameVersion = installed.version
 let replacing = false
 // state.savedAt advances on every tick, independently of browser storage.
 const storage = { lastSuccess: null, failed: false }
-function save(state) {
+function save(game) {
   if (replacing) return false
-  storage.failed = !persist(state,trial)
+  const frozen = game === state && (game.sharedTime || game.paused)
+  storage.failed = !persist(frozen ? {...game, frozenScene:leisure.snapshot()} : game,trial)
   if (!storage.failed) storage.lastSuccess = Date.now()
   return !storage.failed
 }
 if(trial) document.getElementById('trial').hidden=false
 state.motion ??= !matchMedia('(prefers-reduced-motion: reduce)').matches
+prepareTime(state, now, true)
 const away = now - state.savedAt
 const initialReport = {}
-const initialGains = advance(state, now, initialReport)
+const initialGains = state.paused ? null : advance(state, now, initialReport)
 const audio = createAudio()
 const leisure = createLeisure(state)
 leisure.restore(initialReport)
+const pauseDialog = document.getElementById('pause-dialog')
+let interval, hidden = document.hidden
 for (const event of ['pointerdown','keydown','wheel']) {
   document.addEventListener(event, leisure.input, { capture:true, passive:true })
 }
 
 function tick() {
+  if (state.paused || hidden) return
   const now = Date.now()
-  const offline = now - state.savedAt > 15000
+  prepareTime(state, now)
+  if (state.paused) return pauseWatch()
+  const offline = now - state.savedAt > absenceThreshold
   const wasLit = state.light > 0
   const sleepSince = state.sleepSince
   const report = {}
@@ -89,7 +97,7 @@ async function setAudio(on) {
 const view=setupView(state.journal?.inside===true,state.bedroom,open=>{
   state.bedroom=open
   save(state)
-})
+},()=>state.elapsed)
 const diorama=setupDiorama(state,view,leisure,()=>save(state))
 const ui = createUI(state, {
   diorama,
@@ -177,7 +185,7 @@ if (state.sound) {
     ui.audioButton()
   }, { once: true, capture: true })
 }
-if (away > 15000) ui.showGains(initialGains,initialReport)
+if (away > absenceThreshold) ui.showGains(initialGains,initialReport)
 if (!save(state)) ui.showMessage('Speichern fehlgeschlagen. Sichere deine Wache unter „Spielstand“ mit „Exportieren“.',5000)
 if (suggestRestart) ui.showUpdate(installed.version, { reset: true, installed: true })
 if (import.meta.env.PROD) {
@@ -186,23 +194,57 @@ if (import.meta.env.PROD) {
   })
 }
 
-let interval
-function resume() {
+function pauseWatch() {
   clearInterval(interval)
-  if (document.hidden) return
-  tick()
-  interval = setInterval(tick,100)
-}
-
-function pause() {
-  clearInterval(interval)
+  state.paused = true
+  if (!pauseDialog.open) pauseDialog.showModal()
+  audio.hold(true)
   save(state)
 }
 
+function resume() {
+  clearInterval(interval)
+  if (document.hidden) return
+  if (hidden) prepareTime(state, Date.now(), true)
+  hidden = false
+  if (state.paused) return pauseWatch()
+  audio.hold(false)
+  interval = setInterval(tick,100)
+  tick()
+}
+
+function leave() {
+  if (!hidden && !state.paused && state.sharedTime) tick()
+  hidden = true
+  clearInterval(interval)
+  if (state.sharedTime) audio.hold(true)
+  save(state)
+}
+
+function manualPause() {
+  if (hidden || state.paused) return
+  tick()
+  pauseWatch()
+}
+document.getElementById('pause').onclick = manualPause
+pauseDialog.oncancel = event => event.preventDefault()
+document.getElementById('continue-watch').onclick = () => {
+  continueWatch(state, Date.now())
+  pauseDialog.close()
+  save(state)
+  resume()
+}
+window.addEventListener('keydown', event => {
+  if (event.key.toLowerCase() !== 'p' || event.repeat || event.ctrlKey || event.altKey || event.metaKey ||
+      document.querySelector('dialog[open]')) return
+  event.preventDefault()
+  manualPause()
+})
+
 resume()
-setInterval(() => { if (!document.hidden) save(state) },5000)
-document.addEventListener('visibilitychange', () => document.hidden ? pause() : resume())
-window.addEventListener('pagehide', pause)
+setInterval(() => { if (!hidden && !state.paused) save(state) },5000)
+document.addEventListener('visibilitychange', () => document.hidden ? leave() : resume())
+window.addEventListener('pagehide', leave)
 window.addEventListener('pageshow', resume)
 
 createScene(document.querySelector('#scene'),state,view,audio.ambience,key=>{

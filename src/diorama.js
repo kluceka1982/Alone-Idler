@@ -135,7 +135,7 @@ export function setupDiorama(state,view,leisure,save) {
     leave()
   }
   window.addEventListener('keydown',event=>{
-    if(!camera || event.altKey || event.metaKey || event.ctrlKey) return
+    if(!camera || state.paused || event.altKey || event.metaKey || event.ctrlKey) return
     if(!['Escape','ArrowLeft','ArrowRight'].includes(event.key)) return
     event.preventDefault()
     event.stopImmediatePropagation()
@@ -146,7 +146,7 @@ export function setupDiorama(state,view,leisure,save) {
     if(ownsScreen && document.fullscreenElement!==main) leave()
   })
   document.addEventListener('visibilitychange',()=>{
-    if(camera && !document.hidden) resuming=true
+    if(camera && !document.hidden && !state.sharedTime) resuming=true
   })
   return {refresh,step,get following(){return !!camera && state.diorama?.camera==='follow'}}
 }

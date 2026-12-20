@@ -221,16 +221,25 @@ export async function createScene(canvas, state, controls, ambience, observe, le
     calendar(state.elapsed).season,state.journal?.coast].join()
   const resize = new ResizeObserver(()=>{
     const next=viewport(canvas.clientWidth,canvas.clientHeight,state.levels.pier)
-    if(next && (next.w!==world?.w || next.h!==world?.h)) rebuild()
+    if(next && (next.w!==world?.w || next.h!==world?.h)) {
+      rebuild()
+      if (state.paused) app.start()
+    }
   })
   resize.observe(canvas)
 
   rebuild()
+  document.getElementById('pause-dialog').addEventListener('close',()=>app.start())
   let lastProbe=-Infinity
   app.ticker.add(ticker => {
     if (!world) return
+    // Keep the last frame. A reload or a resize still needs one still image.
+    if (state.paused) {
+      app.stop()
+      if (inside !== undefined) return
+    }
     if (appearance() !== lastAppearance) rebuild()
-    const current = frame.step(ticker.deltaMS,world,state)
+    const current = frame.step(state.paused ? 0 : ticker.deltaMS,world,state)
     current.particleStep = current.sleeping ? 4 : particleStep(state.motion && ticker.started && !document.hidden ? ticker.elapsedMS : 0)
     const picture=weatherPicture(current,state.diorama?.weather)
     const { time, light, rain, sky } = current

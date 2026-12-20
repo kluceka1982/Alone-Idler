@@ -8,7 +8,7 @@ export function clampPan(value,size,zoom) {
   return Math.max(-limit,Math.min(limit,value))
 }
 
-export function setupView(startInside=false,startBedroom=false,saveRoom) {
+export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>performance.now()) {
   const $ = id => document.getElementById(id)
   const world = $('world'), canvas = $('scene'), view = $('view')
   const preview = $('art-preview')
@@ -18,7 +18,7 @@ export function setupView(startInside=false,startBedroom=false,saveRoom) {
     if (!$('entry').hidden) $('exit').click()
     if (zoom !== 1) $('zoom').click()
     fish = amount
-    feedingStart = performance.now()
+    feedingStart = now()
   }
   function apply() {
     x=clampPan(x,view.clientWidth,zoom)
@@ -170,7 +170,7 @@ export function setupView(startInside=false,startBedroom=false,saveRoom) {
       changeView(room!=='coast',false)
       if(room!=='coast') showBedroom(room==='bedroom',false)
     },
-    get feeding(){ return feedingAt((performance.now()-feedingStart)/1000,fish) },
+    get feeding(){ return feedingAt((now()-feedingStart)/1000,fish) },
     onChange(fn){onChange=fn},
     get inside(){ return !$('entry').hidden },
     get bedroom(){ return !$('bedroom').hidden },

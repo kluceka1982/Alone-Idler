@@ -99,6 +99,7 @@
             <button id="plus" aria-label="Vergrößern">+</button>
             <button id="enter" aria-label="Turm betreten" title="Turm betreten"></button>
             <button id="sound"></button>
+            <button id="pause" title="Spiel pausieren (P)" aria-label="Spiel pausieren" aria-keyshortcuts="P" aria-haspopup="dialog"></button>
             <button id="settings" title="Spielmenü" aria-label="Spielmenü"></button>
           </div>
         </div>
@@ -109,6 +110,10 @@
         <span id="diorama-hint" class="frame" role="status" hidden></span>
         <span id="beacon-warning" hidden></span>
       </button>
+      <dialog id="pause-dialog" class="frame" aria-labelledby="pause-title">
+        <h2 id="pause-title">Die Insel wartet.</h2>
+        <button id="continue-watch" class="done" autofocus>Wache fortsetzen</button>
+      </dialog>
       <dialog id="calendar" class="frame" aria-labelledby="calendar-title">
         <form method="dialog">
           <button class="close" aria-label="Schließen"></button>
@@ -223,12 +228,26 @@
           <section id="save-panel" role="tabpanel" aria-labelledby="save-tab" hidden>
             <p>Letzte Speicherung <strong id="last-save"></strong></p>
             <p id="storage"></p>
+            <fieldset id="island-time">
+              <legend>Die Zeit auf der Insel</legend>
+              <label>
+                <input type="radio" name="time-mode" id="time-away" value="away">
+                <span>Die Insel lebt weiter<small>Bis zu acht Stunden deiner Abwesenheit zählen zur Spielzeit.</small></span>
+              </label>
+              <label>
+                <input type="radio" name="time-mode" id="time-shared" value="shared">
+                <span>Gemeinsame Zeit<small>Die Insel läuft, solange sie sichtbar ist. Beim Tabwechsel, Minimieren oder Schließen hält sie an.</small></span>
+              </label>
+              <label id="wait-option">
+                <input type="checkbox" id="wait-on-return">
+                <span>Bei Rückkehr auf mich warten<small>Erst mit „Wache fortsetzen“ läuft die Zeit weiter.</small></span>
+              </label>
+            </fieldset>
             <h3>Spielstatistiken</h3>
             <dl id="game-stats">
               <dt>Spielzeit</dt><dd id="play-time"></dd>
               <dt>Inseltag</dt><dd id="island-day"></dd>
             </dl>
-            <p class="offline-note">Bei jeder Rückkehr zählen bis zu 8 Stunden deiner Abwesenheit zur Spielzeit.</p>
             <h3>Sicherung</h3>
             <p>Mit „Exportieren“ speicherst du eine Kopie deiner Wache als Datei. Mit „Importieren“ lädst du eine solche Kopie wieder ins Spiel.</p>
             <div class="backup-actions">
@@ -255,7 +274,11 @@
               <p>Unter „Aufgaben“ kannst du die Möwen füttern. Wähle, wie viele Fische du abgeben möchtest. Die Vorschau zeigt, für wie viele Angelrunden danach Platz im Korb ist. Bei vollem Korb findest du die Auswahl auch im Fangbuch.</p>
               <p>Beim Lagerfeuer auf den rechten Klippen kannst du Holz nachlegen. Jedes Stück brennt 30 Sekunden. Solange du keine Aufgabe hast, sitzt du am Feuer. Bei Regen erlischt es und brennt nach dem Schauer von selbst weiter.</p>
               <p>Unter „Ausbau“ verbesserst du mit Holz, Fisch und Münzen deine Ausrüstung und vergrößerst das Lager. Ab Lagerstufe 2 kannst du ein Gartenbeet anlegen, ab Stufe 4 ein Gewächshaus bauen. Währenddessen läuft deine Aufgabe weiter.</p>
-              <p>Auch wenn du das Spiel schließt, geht die Arbeit auf der Insel weiter. Bei deiner Rückkehr werden bis zu acht Stunden angerechnet.</p>
+            </details>
+            <details><summary>Die Zeit auf der Insel</summary>
+              <p>Unter „Spielstand“ wählst du, was während deiner Abwesenheit geschieht. Bei „Die Insel lebt weiter“ zählen bis zu acht Stunden pro Abwesenheit.</p>
+              <p>Bei „Gemeinsame Zeit“ bleibt die Insel stehen, sobald du den Tab wechselst, das Fenster minimierst oder das Spiel schließt. Auch auf einem zweiten Bildschirm läuft die sichtbare Insel ohne Eingaben weiter. Mit „Bei Rückkehr auf mich warten“ bestimmst du selbst, wann es weitergeht.</p>
+              <p>Mit der Pausentaste neben dem Spielmenü oder mit P hältst du in beiden Spielweisen die Zeit an. P funktioniert auch im Diorama. Deine laufende Aufgabe bleibt erhalten, selbst wenn du das Spiel schließt.</p>
             </details>
             <details><summary>Schlafzimmer und Energie</summary>
               <p>Über „Aufgaben“ oder die Wärterstube kommst du ins Schlafzimmer. Stelle an der Werkbank unter „Schlafzimmer“ Möbel her. Unter „Einrichten“ kannst du sie kostenlos aufstellen oder wegräumen. Sie verändern keine Erträge.</p>
@@ -265,7 +288,7 @@
               <p>Wenn du selbst aufwachst oder eine Aufgabe beginnst, bleibst du für den Rest dieser Nacht wach. Um 5 Uhr stehst du auf. Auch bei 10 % Leuchtkraft ohne Ölreserve wachst du auf. Wähle dann „Lampe warten“.</p>
             </details>
             <details><summary>Küstendienst</summary>
-              <p>Ab Lagerstufe 5 findest du unter „Ausbau“ → „Küste“ zwei Dienste. Setze Leuchttonnen für die Kutter, die Fisch bringen. Mit Proviant versorgst du die Flößer, die Holz liefern. Du kannst beide Dienste neben deiner Aufgabe nutzen, auch während deiner Abwesenheit.</p>
+              <p>Ab Lagerstufe 5 findest du unter „Ausbau“ → „Küste“ zwei Dienste. Setze Leuchttonnen für die Kutter, die Fisch bringen. Mit Proviant versorgst du die Flößer, die Holz liefern. Beide Dienste laufen neben deiner Aufgabe, solange die Inselzeit vergeht.</p>
               <p>Ein Kauf reicht für acht Stunden mit brennendem Leuchtfeuer. Pro Dienst kannst du bis zu 16 Stunden im Voraus bezahlen. Alle 24 Minuten legt ein Schiff des jeweiligen Dienstes an. Erlischt das Licht, pausieren die Fahrten, bis es wieder brennt.</p>
               <p>Was nicht ins Lager passt, bleibt an Bord. Im Logbuch zählt jede Ankunft, auch bei vollem Lager. Ins Fangbuch kommen nur Fische, die du selbst geangelt hast.</p>
             </details>

@@ -676,7 +676,35 @@ dialog :is(button,input,summary,select):focus-visible, #cards button:focus-visib
   h2 { font-size: 29px; background-image: linear-gradient(90deg,#142539 60%,#14253955 80%), url('./art/menu-coast.svg') }
   .book-tabs button, [role=tab] { font-size: 19px }
 }
-#storage, .offline-note { font-size: var(--caption); color: var(--muted); margin-top: 4px }
+#storage { font-size: var(--caption); color: var(--muted); margin-top: 4px }
+#island-time {
+  margin: 18px 0 0;
+  min-width: 0;
+  padding: 6px 10px 12px;
+  border: 1px solid var(--edge);
+  border-radius: 5px;
+  background: #0a162280;
+}
+#island-time legend {
+  padding: 0 6px;
+  font: 400 clamp(25px,2vw,32px)/1.1 var(--display);
+  color: var(--gold);
+}
+#island-time label { align-items: flex-start; padding: 9px; margin: 0; border-radius: 4px }
+#island-time label:hover { background: #243746 }
+#island-time label:has(input[type=radio]:checked) {
+  color: var(--gold);
+  background: #2a3840;
+  box-shadow: inset 0 0 0 1px var(--brass);
+}
+#island-time input { flex: none; margin: 2px 0 0 }
+#island-time small { display: block; font-size: var(--caption); font-weight: 600; color: var(--muted); line-height: 1.4 }
+#island-time #wait-option { margin-left: clamp(4px,3vw,31px); padding-bottom: 4px }
+#pause-dialog { width: min(94vw,390px); padding-inline: 20px; --gutter: 20px }
+#pause-dialog::backdrop { background: #040f205e }
+#pause-title { padding-right: 0; margin-bottom: 0 }
+#continue-watch { gap: 12px; margin-top: 16px }
+#continue-watch svg { width: 20px; color: var(--gold) }
 #storage.failed { color: #ffb6a8 }
 #last-save { display: inline-block; color: var(--gold); font-variant-numeric: tabular-nums }
 #game-stats {
@@ -746,7 +774,7 @@ dialog :is(button,input,summary,select):focus-visible, #cards button:focus-visib
   .wallet span { gap: 4px }
   #clock { font-size: 14px; margin-top: 5px; gap: 5px }
 }
-@media (max-width: 519px), (min-width: 720px) and (max-width: 825px), (max-width: 719px) and (max-height: 500px) {
+@media (max-width: 589px), (min-width: 720px) and (max-width: 940px), (max-width: 719px) and (max-height: 500px) {
   .activity { gap: 0 }
   #work { font-size: 0; gap: 0 }
   #work svg { display: block }
@@ -782,8 +810,15 @@ dialog :is(button,input,summary,select):focus-visible, #cards button:focus-visib
   #clock svg { width: 16px; height: 16px }
   #toast:not([hidden]) { gap: 6px; font-size: 12px; padding: 8px }
 }
-@media (max-width: 380px) {
+@media (min-width: 381px) and (max-width: 420px) {
+  .options button { width: 34px }
+  .options #zoom { width: 45px }
+  .toolbar .activity button { padding-inline: 1px }
+}
+@media (max-width: 380px), (min-width: 560px) and (max-width: 625px) and (max-height: 500px) {
   #sound { display: none }
+}
+@media (max-width: 380px) {
   header { padding: 7px 6px }
   #clock { font-size: 12px }
   .toolbar { font-size: 14px }
@@ -791,6 +826,16 @@ dialog :is(button,input,summary,select):focus-visible, #cards button:focus-visib
   .toolbar nav button { font-size: 20px }
   .toolbar svg { width: 17px; height: 17px }
   .options button { width: 36px }
+}
+@media (max-width: 360px) {
+  .options button { width: 32px }
+  .options #zoom { width: 44px }
+  .toolbar .activity button { padding-inline: 0 }
+  .activity .status img { width: 20px; height: 20px }
+  .activity { gap: 2px }
+}
+@media (min-width: 720px) and (max-width: 760px) {
+  nav svg { display: none }
 }
 @media (min-width: 560px) and (max-height: 500px) {
   main { --bar: 48px }

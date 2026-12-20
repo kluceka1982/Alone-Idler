@@ -50,6 +50,8 @@ export function createUI(state, actions) {
   $('.wallet').innerHTML = resources.map(key =>
     `<span id="${key}">${icon(key)}<b></b></span>`).join('')
   $('#settings').innerHTML = glyph('settings')
+  $('#pause').innerHTML = glyph('pause')
+  $('#continue-watch').insertAdjacentHTML('afterbegin',glyph('play'))
   $('#dialog-title').insertAdjacentHTML('afterbegin', glyph('settings'))
   $('#sun').innerHTML = icon('lantern')
   $('#journal').insertAdjacentHTML('afterbegin',glyph('book'))
@@ -590,7 +592,7 @@ export function createUI(state, actions) {
     if (!e.composedPath().includes(cards) && !e.target.closest('#tasks,#upgrades,#current,.respite')) closeMenu()
   })
   document.addEventListener('keydown',e => {
-    if (e.key === 'Escape') closeMenu()
+    if (e.key === 'Escape' && !state.paused) closeMenu()
   })
   for (const id of [...Object.keys(places),'current','tasks','upgrades']) $('#'+id).onclick = event => {
     opener = event.currentTarget

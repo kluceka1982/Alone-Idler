@@ -55,8 +55,8 @@ export function unavailable(state, key, weather = weatherAt(state.elapsed)) {
   return ''
 }
 
-// Only an explicit choice survives a reload. Poses never own a production
-// round and time can jump across a whole night without replaying scenes.
+// Poses never own a production round. Only a frozen watch needs the exact
+// timing of a pastime when the browser is closed.
 export function createLeisure(state, random = Math.random) {
   const cat=createCatLife(state)
   let current = null, lastInput = state.elapsed, ready = 0, badWeather = null
@@ -68,11 +68,11 @@ export function createLeisure(state, random = Math.random) {
     current = null
     badWeather = null
   }
-  function start(key, manual = true) {
+  function start(key, manual = true, saved) {
     if (state.task || unavailable(state,key)) return false
     const room=places[breaks[key].place].room
     cat.step(current)
-    const bedside=key==='lamplight' || (breaks[key].place==='sessel' &&
+    const bedside=saved ? saved.bedside===true : key==='lamplight' || (breaks[key].place==='sessel' &&
       (current?.place==='sessel' && current.key!=='lamplight' ? current.bedside : cat.chairTaken))
     clear()
     let minutes = Infinity
@@ -140,11 +140,28 @@ export function createLeisure(state, random = Math.random) {
     const pool = nearby.length && random() < .5 ? nearby : candidates
     start(pool[Math.floor(random()*pool.length)],false)
   }
-  function restore(report) {
-    const key=state.manualLeisure
-    if (key===undefined) return
-    delete state.manualLeisure
-    if (!report.slept && typeof key==='string' && Object.hasOwn(breaks,key)) start(key)
+  function snapshot() {
+    const activity=current && {key:current.key, since:current.since, until:current.until, bedside:current.bedside}
+    return {activity,cat:cat.snapshot(),lastInput,ready,badWeather}
   }
-  return { input, start, stop, step, restore, cat, get current(){ return current } }
+  function restore(report) {
+    const saved=(state.sharedTime || state.paused) && state.frozenScene
+    delete state.frozenScene
+    const activity=saved?.activity
+    const manual=state.manualLeisure!==undefined
+    const key=state.manualLeisure ?? activity?.key
+    delete state.manualLeisure
+    if (!report.slept && typeof key==='string' && Object.hasOwn(breaks,key) && start(key,manual,activity) &&
+        activity?.key===key && Number.isSafeInteger(activity.since) && activity.since>=0 && activity.since<=state.elapsed) {
+      current.since=activity.since
+      if (!manual && Number.isFinite(activity.until)) current.until=activity.until
+    }
+    if (saved) {
+      if (Number.isFinite(saved.lastInput)) lastInput=saved.lastInput
+      if (Number.isFinite(saved.ready)) ready=saved.ready
+      if (Number.isFinite(saved.badWeather)) badWeather=saved.badWeather
+      cat.restore(saved.cat,current)
+    }
+  }
+  return { input, start, stop, step, restore, snapshot, cat, get current(){ return current } }
 }

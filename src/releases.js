@@ -1,6 +1,11 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.27.0',
+    title: 'Die Insel wartet',
+    story: 'Heute habe ich die kleine Uhr in der Stube angehalten, bevor ich ging. Als ich wiederkam, hing derselbe Tropfen noch am Fensterbrett, und draußen stand die Sonne noch knapp über dem Meer.',
+  },
+  {
     version: '0.26.0',
     title: 'Die lange Wache',
     story: 'Ich habe die Uhr und die Bücher für eine Weile beiseitegelegt. Vom Fenster aus sah ich zu, wie das letzte Licht vom Steg wich und oben im Turm die Lampe ihren ersten Kreis zog.',

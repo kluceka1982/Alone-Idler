@@ -191,7 +191,7 @@ export function createAudio() {
   }
 
   function ambience(frame,pose,inside,catAction,bedroom=false) {
-    if(!loop) return
+    if(!loop || held) return
     const listening=inside && !bedroom && pose.indoor?.action==='record'
     if(record!==listening) {
       record=listening
@@ -308,13 +308,19 @@ export function createAudio() {
     tone.stop(start+duration)
   }
 
+  let held = false, nextPhrase, nextAt
+  function schedulePhrase() {
+    loop = setTimeout(() => music(nextPhrase), Math.max(0,nextAt-context.currentTime)*1000)
+  }
   function music(index = 0) {
     const now = context.currentTime
     const {next,seconds} = playPhrase(song,index,(pitch,offset,...voice) =>
       note(pitch,now+offset,...voice))
     // Leave 24–48 seconds for the island alone after the last note fades.
     const rest = next===0 && !record ? 24+Math.random()*24 : 0
-    loop = setTimeout(() => music(next),(seconds+rest)*1000)
+    nextPhrase = next
+    nextAt = now + seconds + rest
+    schedulePhrase()
   }
 
   function startTrack() {
@@ -347,6 +353,21 @@ export function createAudio() {
     if (loop) startTrack()
   }
 
+  // Web Audio freezes its own clock, but the phrase timer uses wall time.
+  // Resume the remaining notes and the gap before the next phrase together.
+  function hold(value) {
+    if (held === value) return
+    held = value
+    if (!loop) return
+    if (held) {
+      clearTimeout(loop)
+      context.suspend().catch(()=>{})
+    } else {
+      context.resume().catch(()=>{})
+      schedulePhrase()
+    }
+  }
+
   async function enable(on,levels) {
     clearTimeout(muteTimer)
     if (!on) {
@@ -371,11 +392,15 @@ export function createAudio() {
     nextShutter=context.currentTime+6+Math.random()*9
     nextHorn=context.currentTime+18
     startTrack()
+    if (held) {
+      clearTimeout(loop)
+      await context.suspend()
+    }
   }
 
   function effect(kind) {
     // Automatic task rewards can arrive in the middle of the quiet spell.
-    if (!loop || (kind==='collect' && (calm>0 || sleeping)) || (sleeping && kind==='bell')) return false
+    if (!loop || held || (kind==='collect' && (calm>0 || sleeping)) || (sleeping && kind==='bell')) return false
     if(kind==='gull') {
       playSample(sounds.gull,buses.feedback)
       nextGull=context.currentTime+18+Math.random()*34
@@ -389,5 +414,5 @@ export function createAudio() {
     pitches.forEach((pitch,i) => note(pitch,context.currentTime+i*0.12,1.1,0.065,0.025,'triangle',buses.feedback))
   }
 
-  return { enable, effect, ambience, setLevels, setMusic }
+  return { enable, effect, ambience, setLevels, setMusic, hold }
 }

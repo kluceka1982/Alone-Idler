@@ -39,8 +39,8 @@ const coast=new Set(['meadow','bench','pier','door','camp'])
 const bedroom=new Set(['nap','sleep','yarn','knee','quilt','basket','runner','drapes'])
 export const catRoom = place => coast.has(place)?'coast':bedroom.has(place)?'bedroom':'study'
 
-// The itinerary lives outside the save. Only island time, never a camera
-// change, can advance it. The cat uses its own random stream.
+// Only island time, never a camera change, can advance the itinerary.
+// A frozen watch can save the current visit and an outstanding invitation.
 export function createCatLife(state,roll) {
   const rand=random(state.elapsed+731)
   roll??=()=>rand(0,9999)/10000
@@ -133,6 +133,20 @@ export function createCatLife(state,roll) {
     if(!delay) step(scene)
     return delay?'Vielleicht kommt sie gleich.':'Die Katze hat dich gehört.'
   }
+  function restore(saved, scene) {
+    const known = key => typeof key === 'string' && (Object.hasOwn(invitations,key) ||
+      ['study','nap','quilt','paper','sails','camp','knee','sleep','clue'].includes(key))
+    const v = saved?.visit
+    if (!known(v?.place) || !Number.isSafeInteger(v.since) || v.since < 0 ||
+        v.since > state.elapsed || !Number.isFinite(v.until)) return
+    visit = {place:v.place, room:catRoom(v.place), since:v.since, until:v.until,
+      from:known(v.from) ? v.from : null, invited:v.invited===true}
+    if (known(saved.pending?.place) && Number.isFinite(saved.pending.at)) pending=saved.pending
+    if (Number.isFinite(saved.nextCall)) nextCall=saved.nextCall
+    if (Number.isFinite(saved.nextMeeting)) nextMeeting=saved.nextMeeting
+    lastModel=scene
+  }
   step()
-  return {step,invite,get visit(){return visit},get chairTaken(){return visit.place==='nap' || visit.place==='sleep'}}
+  return {step,invite,restore,snapshot:()=>({visit,pending,nextCall,nextMeeting}),
+    get visit(){return visit},get chairTaken(){return visit.place==='nap' || visit.place==='sleep'}}
 }

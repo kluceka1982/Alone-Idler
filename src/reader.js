@@ -26,7 +26,7 @@ export function createReader(dialog, reading, updateTabs, save) {
   }
 
   function checkVisible() {
-    if (!dialog.open || document.hidden || records.hidden) return
+    if (!dialog.open || document.hidden || records.hidden || document.getElementById('pause-dialog').open) return
     const top=textTop(), bottom=dialog.getBoundingClientRect().bottom
     let changed=false
     for (const el of records.querySelectorAll('[data-entry]')) {
@@ -54,6 +54,7 @@ export function createReader(dialog, reading, updateTabs, save) {
   dialog.addEventListener('scroll',schedule)
   dialog.addEventListener('toggle',schedule,true)
   document.addEventListener('visibilitychange',schedule)
+  document.getElementById('pause-dialog').addEventListener('close',schedule)
   window.addEventListener('resize',schedule)
 
   function anchors() {

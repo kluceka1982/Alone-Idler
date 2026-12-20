@@ -5,6 +5,20 @@ import { clock, upgrades, MAX_LEVEL } from './game/rules.js'
 const $ = selector => document.querySelector(selector)
 
 export function setupMenu(state, actions) {
+  const shared = $('#time-shared'), wait = $('#wait-on-return')
+  function showTime() {
+    shared.checked = state.sharedTime
+    $('#time-away').checked = !state.sharedTime
+    wait.checked = state.waitOnReturn
+    $('#wait-option').hidden = !state.sharedTime
+  }
+  $('#island-time').onchange = () => {
+    state.sharedTime = shared.checked
+    state.waitOnReturn = wait.checked
+    showTime()
+    actions.save()
+  }
+  showTime()
   const tabs = [...document.querySelectorAll('#guide [role=tab]')]
   const timeFormat = new Intl.DateTimeFormat('de-DE', { timeStyle:'medium' })
   const levels = Object.entries(upgrades).map(([key, upgrade]) => {

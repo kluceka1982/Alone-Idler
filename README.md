@@ -23,7 +23,11 @@ An der **Werkbank** baust du zum Beispiel ein Grammophon, einen Schaukelstuhl od
 
 Ein Inseltag dauert **24 Minuten**. Bei Ebbe findest du Muscheln im Watt, bei Hochwasser treibt Flaschenpost an den Steg. Dein Tagebuch führt dich zur nächsten Spur. Mit der Zeit baust du den Steg aus, legst einen Garten an und richtest die Stube ein.
 
-Das Spiel speichert automatisch in deinem Browser und rechnet pro Abwesenheit **bis zu acht Stunden** Fortschritt an. Vor einem Browser- oder Gerätewechsel kannst du deinen Spielstand exportieren und anschließend wieder importieren.
+Unter **Spielmenü → Spielstand → Die Zeit auf der Insel** wählst du, wann die Inselzeit vergeht. Bei **Die Insel lebt weiter** zählen wie bisher bis zu acht Stunden pro Abwesenheit. Mit **Gemeinsame Zeit** hält die Insel beim Tabwechsel, Minimieren oder Schließen an. Auf einem sichtbaren zweiten Bildschirm läuft sie ohne Eingaben weiter. Mit **Bei Rückkehr auf mich warten** setzt du deine Wache selbst fort.
+
+Mit der Pausentaste neben dem Spielmenü oder mit **P** hältst du die Insel jederzeit an. P funktioniert auch im Diorama. Eine manuelle Pause bleibt über das Schließen hinaus bestehen, bis du **Wache fortsetzen** wählst.
+
+Das Spiel speichert automatisch in deinem Browser. Vor einem Browser- oder Gerätewechsel kannst du deinen Spielstand samt Zeitmodus exportieren und anschließend wieder importieren.
 
 ## Techstack
 
@@ -51,7 +55,7 @@ npm run dev
 
 | Versionen | Meilensteine |
 | --- | --- |
-| 0.26 | Die lange Wache mit Diorama im Fenster oder Vollbild, Kamerawahl und einstellbarem Inselalltag |
+| 0.26–0.27 | Diorama im Fenster oder Vollbild, Kamerawahl, einstellbarer Inselalltag, gemeinsame Zeit und manuelle Pause |
 | 0.24–0.25 | Nebelbänke und Winterfronten, sechs neue Möbelstücke, Gewohnheiten und Spuren von Wärter und Katze |
 | 0.21–0.23 | Freie Stunden an der Küste und im Haus, Nahansichten des Wärters, Katzenwege und Einladungen |
 | 0.12–0.20 | Küstenstürme, Schnee, Jahreszeiten, Inselwunder, Lagerfeuer, Schlafzimmer mit Nachtmodus und Inselkalender |

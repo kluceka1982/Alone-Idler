@@ -8,6 +8,7 @@ import { readingState } from './reading.js'
 import { restDefaults, validRest } from './rest.js'
 import { releases } from '../releases.js'
 import { dioramaOptions } from './diorama.js'
+import { timeOptions } from './time.js'
 
 const SAVE_KEY = 'licht-ueber-der-see:v1'
 
@@ -22,7 +23,7 @@ export function migrate(data) {
   if (data.workshop === undefined) data = { ...data, workshop: null }
   if (data.surveys === undefined) data = { ...data, surveys: [] }
   if (data.campfire === undefined) data = { ...data, campfire: 0 }
-  return data.schema === base.schema ? { ...restDefaults, bedroom:false, gameVersion:'0.0.0', ...data } : null
+  return data.schema === base.schema ? { ...restDefaults, bedroom:false, gameVersion:'0.0.0', ...data, ...timeOptions(data) } : null
 }
 
 export function newGame(now) {
@@ -30,7 +31,7 @@ export function newGame(now) {
     ...base, ...restDefaults, bedroom:false, gameVersion:releases[0].version, savedAt: now, elapsed: 0, cycle: 0, surveys: [],
     wood: 12, fish: 5, coins: 24, light: 80, campfire: 0,
     levels: { axe: 0, pier: 0, lens: 0 },
-    task: null, progress: 0, sound: false,
+    task: null, progress: 0, sound: false, ...timeOptions(),
   }
 }
 
@@ -91,6 +92,7 @@ export function replacement(state, now, trial, imported) {
   const fresh = imported ?? (trial ? trialWatch(newGame(now)) : newGame(now))
   const { sound, motion, volumes } = state
   const result = { ...fresh, savedAt: now, sound, motion, volumes }
+  if (!imported) Object.assign(result, timeOptions({...state, paused:false}))
   if (typeof state.lightning === 'boolean') result.lightning = state.lightning
   if (typeof state.nightMode === 'boolean') result.nightMode = state.nightMode
   if (typeof state.autoLeisure === 'boolean') result.autoLeisure = state.autoLeisure
