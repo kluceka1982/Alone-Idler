@@ -1,6 +1,7 @@
 import './style.css'
 import './interface4.css'
 import { setupView } from './view.js'
+import { setupDiorama } from './diorama.js'
 import { load, save as persist, replacement } from './game/state.js'
 import { calendar } from './game/calendar.js'
 import { rememberWonder } from './game/wonders.js'
@@ -57,7 +58,10 @@ function tick() {
   const sleepSince = state.sleepSince
   const report = {}
   const gains = advance(state, now, report)
-  leisure.step(!!document.querySelector('dialog[open], #cards:not([hidden]), #decor:not([hidden])'),report,view.room)
+  // When the camera follows, the keeper can also choose another room.
+  const preferred=diorama.following && leisure.current ? null : view.room
+  leisure.step(!!document.querySelector('dialog[open], #cards:not([hidden]), #decor:not([hidden])'),report,preferred)
+  diorama.step()
   audio.setMusic(calendar(state.elapsed),state.sleepSince !== null)
   ui.update()
   ui.showGains(gains, offline ? report : null)
@@ -86,7 +90,9 @@ const view=setupView(state.journal?.inside===true,state.bedroom,open=>{
   state.bedroom=open
   save(state)
 })
+const diorama=setupDiorama(state,view,leisure,()=>save(state))
 const ui = createUI(state, {
+  diorama,
   view,
   leisure,
   relax(key) {

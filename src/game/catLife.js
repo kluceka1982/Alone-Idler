@@ -52,7 +52,7 @@ export function createCatLife(state,roll) {
     if(place==='chair' && scene?.room==='study') place=['write','chart','letters'].includes(scene.action)?'paper':'window'
     const since=state.elapsed
     const from=instant?null:visit?.place
-    const duration=(3+roll()*9)*60000
+    const duration=(3+roll()*9)*60000*(state.diorama?.tempo==='quiet'?1.5:1)
     visit={place,room:catRoom(place),since,from,invited,until:since+duration}
     pending=null
   }

@@ -1,11 +1,12 @@
+import { gestureAge } from '../game/diorama.js'
+
 // Object positions share the keeper's local pixel grid in both resolutions.
 // Several unequal intervals keep the hand gestures apart from the breathing.
 export function leisurePose(state,layout,scene,breath) {
   const { action, place, since } = scene
   const t = state.motion ? (state.elapsed-since)/1000 : 0
   if(action==='hammock') return {task:null,action,t,...layout.hammock}
-  const phase = t % 119
-  const age = phase < 29 ? phase : phase < 80 ? phase-29 : phase-80
+  const age = gestureAge(t,scene.tempo,false)
   const lift = age < 6 ? Math.sin(age*Math.PI/6)**2 : 0
   const jetty = place==='steg'
   const pose = {
@@ -28,6 +29,8 @@ export function leisurePose(state,layout,scene,breath) {
   } else {
     pose.handY-=Math.round(2*lift)
   }
+  // Glance up from the book or cup between hand movements.
+  if(scene.tempo==='lively' && age>13 && age<17) pose.look=Math.min(1,pose.look+1)
   return pose
 }
 

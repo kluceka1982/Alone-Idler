@@ -7,6 +7,7 @@ import { validSurveys } from './surveys.js'
 import { readingState } from './reading.js'
 import { restDefaults, validRest } from './rest.js'
 import { releases } from '../releases.js'
+import { dioramaOptions } from './diorama.js'
 
 const SAVE_KEY = 'licht-ueber-der-see:v1'
 
@@ -62,7 +63,7 @@ function valid(data) {
 }
 
 export function exportProgress(state, trial) {
-  const { sound, motion, lightning, nightMode, autoLeisure, manualLeisure, volumes, ...progress } = state
+  const { sound, motion, lightning, nightMode, autoLeisure, manualLeisure, diorama, volumes, ...progress } = state
   return JSON.stringify({ format: 'alone-v1', trial, progress })
 }
 
@@ -93,6 +94,7 @@ export function replacement(state, now, trial, imported) {
   if (typeof state.lightning === 'boolean') result.lightning = state.lightning
   if (typeof state.nightMode === 'boolean') result.nightMode = state.nightMode
   if (typeof state.autoLeisure === 'boolean') result.autoLeisure = state.autoLeisure
+  if (state.diorama) result.diorama = dioramaOptions(state.diorama)
   return result
 }
 
@@ -110,6 +112,7 @@ export function load(now,trial=false,restart=false) {
   try {
     const data = migrate(JSON.parse(localStorage.getItem(trial ? SAVE_KEY+':trial' : SAVE_KEY)))
     if (valid(data)) {
+      if (data.diorama!==undefined) data.diorama = dioramaOptions(data.diorama)
       if (data.reading !== undefined) data.reading = readingState(data.reading)
       restoreJournal(data)
       if (!validSurveys(data)) data.surveys = []

@@ -1,3 +1,5 @@
+import { gestureAge } from '../game/diorama.js'
+
 // The same head, hands and woollen sleeves, posed on each room's furniture grid.
 export const ink='#151424'
 const skin='#df8959', honey='#ffc082'
@@ -20,11 +22,11 @@ const hold=(t,a,b,c,d)=>ease((t-a)/(b-a))-ease((t-c)/(d-c))
 export function roomPose(scene,elapsed,motion,hornAt=-Infinity) {
   const {action,bedside}=scene
   const t=motion ? (elapsed-scene.since)/1000 : 0
-  const phase=t%141
-  const age=phase<34?phase:phase<92?phase-34:phase-92
+  const age=gestureAge(t,scene.tempo,true)
   const listening=action==='write' && motion && hornAt>=scene.since && elapsed-hornAt<7500
   const pause=listening?(elapsed-hornAt)/1000:age-14
-  const look=action==='watch'?1:action==='paint'?hold(age,0,.8,2.7,3.8):0
+  const glance=scene.tempo==='lively' && !listening && action!=='doze'?hold(age,10,11,12.5,13.5):0
+  const look=action==='watch'?1:action==='paint'?hold(age,0,.8,2.7,3.8):glance
   const brim=Math.max(look,hold(pause,1,1.3,5.6,6))
   const head=Math.max(look,hold(pause,1.5,2.4,5,5.8))
   const sip=action==='tea'?hold(age,2,4.4,6.3,8.5):0

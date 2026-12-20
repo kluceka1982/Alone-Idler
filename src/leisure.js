@@ -39,6 +39,7 @@ export function leisureMenu(cards,state,actions,invite) {
         '<span>'+item.name+'<small></small></span></button>').join('')+'</div>'
   }
   function render(tab) {
+    const delay=state.diorama?.delay??3
     place = tab === 'leisure' ? null : tab
     last = null
     cards.dataset.layout = place ? 'place' : 'leisure'
@@ -50,7 +51,7 @@ export function leisureMenu(cards,state,actions,invite) {
       '<div class="break-tools">'+
       (place ? '<button data-stop>Freizeit beenden</button><button data-duty="leisure">Alle Freizeitangebote</button>' :
         '<label><input id="auto-leisure" type="checkbox"> Automatischer Inselalltag</label>'+
-        '<p>Nach 3 Minuten ohne Eingabe wählt der freie Wärter selbst eine Pause. Er erholt sich wie beim Ausruhen.</p>')+
+        '<p>Nach '+delay+(delay===1?' Minute':' Minuten')+' ohne Eingabe wählt der freie Wärter selbst eine Pause. Wartezeit und Tempo stellst du im Spielmenü unter „Diorama“ ein.</p>')+
       '</div>'
     const toggle=cards.querySelector('#auto-leisure')
     if (toggle) {

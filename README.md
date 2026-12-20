@@ -13,7 +13,9 @@
 
 Wähle **Holz sammeln** oder **Fischen**. Der Wärter wiederholt die Aufgabe, bis du ihn stoppst, die Arbeit wechselst oder das Lager voll ist. Solange das Leuchtfeuer brennt, verdienst du Münzen. Mit **Lampe warten** bringst du es wieder auf volle Leuchtkraft.
 
-Über **Aufgaben → Freizeit** oder direkt an Bank und Steg kannst du den Wärter lesen, Tee trinken oder Pfeife rauchen lassen. In der Stube wählst du am Schreibtischstuhl oder am Fenster eine Beschäftigung. Oben liest er im roten Sessel oder auf der Bettkante, wenn die Katze schon im Sessel schläft. Nach drei Minuten ohne Eingabe sucht sich der freie, wache Wärter selbst einen Platz. Unter **Freizeit** kannst du die Automatik abschalten und die Ansicht wechseln.
+Über **Aufgaben → Freizeit** oder direkt an Bank und Steg kannst du den Wärter lesen, Tee trinken oder Pfeife rauchen lassen. In der Stube wählst du am Schreibtischstuhl oder am Fenster eine Beschäftigung. Oben liest er im roten Sessel oder auf der Bettkante, wenn die Katze schon im Sessel schläft. Nach standardmäßig drei Minuten ohne Eingabe sucht sich der freie, wache Wärter selbst einen Platz. Unter **Freizeit** kannst du die Automatik abschalten und die Ansicht wechseln.
+
+Über **Spielmenü → Diorama** blendest du die Anzeigen im Fenster oder im Vollbild aus. Die Kamera kann hier bleiben, selten wechseln oder dem Wärter folgen. Mit ← und → wechselst du selbst die Ansicht. Zum Zurückkehren genügt ein Klick, ein Tipp oder Esc. Im selben Menü stellst du Wartezeit, Tempo und Wetterdarstellung auch für das normale Spiel ein.
 
 Die Katze sucht sich selbst einen Platz an der Küste oder im Haus. Unter **Freizeit → Katze einladen** kannst du sie auch während der Arbeit locken. Probier im Schlafzimmer das rote Wollknäuel aus. Manchmal kommt sie gleich, manchmal lässt sie sich Zeit oder schläft weiter.
 
@@ -49,10 +51,10 @@ npm run dev
 
 | Versionen | Meilensteine |
 | --- | --- |
+| 0.26 | Die lange Wache mit Diorama im Fenster oder Vollbild, Kamerawahl und einstellbarem Inselalltag |
 | 0.24–0.25 | Nebelbänke und Winterfronten, sechs neue Möbelstücke, Gewohnheiten und Spuren von Wärter und Katze |
 | 0.21–0.23 | Freie Stunden an der Küste und im Haus, Nahansichten des Wärters, Katzenwege und Einladungen |
-| 0.19–0.20 | Lagerfeuer auf den Klippen, Schlafzimmer mit Nachtmodus und Inselkalender mit Mondphasen |
-| 0.12–0.18 | Küstenstürme, Schnee, jahreszeitliche Geräusche und seltene Inselwunder |
+| 0.12–0.20 | Küstenstürme, Schnee, Jahreszeiten, Inselwunder, Lagerfeuer, Schlafzimmer mit Nachtmodus und Inselkalender |
 | 0.1–0.11 | Erste Wache, Angeln, Wärterstube, Tagebuch, Spielstandsicherung, Garten, Küstendienst, Werkbank und Sammelbuch |
 
 Ein Klick auf die Versionsnummer im Spiel öffnet das [Insellogbuch](src/releases.js). Dort erzählt der Wärter von jeder neuen Version.

@@ -1,6 +1,11 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.26.0',
+    title: 'Die lange Wache',
+    story: 'Ich habe die Uhr und die Bücher für eine Weile beiseitegelegt. Vom Fenster aus sah ich zu, wie das letzte Licht vom Steg wich und oben im Turm die Lampe ihren ersten Kreis zog.',
+  },
+  {
     version: '0.25.0',
     title: 'Bewohnte Zimmer',
     story: 'Heute Abend habe ich den kleinen Schoner ins Licht gedreht und eine lose Leine festgezogen. Auf der Tischkante wanderte der Schatten der Segel hin und her. Unten auf dem Teppich ging ein Paar gelber Augen mit.',

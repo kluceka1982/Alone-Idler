@@ -1,5 +1,9 @@
 # Browserprüfungen und Bildvergleich
 
+## Die lange Wache
+
+`npm run check:diorama` prüft auf Desktop und Smartphone den bewussten Start, die Kamerawahl, das Lampenzeichen und die Rückkehr per Klick, Tipp und Escape. Auf dem Desktop prüft Chrome auch das Vollbild. Eine gesteuerte Uhr simuliert pro Format eine Stunde in Fünf-Sekunden-Schritten. Mit `-- --preview` entstehen zusätzlich Bilder im temporären Verzeichnis oder unter `PREVIEW_DIR`. Der Vergleich mit ausgeschalteter Automatik läuft in `test/diorama.test.js`.
+
 ## Bewohnte Zimmer
 
 `npm run check:graphics -- --home` vergleicht auf Desktop und Smartphone die leeren und vollständig eingerichteten Zimmer bei gleichem Licht. Der Test räumt jedes Stück einzeln weg und prüft, ob nach dem Aufstellen wieder dasselbe Bild erscheint. Er prüft beide Fenster und das Licht der Messinglampe. Die historischen Wetterbilder bleiben dem vollständigen Grafikvergleich vorbehalten.

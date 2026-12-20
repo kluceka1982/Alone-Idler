@@ -81,10 +81,12 @@ export function createLeisure(state, random = Math.random) {
       const roll = random()
       minutes = roll < .2 && !lastShort ? 3+random()*2 : roll < .7 ? 5+random()*4 : 9+random()*6
       lastShort = minutes < 5
+      if (state.diorama?.tempo==='quiet') minutes*=1.6
     }
     recent.unshift(key)
     recent.length = Math.min(2,recent.length)
-    current = { key, ...breaks[key], room, bedside, manual, since:state.elapsed, until:state.elapsed+Math.round(minutes*60000) }
+    current = { key, ...breaks[key], room, bedside, manual, tempo:state.diorama?.tempo,
+      since:state.elapsed, until:state.elapsed+Math.round(minutes*60000) }
     if (bedside && key!=='lamplight') current.status=({book:'Liest',doze:'Döst',sky:'Sitzt'})[key]+' am Bettrand'
     cat.step(current)
     return true
@@ -120,7 +122,7 @@ export function createLeisure(state, random = Math.random) {
       badWeather = null
       if (now < current.until) return
     }
-    if (blocked || now-lastInput < 180000 || now < ready) return
+    if (blocked || now-lastInput < (state.diorama?.delay??3)*60000 || now < ready) return
     // Leave the campfire and its cat together until the last ember.
     if (state.campfire) {
       if (!current?.manual) clear()

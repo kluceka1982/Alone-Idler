@@ -27,6 +27,7 @@ import { drawCamp } from './art/campfire.js'
 import { beam, createWaves, animate, drawSignals, shoreline, landingLight } from './art/motion.js'
 import { createSceneFrame, viewport } from './sceneFrame.js'
 import { createLayers } from './layers.js'
+import { weatherPicture } from './game/diorama.js'
 
 export async function createScene(canvas, state, controls, ambience, observe, leisure) {
   const app = new Application()
@@ -231,6 +232,7 @@ export async function createScene(canvas, state, controls, ambience, observe, le
     if (appearance() !== lastAppearance) rebuild()
     const current = frame.step(ticker.deltaMS,world,state)
     current.particleStep = current.sleeping ? 4 : particleStep(state.motion && ticker.started && !document.hidden ? ticker.elapsedMS : 0)
+    const picture=weatherPicture(current,state.diorama?.weather)
     const { time, light, rain, sky } = current
     world.x = current.x
     world.y = current.y
@@ -285,7 +287,7 @@ export async function createScene(canvas, state, controls, ambience, observe, le
     sun.alpha = sky.sunAlpha*sky.direct
     sun.position.set(Math.round(world.w*sky.sunX),
       Math.round(world.horizon-16-(world.horizon-16-world.noonY)*sky.elevation))
-    const sight=updateWeather(current,resolution)
+    const sight=updateWeather(picture,resolution)
     if (!inside) updateGround(current)
     const {pixels:sea,sprite:waterSprite}=water(resolution===4)
     animate(sea,world,mirror,current)
@@ -295,11 +297,11 @@ export async function createScene(canvas, state, controls, ambience, observe, le
     const journal=state.journal??{}
     west(sea,world,current,journal)
     if (state.buoys || state.provisions) shipping(sea,world,current,state)
-    bayFog(sea,world,current)
-    drawRain(sea,world,current,0)
-    drawRain(sea,world,current,1)
-    drawSnow(sea,world,current,0)
-    drawSnow(sea,world,current,1)
+    bayFog(sea,world,picture)
+    drawRain(sea,world,picture,0)
+    drawRain(sea,world,picture,1)
+    drawSnow(sea,world,picture,0)
+    drawSnow(sea,world,picture,1)
     const lights=signals(state,inside)
     if(lights) drawSignals(sea,world,bearings,lights,time)
     waterSprite.texture.source.update()
@@ -321,13 +323,15 @@ export async function createScene(canvas, state, controls, ambience, observe, le
     if(cat.makeRoom) pose.x-=cat.makeRoom
     const tracks=stepTracks(current,world.layout,pose,cat)
     current.traces=traces(current,pose,cat,pieces)
+    picture.traces=current.traces
+    picture.wetBoots=current.wetBoots
     const roomCat=cat.room===controls.room?cat:null
     const horn=ambience(current,pose,inside,roomCat?.action==='curl'?'sleep':roomCat?.action,upstairs)
     if (upstairs) {
       controls.positionWool(bedroom.layout,roomCat)
-      bedroom.draw(current,pieces,pose.indoor,roomCat)
+      bedroom.draw(picture,pieces,pose.indoor,roomCat)
     } else if (inside) {
-      room.draw(current,roomCat,journal.return!==undefined && !journal.cleared,journal,state.workshop,pose.indoor,horn)
+      room.draw(picture,roomCat,journal.return!==undefined && !journal.cleared,journal,state.workshop,pose.indoor,horn)
     } else {
       const {pixels:front,sprite:foreground}=particles(resolution===4)
       const brightness = current.date.season===3 ? 0 : moon.alpha*Math.max(0,1-rain*2)
@@ -338,7 +342,7 @@ export async function createScene(canvas, state, controls, ambience, observe, le
       driftLeaves(front,world,current,true)
       strand(front,world,current,journal)
       winterShore(front,world,current,tracks)
-      pierFog(front,world,current)
+      pierFog(front,world,picture)
       if (state.campfire) drawCamp(front,world,current)
       const {hammock,clearing}=world.layout
       if(pieces?.hammock?.shown) {
@@ -371,8 +375,8 @@ export async function createScene(canvas, state, controls, ambience, observe, le
       }
       if(roomCat) drawCoastCat(front,world,cat,time)
       fireflies(front,world,time,brightness,cutter.visible ? pose : null)
-      drawRain(front,world,current,2)
-      drawSnow(front,world,current,2)
+      drawRain(front,world,picture,2)
+      drawSnow(front,world,picture,2)
       foreground.texture.source.update()
     }
     const {wonder}=current

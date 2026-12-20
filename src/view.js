@@ -61,11 +61,11 @@ export function setupView(startInside=false,startBedroom=false,saveRoom) {
     apply()
     $('exit').click()
   }
-  function showBedroom(open) {
+  function showBedroom(open,remember=true) {
     $('bedroom').hidden=!open
     $('decor').hidden=true
     $('decorate').setAttribute('aria-expanded',false)
-    if (open !== startBedroom) {
+    if (remember && open !== startBedroom) {
       startBedroom=open
       saveRoom?.(open)
     }
@@ -79,8 +79,8 @@ export function setupView(startInside=false,startBedroom=false,saveRoom) {
     showBedroom(false)
     $('to-bedroom').focus({preventScroll:true})
   }
-  function changeView(inside) {
-    if (!inside) showBedroom(false)
+  function changeView(inside,remember=true) {
+    if (!inside) showBedroom(false,remember)
     $('entry').hidden=!inside
     world.inert=inside
     $('door').hidden=inside
@@ -164,6 +164,12 @@ export function setupView(startInside=false,startBedroom=false,saveRoom) {
   }
   return {
     positionDoor,positionWool,arrange,visibleArea,showCoast,
+    // A passing camera must not open the door in the story, clear the
+    // second cup, move keyboard focus or save an automatic bedroom visit.
+    frameRoom(room) {
+      changeView(room!=='coast',false)
+      if(room!=='coast') showBedroom(room==='bedroom',false)
+    },
     get feeding(){ return feedingAt((performance.now()-feedingStart)/1000,fish) },
     onChange(fn){onChange=fn},
     get inside(){ return !$('entry').hidden },

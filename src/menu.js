@@ -105,6 +105,7 @@ export function setupMenu(state, actions) {
   }
 
   return function openMenu(selected) {
+    actions.diorama.refresh()
     $('#save-error').textContent = ''
     $('#motion').checked = state.motion
     if (selected === $('#help-tab')) $('#income').parentElement.open = true

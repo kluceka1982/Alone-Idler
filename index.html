@@ -105,6 +105,10 @@
         <div id="cards" class="frame" hidden></div>
         <div id="toast" class="frame" role="status" hidden></div>
       </section>
+      <button id="leave-diorama" hidden aria-label="Diorama beenden und Bedienung einblenden">
+        <span id="diorama-hint" class="frame" role="status" hidden></span>
+        <span id="beacon-warning" hidden></span>
+      </button>
       <dialog id="calendar" class="frame" aria-labelledby="calendar-title">
         <form method="dialog">
           <button class="close" aria-label="Schließen"></button>
@@ -147,6 +151,7 @@
           <h2 id="dialog-title">Spielmenü</h2>
           <div role="tablist" aria-label="Spielmenü">
             <button type="button" role="tab" id="preferences-tab" aria-controls="preferences" aria-selected="true">Einstellungen</button>
+            <button type="button" role="tab" id="diorama-tab" aria-controls="diorama" aria-selected="false" tabindex="-1">Diorama</button>
             <button type="button" role="tab" id="save-tab" aria-controls="save-panel" aria-selected="false" tabindex="-1">Spielstand</button>
             <button type="button" role="tab" id="help-tab" aria-controls="help" aria-selected="false" tabindex="-1">Spielhilfe</button>
           </div>
@@ -170,6 +175,50 @@
                 <option value="4" selected>4× · Standard</option>
               </select>
             </label>
+          </section>
+          <section id="diorama" role="tabpanel" aria-labelledby="diorama-tab" hidden>
+            <div class="watch-intro">
+              <h3>Die lange Wache</h3>
+              <p>Die Insel läuft ohne Anzeigen weiter. Tippen, klicken oder Esc bringt die Bedienung zurück. Mit ← und → wechselst du die Ansicht.</p>
+            </div>
+            <div class="watch-start">
+              <button type="button" id="start-diorama">Diorama starten</button>
+              <button type="button" id="fullscreen-diorama">Im Vollbild starten</button>
+            </div>
+            <div class="watch-options">
+              <label>Kamera im Diorama
+                <select id="watch-camera" aria-describedby="camera-note">
+                  <option value="stay">Hier bleiben</option>
+                  <option value="rare">Selten wechseln</option>
+                  <option value="follow">Dem Wärter folgen</option>
+                </select>
+              </label>
+              <p id="camera-note"></p>
+              <label>Wetterdarstellung
+                <select id="watch-weather">
+                  <option value="soft">Sanft</option>
+                  <option value="natural">Natürlich</option>
+                  <option value="strong">Ausgeprägt</option>
+                </select>
+              </label>
+              <label>Tempo
+                <select id="watch-tempo">
+                  <option value="quiet">Sehr ruhig</option>
+                  <option value="calm">Ruhig</option>
+                  <option value="lively">Lebendig</option>
+                </select>
+              </label>
+              <label><input id="watch-auto" type="checkbox"> Automatischer Inselalltag</label>
+              <label>Pause nach letzter Eingabe
+                <select id="watch-delay">
+                  <option value="1">1 Minute</option>
+                  <option value="3">3 Minuten</option>
+                  <option value="5">5 Minuten</option>
+                  <option value="10">10 Minuten</option>
+                </select>
+              </label>
+              <p>Inselalltag, Tempo und Wetterdarstellung gelten auch im normalen Spiel. Arbeit und Schlaf haben Vorrang.</p>
+            </div>
           </section>
           <section id="save-panel" role="tabpanel" aria-labelledby="save-tab" hidden>
             <p>Letzte Speicherung <strong id="last-save"></strong></p>
@@ -195,7 +244,7 @@
             <p>Unter „Aufgaben → Freizeit“ oder direkt an Bank, Steg, Schreibtischstuhl, Stubenfenster und Sessel kannst du eine Pause wählen. Das offene Buch am Tisch führt zum Tagebuch. Schläft die Katze im Sessel, weicht der Wärter auf die Bettkante aus. Auch beim Dösen bleibt er wach.</p>
             <p>Unter „Freizeit → Katze einladen“ kannst du die Katze auch bei der Arbeit locken. Im Schlafzimmer genügt ein Tipp auf das rote Wollknäuel. Sie kommt gleich, später oder schläft weiter. Sie sucht sich auch bei ausgeschaltetem Inselalltag eigene Plätze.</p>
             <p>Aufgestellte Möbel aus der Werkbank eröffnen weitere Pausen und Katzenspiele. Am Schreibtisch kannst du den Schoner richten, Musik hören oder malen. Die Hängematte findest du bei den Kiefern. Nutzung und Aufstellen kosten nichts. Die Vögel brauchen kein Futter.</p>
-            <p>Nach drei Minuten ohne Eingabe sucht sich der freie Wärter selbst einen Platz, bevorzugt in deiner Ansicht. Laufende Arbeit und Schlaf haben Vorrang. Den automatischen Inselalltag kannst du unter „Freizeit“ abschalten.</p>
+            <p>Nach der eingestellten Wartezeit sucht sich der freie Wärter selbst einen Platz, bevorzugt in deiner Ansicht. Laufende Arbeit und Schlaf haben Vorrang. Im Spielmenü unter „Diorama“ wählst du die Wartezeit. Nur wenn du das Diorama startest, blenden sich die Anzeigen aus.</p>
             <details open><summary>Leuchtfeuer und Vorräte</summary>
               <p id="income"></p>
               <p>Unter „Aufgaben“ kannst du mit „Lampe warten“ die Leuchtkraft wieder auf 100 % bringen. Ist das Licht schon erloschen, zündest du es damit wieder an.</p>
