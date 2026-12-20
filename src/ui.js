@@ -398,6 +398,7 @@ export function createUI(state, actions) {
   }
 
   function update() {
+    $('#garten').hidden=!state.plot
     for (const [id,{piece}] of Object.entries(places)) {
       if (piece) $('#'+id).hidden=!placed(state,piece)
     }
@@ -463,7 +464,7 @@ export function createUI(state, actions) {
         }
       }
     }
-    const task = tasks[state.task], pause=actions.leisure.current
+    const task = tasks[state.task], pause=actions.leisure.scene
     const current = activity(state) ?? pause?.key ?? null
     const sleeping = current === 'sleep', energy = energyPercent(state)
     const status = sleeping ? 'Schläft · '+timerText(state.elapsed-state.sleepSince,false,Math.floor) : task?.name ?? pause?.status ?? 'Ruht sich aus'
@@ -596,7 +597,7 @@ export function createUI(state, actions) {
   })
   for (const id of [...Object.keys(places),'current','tasks','upgrades']) $('#'+id).onclick = event => {
     opener = event.currentTarget
-    if (opener.id==='current') showTab(actions.leisure.current?'leisure':'tasks')
+    if (opener.id==='current') showTab(actions.leisure.scene?'leisure':'tasks')
     else if (opener.id==='tasks' && tab==='leisure') closeMenu()
     else showTab(opener.id)
   }

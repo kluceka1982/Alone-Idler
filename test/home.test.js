@@ -24,7 +24,7 @@ test('the furnished house survives a backup and every optional break needs its o
   assert.deepEqual(importProgress(exportProgress(state,false),false),state)
   assert.equal(craft(state,'hammock'),false)
   const plain=newGame(0)
-  assert.equal(Object.values(breaks).filter(item=>!item.piece).length,14)
+  assert.equal(Object.values(breaks).filter(item=>!item.piece).length,23)
   const leisure=createLeisure(state)
   const before=structuredClone(state)
   for(const [key,item] of Object.entries(breaks)) {
@@ -149,4 +149,7 @@ test('cup rings, loose thread, the open book and chips fade without generating o
   assert.ok(sample(96000).ring<1)
   assert.deepEqual(sample(200000,'book'),{})
   assert.deepEqual(sample(800000),{})
+  step({elapsed:801000},{action:'carve'},{},pieces)
+  assert.equal(sample(802000).chips,1)
+  assert.equal(sample(803000,null,null,{wind:.8}).chips,undefined)
 })

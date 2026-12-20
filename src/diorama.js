@@ -34,7 +34,7 @@ export function setupDiorama(state,view,leisure,save) {
   const controls=[byId('view'),byId('trial'),document.querySelector('header'),byId('panel')]
   const automatic=byId('watch-auto'), fullscreen=byId('fullscreen-diorama')
   const settings=['delay','camera','tempo','weather']
-  const destination=()=>keeperRoom(state,leisure.current)
+  const destination=()=>keeperRoom(state,leisure.scene)
   let camera,hintTimer,ownsScreen=false,resuming=false
   warning.innerHTML=icon('lantern')+'<span>Lampe warten</span>'
   fullscreen.hidden=!document.fullscreenEnabled || !main.requestFullscreen
@@ -148,5 +148,9 @@ export function setupDiorama(state,view,leisure,save) {
   document.addEventListener('visibilitychange',()=>{
     if(camera && !document.hidden && !state.sharedTime) resuming=true
   })
-  return {refresh,step,get following(){return !!camera && state.diorama?.camera==='follow'}}
+  return {
+    refresh,step,
+    get following(){return !!camera && state.diorama?.camera==='follow'},
+    get roaming(){return !!camera && ['rare','follow'].includes(state.diorama?.camera)},
+  }
 }

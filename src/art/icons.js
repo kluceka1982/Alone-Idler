@@ -183,6 +183,87 @@ function lens(p) {
 }
 
 const painters = {
+  lookout({rect,poly,line}) {
+    poly(ink,7,30,10,9,22,9,25,30)
+    poly(cream,9,30,11,11,21,11,23,30)
+    rect(ink,8,7,16,11)
+    rect(yellow,10,8,12,8)
+    poly(rust,5,8,16,1,27,8)
+    rect(ink,15,8,2,9)
+    for(let x=4;x<30;x+=6) rect(brown,x,13,2,7)
+    for(const y of [12,18]) rect(ink,3,y,26,2)
+    line(rust,10,22,20,25,4)
+  },
+  binoculars({rect,oval,poly}) {
+    rect(amber,10,11,12,4)
+    for(const x of [8,24]) {
+      const a=x===8?11:21
+      rect(ink,a-4,4,8,10)
+      poly(ink,a-4,9,a+4,9,x+7,21,x-7,21)
+      rect(amber,a-4,8,8,2)
+      oval(ink,x,21,8)
+      oval(yellow,x,21,6)
+      oval('#295279',x,21,5)
+      oval('#89d8ec',x-1,20,3)
+      rect(cream,x-3,18,2,2)
+    }
+  },
+  stars({rect,oval}) {
+    oval(ink,16,16,15)
+    for(const [x,y,r] of [[11,12,7],[20,21,5],[23,8,3]]) {
+      rect(yellow,x-r,y-1,r*2+1,3)
+      rect(yellow,x-1,y-r,3,r*2+1)
+      rect(cream,x-2,y-2,5,5)
+    }
+  },
+  harmonica({rect,line}) {
+    rect(ink,1,12,30,14)
+    rect(brown,3,14,26,10)
+    for(const y of [12,22]) {
+      rect(silver,2,y,28,3)
+      rect('#6984a1',3,y+2,26)
+    }
+    for(let x=4;x<28;x+=4) rect(ink,x,16,2,5)
+    line(yellow,6,9,11,4,2)
+    line(yellow,19,8,23,3,2)
+  },
+  walk({rect,poly,line}) {
+    for(const [x,y] of [[2,3],[11,8]]) {
+      poly(ink,x,y,x+12,y,x+12,y+11,x+18,y+15,x+18,y+21,x,y+21)
+      rect(rust,x+2,y+2,8,16)
+      rect(brown,x+3,y+14,12,5)
+      rect(yellow,x+1,y+2,10,2)
+      line(amber,x+10,y+13,x+15,y+16,2)
+      rect(amber,x+1,y+18,16,1)
+    }
+  },
+  carve({poly,line,rect}) {
+    poly(ink,2,22,14,7,30,4,18,18,7,29)
+    poly(silver,14,10,28,6,17,17)
+    line(cream,18,15,26,8)
+    line(rust,4,23,13,12,5)
+    rect(yellow,7,23,2,2)
+    for(const x of [16,23]) line(amber,x,26,x+5,23,2)
+  },
+  blossoms(p) { painters.garden(p) },
+  shower({rect,line,poly}) {
+    poly(ink,1,14,14,3,30,14,30,17,1,17)
+    poly(rust,1,13,14,2,30,13)
+    rect(amber,2,13,28,2)
+    for(let x=7;x<31;x+=7) {
+      line('#649cce',x,19,x-3,26,3)
+      rect(silver,x-2,24,2,2)
+    }
+  },
+  warm({rect,oval,poly}) {
+    rect(ink,5,6,22,22)
+    rect(rust,3,4,26,3)
+    oval(brown,16,17,9)
+    poly(amber,10,21,15,10,17,16,21,12,22,21)
+    oval(cream,16,20,4,3)
+    for(const x of [8,15,22]) rect(ink,x,10,2,14)
+    rect(yellow,5,25,22,2)
+  },
   paw({oval}) {
     for (const [x,y,r] of [[5,13,3],[12,7,3],[20,7,3],[27,13,3],[16,21,7],[11,24,4],[21,24,4]]) {
       oval(ink,x,y,r+1)

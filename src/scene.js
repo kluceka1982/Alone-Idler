@@ -2,7 +2,7 @@ import { signalLayout } from './art/anchors.js'
 import { signals } from './game/watch.js'
 import { calendar } from './game/calendar.js'
 import { strand, west } from './art/discoveries.js'
-import { shipping } from './art/shipping.js'
+import { passingBoat, shipping } from './art/shipping.js'
 import { roomLayout } from './art/study.js'
 import { createInterior } from './art/interior.js'
 import { bedroomLayout, createBedroom } from './art/bedroom.js'
@@ -29,7 +29,7 @@ import { createSceneFrame, viewport } from './sceneFrame.js'
 import { createLayers } from './layers.js'
 import { weatherPicture } from './game/diorama.js'
 
-export async function createScene(canvas, state, controls, ambience, observe, leisure) {
+export async function createScene(canvas, state, controls, ambience, observe, leisure, diorama) {
   const app = new Application()
   await app.init({ canvas, preference: 'canvas', antialias: false, background: '#121a39' })
   app.ticker.maxFPS = 24
@@ -299,6 +299,7 @@ export async function createScene(canvas, state, controls, ambience, observe, le
     const sight=updateWeather(picture,resolution)
     if (!inside) updateGround(current)
     const {pixels:sea,sprite:waterSprite}=water(resolution===4)
+    const pose = keeperPose(state,world.layout,time,controls.feeding,current.fire,leisure.scene)
     animate(sea,world,mirror,current)
     seasonalLight(sea,world,current)
     drawWonder(sea,world,current)
@@ -306,6 +307,7 @@ export async function createScene(canvas, state, controls, ambience, observe, le
     const journal=state.journal??{}
     west(sea,world,current,journal)
     if (state.buoys || state.provisions) shipping(sea,world,current,state)
+    if (pose.action==='binoculars') passingBoat(sea,world,current,pose.passage)
     bayFog(sea,world,picture)
     drawRain(sea,world,picture,0)
     drawRain(sea,world,picture,1)
@@ -314,7 +316,6 @@ export async function createScene(canvas, state, controls, ambience, observe, le
     const lights=signals(state,inside)
     if(lights) drawSignals(sea,world,bearings,lights,time)
     waterSprite.texture.source.update()
-    const pose = keeperPose(state,world.layout,time,controls.feeding,current.fire,leisure?.current)
     // The keeper can come in while the camera is still on the coast.
     const now=current.elapsed
     if(current.wet && pose.indoor?.room==='study' && now>=lastOutside && now-lastOutside<1000) {
@@ -326,7 +327,7 @@ export async function createScene(canvas, state, controls, ambience, observe, le
       if(age<0 || age>=85000) wetBoots=null
       else current.wetBoots=wetBoots.wet*(1-age/85000)
     }
-    const visit=leisure.cat.step(leisure.current,current)
+    const visit=leisure.cat.step(leisure.scene,current)
     const pieces=state.workshop?.pieces
     const cat = stepCat(current,world,pose,visit,journal,pieces?.rug?.shown,pieces?.feeder?.shown)
     if(cat.makeRoom) pose.x-=cat.makeRoom
@@ -352,7 +353,7 @@ export async function createScene(canvas, state, controls, ambience, observe, le
       strand(front,world,current,journal)
       winterShore(front,world,current,tracks)
       pierFog(front,world,picture)
-      if (state.campfire) drawCamp(front,world,current)
+      if (state.campfire || pose.cliff) drawCamp(front,world,current,!!state.campfire)
       const {hammock,clearing}=world.layout
       if(pieces?.hammock?.shown) {
         front.ctx.save()
@@ -380,7 +381,7 @@ export async function createScene(canvas, state, controls, ambience, observe, le
         cutter.texture.source.update()
       } else if(pose.action!=='hammock') {
         drawKeeper(front,world,current,pose)
-        if(pose.task==='light') active.maskKeeper(front.ctx)
+        if(pose.task==='light' || pose.gallery) active.maskKeeper(front.ctx)
       }
       if(roomCat) drawCoastCat(front,world,cat,time)
       fireflies(front,world,time,brightness,cutter.visible ? pose : null)
@@ -389,7 +390,7 @@ export async function createScene(canvas, state, controls, ambience, observe, le
       foreground.texture.source.update()
     }
     const {wonder}=current
-    if(!upstairs && wonder?.alpha>=0.5 && journal[wonder.key]===undefined &&
+    if(!diorama.roaming && !upstairs && wonder?.alpha>=0.5 && journal[wonder.key]===undefined &&
        Math.abs(state.elapsed-lastProbe)>=200 && !document.hidden && !document.querySelector('dialog[open]')) {
       lastProbe=state.elapsed
       if(inSight(world,current,sight,controls)) observe(wonder.key)

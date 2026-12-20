@@ -1,6 +1,21 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.28.0',
+    title: 'Über die Insel',
+    story: 'Von der Galerie aus habe ich ein helles Segel mit dem Fernglas verfolgt, bis es hinter der Insel verschwand. Später saß ich auf dem Stumpf am Waldweg und schnitzte. Einen dünnen Span fand ich noch im Ärmel, als ich mir am Ofen die Hände wärmte.',
+  },
+  {
+    version: '0.27.2',
+    title: 'Sicher im Hafen',
+    story: 'Als die erste Böe über den Steg fuhr, hielt ich die Mütze fest und machte mich auf den Heimweg. Auch als kurz die Sonne durchkam, blieb ich am Stubenfenster. Dort zeichnete ich den Regenbogen über der Bucht in mein Tagebuch.',
+  },
+  {
+    version: '0.27.1',
+    title: 'Notizen am Rand',
+    story: 'Ich habe meine Aufzeichnungen über die stillen Stunden auf der Insel durchgesehen. Neben die Skizze der Bank habe ich mir eine Frage geschrieben. Wo sitze ich eigentlich, wenn der Regen quer über den Steg fegt?',
+  },
+  {
     version: '0.27.0',
     title: 'Die Insel wartet',
     story: 'Heute habe ich die kleine Uhr in der Stube angehalten, bevor ich ging. Als ich wiederkam, hing derselbe Tropfen noch am Fensterbrett, und draußen stand die Sonne noch knapp über dem Meer.',

@@ -4,6 +4,10 @@
 
 ## Ausgangsstand und Rückkehr
 
+Bei der Prüfung für „Sicher im Hafen“ wichen im Regenbild der Küste 47 Pixel am Desktop und 53 im Hochformat ab. Die Blütenblätter auf den nassen Bohlen und die Ringe im Wasser erklären die Abweichung vollständig. `npm run check:graphics -- --quick` zeichnet beide Bilder zusätzlich ohne diese Schicht und vergleicht sie bytegenau mit den ursprünglichen PNGs.
+
+Für Ansichten, die sich seit der Grafikabnahme verändert haben, enthält [diorama-hashes.json](diorama-hashes.json) die Prüfsummen aus dem Stand 0.27.1 vor der Korrektur, aufgenommen mit Chrome 159.0.8154.108. Der Vergleich prüft weiterhin beide Auflösungen und die ursprünglichen Zeit- und Wetterwerte. Die historischen Bilder und Prüfsummen bleiben erhalten. Schlüssel mit `4x-` beziehen sich auf die Reihe aus [figures-4x-hashes.json](figures-4x-hashes.json), die übrigen auf gleichnamige Bilddateien.
+
 Seit 0.20.19 hat das Schlafzimmer einen eigenen kleinen Ofen. Für die früher direkt mit PNGs verglichenen Schlafzimmerbilder in 1× und 4× prüft der Test nun die SHA-256-Werte der PNGs in [bedroom-hashes.json](bedroom-hashes.json). So bleiben die historischen Bilder erhalten. `--quick --rooms` erneuert die Werte für Desktop und Hochformat, `--quick --rooms --final` die für Querformat.
 
 Vor der ersten Grafikänderung war der Arbeitsbaum sauber. Der vollständige Stand von 0.20.5 ist unter Git-Commit `0517bc267096bbb3816abfe5e2261a0593f35f90` erhalten. Mit `git archive --format=zip --output=Alone-0.20.5.zip 0517bc2` lässt sich der Quellstand separat ausgeben. Die alten Vergleichsbilder und Prüfsummen bleiben erhalten.

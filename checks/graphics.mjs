@@ -13,11 +13,19 @@ const roomSamples=figureSamples || process.argv.includes('--rooms')
 const samplePrefix='/figures-4x-'
 const quick=process.argv.includes('--quick')
 const dir='checks/graphics'
+// Only frames changed since the historical PNGs and the 4× comparison.
+const dioramaFile=dir+'/diorama-hashes.json'
+const dioramaHashes=record?{}:JSON.parse(await readFile(dioramaFile))
 // Keep the original room images available for the historical comparison.
 const bedroomFile=dir+'/bedroom-hashes.json'
 const bedroomHashes=record?{}:JSON.parse(await readFile(bedroomFile))
 async function checkImage(path,bytes,update=false) {
   const file=path.slice(dir.length+1)
+  if(update || (roomSamples && file.includes('-bedroom-'))) delete dioramaHashes[file]
+  if(dioramaHashes[file]) {
+    assert.equal(createHash('sha256').update(bytes).digest('hex'),dioramaHashes[file],file)
+    return
+  }
   if(file.includes('-bedroom-')) {
     const hash=createHash('sha256').update(bytes).digest('hex')
     if(roomSamples) bedroomHashes[file]=hash
@@ -54,6 +62,7 @@ const server=await createServer({
         .replace('const current = frame.step(', 'const current = window.frame = frame.step(')
         .replace('world.x = current.x', 'window.sceneWorld = world; world.x = current.x')
         .replace('const sight=updateWeather(', 'const sight=window.sight=updateWeather(')
+        .replace('seasonalShore(front,world,current)', 'if(!window.historicalShore) seasonalShore(front,world,current)')
         .replace('animate(sea,world,mirror,current)', 'window.mirror=mirror; animate(sea,world,mirror,current)')
         .replace('const pose = keeperPose(', 'const pose = window.pose = keeperPose(')
         .replace('const cat = stepCat(', 'const cat = window.petPose = stepCat(')
@@ -109,6 +118,19 @@ async function capture(page,scene,room) {
     return {meta,png:canvas.toDataURL().split(',')[1],glass,controls,width:canvas.width,height:canvas.height,
       state:JSON.stringify(state),frame:JSON.stringify(frame),pose:JSON.stringify(window.pose),cat:JSON.stringify(window.petPose)}
   },{scene,room})
+}
+
+// Isolate the petals and puddle rings added after the original rain PNGs.
+async function checkHistoricalShore(page,file) {
+  const png=await page.evaluate(()=>{
+    const {ticker,canvas}=stageApp
+    ticker.speed=0
+    window.historicalShore=true
+    ticker.update(ticker.lastTime+100)
+    window.historicalShore=false
+    return canvas.toDataURL().split(',')[1]
+  })
+  assert.ok(Buffer.from(png,'base64').equals(await readFile(dir+'/'+file)),file)
 }
 
 // Three fishing phases, two axe positions, lamp, catch, camp and channel.
@@ -815,6 +837,7 @@ try {
             results.frames[file]=meta
             if(record) await writeFile(dir+'/'+file,bytes)
             else await checkImage(dir+'/'+file,bytes)
+            if(!record && scene[0]==='rain' && room==='coast') await checkHistoricalShore(page,file)
           } else {
             const {glass:originalGlass,...base}=originals.get(file)
             const {glass,...state}=info
@@ -871,19 +894,21 @@ try {
   else {
     assert.deepEqual(results.frames,JSON.parse(await readFile(dir+'/baseline.json')).frames)
     const path=dir+'/figures-4x-hashes.json'
-    if(!figureSamples) {
-      const expected=JSON.parse(await readFile(path))
-      for(const file of Object.keys(hashes)) {
-        if(file.includes('-coast-')?terrainSamples:roomSamples) expected[file]=hashes[file]
-      }
-      assert.deepEqual(hashes,expected)
+    const expected=JSON.parse(await readFile(path))
+    for(const file of Object.keys(hashes)) {
+      if(file.includes('-coast-')?terrainSamples:roomSamples) {
+        delete dioramaHashes['4x-'+file]
+        expected[file]=hashes[file]
+      } else if(dioramaHashes['4x-'+file]) expected[file]=dioramaHashes['4x-'+file]
     }
+    assert.deepEqual(hashes,expected)
     if(terrainSamples || roomSamples) await writeFile(path,JSON.stringify(hashes,null,2)+'\n')
     if(roomSamples && !quick) await writeFile(dir+samplePrefix.slice(0,-1)+'.json',JSON.stringify({
       chrome:results.chrome,performance:results.performance
     },null,2)+'\n')
   }
   if(roomSamples) await writeFile(bedroomFile,JSON.stringify(bedroomHashes,null,2)+'\n')
+  if(terrainSamples || roomSamples) await writeFile(dioramaFile,JSON.stringify(dioramaHashes,null,2)+'\n')
   if(!finalCheck && !homeCheck) console.log('OK',Object.keys(results.frames).length,'baseline frames',record?'':'+ 24 weather frames')
 } finally {
   await browser?.close()

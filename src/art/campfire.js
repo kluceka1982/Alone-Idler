@@ -145,7 +145,7 @@ export function fire(p,time,wind) {
   }
 }
 
-export function drawCamp(p,world,frame) {
+export function drawCamp(p,world,frame,stocked=true) {
   const {fire:lit,wind,snowCover}=frame
   const time=frame.motion ? frame.time : 0
   const {x,y}=world.layout.camp
@@ -162,6 +162,6 @@ export function drawCamp(p,world,frame) {
       smoke.oval(u<0.5?'#c5bfbd33':'#d6dbed15',drift,-16-31*u,2+(p.fine?u*4:Math.floor(u*4)),2)
     }
     fire(p,time,wind)
-  } else logs(p,false)
+  } else if(stocked) logs(p,false)
   p.ctx.restore()
 }

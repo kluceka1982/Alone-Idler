@@ -1,6 +1,9 @@
 import { islandSounds } from './ambience.js'
 import { playPhrase, songFor } from './music.js'
 import { roomPose } from './art/roomKeeper.js'
+import { harmonicaPeriod } from './game/leisure.js'
+
+const harmonicaNotes=[[1.5,62,.85],[2.5,66,.72],[3.3,69,1.3],[5,66,.65],[5.8,64,1.15]]
 
 // Fine taps on the pane give way to a denser, lower patter on the
 // windward glass. Leave space for the last drops at the eaves.
@@ -19,7 +22,7 @@ export function roomSounds({rain,wind,drips=0,storm=0,thunderstorm=0}) {
 export function createAudio() {
   let context, output, loop, outside, room, coast, background, musicLevel
   const buses = {}
-  let song = songFor({season:0,night:false}), track
+  let song = songFor({season:0,night:false}), track, accompaniment, lastReed
   let record=false
   const voices = new Set()
   let sea, breeze, shower, noise, lastCue, muteTimer
@@ -60,6 +63,8 @@ export function createAudio() {
       gain.connect(name==='music'?musicLevel:output)
       buses[name]=gain
     }
+    accompaniment=context.createGain()
+    accompaniment.connect(buses.music)
     background=context.createGain()
     background.connect(buses.environment)
     outside=context.createBiquadFilter()
@@ -165,6 +170,24 @@ export function createAudio() {
     const turn=reading && roomPose(scene,elapsed,motion).turn
     const seat=scene?.room ?? (pose.jetty || pose.task==='fish'?'pier':pose.task || (pose.atFire?'camp':'bench'))
     const continuous=elapsed>=lastFrame && elapsed-lastFrame<1000 && lastRoom===here
+    // Sample one note on the live island clock. Pauses, missed frames and
+    // a visit indoors must never queue a phrase for the return to the cliff.
+    const age=pose.action==='harmonica'?(elapsed-pose.since)/1000:-1
+    const phase=age%harmonicaPeriod
+    const playing=phase>=0 && phase<7.5 && !inside && !sleeping
+    fade(accompaniment.gain,playing?.12:1,.35)
+    if(playing) {
+      const reed=harmonicaNotes.find(([start])=>phase>=start && phase-start<.25)
+      if(reed) {
+        const [start,pitch,duration]=reed
+        const at=pose.since+(Math.floor(age/harmonicaPeriod)*harmonicaPeriod+start)*1000
+        if(lastReed!==at) {
+          lastReed=at
+          note(pitch,context.currentTime,duration,.064,.11,'triangle',buses.music)
+          note(pitch+12,context.currentTime,duration*.92,.022,.09,'sine',buses.music)
+        }
+      }
+    }
     if(!continuous || !reading || sleeping) {
       page?.stop()
       page=undefined
@@ -340,8 +363,8 @@ export function createAudio() {
       horn.frequency.value=960
       horn.Q.value=.55
       track.connect(horn)
-      horn.connect(buses.music)
-    } else track.connect(buses.music)
+      horn.connect(accompaniment)
+    } else track.connect(accompaniment)
     music()
   }
 

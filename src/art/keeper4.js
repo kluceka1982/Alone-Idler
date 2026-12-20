@@ -3,9 +3,10 @@ const amber='#d47b1f', gold='#ffbd47', sun='#ffe697'
 
 // The same cap, folded brim and silver beard seen from either side.
 // Transforms on this surface are in world units, including at the clearing.
-function profile({ctx,poly,rect,line,oval},x,y,size=1) {
+function profile({ctx,poly,rect,line,oval},x,y,size=1,tilt=0) {
   ctx.save()
   ctx.translate(x,y)
+  if(tilt) ctx.rotate(tilt)
   ctx.scale(size<0?-1:1,1)
   ctx.scale(Math.abs(size),Math.abs(size))
   oval(ink,0,0,5.75,5.25)
@@ -70,9 +71,10 @@ export function keeper4(p,pose) {
   const {rect,poly,oval,line,glow}=p
   const {task,breath,atFire,sweep}=pose
   const standing=task==='light'
-  const reach=pose.reach??0
-  const neck=standing?-1.5+sweep:-4.5-1.25*reach
-  const head=(standing?-24:-20)+breath+(standing?sweep:reach)-(pose.look??0)
+  const reach=task==='fish'?pose.reach:0
+  const rise=pose.rise??0
+  const neck=standing?-1.5+sweep:-4.5-1.25*reach+3*rise
+  const head=(standing?-24:-20)+breath+(standing?sweep:reach)-(pose.look??0)-Math.round(4*rise)
   if(task==='fish') {
     line('#804626',-3,head+5,-10,-14+breath,2.5)
     oval('#eead6b',-10,-13.75+breath,1.25,1.5)
@@ -97,6 +99,13 @@ export function keeper4(p,pose) {
     line(leather,-5,-19,-12,-23,3)
     line(gold,-5,-19,-12,-23,.75)
     oval('#eaa466',-12,-22,1.25)
+  } else if(rise) {
+    for(const {knee,foot,y} of pose.legs) {
+      line(ink,-2,-11,knee,-8,4.5)
+      line(ink,knee,-8,foot,y-4,4.5)
+      line('#484256',knee+1,-8,foot+1,y-4,2)
+      boot(p,foot,y)
+    }
   } else if(pose.jetty) {
     poly(ink,-11,-10,2,-12,4,-6,-6,-5,-11,-5)
     poly('#414253',-10,-9,0,-10,0,-7,-10,-6)
@@ -116,7 +125,7 @@ export function keeper4(p,pose) {
     boot(p,-10,0)
   }
   // Oilskin folds hang from the shoulder to the belt and over the hips.
-  const hem=standing?-7:-6
+  const hem=standing?-7:-6-rise
   poly(ink,neck-2,head+3,0,head-1,6,head+2,9,hem,-6,hem)
   poly('#9f4f20',neck-1.5,head+4,0,head,5,head+2,8,hem-1,-5,hem-1)
   poly(amber,1,head+.5,5,head+3,7,hem-2,3,hem-4,2,hem-2,-1,hem-2)
@@ -131,7 +140,7 @@ export function keeper4(p,pose) {
   rect('#eab15a',4,hem-2,1.5,1)
   poly('#6a2227',neck-1,head+4,2,head+1,5,head+3,neck,head+7)
   line('#dc5d32',neck,head+5,3,head+2,.75)
-  profile(p,neck,head)
+  profile(p,neck,head,1,pose.tilt)
   const hx=pose.handX??(standing?-14:task?-9:-10)
   const hy=pose.handY??(task?-12+breath:-8)
   if(standing) {
@@ -140,7 +149,8 @@ export function keeper4(p,pose) {
     poly('#fff1bc',hx-2.5,hy-3,hx+1.5,hy-3,hx-1,hy+2,hx-3,hy+1)
     line('#ffd880',hx-2,hy+1,hx-2,hy+3,.75)
   }
-  sleeve(p,1,head+5,standing?-5:-2.75-reach,standing?(head+hy)/2+6:-9.75,hx,hy)
+  const elbow=pose.action==='shower'?-9:pose.gallery?-6:-2.75-reach
+  sleeve(p,1,head+5,standing?-5:elbow,standing?(head+hy)/2+6:pose.gallery?-14:-9.75,hx,hy)
   if(atFire) {
     line('#ffaf47',-13,-2,-10,-2,.75)
     line('#ff9833',-10,-9,-10,-4,.75)

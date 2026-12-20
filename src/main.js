@@ -4,7 +4,7 @@ import { setupView } from './view.js'
 import { setupDiorama } from './diorama.js'
 import { load, save as persist, replacement } from './game/state.js'
 import { calendar } from './game/calendar.js'
-import { rememberWonder } from './game/wonders.js'
+import { rememberWonder, visibleWonder } from './game/wonders.js'
 import { advance, buy, selectTask, takeFish, addFirewood } from './game/rules.js'
 import { toggleSleep, wake } from './game/rest.js'
 import { absenceThreshold, prepareTime, continueWatch } from './game/time.js'
@@ -70,10 +70,14 @@ function tick() {
   const preferred=diorama.following && leisure.current ? null : view.room
   leisure.step(!!document.querySelector('dialog[open], #cards:not([hidden]), #decor:not([hidden])'),report,preferred)
   diorama.step()
+  // A travelling camera keeps watch over the whole island. Sample only
+  // this live instant, never the intervening time after a long absence.
+  const sighting = diorama.roaming && !document.hidden && !document.querySelector('dialog[open]') &&
+    rememberWonder(state,visibleWonder(state.elapsed))
   audio.setMusic(calendar(state.elapsed),state.sleepSince !== null)
   ui.update()
   ui.showGains(gains, offline ? report : null)
-  if (offline || sleepSince !== state.sleepSince || report.finished || report.tide || report.discovery || report.cutters || report.rafts || report.plan) save(state)
+  if (sighting || offline || sleepSince !== state.sleepSince || report.finished || report.tide || report.discovery || report.cutters || report.rafts || report.plan) save(state)
   if (!offline && report.discovery) ui.showMessage('Neu im Fangbuch · ' + report.discovery, 3500)
   if (!offline && report.finished) ui.showMessage(supplies[report.finished].name + ' fertig', 5000)
   if (wasLit && !state.light && !offline) ui.showMessage('Das Leuchtfeuer ist aus. Wähle unter „Aufgaben“ die Option „Lampe warten“.',5000)
@@ -249,4 +253,4 @@ window.addEventListener('pageshow', resume)
 
 createScene(document.querySelector('#scene'),state,view,audio.ambience,key=>{
   if(rememberWonder(state,key)) save(state)
-},leisure)
+},leisure,diorama)

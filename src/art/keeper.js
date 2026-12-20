@@ -80,10 +80,11 @@ function fishing(p,pose,{time,wind,swell,date}) {
 }
 
 // A low cap, shaded eye and drooping grey whiskers in left profile.
-function portrait(p,x,y) {
+function portrait(p,x,y,tilt) {
   const {ctx,rect,poly,line}=p
   ctx.save()
   ctx.translate(x,y)
+  if(tilt) ctx.rotate(tilt)
   poly(ink,-6,-3,5,-4,5,3,-2,8,-6,6)
   rect('#805443',-5,-1,6,5)
   rect('#ac7452',-5,1,3,2)
@@ -118,19 +119,22 @@ export function drawKeeper(p,world,frame,pose) {
   const {rect,line,oval,poly,ctx}=p
   const {task,breath}=pose
   const seated=task!=='light'
-  const head=(seated?-19:-24)+breath-(pose.look??0)
+  const rise=pose.rise??0
+  const head=(seated?-19:-24)+breath-(pose.look??0)-Math.round(4*rise)
   ctx.save()
   ctx.translate(world.x+pose.x,world.y+pose.y)
+  if(pose.right) ctx.scale(-1,1)
   // At the tower the waist-high rail is about ten world units tall.
   if(task==='light') ctx.scale(.625,.625)
-  if(pose.jetty) oval('#080d1a96',0,-6,9,1)
+  else if(pose.scale) ctx.scale(pose.scale,pose.scale)
+  if(pose.jetty) oval('#080d1a96',0,-6+6*rise,9,1)
   else if(pose.atFire) oval('#080d1a96',2,-5,8,1)
   else oval('#080d1a96',0,0,11,2)
   if(p.fine) {
     if(task==='fish') fishing(p,pose,frame)
     keeper4(p.fine,pose)
-    const reach=pose.reach??0
-    winterCoat(p,task==='light'?-1.5+pose.sweep:-4.5-1.25*reach,
+    const reach=task==='fish'?pose.reach:0
+    winterCoat(p,task==='light'?-1.5+pose.sweep:-4.5-1.25*reach+3*rise,
       head+(task==='light'?pose.sweep:reach-1),frame)
     if(pose.action) drawPastime(p,pose,frame)
     if(task==='feed') drawFeeding(p,pose)
@@ -144,7 +148,15 @@ export function drawKeeper(p,world,frame,pose) {
     rect('#4e3130',2,-6,2,6)
     fishing(p,pose,frame)
   }
-  if(pose.jetty) {
+  if(rise) {
+    for(const {knee,foot,y} of pose.legs) {
+      line(ink,-2,-10,knee,-8,4)
+      line(ink,knee,-8,foot,y-3,4)
+      line('#43475a',knee+1,-8,foot+1,y-3,2)
+      rect(ink,foot-2,y-2,7,3)
+      rect('#86563a',foot-2,y-2,3)
+    }
+  } else if(pose.jetty) {
     rect(ink,-10,-10,15,5)
     rect('#38404b',-9,-9,10,2)
     for (const x of [-4,-10]) {
@@ -170,7 +182,7 @@ export function drawKeeper(p,world,frame,pose) {
       rect(ink,x-2,-2,6,2)
     }
   }
-  const neck=seated?-4:-1
+  const neck=seated?-4+Math.round(3*rise):-1
   // Curved back and raised collar, with a thin strip of lantern light.
   poly('#0c1320',neck-2,head+2,1,head-1,6,head+3,9,-6,-5,-6)
   poly(coat,neck,head+2,1,head,5,head+3,7,-8,-4,-8)
@@ -181,13 +193,13 @@ export function drawKeeper(p,world,frame,pose) {
   rect('#161e29',-3,-8,9)
   poly('#652f2f',neck-1,head+4,4,head+1,3,head+5,neck,head+7)
   line('#9a5340',0,head+3,4,head+1)
-  portrait(p,neck-(task?0:1),head+(task||pose.action?0:1))
+  portrait(p,neck-(task?0:1),head+(task||pose.action?0:1),pose.tilt)
   winterCoat(p,neck-(task?0:1),head+(task||pose.action?0:1),frame)
 
   const handX=pose.handX ?? (seated?-10:-14)
   const handY=pose.handY ?? (task?-12+breath:-8)
-  const elbowY=seated?-11:Math.round((head+handY)/2)+7
-  const elbowX=seated?-3:-6
+  const elbowY=pose.gallery?-15:seated?-11:Math.round((head+handY)/2)+7
+  const elbowX=pose.action==='shower'?-9:seated?-3:-6
   if(!seated) {
     rect('#e7d4a9',handX-2,handY-3,5,6)
     p.glow(handX,handY,12,'#ffb73a80')

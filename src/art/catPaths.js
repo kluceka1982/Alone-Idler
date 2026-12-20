@@ -163,6 +163,7 @@ function play(cat,t,world,keeper,frame) {
   if(place==='door') {
     const winter=frame.date.season===3
     const reach=still ? .8 : smooth(cycle-1)-smooth(cycle-4)
+    if(keeper.action==='shower') cat.x-=15
     cat.x+=Math.round(reach*7)
     cat.paw=reach>.5
     cat.snow=winter && cycle<12

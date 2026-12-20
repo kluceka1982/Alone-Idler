@@ -269,7 +269,7 @@ export function createInterior(layout,layer,lightLayer) {
         front.oval('#632e1d',x,y-14,5,1)
       }
       if(second) steam(front,layout.second,layout.desk-17,frame.time+0.7,0.82)
-      const reflection=keeper(action,art.fine,layout.chair,layout.desk,1,p=>{
+      const reflection=keeper(action,art.fine,action==='warm'?layout.stove+16:layout.chair,layout.desk,1,p=>{
         drawStudyKeeper(p,layout,roomPose(scene,elapsed,frame.motion,hornAt),frame,cat)
       })
       drawGlass(frame,art.fine,reflection)

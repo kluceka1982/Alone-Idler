@@ -150,6 +150,8 @@ header #update {
 .spot { position: absolute; transform: translate(-50%,-50%); min-width: 44px; min-height: 36px }
 .spot:hover, .spot:focus-visible { box-shadow: 0 0 12px #ffbd5b88, inset 0 0 8px #fabb5355; outline: 2px solid #ffc26b }
 .spot:is(:hover,:focus-visible)::after { content: attr(title); position: absolute; bottom: calc(100% + 6px); background: #101725e6; border: 1px solid #ae8157; font: 400 20px var(--display); padding: 4px 10px; white-space: nowrap }
+#klippen::after, #waldweg::after, #kiefern::after { right: 0 }
+#ofen::after, #garten::after { left: 0 }
 #fenster:hover:not(:focus-visible) { box-shadow:none; outline:none }
 #fenster:hover:not(:focus-visible)::after { display:none }
 /* The left panes share the action. The scope and clues above them stay clickable. */

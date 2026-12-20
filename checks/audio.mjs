@@ -64,7 +64,7 @@ export async function checkAudio(page) {
       for(const [i,stop] of stops.entries()) {
         await stop
         if(i<3) {
-          check(delay===7200,'Spring phrase timing')
+          check(Math.abs(delay-7200)<0.001,'Spring phrase timing: '+delay)
           phrase()
           if(i===2) {
             const morning={...sunny,seasonal:seasonal(2115000).seasonal}
@@ -116,6 +116,18 @@ export async function checkAudio(page) {
           step(97200,false)
           step(97300,false)
           check(calls.filter(b=>b.duration===1.66).length===1,'Missing or repeated steps in snow')
+          const oscillator=context.createOscillator.bind(context)
+          let reeds=0
+          context.createOscillator=()=>{ reeds++; return oscillator() }
+          const play=(elapsed,inside=false)=>mix.ambience({...sunny,elapsed},{action:'harmonica',since:0},inside)
+          play(1500)
+          play(1600)
+          play(2500,true)
+          play(98000)
+          check(reeds===2,'Replayed a harmonica note, played indoors or skipped a rest')
+          play(169500)
+          check(reeds===4,'Missing second harmonica phrase')
+          context.createOscillator=oscillator
           check(mix.effect('bell'),'Feedback disabled in music rest')
         } else if(i===7+starts.length) {
           mix.setMusic({season:2,night:false})

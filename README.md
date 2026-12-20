@@ -13,7 +13,9 @@
 
 Wähle **Holz sammeln** oder **Fischen**. Der Wärter wiederholt die Aufgabe, bis du ihn stoppst, die Arbeit wechselst oder das Lager voll ist. Solange das Leuchtfeuer brennt, verdienst du Münzen. Mit **Lampe warten** bringst du es wieder auf volle Leuchtkraft.
 
-Über **Aufgaben → Freizeit** oder direkt an Bank und Steg kannst du den Wärter lesen, Tee trinken oder Pfeife rauchen lassen. In der Stube wählst du am Schreibtischstuhl oder am Fenster eine Beschäftigung. Oben liest er im roten Sessel oder auf der Bettkante, wenn die Katze schon im Sessel schläft. Nach standardmäßig drei Minuten ohne Eingabe sucht sich der freie, wache Wärter selbst einen Platz. Unter **Freizeit** kannst du die Automatik abschalten und die Ansicht wechseln.
+Über **Aufgaben → Freizeit** oder direkt am jeweiligen Ort wählst du eine Pause. Auf der Bank liest der Wärter, am Steg lässt er die Beine baumeln. Von der Turmgalerie aus verfolgt er ein Schiff durchs Fernglas. Auf den Klippen spielt er Mundharmonika oder schaut in die Sterne. Am Waldweg kannst du spazieren gehen und schnitzen, im Garten die Blüten betrachten.
+
+Bei Regen führt ein Klick auf die Stufen vor der Haustür unter das Vordach. Die Tür selbst führt in die Stube zum Ofen, zum Schreibtisch und ans Fenster. Oben liest der Wärter im roten Sessel oder auf der Bettkante, wenn die Katze schon im Sessel schläft. Nach standardmäßig drei Minuten ohne Eingabe sucht sich der freie, wache Wärter selbst einen Platz. Unter **Freizeit** kannst du die Automatik abschalten und die Ansicht wechseln.
 
 Über **Spielmenü → Diorama** blendest du die Anzeigen im Fenster oder im Vollbild aus. Die Kamera kann hier bleiben, selten wechseln oder dem Wärter folgen. Mit ← und → wechselst du selbst die Ansicht. Zum Zurückkehren genügt ein Klick, ein Tipp oder Esc. Im selben Menü stellst du Wartezeit, Tempo und Wetterdarstellung auch für das normale Spiel ein.
 
@@ -55,7 +57,7 @@ npm run dev
 
 | Versionen | Meilensteine |
 | --- | --- |
-| 0.26–0.27 | Diorama im Fenster oder Vollbild, Kamerawahl, einstellbarer Inselalltag, gemeinsame Zeit und manuelle Pause |
+| 0.26–0.28 | Sechs neue Freizeitorte, Diorama mit Kamerawahl, einstellbarer Inselalltag, gemeinsame Zeit und manuelle Pause |
 | 0.24–0.25 | Nebelbänke und Winterfronten, sechs neue Möbelstücke, Gewohnheiten und Spuren von Wärter und Katze |
 | 0.21–0.23 | Freie Stunden an der Küste und im Haus, Nahansichten des Wärters, Katzenwege und Einladungen |
 | 0.12–0.20 | Küstenstürme, Schnee, Jahreszeiten, Inselwunder, Lagerfeuer, Schlafzimmer mit Nachtmodus und Inselkalender |

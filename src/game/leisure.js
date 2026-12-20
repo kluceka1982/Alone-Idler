@@ -1,15 +1,21 @@
 import { weatherAt } from './weather.js'
 import { wouldSleep } from './rest.js'
 import { createCatLife } from './catLife.js'
-import { calendar } from './calendar.js'
+import { calendar, daylightAt } from './calendar.js'
 import { placed } from './workshop.js'
 
 export const places = {
   bank: { room:'coast', name:'Bank vor dem Haus' },
   steg: { room:'coast', name:'Am Steg' },
+  galerie: { room:'coast', name:'Turmgalerie' },
+  klippen: { room:'coast', name:'Auf den Klippen' },
+  waldweg: { room:'coast', name:'Waldweg' },
+  garten: { room:'coast', name:'Garten' },
+  haustuer: { room:'coast', name:'Unter dem Vordach' },
   kiefern: { room:'coast', name:'Zwischen den Kiefern', piece:'hammock' },
   tisch: { room:'study', name:'Schreibtisch' },
   fenster: { room:'study', name:'Stubenfenster' },
+  ofen: { room:'study', name:'Stubenofen' },
   sessel: { room:'bedroom', name:'Roter Sessel' },
   schaukelstuhl: { room:'bedroom', name:'Schaukelstuhl', piece:'rocker' },
 }
@@ -21,11 +27,20 @@ export const breaks = {
   read: { place:'bank', action:'read', name:'Draußen lesen', status:'Liest draußen' },
   jetty: { place:'steg', action:'sit', name:'Beine baumeln lassen', status:'Am Steg' },
   jettyPipe: { place:'steg', action:'pipe', name:'Pfeife rauchen', status:'Pfeife · Steg' },
+  lookout: { place:'galerie', action:'lookout', name:'Ausschau halten', status:'Auf der Galerie' },
+  binoculars: { place:'galerie', action:'binoculars', name:'Ein Schiff durchs Fernglas verfolgen', status:'Am Fernglas' },
+  stars: { place:'klippen', action:'stars', name:'Sterne betrachten', status:'Schaut zu den Sternen' },
+  harmonica: { place:'klippen', action:'harmonica', name:'Mundharmonika spielen', status:'Spielt Mundharmonika' },
+  walk: { place:'waldweg', action:'walk', name:'Spazieren gehen', status:'Auf dem Waldweg' },
+  carve: { place:'waldweg', action:'carve', name:'Auf dem Baumstumpf schnitzen', status:'Schnitzt am Waldweg' },
+  blossoms: { place:'garten', action:'blossoms', name:'Blüten betrachten', status:'Bei den Blüten' },
+  shower: { place:'haustuer', action:'shower', name:'Dem Regen lauschen', status:'Unter dem Vordach' },
   write: { place:'tisch', action:'write', name:'Einen Brief schreiben', status:'Schreibt einen Brief' },
   letters: { place:'tisch', action:'letters', name:'Alte Briefe lesen', status:'Liest Briefe' },
   chart: { place:'tisch', action:'chart', name:'Seekarte studieren', status:'Studiert die Karte' },
   deskTea: { place:'tisch', action:'tea', name:'Tee trinken', status:'Tee in der Stube' },
   watch: { place:'fenster', action:'watch', name:'Nach Schiffen Ausschau halten', status:'Am Fenster' },
+  warm: { place:'ofen', action:'warm', name:'Hände wärmen', status:'Am Stubenofen' },
   book: { place:'sessel', action:'read', name:'Ein Buch lesen', status:'Liest im Sessel' },
   doze: { place:'sessel', action:'doze', name:'Dösen', status:'Döst im Sessel' },
   sky: { place:'sessel', action:'watch', name:'In den Himmel schauen', status:'Schaut hinaus' },
@@ -37,21 +52,42 @@ export const breaks = {
   hammock: { place:'kiefern', piece:'hammock', action:'hammock', name:'In der Hängematte dösen', status:'Unter den Kiefern', fallback:'bench' },
 }
 
+export const retreatDelay = 20000
+export const pipeDuration = 120000
+export const harmonicaPeriod = 168
+
+function exposed({rain,storm,thunderstorm}) {
+  if (storm > .5 || thunderstorm > .5) return 'Nach dem Sturm'
+  return rain > .4 ? 'Nach dem Regen' : ''
+}
+
 export function unavailable(state, key, weather = weatherAt(state.elapsed)) {
   if (state.sleepSince != null || wouldSleep(state)) return 'Schlafenszeit'
   const { action, place, piece } = breaks[key]
   if (piece && !placed(state,piece)) return 'Erst aufstellen'
   if (key==='lamplight' && calendar(state.elapsed).hours<17) return 'Ab 17 Uhr'
   if (places[place].room !== 'coast') return ''
-  const { rain, snow, storm, thunderstorm } = weather
-  if (storm > .5 || thunderstorm > .5) return 'Nach dem Sturm'
+  const { rain, snow, fog, clouds } = weather
+  if (key==='blossoms' && !state.plot) return 'Erst ein Gartenbeet anlegen'
+  if (key==='shower') {
+    if (weather.storm>.5 || weather.thunderstorm>.5) return 'Nach dem Sturm'
+    return rain>.1 ? '' : 'Bei Regen'
+  }
+  const closed=exposed(weather)
+  if (closed) return closed
+  if (key==='stars' || key==='binoculars') {
+    const {hours,extension}=calendar(state.elapsed)
+    const {moonAlpha,sunAlpha}=daylightAt(hours,extension)
+    const hazy=fog>.3 || rain>.1 || snow>.1
+    if (key==='stars' && (moonAlpha<1 || clouds>.75 || hazy)) return 'Bei klarem Nachthimmel'
+    if (key==='binoculars' && (!sunAlpha || hazy)) return 'Tagsüber bei guter Sicht'
+  }
   if (key==='hammock') {
     const {season,hours}=calendar(state.elapsed)
     if (season>1 || hours<10 || hours>=18 || rain || snow || weather.fog || weather.wet>.25)
       return 'Trocken und warm · Frühling oder Sommer, 10–18 Uhr'
   }
-  if (rain > .4 && place === 'steg') return 'Nach dem Regen'
-  if ((action === 'read' || action === 'pipe') && (rain > .1 || snow > .1)) return 'Bei trockenem Wetter'
+  if (['read','pipe','carve','harmonica'].includes(action) && (rain > .1 || snow > .1)) return 'Bei trockenem Wetter'
   return ''
 }
 
@@ -59,22 +95,37 @@ export function unavailable(state, key, weather = weatherAt(state.elapsed)) {
 // timing of a pastime when the browser is closed.
 export function createLeisure(state, random = Math.random) {
   const cat=createCatLife(state)
-  let current = null, lastInput = state.elapsed, ready = 0, badWeather = null
+  let current = null, lastInput = state.elapsed, ready = 0, shelter = null
   let working = !!state.task, lastShort = false
   const recent = []
   const input = () => { lastInput = state.elapsed }
   function clear() {
     if (current?.manual) delete state.manualLeisure
     current = null
-    badWeather = null
   }
-  function start(key, manual = true, saved) {
-    if (state.task || unavailable(state,key)) return false
+  // The window replaces the idle bench, even with automatic leisure off.
+  // A brief clearing must not send him straight back outdoors.
+  function rest(weather, retreat=false) {
+    const now=state.elapsed
+    if (state.task || state.sleepSince!=null || (state.campfire && !weather.rain)) shelter=null
+    else if (retreat || exposed(weather)) {
+      shelter ??= { ...breaks.watch, key:'shelter', room:'study', status:'Schutz am Fenster', since:now }
+      shelter.clearSince=null
+    } else if (shelter) {
+      if (weather.rain>.1 || weather.snow>.1) shelter.clearSince=null
+      else shelter.clearSince ??= now
+      if (shelter.clearSince!=null && now-shelter.clearSince>=60000) shelter=null
+    }
+  }
+  function start(key, manual = true, saved, badWeather) {
+    if (state.task || (unavailable(state,key) && badWeather==null)) return false
     const room=places[breaks[key].place].room
+    const sit=saved ? saved.sit===true : current?.place!==breaks[key].place
     cat.step(current)
     const bedside=saved ? saved.bedside===true : key==='lamplight' || (breaks[key].place==='sessel' &&
       (current?.place==='sessel' && current.key!=='lamplight' ? current.bedside : cat.chairTaken))
     clear()
+    shelter=null
     let minutes = Infinity
     if (manual) state.manualLeisure=key
     else {
@@ -85,7 +136,7 @@ export function createLeisure(state, random = Math.random) {
     }
     recent.unshift(key)
     recent.length = Math.min(2,recent.length)
-    current = { key, ...breaks[key], room, bedside, manual, tempo:state.diorama?.tempo,
+    current = { key, ...breaks[key], room, bedside, manual, sit, tempo:state.diorama?.tempo, badWeather,
       since:state.elapsed, until:state.elapsed+Math.round(minutes*60000) }
     if (bedside && key!=='lamplight') current.status=({book:'Liest',doze:'Döst',sky:'Sitzt'})[key]+' am Bettrand'
     cat.step(current)
@@ -94,33 +145,50 @@ export function createLeisure(state, random = Math.random) {
   function stop() {
     input()
     clear()
+    rest(weatherAt(state.elapsed))
   }
   function step(blocked, report = {}, room = 'coast') {
-    cat.step(current)
+    cat.step(current ?? shelter)
     const now = state.elapsed
     if (working && !state.task) ready = now - (report.idle || 0) + 20000 + random()*20000
     working = !!state.task
-    if (report.slept) clear()
-    if (working || state.sleepSince != null || (state.autoLeisure === false && !current?.manual)) {
+    if (report.slept || working || state.sleepSince != null) {
       clear()
-      return
+      shelter=null
+      if (working || state.sleepSince != null) return
     }
+    const weather = weatherAt(now)
+    if (state.autoLeisure === false && !current?.manual) clear()
     if (current) {
-      if (unavailable(state,current.key)) {
+      if (unavailable(state,current.key,weather)) {
         if (current.piece && (!placed(state,current.piece) || current.room!=='coast')) {
-          if (!start(current.fallback,current.manual)) clear()
+          if (!start(current.fallback,current.manual)) stop()
           return
         }
-        badWeather ??= now
-        if (now-badWeather >= 20000) {
-          if (current.key==='hammock' && start('watch',current.manual)) return
+        current.badWeather ??= now
+        if (now-current.badWeather >= retreatDelay) {
+          // A passing ship can disappear in the fog without closing the gallery.
+          if (current.key==='binoculars' && !unavailable(state,'lookout',weather)) {
+            start('lookout',current.manual)
+            return
+          }
+          const needsRoof=current.key!=='stars' && current.key!=='shower'
           clear()
-          ready = now+60000
+          rest(weather,needsRoof)
+          ready=now+60000
         }
         return
       }
-      badWeather = null
+      current.badWeather = undefined
+      if (current.action==='pipe' && now-current.since>=pipeDuration) {
+        const key=current.place==='bank'?'bench':'jetty'
+        Object.assign(current,breaks[key],{key})
+        if (current.manual) state.manualLeisure=key
+      }
       if (now < current.until) return
+    } else {
+      rest(weather)
+      if (state.autoLeisure===false) return
     }
     if (blocked || now-lastInput < (state.diorama?.delay??3)*60000 || now < ready) return
     // Leave the campfire and its cat together until the last ember.
@@ -128,8 +196,8 @@ export function createLeisure(state, random = Math.random) {
       if (!current?.manual) clear()
       return
     }
-    const weather = weatherAt(now)
-    const choices = Object.keys(breaks).filter(k => !recent.includes(k) && !unavailable(state,k,weather))
+    const choices = Object.keys(breaks).filter(k => !recent.includes(k) &&
+      !(shelter && places[breaks[k].place].room==='coast' && k!=='shower') && !unavailable(state,k,weather))
     if (!choices.length) {
       ready = now+60000
       return
@@ -141,8 +209,8 @@ export function createLeisure(state, random = Math.random) {
     start(pool[Math.floor(random()*pool.length)],false)
   }
   function snapshot() {
-    const activity=current && {key:current.key, since:current.since, until:current.until, bedside:current.bedside}
-    return {activity,cat:cat.snapshot(),lastInput,ready,badWeather}
+    const activity=current && {key:current.key, since:current.since, until:current.until, bedside:current.bedside, sit:current.sit}
+    return {activity,cat:cat.snapshot(),lastInput,ready,badWeather:current?.badWeather,shelter}
   }
   function restore(report) {
     const saved=(state.sharedTime || state.paused) && state.frozenScene
@@ -151,17 +219,30 @@ export function createLeisure(state, random = Math.random) {
     const manual=state.manualLeisure!==undefined
     const key=state.manualLeisure ?? activity?.key
     delete state.manualLeisure
-    if (!report.slept && typeof key==='string' && Object.hasOwn(breaks,key) && start(key,manual,activity) &&
-        activity?.key===key && Number.isSafeInteger(activity.since) && activity.since>=0 && activity.since<=state.elapsed) {
+    const valid=at=>Number.isSafeInteger(at) && at>=0 && at<=state.elapsed
+    const frozen=activity?.key===key && valid(activity?.since)
+    const retreat=frozen && valid(saved.badWeather) && saved.badWeather>=activity.since &&
+      state.elapsed-saved.badWeather<retreatDelay && places[breaks[key]?.place]?.room==='coast' &&
+      !state.task && state.sleepSince==null && (!breaks[key].piece || placed(state,breaks[key].piece))
+    if (!report.slept && typeof key==='string' && Object.hasOwn(breaks,key) &&
+        start(key,manual,activity,retreat?saved.badWeather:undefined) && frozen) {
       current.since=activity.since
       if (!manual && Number.isFinite(activity.until)) current.until=activity.until
     }
     if (saved) {
       if (Number.isFinite(saved.lastInput)) lastInput=saved.lastInput
       if (Number.isFinite(saved.ready)) ready=saved.ready
-      if (Number.isFinite(saved.badWeather)) badWeather=saved.badWeather
-      cat.restore(saved.cat,current)
+      if (!current && valid(saved.shelter?.since)) {
+        rest(weatherAt(state.elapsed),true)
+        if (shelter) {
+          shelter.since=saved.shelter.since
+          if (valid(saved.shelter.clearSince)) shelter.clearSince=saved.shelter.clearSince
+        }
+      }
+      cat.restore(saved.cat,current ?? shelter)
     }
+    if (!current) rest(weatherAt(state.elapsed))
   }
-  return { input, start, stop, step, restore, snapshot, cat, get current(){ return current } }
+  return { input, start, stop, step, restore, snapshot, cat,
+    get current(){ return current }, get scene(){ return current ?? shelter } }
 }

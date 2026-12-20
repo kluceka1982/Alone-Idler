@@ -102,9 +102,40 @@ function mug(p,x,y,pose) {
   }
 }
 
+// A low wooden stool in front of the desk. In the mirrored pose both
+// palms face the grate, just outside the iron bars.
+function byStove(p,pose,frame) {
+  const {oval,rect,line}=p
+  const {breath,t}=pose
+  const rub=frame.motion && t%38<5 ? Math.sin(t*7) : 0
+  const reach=frame.motion?Math.sin(t*.65):.6
+  oval('#0b0c1b96',4,84,38,5)
+  for(const x of [-18,12]) {
+    rect(ink,x,30,9,54)
+    rect('#79432e',x+2,31,5,50)
+    line('#d28242',x+6,35,x+6,74)
+  }
+  rect(ink,-25,26,53,10)
+  rect('#9e5331',-23,28,49,6)
+  rect('#ffa456',-22,28,47,2)
+  seated(p,breath)
+  arm(p,jersey,13,-21+breath,24,7,48+reach*3,11+rub*4)
+  hand(p,50+reach*3,11+rub*4)
+  at(p,12+reach,-42+breath,()=>portrait(p,{head:0,brim:0,action:'warm'}))
+  arm(p,jersey,-7,-15+breath,9,15,43+reach*4,25-rub*5)
+  hand(p,46+reach*4,25-rub*5)
+  indoorLight(p,frame,false)
+  p.ctx.save()
+  p.ctx.globalCompositeOperation='source-atop'
+  p.glow(57,18,76,'#ff76267d')
+  for(const y of [10+rub*4,24-rub*5]) p.glow(52,y,13,'#ffbc588f')
+  p.ctx.restore()
+}
+
 export function drawStudyKeeper(p,l,pose,frame,cat) {
   const {oval,rect,line}=p
   const {action,head,breath,pen,sip,trace,t,lift}=pose
+  if(action==='warm') return at(p,64,0,()=>byStove(p,pose,frame),true)
   const book=l.book-l.chair
   const pause=cat?.letter
   const windowCat=cat?.place==='window' && action==='watch'

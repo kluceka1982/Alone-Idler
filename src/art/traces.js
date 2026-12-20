@@ -2,14 +2,14 @@
 export function createTraces() {
   let last, action, play, since={}
   return ({elapsed,snow,wind,sleeping},keeper,cat,pieces)=>{
-    const next=keeper.indoor?.key ?? keeper.task
+    const next=keeper.indoor?.key ?? keeper.action ?? keeper.task
     const here=cat.place
     if(sleeping || !(elapsed>=last && elapsed-last<8000)) since={}
     else {
       if(next!==action) {
         if(action==='deskTea') since.ring=elapsed
         if(action==='book' || action==='lamplight') since.book=elapsed
-        if(action==='wood') since.chips=elapsed
+        if(action==='wood' || action==='carve') since.chips=elapsed
         if(next==='deskTea') delete since.ring
         if(keeper.indoor?.place==='sessel') delete since.book
       }

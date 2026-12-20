@@ -1,5 +1,5 @@
 import { archX, windowScale } from './art/anchors.js'
-import { door } from './art/anchors.js'
+import { door, LAMP_Y } from './art/anchors.js'
 import { glyph } from './art/icons.js'
 import { feedingAt } from './art/gulls.js'
 
@@ -115,6 +115,11 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
     spot('bank',layout.benchX,10,layout.compact?25:32,21)
     spot('kiefern',layout.hammock.x,layout.hammock.y,layout.hammock.width,26)
     spot('steg',layout.end+20,81,43,25)
+    spot('galerie',0,LAMP_Y+8,54,24)
+    spot('klippen',layout.camp.x+11,layout.camp.y-4,51,29)
+    spot('waldweg',layout.clearing.x+6,layout.clearing.y+3,34,21)
+    spot('garten',layout.garden.x,6,layout.garden.width,27)
+    spot('haustuer',door.x+7,door.y+25,31,20)
     $('arch').style.left=archX(w)/w*100+'%'
     $('arch').style.top=(horizon-16)/h*100+'%'
     $('arch').style.width=32/w*100+'%'
@@ -143,6 +148,7 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
       return place('sessel',chair,seat-52*scale,86*scale,90*scale)
     }
     place('tisch',chair-4,desk+7,49,78)
+    place('ofen',layout.stove+6,floor-50,42,61)
     place('schoner',pane.x-25,floor-170,30,30)
     place('platte',layout.playerX,layout.playerY-14,30,30)
     place('staffelei',layout.easelX,layout.easelY-18,32,36)

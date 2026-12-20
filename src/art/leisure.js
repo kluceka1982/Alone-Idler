@@ -1,4 +1,40 @@
 import { gestureAge } from '../game/diorama.js'
+import { pipeDuration, retreatDelay } from '../game/leisure.js'
+import { door } from './anchors.js'
+import { drawOuting, outingPose, stance } from './outings.js'
+
+const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
+
+// Use the same landings as the steps and the cat. The route is sampled
+// afresh after a resize, with a shorter walk from the bench.
+function walkHome(pose,u) {
+  const route=pose.jetty ? [[-19,84],[42,50],[14,38]] : []
+  route.push([door.x,door.y+14])
+  let x=pose.x,y=pose.y,total=0
+  for(const [a,b] of route) {
+    total+=Math.hypot(a-x,b-y)
+    x=a
+    y=b
+  }
+  let distance=u*total
+  const stride=distance*.47
+  pose.step=Math.sin(stride)
+  pose.handX=-5+Math.round(4*pose.step)
+  pose.handY=-9
+  pose.jetty=false
+  for(const [a,b] of route) {
+    const dx=a-pose.x,dy=b-pose.y,length=Math.hypot(dx,dy)
+    if(distance<=length) {
+      pose.right=dx>0
+      pose.x+=Math.round(dx*distance/length)
+      pose.y+=Math.round(dy*distance/length-Math.abs(Math.cos(stride)))
+      break
+    }
+    pose.x=a
+    pose.y=b
+    distance-=length
+  }
+}
 
 // Object positions share the keeper's local pixel grid in both resolutions.
 // Several unequal intervals keep the hand gestures apart from the breathing.
@@ -6,6 +42,7 @@ export function leisurePose(state,layout,scene,breath) {
   const { action, place, since } = scene
   const t = state.motion ? (state.elapsed-since)/1000 : 0
   if(action==='hammock') return {task:null,action,t,...layout.hammock}
+  if(place!=='bank' && place!=='steg') return outingPose(state,layout,scene,breath,t)
   const age = gestureAge(t,scene.tempo,false)
   const lift = age < 6 ? Math.sin(age*Math.PI/6)**2 : 0
   const jetty = place==='steg'
@@ -31,6 +68,43 @@ export function leisurePose(state,layout,scene,breath) {
   }
   // Glance up from the book or cup between hand movements.
   if(scene.tempo==='lively' && age>13 && age<17) pose.look=Math.min(1,pose.look+1)
+  if(!state.motion) return pose
+
+  const weather=scene.badWeather==null ? 0 : (state.elapsed-scene.badWeather)/1000
+  const walk=jetty?8:3
+  const leave=retreatDelay/1000-walk
+  const rise=Math.max(scene.sit?1-ease(t/1.6):0,ease((weather-leave+2)/2))
+  if(action==='pipe') {
+    const out=Math.max(t-pipeDuration/1000+5,weather)
+    if(out>0) {
+      pose.ember=1-ease(out/2)
+      pose.lower=ease((out-2)/2)
+      const reach=ease(out/1.5)-pose.lower
+      pose.handX=-10-Math.round(7*reach)
+      pose.handY=-9-Math.round(4*reach)+breath
+      if(out>=4) pose.action='sit'
+    }
+  }
+  if(weather>0) {
+    // Secure the cap, plant both feet, then push off from the seat.
+    const hold=ease((weather-4)/1.2)-ease((weather-leave+3))
+    if(weather>=4) {
+      pose.action='sit'
+      pose.look=-Math.round(2*hold)
+      pose.handX=-9-Math.round(3*hold)
+      pose.handY=-9-Math.round(9*hold)
+    } else pose.look=Math.round(2*Math.sin(weather*Math.PI/4))
+    pose.swing=0
+  }
+  if(rise>0) {
+    pose.action='sit'
+    pose.look=0
+    pose.handX=Math.round(-9+6*rise)
+    pose.handY=-9
+    if(jetty) pose.y-=Math.round(8*rise)
+    if(weather>=leave) walkHome(pose,Math.min(1,(weather-leave)/walk))
+    Object.assign(pose,stance(rise,pose.step,jetty))
+  }
   return pose
 }
 
@@ -50,6 +124,9 @@ export function drawPastime(p,pose,frame) {
   const { rect, oval, poly, line, glow }=p
   const ink='#111322', paper='#ffe0a2'
   if (action==='pipe') {
+    const lower=pose.lower??0, ember=pose.ember??1
+    p.ctx.save()
+    p.ctx.translate(Math.round(7*lower),Math.round(5*lower))
     const y=-15+breath-look
     line(ink,-10,y,-17,y+2,1.5)
     line('#854d32',-11,y,-17,y+2,.75)
@@ -57,10 +134,12 @@ export function drawPastime(p,pose,frame) {
     rect(ink,-21,y-1,5,4)
     rect('#a04b26',-20,y,3,3)
     rect('#f6a142',-20,y,1,2)
+    p.ctx.globalAlpha=ember
     glow(-19,y-1,2+lift*2,'#ff934649')
     rect('#ff6929',-20,y-1,3,1)
     if (p.fine) p.fine.line('#ffdfa0',-20,y-1,-18,y-1,.5)
     if (frame.motion) smoke(p.fine??p,-19,y-2,age,frame.wind)
+    p.ctx.restore()
   } else if (action==='tea') {
     const x=handX-4,y=handY-2
     rect(ink,x,y,5,5)
@@ -83,5 +162,5 @@ export function drawPastime(p,pose,frame) {
       for (const y of [-12,-11]) p.fine.line('#ba8e64',-16,y,-13,y+1)
     }
     oval('#eab06b',handX,handY,1,1)
-  }
+  } else if(action!=='sit') drawOuting(p,pose,frame)
 }

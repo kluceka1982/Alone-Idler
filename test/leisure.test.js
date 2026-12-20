@@ -45,7 +45,8 @@ test('twenty minutes of leisure leave an identical game, including sleep, light,
   for (let now=0;now<=1200000;now+=1000) {
     tick(state,leisure,now)
     advance(control,now)
-    if (leisure.current && leisure.current!==scenes.at(-1)) scenes.push(leisure.current)
+    // Keep the original choice when a pipe gives way to quiet sitting.
+    if (leisure.current && leisure.current.since!==scenes.at(-1)?.since) scenes.push({...leisure.current})
     if (state.sleepSince!=null) assert.equal(leisure.current,null)
   }
   assert.deepEqual(state,control)
@@ -129,9 +130,96 @@ test('weather changes allow time to finish a gesture and delay the next choice',
   assert.ok(leisure.current)
   tick(state,leisure,90000)
   assert.equal(leisure.current,null)
+  assert.equal(leisure.scene.place,'fenster')
   assert.equal(unavailable(state,'jetty'),'Nach dem Regen')
-  assert.equal(unavailable(state,'tea'),'')
+  assert.equal(unavailable(state,'tea'),'Nach dem Regen')
+  assert.equal(unavailable(state,'tea',{rain:.2}),'')
   assert.equal(unavailable(state,'read',{storm:1}),'Nach dem Sturm')
+})
+
+test('storm retreat survives a frozen watch, a short clearing and disabled automation',()=>{
+  for(const key of ['bench','jetty']) for(const motion of [true,false]) {
+    let state={...newGame(0),elapsed:3340000,motion,sharedTime:true,autoLeisure:false,autoSleep:false}
+    let leisure=createLeisure(state)
+    const layout=viewport(390,844,1).layout
+    const sample=seconds=>{
+      tick(state,leisure,seconds*1000,true)
+      return keeperPose(state,layout,0,null,false,leisure.scene)
+    }
+    const reload=()=>{
+      state=JSON.parse(JSON.stringify({...state,frozenScene:leisure.snapshot()}))
+      leisure=createLeisure(state)
+      leisure.restore({})
+    }
+    assert.ok(leisure.start(key))
+    const sitting=sample(18)
+    const reaction=sample(24)
+    const walking=sample(37)
+    if(motion) {
+      assert.ok(reaction.handY<sitting.handY)
+      assert.ok(walking.x>sitting.x && walking.rise===1)
+    } else assert.deepEqual(walking,sitting)
+    reload()
+    assert.deepEqual(sample(37),walking)
+    assert.equal(sample(38).indoor.place,'fenster')
+    assert.equal(state.manualLeisure,undefined)
+    assert.equal(unavailable(state,key),'Nach dem Sturm')
+    assert.equal(leisure.start(key),false)
+    assert.equal(sample(140).indoor.room,'study')
+    reload()
+    assert.equal(sample(199).indoor.room,'study')
+    assert.equal(sample(200).x,layout.benchX)
+  }
+})
+
+test('shelter never replaces a task, a sleeping keeper or a burning campfire',()=>{
+  const state={...newGame(0),elapsed:3400000,autoSleep:false}
+  const leisure=createLeisure(state,()=>0)
+  leisure.step(false)
+  assert.equal(leisure.scene.room,'study')
+  leisure.stop()
+  assert.equal(leisure.scene.room,'study')
+  selectTask(state,'fish')
+  leisure.step(false)
+  assert.equal(leisure.scene,null)
+  selectTask(state,'fish')
+  state.sleepSince=state.elapsed
+  leisure.step(false)
+  assert.equal(leisure.scene,null)
+  state.sleepSince=null
+  state.campfire=60000
+  leisure.step(false)
+  assert.equal(leisure.scene.room,'study')
+  state.elapsed=3480000
+  leisure.step(false)
+  assert.equal(leisure.scene,null)
+  assert.equal(state.campfire,60000)
+})
+
+test('the pipe cools and is put away without restarting the same seat or the idle timer',()=>{
+  for(const [pipe,seat] of [['benchPipe','bench'],['jettyPipe','jetty']]) for(const manual of [true,false]) {
+    const state={...morning(),motion:true}
+    const leisure=createLeisure(state,()=>0)
+    assert.ok(leisure.start(pipe,manual))
+    const {since,until}=leisure.current
+    const pose=ms=>{
+      tick(state,leisure,ms)
+      return keeperPose(state,viewport(1440,900).layout,0,null,false,leisure.scene)
+    }
+    assert.ok(pose(500).rise>0)
+    const seated=pose(3000)
+    assert.equal(seated.action,'pipe')
+    assert.ok(pose(116000).ember<1)
+    assert.ok(pose(118000).lower>0)
+    const quiet=pose(120000)
+    assert.equal(quiet.action,'sit')
+    assert.equal(quiet.x,seated.x)
+    assert.equal(quiet.y,seated.y)
+    assert.equal(leisure.current.key,seat)
+    assert.equal(leisure.current.since,since)
+    assert.equal(leisure.current.until,until)
+    assert.equal(state.manualLeisure,manual?seat:undefined)
+  }
 })
 
 test('coastal poses align with their seats at both pier lengths and freeze in still mode',()=>{
@@ -140,6 +228,8 @@ test('coastal poses align with their seats at both pier lengths and freeze in st
     for (const [key,item] of Object.entries(breaks)) {
       if(places[item.place].room!=='coast') continue
       const state={...morning(),motion:false}, leisure=createLeisure(state)
+      state.elapsed=key==='shower'?75000:key==='stars'?0:990000
+      state.plot=2
       if(item.piece) {
         state.workshop={pieces:{[item.piece]:{shown:true}}}
         state.elapsed=990000
@@ -147,13 +237,91 @@ test('coastal poses align with their seats at both pier lengths and freeze in st
       assert.ok(leisure.start(key))
       const pose=()=>keeperPose(state,layout,0,null,false,leisure.current)
       const first=pose()
-      assert.equal(first.x,item.place==='kiefern'?layout.hammock.x:item.place==='bank'?layout.benchX:layout.end+19)
+      const positions={kiefern:layout.hammock.x,bank:layout.benchX,steg:layout.end+19,
+        galerie:-13,klippen:layout.camp.x+25,haustuer:-8,
+        garten:layout.garden.x+Math.round(layout.garden.width*.49),
+        waldweg:key==='carve'?layout.clearing.x+14:28+Math.round(Math.min(105,layout.clearing.x-14)*.56)}
+      assert.equal(first.x,positions[item.place],key)
       state.elapsed+=3000
       assert.deepEqual(pose(),first)
       state.motion=true
       assert.notDeepEqual(pose(),first)
     }
   }
+})
+
+test('the gallery, stars, garden and doorstep respect visibility, rain and construction',()=>{
+  const state={...morning(),elapsed:990000}
+  assert.equal(unavailable(state,'blossoms'),'Erst ein Gartenbeet anlegen')
+  for(const plot of [1,2]) assert.equal(unavailable({...state,plot},'blossoms'),'')
+  assert.equal(unavailable(state,'binoculars'),'')
+  assert.ok(unavailable(state,'binoculars',{fog:.85}))
+  assert.equal(unavailable(state,'lookout',{fog:.85}),'')
+  assert.ok(unavailable(state,'stars'))
+  assert.ok(unavailable(state,'shower'))
+  assert.equal(unavailable(state,'shower',{rain:1}),'')
+  assert.ok(unavailable(state,'shower',{rain:1,storm:.7}))
+  for(const key of ['lookout','binoculars','stars','harmonica','walk','carve','blossoms','shower']) {
+    assert.equal(unavailable({...state,plot:1},key,{thunderstorm:.9}),'Nach dem Sturm')
+  }
+  state.elapsed=0
+  assert.equal(unavailable(state,'stars'),'')
+  assert.ok(unavailable(state,'stars',{clouds:1}))
+  assert.ok(unavailable(state,'binoculars'))
+  assert.equal(unavailable(state,'warm',{storm:1}),'')
+})
+
+test('outings persist across reloads, cost nothing and stop for work or sleep',()=>{
+  for(const key of ['lookout','binoculars','stars','harmonica','walk','carve','blossoms','shower','warm']) {
+    const state={...morning(),autoSleep:false,plot:1,store:2,autoLeisure:false,
+      elapsed:key==='stars'?3000000:key==='shower'?75000:990000}
+    const control=structuredClone(state)
+    const leisure=createLeisure(state)
+    assert.ok(leisure.start(key),key)
+    tick(state,leisure,8000)
+    advance(control,8000)
+    const loaded=createLeisure(state)
+    loaded.restore({})
+    assert.equal(loaded.current.key,key)
+    assert.deepEqual(state,{...control,manualLeisure:key})
+    selectTask(state,'wood')
+    selectTask(control,'wood')
+    loaded.step(false)
+    assert.equal(loaded.current,null)
+    assert.deepEqual(state,control)
+    assert.ok(!loaded.start(key))
+    selectTask(state,'wood')
+    assert.ok(loaded.start(key))
+    state.sleepSince=state.elapsed
+    loaded.step(false)
+    assert.equal(loaded.scene,null)
+  }
+})
+
+test('the walk pauses at the bend, the mouth organ rests and the ship moves with island time',()=>{
+  const state={...morning(),motion:true,elapsed:990000}
+  const leisure=createLeisure(state)
+  const layout=viewport(1440,900).layout
+  const sample=t=>{
+    state.elapsed=leisure.current.since+t*1000
+    return keeperPose(state,layout,0,null,false,leisure.scene)
+  }
+  leisure.start('walk')
+  assert.ok(sample(10).x<sample(20).x)
+  assert.equal(sample(20).x,sample(50).x)
+  assert.ok(sample(60).x>sample(70).x)
+  leisure.start('harmonica')
+  assert.equal(sample(3).play,1)
+  assert.equal(sample(160).play,0)
+  assert.equal(sample(171).play,1)
+  leisure.start('binoculars')
+  assert.ok(sample(30).passage<sample(60).passage)
+  assert.ok(sample(30).gallery)
+  state.elapsed=5550000
+  leisure.step(true)
+  state.elapsed+=20000
+  leisure.step(true)
+  assert.equal(leisure.current.key,'lookout')
 })
 
 test('indoor poses survive storms and leave no duplicate on the coast',()=>{

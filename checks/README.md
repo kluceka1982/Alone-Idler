@@ -1,8 +1,14 @@
 # Browserprüfungen und Bildvergleich
 
+## Über die Insel
+
+`npm run check:outings` prüft die neun Beschäftigungen auf der Galerie, den Klippen, am Waldweg, im Garten, unter dem Vordach und am Stubenofen. Chrome bedient das Freizeitmenü und die Orte im Bild auf Desktop sowie im emulierten Hoch- und Querformat. Der Test prüft auch den Wechsel vom Angeln, die Kamerawahl und die Ruhepose in 1×. Mit `-- --preview` entstehen Bildausschnitte im temporären Verzeichnis oder unter `PREVIEW_DIR`. Die Tonfolge der Mundharmonika prüft `npm run check:scene`.
+
 ## Die lange Wache
 
-`npm run check:diorama` prüft auf Desktop und Smartphone den bewussten Start, die Kamerawahl, das Lampenzeichen und die Rückkehr per Klick, Tipp und Escape. Auf dem Desktop prüft Chrome auch das Vollbild. Eine gesteuerte Uhr simuliert pro Format eine Stunde in Fünf-Sekunden-Schritten. Mit `-- --preview` entstehen zusätzlich Bilder im temporären Verzeichnis oder unter `PREVIEW_DIR`. Der Vergleich mit ausgeschalteter Automatik läuft in `test/diorama.test.js`.
+`npm run check:diorama` prüft auf Desktop und Smartphone den bewussten Start, die Kamerawahl, das Lampenzeichen und die Rückkehr per Klick, Tipp und Escape. Auf dem Desktop prüft Chrome auch das Vollbild. Eine gesteuerte Uhr simuliert pro Format eine Stunde in Fünf-Sekunden-Schritten. Mit `-- --preview` entstehen zusätzlich Bilder im temporären Verzeichnis oder unter `PREVIEW_DIR`.
+
+Zwei weitere Durchläufe starten im Schlafzimmer mit „Dem Wärter folgen“. Beim Zugvogelschwarm zeigt eine Kamera das Schlafzimmer und die andere die Küste. Nach einer simulierten Stunde müssen die gespeicherten Spielstände samt Tagebuch bis auf den Schalter für den automatischen Inselalltag übereinstimmen. Die Sturmprobe verfolgt den Wärter von Bank und Steg bis ans Stubenfenster und prüft, dass er eine kurze Aufhellung abwartet.
 
 ## Bewohnte Zimmer
 

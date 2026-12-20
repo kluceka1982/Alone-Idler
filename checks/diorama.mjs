@@ -11,12 +11,95 @@ const server=await createServer({server:{host:'127.0.0.1',port:0,watch:null,hmr:
   name:'long-watch',
   transform(code,id) {
     if(id.endsWith('/src/main.js')) return code+'\nwindow.watch={state,view,leisure,tick}'
+    if(id.endsWith('/src/scene.js')) return code
+      .replace('const pose = keeperPose(', 'const pose = window.keeper = keeperPose(')
+      .replace('const current = frame.step(', 'const current = window.frame = frame.step(')
   },
 }]})
 await server.listen()
 let browser
+
+async function compareWatches(browser) {
+  const runs=[]
+  for(const autoLeisure of [true,false]) {
+    const page=await browser.newPage()
+    const errors=[]
+    page.on('pageerror',error=>errors.push(error.message))
+    await page.addInitScript(game=>{
+      window.now=0
+      Date.now=()=>window.now
+      localStorage.setItem('licht-ueber-der-see:v1',JSON.stringify(game))
+    },{...newGame(0),elapsed:640000,autoLeisure,bedroom:true,motion:true,oil:1,
+      journal:{map:1,inside:true},diorama:{camera:'follow',introduced:true}})
+    await page.goto(server.resolvedUrls.local[0])
+    await page.waitForFunction(()=>window.frame && watch.view.room==='bedroom')
+    await page.click('#settings')
+    await page.click('#diorama-tab')
+    await page.click('#start-diorama')
+    const advanceTo=ms=>page.evaluate(end=>{
+      while(window.now<end) {
+        window.now+=5000
+        watch.tick()
+      }
+    },ms)
+    await advanceTo(330000)
+    await page.waitForFunction(()=>frame.elapsed===970000 && frame.wonder?.key==='migration')
+    assert.equal(await page.evaluate(()=>watch.view.room),autoLeisure?'bedroom':'coast')
+    await advanceTo(3600000)
+    const saved=await page.evaluate(()=>{
+      window.dispatchEvent(new Event('pagehide'))
+      const {autoLeisure,...game}=JSON.parse(localStorage.getItem('licht-ueber-der-see:v1'))
+      return game
+    })
+    assert.ok(saved.journal.migration && saved.journal.rainbow && saved.slept)
+    runs.push(saved)
+    await page.close()
+    assert.deepEqual(errors,[])
+  }
+  assert.deepEqual(runs[0],runs[1])
+  console.log('OK matching saves after one hour following different rooms, including migration and rainbow')
+}
+
+async function checkStorm(browser) {
+  const page=await browser.newPage()
+  const errors=[]
+  page.on('pageerror',error=>errors.push(error.message))
+  await page.addInitScript(game=>{
+    window.now=0
+    Date.now=()=>window.now
+    localStorage.setItem('licht-ueber-der-see:v1',JSON.stringify(game))
+  },{...newGame(0),elapsed:3340000,autoSleep:false,autoLeisure:false,motion:true})
+  const sample=async seconds=>{
+    await page.evaluate(t=>{window.now=t*1000; watch.tick()},seconds)
+    await page.waitForFunction(t=>frame.elapsed===3340000+t*1000,seconds)
+    return page.evaluate(()=>window.keeper)
+  }
+  for(const [place,key] of [['bank','bench'],['steg','jetty']]) {
+    await page.goto(server.resolvedUrls.local[0])
+    await page.click('#'+place)
+    await page.click('[data-break='+key+']')
+    const seated=await sample(18)
+    assert.ok((await sample(24)).handY<seated.handY)
+    assert.ok((await sample(37)).x>seated.x)
+    assert.equal((await sample(38)).indoor.room,'study')
+    await sample(60)
+    await page.click('#bank')
+    assert.equal(await page.textContent('[data-break=bench] small'),'Nach dem Sturm')
+    await page.keyboard.press('Escape')
+    await page.click('#enter')
+    assert.equal((await sample(140)).indoor.place,'fenster')
+    assert.equal((await sample(195)).indoor.place,'fenster')
+    assert.equal((await sample(201)).indoor,undefined)
+  }
+  await page.close()
+  assert.deepEqual(errors,[])
+  console.log('OK bench and pier, weather gesture, walk home, shelter and clearing')
+}
+
 try {
   browser=await chromium.launch({channel:'chrome'})
+  await compareWatches(browser)
+  await checkStorm(browser)
   for(const [width,height] of [[1280,800],[320,568],[844,390]]) {
     const mobile=width<1000
     const page=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile})

@@ -91,6 +91,20 @@ function fishingBoat({rect, poly, line, glow, fine,ctx}, x, y, lit, fog) {
   }
 }
 
+// The distant sail belongs to the view from the gallery. It never docks.
+export function passingBoat(p,{horizon,layout},{time,fog,date},passage) {
+  const edge=layout.centre-(layout.compact?114:164)
+  const x=Math.round(-9+(edge+32)*passage)
+  const y=horizon+10+Math.round(date.drop*.4+Math.sin(time*1.6))
+  p.ctx.save()
+  p.ctx.translate(x,y)
+  p.ctx.scale(.62,.62)
+  fishingBoat(p,0,0,false,fog)
+  p.rect('#b5e3eb',-14,2,20)
+  p.rect('#88aecb',-22,3,6)
+  p.ctx.restore()
+}
+
 // Keep the channel below the arch and the western ruin, clear of the pier.
 export function shipping(p, {w,horizon}, {time, date, swell, fog=0}, state) {
   const x = archX(w), y = horizon + Math.round(date.drop * 0.6)
