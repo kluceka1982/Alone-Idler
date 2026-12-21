@@ -43,7 +43,11 @@ test('a full basket stops fishing until space is freed and fishing is selected a
   assert.ok(buy(state, 'pier'))
   assert.equal(advance(state, 16100).fish, 0)
   selectTask(state, 'fish')
-  assert.equal(advance(state, 24100).fish, 4)
+  assert.equal(advance(state, 24100).fish, 2)
+  advance(state,state.jobs.pier)
+  state.fish -= 4
+  selectTask(state,'fish')
+  assert.equal(advance(state,state.elapsed+8000).fish,4)
 })
 
 test('a full purse caps payouts without stopping other work', () => {
@@ -87,14 +91,19 @@ test('purchases deduct exact amounts, affect earnings and respect limits', () =>
   Object.assign(state, limits)
   assert.ok(buy(state, 'pier'))
   selectTask(state, 'fish')
-  assert.equal(advance(state, 13000).fish, 4)
+  assert.equal(advance(state, 13000).fish, 2)
+  advance(state,state.jobs.pier)
+  assert.equal(state.levels.pier,1)
   for (let i = 0; i < MAX_LEVEL; i++) {
     state.coins = limits.coins
     state.fish = limits.fish
     assert.ok(buy(state, 'lens'))
+    assert.equal(state.levels.lens,i)
+    advance(state,state.jobs.lens)
   }
   assert.equal(buy(state, 'lens'), false)
-  assert.equal(advance(state, 23000).coins, 12)
-  advance(state, 270000)
-  assert.equal(clock(state).day, 2)
+  state.light=100
+  state.coins=0
+  assert.equal(advance(state,state.elapsed+10000).coins,12)
+  assert.equal(clock({...state,elapsed:270000}).day,2)
 })

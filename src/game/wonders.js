@@ -98,14 +98,19 @@ function schedule(index,weather) {
   return sight
 }
 
-let lastIndex, sight
-export function wonderAt(elapsed) {
-  const index=Math.floor(elapsed/span)
-  if(index!==lastIndex) {
-    sight=schedule(index,weatherAt)
-    lastIndex=index
+// A replay may cross the next interval. Keep both natural slots handy so
+// that it can finish before another sketch appears, even on a slow device.
+const slots=new Map()
+function naturalSlot(index) {
+  if(!slots.has(index)) {
+    if(slots.size===2) slots.delete(slots.keys().next().value)
+    slots.set(index,schedule(index,weatherAt))
   }
-  return appearance(sight,elapsed)
+  return slots.get(index)
+}
+
+export function wonderAt(elapsed,replay) {
+  return appearance(replay,elapsed) ?? appearance(naturalSlot(Math.floor(elapsed/span)),elapsed)
 }
 
 function appearance(sight,elapsed) {
@@ -134,5 +139,84 @@ export function rememberWonder(state,key) {
   if(!key || state.journal?.[key]!==undefined || visibleWonder(state.elapsed)!==key) return false
   state.journal??={}
   state.journal[key]=state.elapsed
+  return true
+}
+
+export function toggleWonder(state,key) {
+  if(!Object.hasOwn(wonders,key) || state.journal?.[key]===undefined) return false
+  state.wonderRequests??={}
+  if(state.wonderRequests[key]===undefined) state.wonderRequests[key]=state.elapsed
+  else {
+    if(state.wonderReplay?.key===key && state.wonderReplay.start>state.wonderRequests[key]) delete state.wonderReplay
+    clearWonderRequest(state,key)
+  }
+  return true
+}
+
+export function clearWonderRequest(state,key) {
+  delete state.wonderRequests[key]
+  if(!Object.keys(state.wonderRequests).length) delete state.wonderRequests
+}
+
+function replaySlot(key,start) {
+  const {fits}=wonders[key]
+  if(!fits(conditions(start,weatherAt))) return
+  const index=Math.floor(start/span)
+  let until=start+40000
+  for(let i=index;i<=Math.floor(until/span);i++) {
+    const natural=naturalSlot(i)
+    if(!natural || natural.end<=start) continue
+    if(natural.start<=start) return
+    until=Math.min(until,natural.start)
+  }
+  let end=start
+  while(end+2000<=until && fits(conditions(end+2000,weatherAt))) end+=2000
+  if(end-start>=18000) return {key,start,end}
+}
+
+// Only the live watch can start a replay. Never spend a request during
+// offline progress or behind the book. An unsuitable request can wait.
+export function startWonderReplay(state) {
+  if(state.wonderReplay?.end<=state.elapsed) delete state.wonderReplay
+  if(state.wonderReplay || !state.wonderRequests) return
+  // Give rare weather windows the same priority as in the natural plan.
+  for(const key of Object.keys(wonders)) {
+    const at=state.wonderRequests[key]
+    if(at===undefined || at>=state.elapsed) continue
+    const replay=replaySlot(key,state.elapsed)
+    if(replay) {
+      state.wonderReplay=replay
+      return
+    }
+  }
+}
+
+// A natural return counts too, but never the sight already on screen
+// when the player opened the book and marked the sketch.
+export function requestedSight(state,key) {
+  const at=state.wonderRequests?.[key]
+  if(at===undefined) return false
+  const replay=state.wonderReplay
+  const slot=replay?.end>state.elapsed ? replay : naturalSlot(Math.floor(state.elapsed/span))
+  return slot?.key===key && slot.start>at && appearance(slot,state.elapsed)?.alpha>=0.5
+}
+
+export function restoreWonderRequests(state,data=state) {
+  const requests=data.wonderRequests, replay=data.wonderReplay
+  delete state.wonderRequests
+  delete state.wonderReplay
+  const known=(key,at)=>Object.hasOwn(wonders,key) && Number.isSafeInteger(at) &&
+    state.journal?.[key]<=at && at<=state.elapsed
+  if(requests!==undefined) {
+    if(!requests || typeof requests!=='object' || Array.isArray(requests) ||
+       !Object.entries(requests).every(([key,at])=>known(key,at))) return false
+    state.wonderRequests=requests
+  }
+  if(replay!==undefined) {
+    if(typeof replay?.key!=='string' || !known(replay.key,replay.start)) return false
+    const slot=replaySlot(replay.key,replay.start)
+    if(!slot || slot.end!==replay.end) return false
+    if(slot.end>state.elapsed) state.wonderReplay=slot
+  }
   return true
 }

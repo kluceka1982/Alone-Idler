@@ -181,13 +181,19 @@ try {
       advance(state,state.savedAt+6000)
       selectTask(state,'light')
       const lit=brightness()
-      if(!(lit>dark && buy(state,'lens') && brightness()>lit)) throw Error('Lantern brightness mismatch')
+      if(!(lit>dark && buy(state,'lens'))) throw Error('Lens construction unavailable')
+      const charge=state.light
+      advance(state,state.savedAt+state.jobs.lens-state.elapsed)
+      state.light=charge
+      const improved=brightness()
+      state.levels.lens=0
+      if(!(improved>brightness())) throw Error('Lantern brightness mismatch')
     })
     await page.evaluate(() => {
       const state = window.gameState
       state.motion = false
       const frame = (plot,building) => {
-        Object.assign(state,{plot,readyAt:building ? state.elapsed+10000 : null})
+        Object.assign(state,{plot,jobs:building ? {[plot?'greenhouse':'garden']:state.elapsed+10000} : {}})
         app.ticker.update(app.ticker.lastTime+100)
         return app.canvas.toDataURL()
       }

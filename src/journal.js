@@ -2,7 +2,7 @@ import { calendar, fishKey, moons, seasons, species, tides, yearOf } from './gam
 import { album, albumStatus, collectFind, findEntries } from './game/collections.js'
 import { sketchCoast, surveyChoices, surveySubject } from './game/surveys.js'
 import { albumDrawing, collectionPage, surveyCard, surveyPage, surveyShelf, wonderPage } from './album.js'
-import { wonders } from './game/wonders.js'
+import { toggleWonder, wonders } from './game/wonders.js'
 import { completedPlans, planEntry, yearLabel, yearSummary } from './workshop.js'
 import { isFull, releaseFish } from './game/rules.js'
 import { available, chapters, chapterStep, nextStep, investigate, plants, traceKey } from './game/chapters.js'
@@ -40,6 +40,12 @@ const entries={
   picture:['Der schmale Rahmen','Auf meinem Küstenbild ziehen zwei Möwen ihre Kreise. Eine davon wäre beinahe unter dem Rahmen verschwunden. Ich habe ihn noch einmal schmaler gehobelt.'],
   nightstand:['Zwei Schubladen','Der Nachttisch ist fertig. Mit einem Rest Kerzenwachs habe ich die Leisten eingerieben, und nun gleiten beide Schubladen fast lautlos auf.'],
   ...Object.fromEntries(species.map((name,i)=>[fishKey(i),[name,firstCatches[name],'Fische','Fischersteg',name]])),
+  shelter:['Unter dem Dach','Vorhin habe ich die letzten Scheite unter das neue Dach am Waldweg geschoben. Eines war zu lang. Jetzt liegt es quer vor den anderen und hält sie an ihrem Platz.'],
+  rack:['Silberne Reihe','Die Fische hängen zum Trocknen am Steg. Wenn der Wind vom Land her weht, drehen sie mir alle auf einmal ihre silberne Seite zu.'],
+  barrel:['Unter der Traufe','Ich habe das Fass so lange hin und her gerückt, bis die Rinne genau über der Öffnung endete. Jetzt fehlt mir nur noch ein ordentlicher Schauer.'],
+  vane:['Über dem First','Vom Steg aus kann ich den Pfeil auf dem Dach gut erkennen. Heute habe ich auf dem Heimweg dreimal nach oben geschaut.'],
+  lamps:['Die letzte Stufe','Von der Tür aus sehe ich die kleinen Laternen an der Treppe. Die unterste steht genau an der Stufe, auf der ich im Dunkeln immer mit der Stiefelspitze hängen blieb.'],
+  hut:['Drei freie Plätze','In der kleinen Hütte am Weg habe ich das untere Brett ein Stück versetzt. Nun passen drei Kannen Öl nebeneinander darauf.'],
   garden:['Die erste Furche','Im Windschatten der Hütte ließ sich die erste Furche gut ziehen. Die Erde ist dort so schwarz, dass mir die beiden grünen Spitzen gleich aufgefallen sind. Als ich mich hinkniete, um sie genauer anzusehen, musste ich sie zwischen den Erdkrümeln erst wieder suchen.'],
   greenhouse:['Hinter Glas','Die letzte Scheibe im Dach hat mich einige Mühe gekostet. Als sie endlich saß, bin ich eine Weile im Gewächshaus geblieben. Durch das Glas konnte ich sehen, wie sich das Gras im Wind flach auf die Erde legte. Hier drinnen rührte sich kein Blatt.'],
   arrival:['Die erste Nacht',`Die Kisten stehen noch im Gang. Eigentlich wollte ich heute Abend wenigstens so viel auspacken, dass ich morgen früh alles zur Hand habe, was ich für die Arbeit brauche. Stattdessen bin ich eine gute Weile draußen auf dem Steg geblieben.
@@ -161,7 +167,7 @@ export function createJournal(state,{view,save,bell,openFeeding}) {
   const story=()=>state.journal??{}
   const activeHint=()=>nextClue(state) ?? nextStep(state)?.key
   function times() {
-    const dated={arrival:0,...story()}
+    const dated={arrival:0,...story(),...state.built}
     const w=state.workshop
     if(w) {
       dated.bench=w.built
@@ -277,7 +283,7 @@ export function createJournal(state,{view,save,bell,openFeeding}) {
   }
 
   function isWork(key) {
-    return everyday.includes(key) || key==='bench' || Object.hasOwn(state.workshop?.pieces??{},key)
+    return everyday.includes(key) || Object.hasOwn(state.built,key) || key==='bench' || Object.hasOwn(state.workshop?.pieces??{},key)
   }
 
   function workNotes() {
@@ -516,7 +522,7 @@ export function createJournal(state,{view,save,bell,openFeeding}) {
     if(view.inside && next==='glass' && state.sound && !rang) rang=bell()
     const c=calendar(state.elapsed)
     const sleeping=state.sleepSince!=null
-    const key=[next,view.inside,sleeping,Object.keys(story()).length,c.day,c.tide,c.night,state.levels.pier,state.plot,isFull(state,'fish'),state.cutters,state.rafts,state.workshop?.active,state.surveys.length].join()
+    const key=[next,view.inside,sleeping,Object.keys(story()).length,Object.keys(state.built).length,c.day,c.tide,c.night,state.levels.pier,state.plot,isFull(state,'fish'),state.cutters,state.rafts,state.workshop?.active,state.surveys.length].join()
     if(key===last) return
     last=key
     const mapped=story().map!==undefined
@@ -566,7 +572,12 @@ export function createJournal(state,{view,save,bell,openFeeding}) {
   $('version').onclick=()=>open('history',!$('entries').contains($('update')))
   records.onclick=e=>{
     const target=e.target.closest('button')
-    const {action,pin,chapter,filter}=target?.dataset??{}
+    const {action,pin,chapter,filter,wonder}=target?.dataset??{}
+    if(wonder && page==='wonders' && toggleWonder(state,wonder)) {
+      target.setAttribute('aria-pressed',state.wonderRequests?.[wonder]!==undefined)
+      save()
+      return
+    }
     if(filter) {
       filters[filter]=!filters[filter]
       updateResults()

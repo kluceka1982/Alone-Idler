@@ -41,6 +41,7 @@ export function volumeYears(state) {
   for (const [key,at] of Object.entries(state.journal ?? {})) {
     if (typeof at === 'number' && !key.endsWith('Trace')) years.add(yearOf(at))
   }
+  for (const at of Object.values(state.built)) years.add(yearOf(at))
   for (const year of Object.keys(w.years)) years.add(Number(year))
   for (const piece of Object.values(w.pieces)) years.add(yearOf(piece.at))
   for (const plan of w.plans) if (plan.finished !== null) years.add(yearOf(plan.finished))

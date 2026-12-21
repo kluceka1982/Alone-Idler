@@ -1,6 +1,17 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.31.0',
+    title: 'Ein Strich neben dem Wal',
+    story: 'Neben die Zeichnung vom Wal habe ich einen kleinen Strich gesetzt. Als die See wieder glatt vor mir lag, sah ich draußen am Bogen seine Fontäne. Den Strich habe ich wegradiert.',
+  },
+  {
+    version: '0.30.0',
+    title: 'Die ersten Baustellen',
+    recommendReset: true,
+    story: 'Am Morgen lagen am Waldweg nur ein paar Bretter im Gras. Als ich mit dem Fang vom Steg heraufkam, standen schon die ersten Pfosten. Heute Abend höre ich den Regen auf dem Dach über meinen trockenen Scheiten.',
+  },
+  {
     version: '0.29.8',
     title: 'Am letzten Pfosten',
     story: 'Heute saß ich hinter dem Tau und ließ die Stiefel über dem Wasser baumeln. Als ich die Leine einzog, blitzte der Fisch dicht neben dem letzten Pfosten silbern auf.',

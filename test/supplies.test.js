@@ -57,7 +57,7 @@ test('eight hours of maximum production fit in the final store from empty', () =
 
 test('one jump and irregular online updates agree on gains, findings, idle time and timers', () => {
   for (const task of ['wood','fish','light',null]) {
-    const s = { ...newGame(0), store:2, readyAt:7200571, cycle:9473, task, progress:task ? 4586 : 0,
+    const s = { ...newGame(0), store:2, jobs:{garden:7200571}, cycle:9473, task, progress:task ? 4586 : 0,
       light:task === 'light' ? 0 : 47, oil:3, journal:{map:0,three:0} }
     const online = structuredClone(s)
     const totals = {wood:0,fish:0,light:0,coins:0}
@@ -95,12 +95,13 @@ test('the two projects unlock store levels in order and survive backups mid-buil
     for (let i=0;i<2;i++) {
       fill()
       assert.ok(provision(s,'store'))
+      advance(s,s.jobs.store)
     }
     fill()
     assert.equal(provision(s,'store'),false)
     assert.ok(provision(s,key))
     const end = s.elapsed + hours * HOUR
-    assert.equal(s.readyAt,end)
+    assert.equal(s.jobs[key],end)
     fill()
     assert.equal(provision(s,key),false)
     const imported = importProgress(exportProgress(s,false),false)
@@ -110,7 +111,7 @@ test('the two projects unlock store levels in order and survive backups mid-buil
     assert.equal(s.journal?.[key],undefined)
     advance(s,end)
     assert.equal(s.journal[key],end)
-    assert.equal(s.readyAt,null)
+    assert.equal(s.jobs[key],undefined)
   }
   assert.ok(provision(s,'store'))
   assert.equal(provision(s,'store'),false)

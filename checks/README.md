@@ -1,5 +1,9 @@
 # Browserprüfungen und Bildvergleich
 
+## Die ersten Baustellen
+
+`npm run check:construction` prüft auf Desktop und Smartphone mit gesteuerter Uhr einen Bau, das Vormerken und Aufheben eines Folgeauftrags, die Fertigstellung nach dem Neuladen und die sechs fertigen Projekte. Mit `-- --screenshots` entstehen zusätzlich Bilder im temporären Verzeichnis oder unter `PREVIEW_DIR`.
+
 ## Gemeinsame Geschichten
 
 `npm run check:stories` prüft die Bank, den ersten Schnee, die Glut, den Heimweg vom Steg und das gemeinsame Warten am Fenster. Die Probe stellt auch passende Wetterlagen für Möwe, warmen Stein, Bienen, Robbe und Nachtfalter her. Sie läuft in Chrome auf dem Desktop und im emulierten Hoch- und Querformat mit gesteuerter Uhr. Mit `-- --preview` speichert sie Bilder im temporären Verzeichnis oder unter `PREVIEW_DIR`.

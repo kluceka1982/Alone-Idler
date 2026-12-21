@@ -1,4 +1,6 @@
 import { signalLayout } from './art/anchors.js'
+import { buildingPlot } from './game/construction.js'
+import { drawSites, woodShelter } from './art/construction.js'
 import { signals } from './game/watch.js'
 import { calendar } from './game/calendar.js'
 import { strand, west } from './art/discoveries.js'
@@ -29,6 +31,7 @@ import { beam, createWaves, animate, drawSignals, shoreline, landingLight } from
 import { createSceneFrame, viewport } from './sceneFrame.js'
 import { createLayers } from './layers.js'
 import { weatherPicture } from './game/diorama.js'
+import { requestedSight } from './game/wonders.js'
 
 export async function createScene(canvas, state, controls, ambience, observe, leisure, diorama) {
   const app = new Application()
@@ -37,7 +40,7 @@ export async function createScene(canvas, state, controls, ambience, observe, le
   let world, beacon, water, tint, night, daylight, lastAppearance
   let background
   let sunDisc, moonDisc, updateWeather, updateGround
-  let cutting
+  let cutting, shelter
   let particles, showIsland, mirror, terrainCache
   const weatherCache={}
   const fireflies = createFireflies()
@@ -86,9 +89,10 @@ export async function createScene(canvas, state, controls, ambience, observe, le
     })
     water=weatherBuffer(layer,'water',w,h)
     const { layout } = view
-    const lit=state.light>0, building=state.readyAt!==null, {plot}=state, {pier}=state.levels
+    const lit=state.light>0, building=buildingPlot(state), {plot}=state, {pier}=state.levels
     const terrainKey=[w,h,layout.end,date.season].join()
     if(terrainCache?.key!==terrainKey) terrainCache=null
+    shelter=woodShelter(layer,layout)
     cutting=weatherBuffer(layer,'woodcutter',40,36)
     function mount({house,glass,shade,scale,settle},terrain) {
       const {land,front,trees}=terrain
@@ -223,7 +227,7 @@ export async function createScene(canvas, state, controls, ambience, observe, le
     lastAppearance = appearance()
   }
 
-  const appearance = () => [state.light>0,state.levels.pier>0,state.plot,state.readyAt!==null,
+  const appearance = () => [state.light>0,state.levels.pier>0,state.plot,buildingPlot(state),
     calendar(state.elapsed).season,state.journal?.coast].join()
   const resize = new ResizeObserver(()=>{
     const next=viewport(canvas.clientWidth,canvas.clientHeight,state.levels.pier)
@@ -353,6 +357,8 @@ export async function createScene(canvas, state, controls, ambience, observe, le
       const {pixels:front,sprite:foreground}=particles(resolution===4)
       const brightness = current.date.season===3 ? 0 : moon.alpha*Math.max(0,1-rain*2)
       front.ctx.clearRect(0,0,world.w,world.h)
+      shelter(state,current,resolution===4)
+      drawSites(front,state,world.layout,picture)
       shoreline(front,world,current)
       seasonalShore(front,world,current,state.plot===1 || pose.action==='blossoms')
       driftwood(front,world,current)
@@ -409,8 +415,10 @@ export async function createScene(canvas, state, controls, ambience, observe, le
       foreground.texture.source.update()
     }
     const {wonder}=current
-    if(!diorama.roaming && !upstairs && wonder?.alpha>=0.5 && journal[wonder.key]===undefined &&
-       Math.abs(state.elapsed-lastProbe)>=200 && !document.hidden && !document.querySelector('dialog[open]')) {
+    if(!upstairs && wonder?.alpha>=0.5 && Math.abs(state.elapsed-lastProbe)>=200 &&
+       ((!diorama.roaming && journal[wonder.key]===undefined) ||
+        (requestedSight(state,wonder.key) && document.getElementById('cards').hidden)) &&
+       !document.hidden && !document.querySelector('dialog[open]')) {
       lastProbe=state.elapsed
       if(inSight(world,current,sight,controls)) observe(wonder.key)
     }

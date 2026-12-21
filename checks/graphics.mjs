@@ -101,7 +101,7 @@ async function capture(page,scene,room) {
     const [,elapsed,plot=2,pier=1,building=false,light=100]=scene
     const {state}=sample
     visit(room)
-    Object.assign(state,{elapsed,plot,store:plot*2+(building?2:0),readyAt:building?elapsed+10000:null,light})
+    Object.assign(state,{elapsed,plot,store:plot*2+(building?2:0),jobs:building?{[plot?'greenhouse':'garden']:elapsed+10000}:{},light})
     state.levels.pier=pier
     const {ticker,canvas}=stageApp
     ticker.speed=room==='coast'?5:0
@@ -537,7 +537,7 @@ async function verifyBuildings(page) {
     Object.assign(state,{elapsed:990000,motion:false,light:100})
     const stages=new Set()
     for(const [plot,building] of [[0,false],[0,true],[1,false],[1,true],[2,false]]) {
-      Object.assign(state,{plot,readyAt:building?state.elapsed+10000:null})
+      Object.assign(state,{plot,jobs:building?{[plot?'greenhouse':'garden']:state.elapsed+10000}:{}})
       tick()
       stages.add(walls())
     }

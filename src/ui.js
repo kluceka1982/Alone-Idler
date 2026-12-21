@@ -9,9 +9,10 @@ import { leisureMenu, pastimeIcon, taskTabs } from './leisure.js'
 import { breaks, places } from './game/leisure.js'
 import { glyph, icon, stylePreview } from './art/icons.js'
 import { releases } from './releases.js'
-import { tasks, upgrades, cost, canBuy, income, reward, MAX_LEVEL, isFull, untilArrival, FIREWOOD_MS } from './game/rules.js'
-import { rainIntensity } from './game/weather.js'
-import { capacity, oilSlots, quote, supplies, services, MAX_STORE, HOUR, SERVICE_SHIFT } from './game/supplies.js'
+import { tasks, upgrades, income, reward, isFull, untilArrival, FIREWOOD_MS } from './game/rules.js'
+import { projects, buildings, occupied, slots, barrelFull } from './game/construction.js'
+import { rainIntensity, windDirection, weatherLabel } from './game/weather.js'
+import { capacity, oilCapacity, quote, supplies, services, MAX_STORE, HOUR, SERVICE_SHIFT } from './game/supplies.js'
 import { DAY, isNight } from './game/calendar.js'
 import { activity, energyPercent, needsLight } from './game/rest.js'
 import { bedroomPieces, furnish, placed, recipes } from './game/workshop.js'
@@ -218,7 +219,8 @@ export function createUI(state, actions) {
       if (report.cutters || report.rafts) notes.push('Küstendienst · ' + report.cutters + ' Kutter, ' +
         report.rafts + (report.rafts === 1 ? ' Floß' : ' Flöße'))
       if (!state.light) notes.push('Licht aus')
-      if (report.finished) notes.push(supplies[report.finished].name + ' fertig')
+      if (report.finished) notes.push(...report.completed.map(item=>item.name+' fertig'))
+      if (report.started && state.jobs[report.started]) notes.push(buildings[report.started].name+' begonnen')
       if (report.plan) notes.push('Vorhaben erfüllt · Ein neuer Wimpel am Fenster')
       const first = firstWindow(state, nextStep(state))
       const recent = t => t>state.elapsed-report.duration && t<=state.elapsed
@@ -272,14 +274,15 @@ export function createUI(state, actions) {
       return
     }
     cards.dataset.layout = tab === 'tasks' ? tab : section
-    const data = tab === 'tasks' ? tasks : { gear: upgrades, supplies, coast: services }[section]
+    const data = tab === 'tasks' ? tasks : { gear: upgrades, supplies, projects, coast: services }[section]
     const switcher = tab === 'tasks' ? taskTabs(tab) :
       '<div class="sections"><button data-section="gear" aria-pressed="' + (section === 'gear') + '">Ausrüstung</button>' +
       '<button data-section="supplies" aria-pressed="' + (section === 'supplies') + '">Insel & Vorräte</button>' +
+      '<button data-section="projects" aria-pressed="' + (section === 'projects') + '">Bauprojekte</button>' +
       '<button data-section="coast" aria-pressed="' + (section === 'coast') + '">Küste</button>' +
       '<button data-section="workshop" aria-haspopup="dialog">Werkbank</button></div>'
     const intro = data === services ?
-      '<div class="coast-info"><h3>Küstendienst</h3><p id="routes"></p></div>' : ''
+      '<div class="coast-info"><h3>Küstendienst</h3><p id="routes"></p></div>' : data === tasks ? '' : '<div id="building-status"></div>'
     cards.innerHTML = switcher + intro + Object.entries(data).map(([key, item]) =>
       `<button class="card" data-key="${key}">
         ${icon(item.icon,'large')}
@@ -333,43 +336,51 @@ export function createUI(state, actions) {
       `<span>+${reward(state,key)} ${unit}</span><span class="duration">${glyph('clock')} ${secs} s</span>`
   }
 
-  function upgradeCard(card,key) {
-    const max = state.levels[key] >= MAX_LEVEL
-    card.disabled = !canBuy(state,key)
-    card.querySelector('small').textContent = 'St. ' + state.levels[key]
-    card.querySelector('.details').innerHTML = max ? 'Maximale Stufe' : prices(cost(state,key))
-    card.title = max ? 'Vollständig ausgebaut' : 'Kosten: ' + cost(state,key)
-      .map(([k,n]) => n+' '+labels[k]).join(', ')
-  }
-
   function prices(costs,named=false) {
     return costs.map(([k,n]) =>
         `<span class="${state[k]<n?'missing':''}" aria-label="${n} ${labels[k]}">${icon(k)} ${named ? n.toLocaleString('de-DE')+' '+labels[k] : n}</span>`).join('')
   }
 
-  function supplyCard(card,key) {
-    const {amount,costs,blocked,available,building} = quote(state,key)
-    const item = supplies[key]
-    let badge, benefit
+  function constructionStatus() {
+    const active = Object.entries(state.jobs).map(([k,end])=>buildings[k].name+' · '+timerText(end-state.elapsed))
+    const status = ['Bauplätze '+occupied(state)+' / '+slots(state), ...active]
+    if (state.queued) status.push('Vorgemerkt · '+buildings[state.queued].name)
+    else if (state.store<2) status.push('Zweiter Bauplatz ab Lagerstufe 2')
+    const note = state.queued ? 'Start bei freiem Platz und ausreichenden Vorräten. Zum Aufheben die vorgemerkte Karte wählen.' :
+      occupied(state)===slots(state) ? 'Ein Auftrag lässt sich vormerken. Bezahlt wird bei Baubeginn.' : ''
+    $('#building-status').innerHTML = status.map(line=>'<span>'+line+'</span>').join('') + (note?'<small>'+note+'</small>':'')
+  }
+
+  function buildCard(card,key) {
+    const {amount,costs,blocked,available,building,duration:time,canQueue,queued,full} = quote(state,key)
+    const item = buildings[key]
+    let badge = '', benefit = item.benefit
     if (key === 'store') {
       badge = 'St. ' + state.store + ' / ' + MAX_STORE
-      benefit = state.store === MAX_STORE ? 'Lager vollständig ausgebaut' :
-        'Dreimal so viel Platz im Lager'
+      benefit = state.store === MAX_STORE ? 'Lager vollständig ausgebaut' : 'Dreimal so viel Platz im Lager'
     } else if (key === 'oil') {
-      badge = state.oil + ' / ' + oilSlots[state.plot]
+      badge = state.oil + ' / ' + oilCapacity(state)
       benefit = blocked ? 'Je Kanne 16 min 40 s Licht' :
         '+' + amount + (amount === 1 ? ' Kanne' : ' Kannen') + ' · je 16 min 40 s Licht'
-    } else {
-      badge = state.plot >= item.stage ? '✓' : duration(item.duration)
-      benefit = oilSlots[item.stage] + ' Kannen · Lager bis St. ' + Math.min(MAX_STORE,item.store + 2)
+    } else if (item.stage) {
+      badge = state.plot >= item.stage ? '✓' : ''
+      benefit = oilCapacity(state,item.stage) + ' Kannen · Lager bis St. ' + Math.min(MAX_STORE,item.store + 2)
+    } else if (Object.hasOwn(upgrades,key)) badge = 'St. '+state.levels[key]
+    else if (state.built[key] !== undefined) {
+      badge = '✓'
+      if (key === 'vane') benefit = 'Wind aus '+windDirection(state.elapsed)+' · In 2 min '+weatherLabel(state.elapsed+120000)
+      if (key === 'barrel') benefit = 'Regenwasser · '+Math.floor(100*state.rainWater/barrelFull)+' %'
     }
-    const remaining = state.readyAt - state.elapsed
-    card.disabled = !available
+    const remaining = state.jobs[key]-state.elapsed
+    card.disabled = !(available || canQueue || queued)
+    card.dataset.reserve = canQueue || queued ? 'yes' : 'no'
     card.classList.toggle('active',building)
-    card.style.setProperty('--progress',building ? (100 - remaining / item.duration * 100) + '%' : '0%')
-    card.querySelector('small').textContent = badge
+    card.style.setProperty('--progress',building ? (100-remaining/time*100)+'%' : '0%')
+    card.querySelector('small').textContent = [badge,time && !building && blocked!=='Fertig' ? duration(time) : ''].filter(Boolean).join(' · ')
     card.querySelector('.benefit').textContent = benefit
-    card.querySelector('.details').innerHTML = building ? 'Noch ' + duration(remaining) : blocked || prices(costs)
+    const action = queued ? 'Vormerkung aufheben' : canQueue ? 'Vormerken' : full ? 'Belegt' : ''
+    card.querySelector('.details').innerHTML = building ? 'Noch '+timerText(remaining) : blocked ||
+      (action ? '<strong>'+action+'</strong>' : '') + prices(costs)
   }
 
   function serviceCards() {
@@ -412,7 +423,10 @@ export function createUI(state, actions) {
     shop.refresh()
     refreshClock()
     const inventory = [state.wood,state.fish,state.coins,state.store,state.oil,state.plot,
-      state.readyAt === null ? '' : Math.ceil((state.readyAt - state.elapsed) / 1000)].join()
+      ...Object.values(state.levels),state.queued,...Object.keys(state.built),
+      ...Object.entries(state.jobs).map(([k,t])=>k+Math.ceil((t-state.elapsed)/1000)),
+      state.built.vane !== undefined && section==='projects' ? Math.floor(state.elapsed/1000) : '',
+      Math.floor(100*state.rainWater/barrelFull)].join()
     if (inventory !== lastInventory) {
       lastInventory = inventory
       for (const k of resources) {
@@ -425,8 +439,8 @@ export function createUI(state, actions) {
         node.querySelector('b').textContent = count(state[k])
       }
       if (tab === 'upgrades' && section !== 'coast') {
-        const refresh = section === 'gear' ? upgradeCard : supplyCard
-        for (const card of cards.querySelectorAll('.card')) refresh(card,card.dataset.key)
+        constructionStatus()
+        for (const card of cards.querySelectorAll('.card')) buildCard(card,card.dataset.key)
       }
       if (tab === 'tasks') {
         $('#feed-gulls').disabled = state.fish < 1
@@ -640,9 +654,14 @@ export function createUI(state, actions) {
     if (tab === 'tasks') {
       actions.select(key)
       closeMenu()
-    } else if (section !== 'gear') {
-      actions.purchase(key)
-    } else if (actions.purchase(key)) showMessage(upgrades[key].name + ' · Stufe ' + state.levels[key])
+    } else {
+      const reserve = button.dataset.reserve === 'yes'
+      if (actions.purchase(key,reserve) && section !== 'coast' && key !== 'oil') {
+        const message = reserve ? (state.queued ? 'vorgemerkt' : 'Vormerkung aufgehoben') :
+          key==='axe' ? 'Stufe '+state.levels.axe : 'Bau begonnen'
+        showMessage(buildings[key].name+' · '+message)
+      }
+    }
     update()
   }
   $('#settings').onclick = () => openGuide($('#preferences-tab'))

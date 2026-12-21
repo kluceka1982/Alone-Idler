@@ -388,6 +388,32 @@ const painters = {
       p.line('#fff5b4',6,25,25,10,.5)
     }
   },
+  barrel(p) {
+    p.rect(ink,5,7,23,21)
+    for (let x=6;x<27;x+=4) {
+      p.rect(x<18?rust:brown,x,9,3,18)
+      p.rect(amber,x,10,1,16)
+    }
+    for (const y of [14,23]) {
+      p.rect(ink,4,y,25,3)
+      p.rect('#89a8b7',5,y,17,1)
+    }
+    p.oval(ink,16,8,11,5)
+    p.oval(amber,16,8,10,4)
+    p.oval('#30638c',16,8,9,3)
+    p.rect('#96ebed',10,8,8,1)
+  },
+  vane(p) {
+    p.rect(ink,15,4,4,25)
+    p.rect(amber,16,4,2,24)
+    p.oval(yellow,16,5,3)
+    p.rect(ink,3,12,25,4)
+    p.rect(amber,4,13,24,2)
+    p.poly(ink,1,14,12,6,12,22)
+    p.poly(yellow,3,14,11,9,11,19)
+    p.poly(rust,22,10,30,7,28,14,30,21,22,18)
+    p.rect(cream,11,24,11,1)
+  },
   garden(p) { p.ctx.scale(0.59,0.72); drawGarden(p,1) },
   greenhouse(p) { p.ctx.translate(0,3); p.ctx.scale(0.59,0.67); drawGarden(p,2) },
   fish, axe, lantern, catch: catchFish, pier, lens,

@@ -13,9 +13,18 @@ export function wonderPage(state,article) {
   const seen=wonderKeys.filter(key=>j[key]!==undefined).sort((a,b)=>j[b]-j[a])
   const missing=wonderKeys.filter(key=>j[key]===undefined)
   const hints=missing.map(key=>'<li><b>'+wonders[key].name+'</b><small>'+wonders[key].hint+'</small></li>').join('')
+  const sketch=key=>{
+    const {name,hint}=wonders[key]
+    const marked=state.wonderRequests?.[key]!==undefined
+    return '<div class="wonder-note">'+article(key,j[key],true,undefined,true)+
+      '<div class="wonder-choice"><small>'+hint+'</small>'+
+      '<button type="button" class="book-action" data-wonder="'+key+'" aria-pressed="'+marked+'" aria-label="Vormerken · '+name+'">'+
+      '<span>Vormerken</span><span>✓ Vorgemerkt</span></button></div></div>'
+  }
   return '<div class="album-status"><strong>'+seen.length+' / '+wonderKeys.length+' gesehen</strong>'+button('album','Zum Sammelbuch')+'</div>'+
-    '<div class="lead"><p>Vom Steg und vom Fenster aus halte ich Ausschau. Was ich zum ersten Mal sehe, zeichne ich hier ein. Jedes Wunder kann wiederkehren.</p></div>'+
-    seen.map(key=>article(key,j[key],true,undefined,true)).join('')+
+    '<div class="lead"><p>Vom Steg und vom Fenster aus halte ich Ausschau. Was ich zum ersten Mal sehe, zeichne ich hier ein.</p>'+
+    (seen.length?'<p>Merke dir ein oder mehrere Wunder vor. Sobald Zeit und Wetter passen, siehst du sie jeweils einmal wieder. Ein zweiter Klick hebt die Vormerkung auf.</p>':'')+'</div>'+
+    seen.map(sketch).join('')+
     (hints?'<h3>Wonach ich Ausschau halte</h3><ul class="wonder-hints">'+hints+'</ul>':'')
 }
 

@@ -1,6 +1,8 @@
-import { MAX_STORE, oilSlots, plots, services, SERVICE_SHIFT, supplies } from './supplies.js'
+import { validBuilds } from './construction.js'
+import { MAX_STORE, oilCapacity, plots, services, SERVICE_SHIFT } from './supplies.js'
 import { DAY } from './calendar.js'
 import { restoreJournal, trialWatch } from './watch.js'
+import { restoreWonderRequests } from './wonders.js'
 import { tasks, MAX_LEVEL, isFull, limits } from './rules.js'
 import { validWorkshop } from './workshop.js'
 import { validSurveys } from './surveys.js'
@@ -13,7 +15,7 @@ import { timeOptions } from './time.js'
 const SAVE_KEY = 'licht-ueber-der-see:v1'
 
 const coast = { buoys: 0, provisions: 0, cutters: 0, rafts: 0 }
-const base = { schema: 2, store: 0, oil: 0, plot: 0, readyAt: null, workshop: null, ...coast }
+const base = { schema: 2, store: 0, oil: 0, plot: 0, workshop: null, ...coast }
 
 // Original local saves and exported backups had no schema field.
 export function migrate(data) {
@@ -23,12 +25,20 @@ export function migrate(data) {
   if (data.workshop === undefined) data = { ...data, workshop: null }
   if (data.surveys === undefined) data = { ...data, surveys: [] }
   if (data.campfire === undefined) data = { ...data, campfire: 0 }
-  return data.schema === base.schema ? { ...restDefaults, bedroom:false, gameVersion:'0.0.0', ...data, ...timeOptions(data) } : null
+  // Older watches used a single deadline for the garden or greenhouse.
+  const { readyAt, ...save } = data
+  if (readyAt != null) {
+    if (!plots[data.plot] || Object.keys(data.jobs ?? {}).length) return null
+    save.jobs = { [plots[data.plot]]:readyAt }
+  }
+  return data.schema === base.schema ? { ...constructionDefaults(), ...restDefaults, bedroom:false, gameVersion:'0.0.0', ...save, ...timeOptions(data) } : null
 }
+
+const constructionDefaults = () => ({ jobs:{}, built:{}, queued:null, rainWater:0 })
 
 export function newGame(now) {
   return {
-    ...base, ...restDefaults, bedroom:false, gameVersion:releases[0].version, savedAt: now, elapsed: 0, cycle: 0, surveys: [],
+    ...base, ...constructionDefaults(), ...restDefaults, bedroom:false, gameVersion:releases[0].version, savedAt: now, elapsed: 0, cycle: 0, surveys: [],
     wood: 12, fish: 5, coins: 24, light: 80, campfire: 0,
     levels: { axe: 0, pier: 0, lens: 0 },
     task: null, progress: 0, sound: false, ...timeOptions(),
@@ -39,7 +49,7 @@ function valid(data) {
   const integer = n => Number.isSafeInteger(n) && n >= 0
   if (!data || !integer(data.plot) || data.plot > plots.length ||
       !integer(data.store) || data.store > MAX_STORE ||
-      !integer(data.oil) || data.oil > oilSlots[data.plot]) return false
+      !integer(data.oil) || !data.built || data.oil > oilCapacity(data)) return false
   if (data.store < 2 * data.plot || data.store > 2 * (data.plot + 1)) return false
   for (const [key, {counter}] of Object.entries(services)) {
     const remaining = data[key], trips = data[counter]
@@ -49,14 +59,10 @@ function valid(data) {
     const sailed = trips * DAY + underway
     if (sailed > data.elapsed || (sailed + remaining) % SERVICE_SHIFT !== 0) return false
   }
-  if (data.readyAt !== null) {
-    const project = supplies[plots[data.plot]]
-    if (!project || data.store < project.store || !integer(data.readyAt) ||
-        data.readyAt <= data.elapsed || data.readyAt - data.elapsed > project.duration) return false
-  }
   return ['savedAt', 'elapsed', 'cycle', 'wood', 'fish', 'coins', 'light', 'progress', 'campfire']
     .every(k => integer(data[k])) && data.light <= limits.light && data.cycle < 10000
     && ['axe', 'pier', 'lens'].every(k => integer(data.levels?.[k]) && data.levels[k] <= MAX_LEVEL)
+    && validBuilds(data)
     && typeof data.sound === 'boolean'
     && typeof data.bedroom === 'boolean' && validRest(data)
     && (data.task === null ? data.progress === 0 :
@@ -85,7 +91,7 @@ export function importProgress(text, trial) {
     restoreJournal(progress)
     if (Object.keys(data.journal).some(key => progress.journal[key] !== data.journal[key])) return null
   }
-  return validSurveys(progress) && validWorkshop(progress) ? stopFullTask(progress) : null
+  return restoreWonderRequests(progress,data) && validSurveys(progress) && validWorkshop(progress) ? stopFullTask(progress) : null
 }
 
 export function replacement(state, now, trial, imported) {
@@ -117,6 +123,7 @@ export function load(now,trial=false,restart=false) {
       if (data.diorama!==undefined) data.diorama = dioramaOptions(data.diorama)
       if (data.reading !== undefined) data.reading = readingState(data.reading)
       restoreJournal(data)
+      restoreWonderRequests(data)
       if (!validSurveys(data)) data.surveys = []
       if (!validWorkshop(data)) data.workshop = null
       return stopFullTask(data)

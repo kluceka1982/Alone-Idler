@@ -1,6 +1,8 @@
-import { capacity, finishPlot, HOUR, limits, services } from './supplies.js'
+import { capacity, HOUR, limits, services } from './supplies.js'
 import { checkTide, record } from './watch.js'
 import { DAY, recordCatches } from './calendar.js'
+import { buildQuote, startBuild, finishBuilds, occupied, slots, barrelFull } from './construction.js'
+export { cost, MAX_LEVEL, upgrades } from './construction.js'
 import { tally } from './workshop.js'
 import { dryTime } from './weather.js'
 import { accountTime, restStep, syncRest, wake } from './rest.js'
@@ -12,13 +14,6 @@ export const tasks = {
   light: { name: 'Lampe warten', icon: 'lantern', seconds: 6, unit: '% Leuchtkraft' },
 }
 
-export const upgrades = {
-  axe: { name: 'Bessere Axt', icon: 'axe', benefit: '+2 Holz pro Runde', price: { wood: 12, coins: 20 } },
-  pier: { name: 'Fischersteg', icon: 'pier', benefit: '+2 Fisch pro Runde', price: { wood: 20, fish: 8 } },
-  lens: { name: 'Fresnel-Linse', icon: 'lens', benefit: '+2 Münzen alle 10 s', price: { fish: 10, coins: 35 } },
-}
-
-export const MAX_LEVEL = 5
 export { limits }
 
 export function isFull(state, key) {
@@ -65,22 +60,11 @@ export function income(state) {
   return 2 + 2 * state.levels.lens
 }
 
-export function cost(state, key) {
-  const scale = 2 ** state.levels[key]
-  return Object.entries(upgrades[key].price).map(([item, base]) => [item, base * scale])
+export function canBuy(state,key) {
+  return buildQuote(state,key).available
 }
 
-export function canBuy(state, key) {
-  return state.levels[key] < MAX_LEVEL && cost(state, key).every(([k, n]) => state[k] >= n)
-}
-
-export function buy(state, key) {
-  if (!canBuy(state, key)) return false
-  for (const [k, n] of cost(state, key)) state[k] -= n
-  state.levels[key]++
-  record(state,key)
-  return true
-}
+export const buy = startBuild
 
 export function selectTask(state, key) {
   if (isFull(state, key)) return
@@ -164,6 +148,7 @@ export function advance(state, now, report = {}) {
   state.savedAt = Math.max(now, state.savedAt)
   const gains = { wood: 0, fish: 0, light: 0, coins: 0 }
   Object.assign(report, {
+    completed: [], finished: undefined, started: undefined,
     duration: remaining, capped: away > remaining, idle: 0, slept: 0, alarm: false, dark: 0,
     used: 0, lostCoins: 0, filled: null, discovery: undefined, cutters: 0, rafts: 0, plan: undefined,
   })
@@ -181,6 +166,12 @@ export function advance(state, now, report = {}) {
     if (state.light) {
       for (const [key] of routes) if (state[key]) step = Math.min(step, untilArrival(state[key]))
     }
+    for (const end of Object.values(state.jobs)) step = Math.min(step,end-state.elapsed)
+    // A reserved project may become affordable on any payout or work round.
+    if (state.queued && occupied(state)<slots(state)) {
+      if (state.light) step = Math.min(step,10000-state.cycle)
+      if (key) step = Math.min(step,tasks[key].seconds*1000-state.progress)
+    }
     if (state.campfire) {
       const dry = ms => dryTime(state.elapsed,state.elapsed+ms)
       // The fire keeps an idle keeper up. Find the last ember even if
@@ -195,6 +186,9 @@ export function advance(state, now, report = {}) {
       }
       state.campfire = Math.max(0,state.campfire-dry(step))
     }
+    if (state.built.barrel !== undefined && state.rainWater < barrelFull) {
+      state.rainWater = Math.min(barrelFull,state.rainWater + step - dryTime(state.elapsed,state.elapsed+step))
+    }
     accountTime(state, step, report)
     const lit = burn(state, step, gains, report)
     tally(state,report,'lit',lit,state.elapsed + 1)
@@ -202,9 +196,9 @@ export function advance(state, now, report = {}) {
     if (lit) sail(state, lit, gains, report)
     remaining -= step
     state.elapsed += step
+    finishBuilds(state,report)
     syncRest(state, report)
   }
-  report.finished = finishPlot(state)
   report.tide = checkTide(state)
   return gains
 }

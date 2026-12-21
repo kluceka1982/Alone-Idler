@@ -236,6 +236,12 @@ export function weatherAt(elapsed,legacy=false,{longFronts=true}={}) {
     snowFront:bank?.strength??0,...winterWeather(elapsed,index,current,next,clouds,bank) }
 }
 
+// Each weather front carries one bearing. The vane and the forecast use
+// the same island clock as the showers, even after an offline return.
+const compass = ['Nord','Nordost','Ost','Südost','Süd','Südwest','West','Nordwest']
+export const windBearing = elapsed => frontAt(elapsed/1000).current.roll % compass.length
+export const windDirection = elapsed => compass[windBearing(elapsed)]
+
 export const rainIntensity = elapsed => weatherAt(elapsed).rain
 
 export function weatherLabel(elapsed) {

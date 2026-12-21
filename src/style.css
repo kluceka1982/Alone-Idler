@@ -409,6 +409,19 @@ nav { gap: 5px }
 .benefit ~ .details { margin-top: 6px; color: var(--gold) }
 small { color: var(--muted); font: 800 var(--caption) 'Nunito Variable', sans-serif; margin-left: auto }
 .missing { color: #ffaba2 }
+#building-status {
+  display:flex; flex-wrap:wrap; align-items:center; gap:4px 18px;
+  padding:6px 10px; background:#122537; color:#d5e5e3;
+  font-size:14px; font-variant-numeric:tabular-nums;
+}
+#building-status span:first-child, .card .details strong { color:var(--gold) }
+#building-status small { flex-basis:100%; font-size:13px }
+#cards .sections:not(.duty-tabs):has([data-section=projects]) { grid-template-columns:repeat(5,minmax(0,1fr)) }
+@media (max-width:660px) {
+  #cards .sections:not(.duty-tabs):has([data-section=projects]) { grid-template-columns:repeat(6,minmax(0,1fr)) }
+  #cards .sections [data-section] { grid-column:span 2; overflow-wrap:anywhere }
+  #cards .sections :is([data-section=coast],[data-section=workshop]) { grid-column:span 3 }
+}
 .sections { display: grid; grid-template-columns: repeat(4,1fr); gap: 4px }
 .sections button { padding: 0 4px; font-size: clamp(15px,1.12vw,18px) }
 .coast-info { padding: 10px 14px; border-left: 3px solid var(--gold); background: #20394a }
@@ -1112,6 +1125,14 @@ dialog :is(button,input,summary,select):focus-visible, #cards button:focus-visib
 .album-status strong, .archive-tools strong { font: 400 26px/1.2 var(--display); color: var(--gold) }
 #records .album-status button { margin: 0 }
 #records .album-status [data-action=wonders] { padding-right: 22px }
+.wonder-note { margin: 10px 0; background: #192f42; border-left: 3px solid #506e82 }
+#records .wonder-note .record { margin: 0; border-left: 0 }
+.wonder-choice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 8px 14px; border-top: 1px solid #354d60 }
+#records .wonder-choice small { margin: 0; flex: 1 1 160px }
+#records .wonder-choice button { margin: 0 }
+.wonder-note:has([aria-pressed=true][data-wonder]) { border-color: var(--gold) }
+#records [data-wonder][aria-pressed=true] { color: var(--gold); border-color: var(--gold); background: #413633 }
+[data-wonder][aria-pressed=false] span:last-child, [data-wonder][aria-pressed=true] span:first-child { display: none }
 .wonder-hints { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,230px),1fr)); gap: 6px }
 .wonder-hints li { padding: 10px 14px; background: #192f42; border-left: 3px solid #506e82 }
 .wonder-hints b { color: #ffe4ad }

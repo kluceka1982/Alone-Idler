@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { calendar, daylightAt, yearEnd } from '../src/game/calendar.js'
 import { weatherAt } from '../src/game/weather.js'
-import { rememberWonder, wonderAt, wonders } from '../src/game/wonders.js'
+import { clearWonderRequest, rememberWonder, requestedSight, startWonderReplay, toggleWonder, wonderAt, wonders } from '../src/game/wonders.js'
 import { albumStatus } from '../src/game/collections.js'
 import { advance } from '../src/game/rules.js'
 import { newGame, exportProgress, importProgress } from '../src/game/state.js'
@@ -111,4 +111,92 @@ test('the earlier spring rainbow remains valid in 0.17 saves and exported backup
   assert.deepEqual(state.journal,{rainbow:2126000})
   state.journal.rainbow=2000000
   assert.equal(importProgress(exportProgress(state,false),false),null)
+})
+
+test('only discovered sketches can be marked, cancelled and carried across saves',()=>{
+  const state={...newGame(0),elapsed:2100000,journal:{rainbow:2095000}}
+  const backup=()=>importProgress(exportProgress(state,false),false)
+  assert.equal(toggleWonder(state,'whale'),false)
+  assert.equal(toggleWonder(state,'map'),false)
+  assert.ok(toggleWonder(state,'rainbow'))
+  const page=wonderPage(state,albumDrawing)
+  assert.match(page,/data-wonder="rainbow" aria-pressed="true"/)
+  assert.doesNotMatch(page,/data-wonder="whale"/)
+  assert.deepEqual(backup().wonderRequests,{rainbow:2100000})
+  assert.ok(toggleWonder(state,'rainbow'))
+  assert.equal(backup().wonderRequests?.rainbow,undefined)
+  for(const requests of [{whale:2100000},{rainbow:2100001},{rainbow:1},['rainbow']]) {
+    state.wonderRequests=requests
+    assert.equal(backup(),null)
+  }
+})
+
+test('a short rainbow window takes priority over passing birds without changing the natural timeline',()=>{
+  const state={...newGame(0),elapsed:2095000,journal:{migration:970000,rainbow:2095000}}
+  toggleWonder(state,'migration')
+  toggleWonder(state,'rainbow')
+  state.elapsed+=1000
+  startWonderReplay(state)
+  assert.equal(state.wonderReplay,undefined)
+  assert.equal(requestedSight(state,'rainbow'),false)
+  state.elapsed=2126000
+  startWonderReplay(state)
+  assert.equal(state.wonderReplay.key,'rainbow')
+  assert.equal(requestedSight(state,'rainbow'),false)
+  state.elapsed+=5000
+  const restored=importProgress(exportProgress(state,false),false)
+  assert.deepEqual(restored.wonderReplay,state.wonderReplay)
+  assert.equal(wonderAt(restored.elapsed),undefined)
+  const frame=createSceneFrame().step(0,viewport(390,844),restored)
+  assert.equal(frame.wonder.key,'rainbow')
+  assert.equal(frame.wonder.alpha,1)
+  assert.ok(requestedSight(restored,'rainbow'))
+  clearWonderRequest(restored,'rainbow')
+  assert.deepEqual(restored.wonderRequests,{migration:2095000})
+  assert.equal(requestedSight(restored,'rainbow'),false)
+  assert.equal(wonderAt(restored.elapsed,restored.wonderReplay).key,'rainbow')
+  assert.equal(rememberWonder(restored,'rainbow'),false)
+  assert.deepEqual(restored.journal,state.journal)
+  restored.wonderReplay.end+=2000
+  assert.equal(importProgress(exportProgress(restored,false),false),null)
+})
+
+test('offline time skips opportunities without spending a request and the next natural return counts',()=>{
+  const state=newGame(0)
+  advance(state,2095000)
+  rememberWonder(state,'rainbow')
+  toggleWonder(state,'rainbow')
+  advance(state,3535000)
+  assert.equal(state.wonderReplay,undefined)
+  assert.equal(state.wonderRequests.rainbow,2095000)
+  startWonderReplay(state)
+  assert.equal(state.wonderReplay,undefined)
+  assert.ok(requestedSight(state,'rainbow'))
+  clearWonderRequest(state,'rainbow')
+  toggleWonder(state,'rainbow')
+  assert.equal(requestedSight(state,'rainbow'),false)
+})
+
+test('each marked wonder returns in a suitable window, including natural returns and missed replays',()=>{
+  for(const [key,seconds] of Object.entries(dates)) {
+    const first=seconds*1000
+    const state={...newGame(0),elapsed:first,journal:{[key]:first}}
+    toggleWonder(state,key)
+    assert.equal(requestedSight(state,key),false)
+    for(state.elapsed+=2000;state.elapsed<first+yearEnd(2);state.elapsed+=2000) {
+      startWonderReplay(state)
+      if(requestedSight(state,key)) break
+    }
+    assert.ok(requestedSight(state,key),key)
+    assert.equal(wonderAt(state.elapsed,state.wonderReplay).key,key)
+    assert.equal(state.wonderRequests[key],first)
+    if(state.wonderReplay) {
+      const {start,end}=state.wonderReplay
+      assert.ok(end-start>=18000 && end-start<=54000)
+      for(let at=start;at<end;at+=1000) assert.equal(wonderAt(at),undefined)
+      state.elapsed=end
+      assert.equal(requestedSight(state,key),false)
+      assert.equal(state.wonderRequests[key],first)
+    }
+  }
 })

@@ -18,7 +18,10 @@ function simulate(interval, build, coast = false) {
     const report = {}
     const gains = advance(s, end, report)
     for (const k in totals) totals[k] += gains[k] ?? report[k]
-    if (report.finished) milestones.push(report.finished + '@' + hours(s.journal[report.finished]))
+    for (const {key,at} of report.completed) {
+      if (key in s.levels && s.levels[key] < 5) continue
+      milestones.push((key==='store' ? 'L'+s.store : key) + '@' + hours(at))
+    }
     assert.equal(s.elapsed, end)
     for (const k of ['wood','fish','coins']) assert.ok(s[k] <= capacity(s,k))
   }
@@ -33,11 +36,11 @@ function simulate(interval, build, coast = false) {
         }
         if (build) {
           provision(s, 'oil')
-          if (interval > HOUR && provision(s,'store')) milestones.push('L' + s.store + '@' + hours(s.elapsed))
+          if (interval > HOUR) provision(s,'store')
           for (const key of ['lens','axe','pier']) while (buy(s,key)) {
             if (s.levels[key] === 5) milestones.push(key + '@' + hours(s.elapsed))
           }
-          if (interval === HOUR && provision(s,'store')) milestones.push('L' + s.store + '@' + hours(s.elapsed))
+          if (interval === HOUR) provision(s,'store')
           provision(s,'garden')
           provision(s,'greenhouse')
           if (coast) for (const [key, {price}] of Object.entries(services)) {

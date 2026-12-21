@@ -110,10 +110,15 @@ test('maintenance relights the beacon and buying a lens brightens and widens it'
   advance(state,6000)
   const repaired=beam()
   assert.ok(repaired.power>0)
+  selectTask(state,'light')
+  state.oil=1
   assert.ok(buy(state,'lens'))
+  assert.equal(beam().power,repaired.power)
+  advance(state,state.jobs.lens)
+  assert.equal(state.light,90)
+  state.light=20 // compare at the same brightness
   assert.ok(beam().power>repaired.power)
   assert.ok(beam().diameter>repaired.diameter)
-  assert.equal(state.light,20)
 })
 
 test('reduced motion keeps the fishing pose and gust steady while the task advances',()=>{

@@ -4,12 +4,13 @@ import { setupView } from './view.js'
 import { setupDiorama } from './diorama.js'
 import { load, save as persist, replacement } from './game/state.js'
 import { calendar } from './game/calendar.js'
-import { rememberWonder, visibleWonder } from './game/wonders.js'
+import { clearWonderRequest, rememberWonder, startWonderReplay, visibleWonder, wonders } from './game/wonders.js'
 import { advance, buy, selectTask, takeFish, addFirewood } from './game/rules.js'
 import { toggleSleep, wake } from './game/rest.js'
 import { absenceThreshold, prepareTime, continueWatch } from './game/time.js'
 import { createLeisure, unavailable } from './game/leisure.js'
 import { provision, services, supplies } from './game/supplies.js'
+import { buildings, reserveBuild } from './game/construction.js'
 import { createUI } from './ui.js'
 import { createScene } from './scene.js'
 import { createAudio } from './audio.js'
@@ -68,8 +69,12 @@ function tick() {
   const gains = advance(state, now, report)
   // When the camera follows, the keeper can also choose another room.
   const preferred=diorama.following && leisure.current ? null : view.room
-  leisure.step(!!document.querySelector('dialog[open], #cards:not([hidden]), #decor:not([hidden])'),report,preferred)
+  const covered=!!document.querySelector('dialog[open], #cards:not([hidden]), #decor:not([hidden])')
+  leisure.step(covered,report,preferred)
   diorama.step()
+  if((state.wonderRequests || state.wonderReplay) && !view.bedroom && !document.hidden && !covered) {
+    startWonderReplay(state)
+  }
   // A travelling camera keeps watch over the whole island. Sample only
   // this live instant, never the intervening time after a long absence.
   const sighting = diorama.roaming && !document.hidden && !document.querySelector('dialog[open]') &&
@@ -77,9 +82,13 @@ function tick() {
   audio.setMusic(calendar(state.elapsed),state.sleepSince !== null)
   ui.update()
   ui.showGains(gains, offline ? report : null)
-  if (sighting || offline || sleepSince !== state.sleepSince || report.finished || report.tide || report.discovery || report.cutters || report.rafts || report.plan) save(state)
+  if (sighting || offline || sleepSince !== state.sleepSince || report.finished || report.started || report.tide || report.discovery || report.cutters || report.rafts || report.plan) save(state)
   if (!offline && report.discovery) ui.showMessage('Neu im Fangbuch · ' + report.discovery, 3500)
-  if (!offline && report.finished) ui.showMessage(supplies[report.finished].name + ' fertig', 5000)
+  if (!offline && (report.finished || report.started)) {
+    const notes=report.completed.map(item=>item.name+' fertig')
+    if (report.started) notes.push(buildings[report.started].name+' begonnen')
+    ui.showMessage(notes.join(' · '),5000)
+  }
   if (wasLit && !state.light && !offline) ui.showMessage('Das Leuchtfeuer ist aus. Wähle unter „Aufgaben“ die Option „Lampe warten“.',5000)
   else if (report.alarm && !offline) ui.showMessage('Aufgewacht · Das Öl wird knapp. Wähle „Lampe warten“ unter „Aufgaben“.',5000)
   if (!offline && report.plan) ui.showMessage('Vorhaben erfüllt · Ein neuer Wimpel am Fenster',5000)
@@ -171,9 +180,9 @@ const ui = createUI(state, {
     audio.effect('select')
     save(state)
   },
-  purchase(key) {
+  purchase(key,reserve=false) {
     tick()
-    const purchase = Object.hasOwn(supplies,key) || Object.hasOwn(services,key) ? provision : buy
+    const purchase = reserve ? reserveBuild : Object.hasOwn(supplies,key) || Object.hasOwn(services,key) ? provision : buy
     if (!purchase(state,key)) return false
     audio.effect('buy')
     save(state)
@@ -252,5 +261,9 @@ window.addEventListener('pagehide', leave)
 window.addEventListener('pageshow', resume)
 
 createScene(document.querySelector('#scene'),state,view,audio.ambience,key=>{
-  if(rememberWonder(state,key)) save(state)
+  if(state.wonderRequests?.[key]!==undefined) {
+    clearWonderRequest(state,key)
+    save(state)
+    ui.showMessage('Jetzt zu sehen · '+wonders[key].name,5000)
+  } else if(rememberWonder(state,key)) save(state)
 },leisure,diorama)

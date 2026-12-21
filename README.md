@@ -13,6 +13,8 @@
 
 Wähle **Holz sammeln** oder **Fischen**. Der Wärter wiederholt die Aufgabe, bis du ihn stoppst, die Arbeit wechselst oder das Lager voll ist. Solange das Leuchtfeuer brennt, verdienst du Münzen. Mit **Lampe warten** bringst du es wieder auf volle Leuchtkraft.
 
+Unter **Ausbau → Bauprojekte** findest du sechs kleine Vorhaben für die Insel. Sobald du selbst Holz gesammelt hast, kannst du den Holzunterstand bauen. Der Fischersteg, die Fresnel-Linse, das Lager und die Gartenprojekte brauchen ebenfalls Zeit. Währenddessen läuft die Arbeit weiter. Ab Lagerstufe 2 kannst du zwei Baustellen gleichzeitig betreiben. Einen weiteren Auftrag kannst du vormerken. Die Kosten fallen bei Baubeginn an.
+
 Über **Aufgaben → Freizeit** oder direkt am jeweiligen Ort wählst du eine Pause. Auf der Bank liest der Wärter, am Steg lässt er die Beine baumeln. Von der Turmgalerie aus verfolgt er ein Schiff durchs Fernglas. Auf den Klippen spielt er Mundharmonika oder schaut in die Sterne. Am Waldweg kannst du spazieren gehen und schnitzen, im Garten die Blüten betrachten.
 
 Bei Regen führt ein Klick auf die Stufen vor der Haustür unter das Vordach. Die Tür selbst führt in die Stube zum Ofen, zum Schreibtisch und ans Fenster. Oben liest der Wärter im roten Sessel oder auf der Bettkante, wenn die Katze schon im Sessel schläft. Nach standardmäßig drei Minuten ohne Eingabe sucht sich der freie, wache Wärter selbst einen Platz. Unter **Freizeit** kannst du die Automatik abschalten und die Ansicht wechseln.
@@ -26,6 +28,8 @@ Manche Geschichten ergeben sich, wenn beide am selben Ort sind. Kommt am Steg ei
 An der **Werkbank** baust du zum Beispiel ein Grammophon, einen Schaukelstuhl oder eine Hängematte. Stücke für das Schlafzimmer stellst du dort unter **Einrichten** auf. Die passenden Pausen und Katzenspiele erscheinen unter **Freizeit**. Die Nutzung kostet nichts. Im Winter kommen die Vögel von allein ans Vogelhäuschen.
 
 Ein Inseltag dauert **24 Minuten**. Bei Ebbe findest du Muscheln im Watt, bei Hochwasser treibt Flaschenpost an den Steg. Dein Tagebuch führt dich zur nächsten Spur. Mit der Zeit baust du den Steg aus, legst einen Garten an und richtest die Stube ein.
+
+Unter **Tagebuch → Sammelbuch → Wunder der Insel** kannst du entdeckte Naturwunder einzeln vormerken. Sobald Tageszeit, Jahreszeit und Wetter passen, kannst du sie an der Küste oder vom Fenster der Stube aus wiedersehen. Die Vormerkung erlischt nach einer sichtbaren Begegnung. Du kannst sie auch selbst zurücknehmen.
 
 Unter **Spielmenü → Spielstand → Die Zeit auf der Insel** wählst du, wann die Inselzeit vergeht. Bei **Die Insel lebt weiter** zählen wie bisher bis zu acht Stunden pro Abwesenheit. Mit **Gemeinsame Zeit** hält die Insel beim Tabwechsel, Minimieren oder Schließen an. Auf einem sichtbaren zweiten Bildschirm läuft sie ohne Eingaben weiter. Mit **Bei Rückkehr auf mich warten** setzt du deine Wache selbst fort.
 
@@ -59,9 +63,9 @@ npm run dev
 
 | Versionen | Meilensteine |
 | --- | --- |
+| 0.30–0.31 | Sichtbare Baustellen, sechs Inselprojekte mit Bauzeiten und Aufträgen, Wiedersehen mit vorgemerkten Naturwundern |
 | 0.26–0.29 | Gemeinsame Geschichten, sechs neue Freizeitorte, Diorama mit Kamerawahl, einstellbarer Inselalltag, gemeinsame Zeit und manuelle Pause |
-| 0.24–0.25 | Nebelbänke und Winterfronten, sechs neue Möbelstücke, Gewohnheiten und Spuren von Wärter und Katze |
-| 0.21–0.23 | Freie Stunden an der Küste und im Haus, Nahansichten des Wärters, Katzenwege und Einladungen |
+| 0.21–0.25 | Freie Stunden, Möbel, Gewohnheiten und Spuren von Wärter und Katze, Nebelbänke und Winterfronten |
 | 0.12–0.20 | Küstenstürme, Schnee, Jahreszeiten, Inselwunder, Lagerfeuer, Schlafzimmer mit Nachtmodus und Inselkalender |
 | 0.1–0.11 | Erste Wache, Angeln, Wärterstube, Tagebuch, Spielstandsicherung, Garten, Küstendienst, Werkbank und Sammelbuch |
 
