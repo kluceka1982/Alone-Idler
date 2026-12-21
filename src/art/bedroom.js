@@ -9,6 +9,7 @@ import { bedroomPieces } from '../game/workshop.js'
 import { bedDetail } from './bedDetail.js'
 import { inset, roomActor, roomArt } from './roomArt.js'
 import { roomPose } from './roomKeeper.js'
+import { mothAt, drawMoth } from './seasons.js'
 import { book, drawBedroomKeeper } from './bedroomKeeper.js'
 import { basket, rocker } from './home.js'
 import { looseThread } from './traces.js'
@@ -312,6 +313,7 @@ export function createBedroom({w,h},layer,lightLayer) {
   const lighting=weatherLayer(place,front,()=>weatherSurface(96,92))
   const shade=weatherBuffer(layer,'bedroom',w,h)
   const reflections=lightLayer('bedroom',0,local.floor-130,local.bed+124,224,sx,sy)
+  const moth=roomActor(layer,'bedroom',24,24,12,12)
   const keeper=roomActor(layer,'bedroom',120,146,65,123)
   const chair=roomActor(layer,'bedroom',124,149,62,126)
   const cushion=roomActor(layer,'bedroom',76,62,38,50)
@@ -326,6 +328,11 @@ export function createBedroom({w,h},layer,lightLayer) {
     draw(frame,pieces,scene,cat) {
       const {time,sky,sleeping}=frame
       const present=scene?.room==='bedroom' && !sleeping
+      const visitor=mothAt(frame)
+      if(visitor) {
+        const x=pane.x+pane.width*1.5/pane.cols
+        moth(true,art.fine,x+visitor.flight*20*Math.sin(time*3),pane.y+pane.height*.3-18*visitor.flight,1,p=>drawMoth(p,visitor))
+      } else moth(false)
       drawGlass(frame,art.fine)
       const {pixels:light,sprite:evening}=shade(art.fine)
       const {pixels:fire,sprite:warmth}=lighting(art.fine)
@@ -392,8 +399,20 @@ export function createBedroom({w,h},layer,lightLayer) {
       const byHand=cat?.place==='knee' && present && !scene.bedside && !rocking
       keeper(present && !rocking,art.fine,x,scene?.bedside?floor+6*scale:layout.seat,scale,p=>{
         const pose=roomPose(scene,frame.elapsed,frame.motion)
+        if(visitor && pose.action==='read' && !byHand) {
+          pose.head=pose.brim=visitor.look
+          pose.eyes=Math.min(1,visitor.look*1.5)
+          pose.page*=1-visitor.look
+          pose.smooth*=1-visitor.look
+          pose.turn*=1-visitor.look
+        }
         pose.knee=byHand
         if(!byHand) pose.pet=0
+        else {
+          if(!frame.motion && pose.action==='read') pose.pet=1
+          pose.smile=pose.pet
+          pose.brim=Math.max(pose.brim,pose.pet)
+        }
         drawBedroomKeeper(p,pose,frame,cat?.kick??0)
         if(lamp) p.glow(-20,-49,55,'#ffb13c68')
       })

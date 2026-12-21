@@ -1,5 +1,11 @@
 # Browserprüfungen und Bildvergleich
 
+## Gemeinsame Geschichten
+
+`npm run check:stories` prüft die Bank, den ersten Schnee, die Glut, den Heimweg vom Steg und das gemeinsame Warten am Fenster. Die Probe stellt auch passende Wetterlagen für Möwe, warmen Stein, Bienen, Robbe und Nachtfalter her. Sie läuft in Chrome auf dem Desktop und im emulierten Hoch- und Querformat mit gesteuerter Uhr. Mit `-- --preview` speichert sie Bilder im temporären Verzeichnis oder unter `PREVIEW_DIR`.
+
+`npm run check:stories:hour` lässt das Diorama eine Stunde in Echtzeit laufen. Zu Beginn raucht der Wärter auf der Bank und die Katze kommt aus der Stube dazu. Danach entscheiden die beiden selbst. Alle fünf Sekunden prüft der Lauf, ob das Bild weiterläuft und der Spielstand gespeichert wird. Am Ende vergleicht er Vorräte, Münzen, Leuchtkraft, Energie und Schlaf mit einer unabhängigen Berechnung derselben Zeitspanne. Der Rechner muss während der Stunde wach bleiben.
+
 ## Über die Insel
 
 `npm run check:outings` prüft die neun Beschäftigungen auf der Galerie, den Klippen, am Waldweg, im Garten, unter dem Vordach und am Stubenofen. Chrome bedient das Freizeitmenü und die Orte im Bild auf Desktop sowie im emulierten Hoch- und Querformat. Der Test prüft auch den Wechsel vom Angeln, die Kamerawahl und die Ruhepose in 1×. Mit `-- --preview` entstehen Bildausschnitte im temporären Verzeichnis oder unter `PREVIEW_DIR`. Die Tonfolge der Mundharmonika prüft `npm run check:scene`.

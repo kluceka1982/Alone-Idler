@@ -5,6 +5,7 @@ import { advance, selectTask } from '../src/game/rules.js'
 import { newGame, exportProgress, replacement } from '../src/game/state.js'
 import { capacity } from '../src/game/supplies.js'
 import { keeperPose } from '../src/art/keeper.js'
+import { pierLamp } from '../src/art/anchors.js'
 import { roomPose } from '../src/art/roomKeeper.js'
 import { viewport } from '../src/sceneFrame.js'
 
@@ -169,6 +170,45 @@ test('storm retreat survives a frozen watch, a short clearing and disabled autom
     reload()
     assert.equal(sample(199).indoor.room,'study')
     assert.equal(sample(200).x,layout.benchX)
+  }
+})
+
+test('the keeper stays behind the pier rope when fishing, sitting down and getting up',()=>{
+  for(const [w,h,pier] of [[320,568,0],[1440,900,1]]) {
+    const {layout}=viewport(w,h,pier)
+    for(const motion of [true,false]) {
+      for(const progress of [0,500,3900,7400,7999]) {
+        assert.ok(keeperPose({task:'fish',motion,progress},layout,0).onPier)
+      }
+      for(const action of ['sit','pipe']) {
+        const scene={action,place:'steg',since:0,sit:true,badWeather:5000}
+        for(const elapsed of [0,800,4000,16000,17500]) {
+          assert.ok(keeperPose({motion,elapsed},layout,0,null,false,scene).onPier)
+        }
+        assert.ok(!keeperPose({motion,elapsed:4000},layout,0,null,false,{...scene,place:'bank'}).onPier)
+      }
+    }
+  }
+})
+
+test('only the walk from the pier passes behind the stair rail',()=>{
+  for(const [w,h,pier] of [[320,568,0],[1440,900,1]]) {
+    const {layout}=viewport(w,h,pier)
+    const sample=(place,elapsed)=>keeperPose({elapsed,motion:true},layout,0,null,false,
+      {action:'sit',place,since:0,badWeather:0})
+    assert.ok(!sample('steg',14000).stairs)
+    let ms=14000
+    while(ms<20000 && sample('steg',ms).x<pierLamp[0]) ms+=25
+    const crossing=sample('steg',ms)
+    assert.ok(Math.abs(crossing.x-pierLamp[0])<=1)
+    assert.ok(crossing.y>pierLamp[1] && !crossing.stairs)
+    const climbing=sample('steg',17500)
+    assert.ok(climbing.stairs && climbing.right && climbing.y>50)
+    assert.ok(!climbing.upperSteps)
+    const returning=sample('steg',19000)
+    assert.ok(returning.stairs && !returning.right && returning.y<50)
+    assert.ok(returning.upperSteps)
+    assert.ok(!sample('bank',19000).stairs)
   }
 })
 
@@ -389,6 +429,7 @@ test('the brim tilts at the horn, hands lift the cup and turn a single page',()=
   const pose=(action,t,horn)=>roomPose({action,since:0},t*1000,true,horn)
   const first=pose('write',1.4,0)
   assert.equal(first.brim,1)
+  assert.equal(first.eyes,1)
   assert.equal(first.head,0)
   assert.equal(pose('write',3,0).pen,1)
   assert.equal(pose('write',4.1,0).head,1)
@@ -399,4 +440,17 @@ test('the brim tilts at the horn, hands lift the cup and turn a single page',()=
   assert.equal(pose('read',6.5).smooth,1)
   assert.equal(pose('read',21).pet,1)
   assert.equal(pose('read',29).pet,0)
+})
+
+test('the same draw favours a longer automatic stay at the stove, in fog and in rain',()=>{
+  const duration=(key,elapsed)=>{
+    const state={...morning(),elapsed,autoSleep:false}
+    const leisure=createLeisure(state,()=>.5)
+    assert.ok(leisure.start(key,false))
+    return (leisure.current.until-elapsed)/60000
+  }
+  assert.equal(duration('watch',990000),7)
+  assert.equal(duration('warm',990000),12)
+  assert.equal(duration('watch',630000),12)
+  assert.equal(duration('watch',90000),12)
 })

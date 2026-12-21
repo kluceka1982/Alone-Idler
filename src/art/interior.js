@@ -205,6 +205,16 @@ export function createInterior(layout,layer,lightLayer) {
       warmth.label='study-lighting'
       if(fine) levels.shade=(levels.shade-.12*fine.moon)*(1-.55*fine.flash)
       roomShadows(front,layout,levels)
+      if(cat?.window?.light>.02) {
+        const {light}=cat.window
+        const {x,y,width,height}=layout.pane
+        front.ctx.save()
+        front.ctx.globalAlpha=light
+        for(let i=0;i<5;i++) {
+          front.rect('#ffedb3',x+width*(.73+.1*light)+Math.sin(i*4)*6,y+height*.78+i*2,9-i,1)
+        }
+        front.ctx.restore()
+      }
       if(frame.traces?.ring) {
         front.ctx.save()
         front.ctx.globalAlpha=frame.traces.ring

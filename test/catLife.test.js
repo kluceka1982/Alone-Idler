@@ -6,6 +6,11 @@ import { createLeisure } from '../src/game/leisure.js'
 import { createCatLife, catRestriction, catRoom, invitations } from '../src/game/catLife.js'
 import { createSceneFrame, viewport } from '../src/sceneFrame.js'
 import { createIslandCat } from '../src/art/catPaths.js'
+import { pierLamp, pierWalkY, stairLamp } from '../src/art/anchors.js'
+import { accompany } from '../src/art/companions.js'
+import { keeperPose } from '../src/art/keeper.js'
+import { createTracks } from '../src/art/snowfall.js'
+import { mothAt } from '../src/art/seasons.js'
 import { roomLayout } from '../src/art/study.js'
 import { bedroomLayout } from '../src/art/bedroom.js'
 
@@ -79,10 +84,81 @@ test('grass needs daylight in spring or summer and heavy rain sends the cat home
   assert.equal(cat.step(null,dry).place,'door')
 })
 
-function island(w,h) {
-  const view=viewport(w,h)
+function island(w,h,pier=0) {
+  const view=viewport(w,h,pier)
   return {...view,roomLayout:roomLayout(view.w,view.h),bedLayout:bedroomLayout(view.w,view.h)}
 }
+
+test('the keeper and cat pass behind the ropes and in front of gear on short and long piers',()=>{
+  for(const [w,h] of [[320,568],[1440,900]]) for(const pier of [0,1]) {
+    const world=island(w,h,pier),{layout}=world
+    const state=noon(),frame=createSceneFrame(),draw=createIslandCat(1)
+    assert.ok(layout.lampPost-layout.pierCatX>=6)
+    assert.ok(layout.pierCatX>=layout.end+33)
+    assert.ok(pierWalkY>84 && pierWalkY<87)
+    for(const [from,place] of [['door','pier'],['pier','door']]) {
+      const visit={from,place,since:state.elapsed}
+      const retreat={action:'sit',place:'steg',since:state.elapsed,badWeather:state.elapsed-12000}
+      let passedLamp=false
+      for(let ms=0;ms<6000;ms+=50) {
+        state.elapsed=visit.since+ms
+        const keeper=keeperPose(state,layout,0,null,false,retreat)
+        const cat=draw(frame.step(0,world,state),world,keeper,visit,{})
+        for(const actor of [keeper,cat]) {
+          if(actor.place!=='door' && actor.x<pierLamp[0]) {
+            assert.equal(actor.y,pierWalkY)
+            assert.ok(actor.onPier)
+          }
+          if(actor.stairs || actor.upperSteps || actor.place==='door') assert.ok(!actor.onPier)
+        }
+        if(Math.abs(cat.x-layout.lampPost)<=2) passedLamp=true
+      }
+      assert.ok(passedLamp)
+    }
+  }
+})
+
+test('the cat passes behind the stair rail in both directions, but not on the pier or meadow path',()=>{
+  for(const world of [island(320,568),island(1440,900)]) {
+    const state=noon(),frame=createSceneFrame(),draw=createIslandCat(1)
+    for(const [from,place,dir] of [['door','pier',-1],['pier','door',1],['door','meadow',1]]) {
+      const visit={from,place,since:state.elapsed}
+      let crossed=false
+      for(let ms=0;ms<=7000;ms+=100) {
+        state.elapsed=visit.since+ms
+        const cat=draw(frame.step(0,world,state),world,{},visit,{})
+        if(place==='meadow' || cat.x < -19 || cat.y<36) assert.ok(!cat.stairs)
+        else if(cat.y>52 && cat.y<80) {
+          assert.ok(cat.stairs)
+          assert.equal(cat.dir,dir)
+          crossed=true
+        }
+      }
+      assert.equal(crossed,place!=='meadow')
+    }
+  }
+})
+
+test('both directions take the cat behind the landing lamp and in front of the pier lamp',()=>{
+  const world=island(1440,900),state=noon(),frame=createSceneFrame(),draw=createIslandCat(1)
+  for(const [from,place] of [['door','pier'],['pier','door']]) {
+    const visit={from,place,since:state.elapsed}
+    let upper=false,lower=false
+    for(let ms=0;ms<=6000;ms+=50) {
+      state.elapsed=visit.since+ms
+      const cat=draw(frame.step(0,world,state),world,{},visit,{})
+      if(Math.abs(cat.x-stairLamp[0])<=3) {
+        assert.equal(!!cat.upperSteps,cat.y<stairLamp[1])
+        if(cat.y<stairLamp[1]) upper=true
+      }
+      if(Math.abs(cat.x-pierLamp[0])<=3) {
+        assert.ok(cat.y>pierLamp[1] && !cat.upperSteps)
+        lower=true
+      }
+    }
+    assert.ok(upper && lower)
+  }
+})
 
 test('a visit to the fire ends at the porch in rain and never spends firewood',()=>{
   const s=noon(),cat=createCatLife(s,()=>.8)
@@ -128,6 +204,104 @@ test('winter footsteps replace the autumn leaf on the doorstep',()=>{
   assert.equal(pose(3).leaf,false)
   s.elapsed+=12000
   assert.equal(pose(3).track,false)
+})
+
+test('one paw print in new snow, then back to the bench without interrupting duties',()=>{
+  const state={...noon(),elapsed:20980000}
+  const world=island(320,568),frame=createSceneFrame(),draw=createIslandCat(16),tracks=createTracks()
+  const visit={place:'door',since:state.elapsed}
+  function sample(ms,scene) {
+    state.elapsed=visit.since+ms
+    const f=frame.step(0,world,state)
+    const keeper=keeperPose(state,world.layout,0,null,false,scene)
+    const cat=draw(f,world,keeper,visit,{})
+    accompany(keeper,cat,f)
+    const prints=tracks(f,world.layout,keeper,cat).filter(mark=>mark.small)
+    return {keeper,cat,prints}
+  }
+  assert.equal(sample(0).keeper.x,world.layout.benchX)
+  const hand=sample(5000)
+  assert.ok(hand.keeper.right && hand.keeper.handX<-15 && !hand.cat.paw)
+  const touch=sample(6100)
+  assert.equal(touch.cat.press,1)
+  assert.equal(touch.prints[0].x,touch.cat.x+8)
+  const snow=sample(7200)
+  assert.ok(snow.cat.snow && snow.cat.paw && snow.cat.shake)
+  assert.equal(snow.prints.length,1)
+  assert.equal(sample(9000).cat.dir,-1)
+  sample(12000)
+  const rest=sample(17000)
+  assert.equal(rest.keeper.x,world.layout.benchX)
+  assert.equal(rest.prints.length,1)
+  for(const task of ['wood','light','fish']) {
+    state.task=task
+    const {cat,keeper}=sample(6000)
+    assert.equal(cat.firstSnow,undefined)
+    assert.equal(keeper.task,task)
+  }
+  state.task=null
+  const read=sample(6000,{place:'bank',action:'read',since:visit.since})
+  assert.equal(read.cat.firstSnow,undefined)
+  assert.equal(read.keeper.action,'read')
+})
+
+test('the first drops send the cat ahead, but she waits for the keeper and yields to a clue',()=>{
+  for(const [key,place] of [['jetty','pier'],['bench','bench']]) {
+    const state={...noon(),elapsed:40000},leisure=createLeisure(state)
+    leisure.start(key)
+    leisure.cat.restore({visit:{place,since:20000,until:220000}})
+    const visit=t=>{
+      state.elapsed=t
+      leisure.step(true)
+      return leisure.cat.step(leisure.scene)
+    }
+    assert.equal(visit(62000).place,'door')
+    assert.equal(visit(65000).from,place)
+    assert.equal(visit(83500).place,'door')
+    assert.equal(leisure.current.key,key)
+    assert.equal(visit(85000).place,'door')
+    assert.equal(leisure.scene.key,'shelter')
+    assert.equal(visit(87000).place,'window')
+    state.journal={map:1,three:2,tide:150000}
+    state.elapsed=990000
+    assert.equal(leisure.cat.step(leisure.scene).place,'clue')
+  }
+})
+
+test('a gust reaches the ears, gaze, hand and reflected light in that order',()=>{
+  const state=noon(),world=island(1440,900),frame=createSceneFrame(),draw=createIslandCat(1)
+  const visit={place:'window',since:40000}
+  const keeper={indoor:{action:'watch'}}
+  function sample(t) {
+    state.elapsed=t
+    return draw(frame.step(0,world,state),world,keeper,visit,{})
+  }
+  const first=sample(50500)
+  assert.ok(first.ears>first.window.gaze && first.window.gaze>first.window.hand)
+  assert.ok(sample(51850).window.hand>.95)
+  const last=sample(52700)
+  assert.ok(last.window.light>.95 && last.ears<.3)
+  state.motion=false
+  assert.deepEqual(sample(50500),sample(52700))
+})
+
+test('the boot pauses above the sleeping cat and a summer moth settles for a few seconds',()=>{
+  const frame={motion:true}
+  const sample=(rest,atFire=true)=>{
+    const pose={atFire}
+    accompany(pose,{place:'camp',rest},frame)
+    return pose
+  }
+  assert.ok(sample(3).stretch<1)
+  assert.equal(sample(4).stretch,1)
+  assert.deepEqual(sample(4),sample(5))
+  assert.equal(sample(8).stretch,undefined)
+  assert.equal(sample(4,false).stretch,undefined)
+  const state=noon(),world=island(390,844),sky=createSceneFrame()
+  const moth=elapsed=>mothAt(sky.step(0,world,{...state,elapsed}))
+  assert.equal(moth(7184000).flight,0)
+  assert.equal(moth(7196000),undefined)
+  assert.equal(moth(990000),undefined)
 })
 
 test('one continuous route per invitation at both scales, no trip on changing views',()=>{

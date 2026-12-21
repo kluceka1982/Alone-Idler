@@ -19,7 +19,7 @@ await server.listen()
 let browser
 const outings=[
   ['klippen','stars',0,4],['haustuer','shower',75,5],['galerie','lookout',990,4],
-  ['galerie','binoculars',1000,40],['waldweg','walk',1050,10],['waldweg','carve',1070,3.5],
+  ['galerie','binoculars',1000,40],['waldweg','walk',1050,12],['waldweg','carve',1070,3.5],
   ['garten','blossoms',1080,6],['klippen','harmonica',1090,3],['ofen','warm',1100,4],
 ]
 

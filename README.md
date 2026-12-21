@@ -21,6 +21,8 @@ Bei Regen führt ein Klick auf die Stufen vor der Haustür unter das Vordach. Di
 
 Die Katze sucht sich selbst einen Platz an der Küste oder im Haus. Unter **Freizeit → Katze einladen** kannst du sie auch während der Arbeit locken. Probier im Schlafzimmer das rote Wollknäuel aus. Manchmal kommt sie gleich, manchmal lässt sie sich Zeit oder schläft weiter.
 
+Manche Geschichten ergeben sich, wenn beide am selben Ort sind. Kommt am Steg ein Schauer auf, läuft die Katze schon mal zur Tür voraus und wartet dort auf den Wärter. Am Feuer zieht er den Stiefel zurück, wenn sie sich davor eingerollt hat. Im Winter kannst du sie an den Stufen in den Schnee locken. Hat der Wärter gerade frei, kommt er von der Bank herüber.
+
 An der **Werkbank** baust du zum Beispiel ein Grammophon, einen Schaukelstuhl oder eine Hängematte. Stücke für das Schlafzimmer stellst du dort unter **Einrichten** auf. Die passenden Pausen und Katzenspiele erscheinen unter **Freizeit**. Die Nutzung kostet nichts. Im Winter kommen die Vögel von allein ans Vogelhäuschen.
 
 Ein Inseltag dauert **24 Minuten**. Bei Ebbe findest du Muscheln im Watt, bei Hochwasser treibt Flaschenpost an den Steg. Dein Tagebuch führt dich zur nächsten Spur. Mit der Zeit baust du den Steg aus, legst einen Garten an und richtest die Stube ein.
@@ -57,7 +59,7 @@ npm run dev
 
 | Versionen | Meilensteine |
 | --- | --- |
-| 0.26–0.28 | Sechs neue Freizeitorte, Diorama mit Kamerawahl, einstellbarer Inselalltag, gemeinsame Zeit und manuelle Pause |
+| 0.26–0.29 | Gemeinsame Geschichten, sechs neue Freizeitorte, Diorama mit Kamerawahl, einstellbarer Inselalltag, gemeinsame Zeit und manuelle Pause |
 | 0.24–0.25 | Nebelbänke und Winterfronten, sechs neue Möbelstücke, Gewohnheiten und Spuren von Wärter und Katze |
 | 0.21–0.23 | Freie Stunden an der Küste und im Haus, Nahansichten des Wärters, Katzenwege und Einladungen |
 | 0.12–0.20 | Küstenstürme, Schnee, Jahreszeiten, Inselwunder, Lagerfeuer, Schlafzimmer mit Nachtmodus und Inselkalender |

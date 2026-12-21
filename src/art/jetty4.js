@@ -200,6 +200,9 @@ function planks(p,{end,waterline}) {
     rect('#301e23',x+4,90,rand(6,12),.5)
   }
   for(let x=end+4;x<-25;x+=5) drift4(p.snow,x,81,5,1.5)
+}
+
+export function moorings4(p,{end}) {
   for(let x=end;x<-34;x+=28) {
     if(x+28<-34) rope(p,x+3,77,28)
   }
@@ -208,7 +211,7 @@ function planks(p,{end,waterline}) {
 
 export function jetty4(p,layout,pier) {
   const {rect,line,oval}=p
-  const {end,lampPost:x}=layout
+  const {end,lampPost:x,coilX}=layout
   planks(p,layout)
   rect(ink,x,44,4,41)
   rect('#80482c',x+.5,45,2.75,39)
@@ -227,13 +230,14 @@ export function jetty4(p,layout,pier) {
   }
   drift4(p.snow,x-15,43,20,2)
   lantern(p,x-13,54)
-  if(pier) lantern(p,end+3,68)
   for(const x of [-55,-42]) barrel(p,x,82)
   for(const [x,y] of [[-86,78],[-93,83],[-80,84]]) trap(p,x,y)
   // Spare coils lie against the barrels, well clear of the casting arm.
   for(let i=0;i<3;i++) {
-    oval(ink,-63,84-i*1.25,6,1.5)
-    oval('#d29451',-63,84-i*1.25,5.5,1)
-    oval('#3d2523',-63,84-i*1.25,4,.5)
+    oval(ink,coilX,84-i*1.25,6,1.5)
+    oval('#d29451',coilX,84-i*1.25,5.5,1)
+    oval('#3d2523',coilX,84-i*1.25,4,.5)
   }
+  p.moorings.paint(p)
+  if(pier) lantern(p,end+3,68)
 }

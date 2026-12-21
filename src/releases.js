@@ -1,6 +1,51 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.29.8',
+    title: 'Am letzten Pfosten',
+    story: 'Heute saß ich hinter dem Tau und ließ die Stiefel über dem Wasser baumeln. Als ich die Leine einzog, blitzte der Fisch dicht neben dem letzten Pfosten silbern auf.',
+  },
+  {
+    version: '0.29.7',
+    title: 'Eine Rolle Tau',
+    story: 'Neben den Reusen habe ich das Tau in ordentliche Schlingen gelegt. Vom Wasser aus kann ich die Rolle unter dem Seil zwischen den Pfosten sehen.',
+  },
+  {
+    version: '0.29.6',
+    title: 'Zwischen den Pfosten',
+    story: 'Auf dem Heimweg vom Steg sah ich zwischen den Pfosten zwei schwarze Ohren über dem Tau und vier Pfoten darunter. Als ich die erste Stufe erreichte, war die Katze schon oben.',
+  },
+  {
+    version: '0.29.5',
+    title: 'Eine freie Bohle',
+    story: 'Zwischen den Reusen und der Stegkante ist noch eine Bohle frei. Auf ihr bin ich heute der Katze an den Fässern vorbei gefolgt. Gleich hinter der Laterne hat sie sich hingesetzt und auf mich gewartet.',
+  },
+  {
+    version: '0.29.4',
+    title: 'Im Laternenschein',
+    story: 'Am Steg bin ich vor der Laterne über die nassen Planken gegangen. Oben an der Treppe verschwand die Katze für einen Augenblick hinter dem Pfosten. Dann leuchteten ihre Ohrenspitzen im warmen Licht.',
+  },
+  {
+    version: '0.29.3',
+    title: 'Schwarze Pfoten',
+    story: 'Vom Fenster aus habe ich der Katze auf dem Weg zum Steg zugesehen. Als sie wieder heraufkam, blitzten ihre schwarzen Pfoten zwischen den Streben des Geländers hervor.',
+  },
+  {
+    version: '0.29.2',
+    title: 'Die nassen Stufen',
+    story: 'Auf dem Heimweg vom Steg bin ich dicht am Geländer geblieben. Vor meinen Stiefeln hing an der unteren Strebe eine ganze Reihe Regentropfen.',
+  },
+  {
+    version: '0.29.1',
+    title: 'Zwischen den Holmen',
+    story: 'Auf dem Waldweg habe ich heute an der Kehre angehalten. Zwischen den beiden Holmen des Geländers sah ich weit unten die Blumen an der Mauer im Wind nicken.',
+  },
+  {
+    version: '0.29.0',
+    title: 'Gemeinsame Geschichten',
+    story: 'Mit den ersten schweren Tropfen lief mir die Katze auf den Stufen davon. Unter dem Vordach wartete sie, bis ich oben war. Jetzt sitzen wir am Fenster und sehen dem hellen Streifen auf dem Wasser nach.',
+  },
+  {
     version: '0.28.0',
     title: 'Über die Insel',
     story: 'Von der Galerie aus habe ich ein helles Segel mit dem Fernglas verfolgt, bis es hinter der Insel verschwand. Später saß ich auf dem Stumpf am Waldweg und schnitzte. Einen dünnen Span fand ich noch im Ärmel, als ich mir am Ofen die Hände wärmte.',

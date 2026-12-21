@@ -7,6 +7,7 @@ import { roomLayout } from './art/study.js'
 import { createInterior } from './art/interior.js'
 import { bedroomLayout, createBedroom } from './art/bedroom.js'
 import { createIslandCat } from './art/catPaths.js'
+import { accompany } from './art/companions.js'
 import { drawCoastCat } from './art/cat.js'
 import { createTracks, winterShore } from './art/snowfall.js'
 import { createTraces } from './art/traces.js'
@@ -20,7 +21,7 @@ import { surfaceLight } from './art/lighting.js'
 import { atmosphere, bayFog, pierFog } from './art/weather.js'
 import { skyWash, weatherBuffer, weatherLayer } from './art/weatherLayer.js'
 import { drawWonder } from './art/wonders.js'
-import { driftLeaves, driftwood, seasonalLight, seasonalShore } from './art/seasons.js'
+import { baskingSeal, driftLeaves, driftwood, seasonalLight, seasonalShore } from './art/seasons.js'
 import { createFireflies, createParticleStep, createRain, createSnow, drawRain, drawSnow } from './art/particles.js'
 import { drawKeeper, drawWoodcutter, keeperPose } from './art/keeper.js'
 import { drawCamp } from './art/campfire.js'
@@ -137,23 +138,28 @@ export async function createScene(canvas, state, controls, ambience, observe, le
         }
         return target
       }
-      function maskKeeper(ctx) {
-        // Reveal the lit railing and any snow resting on it through the actor.
-        const {rail,snow}=glass
+      function maskFigures(ctx,mask=glass.rail) {
+        const snow=mask===glass.rail?glass.snow:mask.snow
         const cover=settle?.cover ?? terrain.settle?.cover
-        const {width,height}=rail.canvas
-        const x=world.x+rail.x,y=world.y+rail.y
+        const {width,height}=mask.canvas
+        const x=world.x+mask.x,y=world.y+mask.y
         ctx.save()
+        if(mask.light) {
+          ctx.globalCompositeOperation='source-atop'
+          ctx.drawImage(mask.light.canvas,x,y,width/scale,height/scale)
+        }
         ctx.globalCompositeOperation='destination-out'
-        ctx.drawImage(rail.canvas,x,y,width/scale,height/scale)
+        ctx.drawImage(mask.canvas,x,y,width/scale,height/scale)
         if(snow && cover) {
           ctx.globalAlpha=cover
-          ctx.drawImage(snow.canvas,(x-chamber.x)*scale,(y-chamber.y)*scale,width,height,
+          if(mask.snow) ctx.drawImage(snow.canvas,x,y,width/scale,height/scale)
+          else ctx.drawImage(snow.canvas,(x-chamber.x)*scale,(y-chamber.y)*scale,width,height,
             x,y,width/scale,height/scale)
         }
         ctx.restore()
       }
-      return {sprites,position,update,reflect,maskKeeper}
+      return {sprites,position,update,reflect,maskFigures,forestRail:land.rail,
+        stairRail:front.rail,stairLamp:front.lamp,moorings:front.moorings}
     }
     const facade=lightLayer('gallery',-138,-116,178,144)
     const landing=lightLayer('landing',layout.end-8,-10,154-layout.end,106)
@@ -302,6 +308,7 @@ export async function createScene(canvas, state, controls, ambience, observe, le
     const pose = keeperPose(state,world.layout,time,controls.feeding,current.fire,leisure.scene)
     animate(sea,world,mirror,current)
     seasonalLight(sea,world,current)
+    baskingSeal(sea,world,current)
     drawWonder(sea,world,current)
     driftLeaves(sea,world,current,false)
     const journal=state.journal??{}
@@ -330,7 +337,7 @@ export async function createScene(canvas, state, controls, ambience, observe, le
     const visit=leisure.cat.step(leisure.scene,current)
     const pieces=state.workshop?.pieces
     const cat = stepCat(current,world,pose,visit,journal,pieces?.rug?.shown,pieces?.feeder?.shown)
-    if(cat.makeRoom) pose.x-=cat.makeRoom
+    accompany(pose,cat,current)
     const tracks=stepTracks(current,world.layout,pose,cat)
     current.traces=traces(current,pose,cat,pieces)
     picture.traces=current.traces
@@ -347,11 +354,23 @@ export async function createScene(canvas, state, controls, ambience, observe, le
       const brightness = current.date.season===3 ? 0 : moon.alpha*Math.max(0,1-rain*2)
       front.ctx.clearRect(0,0,world.w,world.h)
       shoreline(front,world,current)
-      seasonalShore(front,world,current)
+      seasonalShore(front,world,current,state.plot===1 || pose.action==='blossoms')
       driftwood(front,world,current)
       driftLeaves(front,world,current,true)
       strand(front,world,current,journal)
       winterShore(front,world,current,tracks)
+      const walking=pose.action==='walk'
+      // The pole is between the two flights, even when both are occupied.
+      if(pose.upperSteps) drawKeeper(front,world,current,pose)
+      if(roomCat?.upperSteps) drawCoastCat(front,world,cat,time)
+      if(pose.upperSteps || roomCat?.upperSteps) active.maskFigures(front.ctx,active.stairLamp)
+      if(walking || (pose.stairs && !pose.upperSteps)) drawKeeper(front,world,current,pose)
+      if(roomCat?.stairs && !cat.upperSteps) drawCoastCat(front,world,cat,time)
+      if(walking) active.maskFigures(front.ctx,active.forestRail)
+      if(pose.stairs || roomCat?.stairs) active.maskFigures(front.ctx,active.stairRail)
+      if(pose.onPier) drawKeeper(front,world,current,pose)
+      if(roomCat?.onPier) drawCoastCat(front,world,cat,time)
+      if(pose.onPier || roomCat?.onPier) active.maskFigures(front.ctx,active.moorings)
       pierFog(front,world,picture)
       if (state.campfire || pose.cliff) drawCamp(front,world,current,!!state.campfire)
       const {hammock,clearing}=world.layout
@@ -379,11 +398,11 @@ export async function createScene(canvas, state, controls, ambience, observe, le
         drawWoodcutter(block,pose)
         block.ctx.restore()
         cutter.texture.source.update()
-      } else if(pose.action!=='hammock') {
+      } else if(!walking && !pose.stairs && !pose.onPier && pose.action!=='hammock') {
         drawKeeper(front,world,current,pose)
-        if(pose.task==='light' || pose.gallery) active.maskKeeper(front.ctx)
+        if(pose.task==='light' || pose.gallery) active.maskFigures(front.ctx)
       }
-      if(roomCat) drawCoastCat(front,world,cat,time)
+      if(roomCat && !cat.stairs && !cat.upperSteps && !cat.onPier) drawCoastCat(front,world,cat,time)
       fireflies(front,world,time,brightness,cutter.visible ? pose : null)
       drawRain(front,world,picture,2)
       drawSnow(front,world,picture,2)

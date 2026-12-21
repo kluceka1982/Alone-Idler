@@ -4,9 +4,9 @@ import { detailSurface, quarterGrid, random, surface, weatherGrid } from './pixe
 import { winch4 } from './jetty4.js'
 import { tower, gallery, galleryRail, cottage, lantern, houseShade } from './buildings.js'
 import { tower4, gallery4, galleryRail4, cottage4 } from './buildings4.js'
-import { LAMP_Y } from './anchors.js'
+import { LAMP_Y, pierLamp, stairLamp, stairway } from './anchors.js'
 import { winterDepth, winterPlane, snowCap, snowyRoof, snowyGallery, snowyJetty } from './winter.js'
-import { terrain4 } from './terrain4.js'
+import { lampMask, mooringMask, railMask, terrain4 } from './terrain4.js'
 
 const ink = '#0c1624'
 const pines = [[41,9,64],[68,-4,108],[91,-9,82],[115,-22,106],[149,-33,94],[166,-35,105]]
@@ -171,6 +171,11 @@ function path(p,points,width) {
       if(j%8===0) rail.push([left+width,row])
     }
   }
+  handrail(p,rail)
+  return rail
+}
+
+function handrail(p,rail) {
   for(const [i,[x,y]] of rail.entries()) {
     if(i>0) for(const dy of [-7,-3]) {
       const [a,b]=rail[i-1]
@@ -183,6 +188,12 @@ function path(p,points,width) {
     p.rect('#e7c28c',x,y-9,2)
     if(p.snow) snowCap(p.snow,x-1,y-9,5)
   }
+}
+
+function pathLamp(p,x,y) {
+  p.rect(ink,x-1,y-22,3,23)
+  p.rect('#a17043',x,y-22,1,20)
+  lantern(p,x,y-23)
 }
 
 function barrel(p,x,y) {
@@ -236,6 +247,13 @@ function jetty(p,layout,pier) {
     rect('#e7ad6f',x,87,4)
     rect('#673e32',x+2,rand(82,86),3)
   }
+  pierGear(p,layout)
+  if(p.snow) snowyJetty(p.snow,layout,p.moorings.snow)
+  p.moorings.paint(p)
+  if(pier) lantern(p,end+3,68)
+}
+
+function moorings({rect},{end}) {
   for(let x=end;x<-34;x+=28) {
     rect(ink,x,73,5,28)
     rect('#865138',x+1,74,2,22)
@@ -247,14 +265,16 @@ function jetty(p,layout,pier) {
       rect('#d19455',x+j,top)
     }
   }
-  const lamp=layout.lampPost
+}
+
+function pierGear(p,{lampPost:lamp,coilX}) {
+  const {rect,line,poly,oval}=p
   rect(ink,lamp,44,4,41)
   rect('#9c683f',lamp+1,44,1,39)
   line(ink,lamp-14,44,lamp+2,44,2)
   line('#734832',lamp-10,46,lamp,55,2)
   rect(ink,lamp-13,45,1,7)
   lantern(p,lamp-13,54)
-  if(pier) lantern(p,end+3,68)
   for(const x of [-55,-42]) barrel(p,x,82)
   for(const [x,y] of [[-86,78],[-93,83],[-80,84]]) {
     poly(ink,x-1,y,x-1,y-6,x+2,y-11,x+12,y-11,x+16,y-6,x+16,y)
@@ -263,6 +283,10 @@ function jetty(p,layout,pier) {
       line('#e1ad72',x+j,y-6,x+2+j*0.72,y-10)
     }
     for(const dy of [-1,-4,-7,-10]) rect('#97623c',x+1,y+dy,13)
+  }
+  for(const y of [84,82]) {
+    oval(ink,coilX,y,6,1)
+    rect('#d19455',coilX-5,y,11)
   }
 }
 
@@ -313,7 +337,9 @@ export function island(layout,lit,pier,plot,building,season) {
   const trees=forest(layout,rand,winter)
   cliff(land,28,right,x=>10-Math.min(60,x*0.34),bottom,rand)
   woodlot(land,layout.clearing)
-  path(land,[[right+12,-39],[93,-23],[138,-6],[28,22]],13)
+  const bend=[138,-6]
+  const posts=path(land,[[right+12,-39],[93,-23],bend,[28,22]],13)
+  land.rail=railMask(posts,1,winter,handrail,bend)
   cliff(land,layout.compact?-114:-164,right,x=>21+Math.max(0,(-x-148)*0.1),waterline-7,rand)
   if(layout.compact) {
     for(let row=21;row<waterline;row++) {
@@ -354,7 +380,10 @@ export function island(layout,lit,pier,plot,building,season) {
       if(!rand(0,2)) grass(front,x+i,row,7,rand)
     }
   }
-  path(front,[[-8,21],[14,38],[42,50],[-19,84]],24)
+  const stairPosts=path(front,stairway,24)
+  front.rail=railMask(stairPosts,1,winter,handrail,stairway[2])
+  front.lamp=lampMask(1,winter,pathLamp)
+  front.moorings=mooringMask(layout,1,winter,moorings)
   // Keep the flowers and leaves beneath the lanterns and their glow.
   const barePath=season===0 || season===2 ? surface(180,64) : null
   if(barePath) barePath.ctx.drawImage(front.canvas,90-originX,-10-originY)
@@ -362,15 +391,10 @@ export function island(layout,lit,pier,plot,building,season) {
     front.ctx.globalAlpha=strength
     verge(front,season)
     front.ctx.globalAlpha=1
-    for(const [x,y] of [[61,13],[15,45],[-19,83]]) {
-      front.rect(ink,x-1,y-22,3,23)
-      front.rect('#a17043',x,y-22,1,20)
-      lantern(front,x,y-23)
-    }
+    for(const [x,y] of [[61,13],stairLamp,pierLamp]) pathLamp(front,x,y)
     jetty(front,layout,pier)
   }
   lightPath(1)
-  if(winter) snowyJetty(front.snow,layout)
   cliff(front,-109,right,x=>Math.max(33,93-x*0.32+4*Math.sin(x/22)),bottom,rand)
   // An inlet between two outcrops below the path.
   const {inlet}=layout

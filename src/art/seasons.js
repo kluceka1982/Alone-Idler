@@ -34,7 +34,7 @@ const rose=['#fff2d6','#ffc4bf','#ffdfd3','#ffe8a3']
 
 // Petals stick to the wet planks. Leaves collect in the lee of the wall
 // until a gust carries the top layer down the steps.
-export function seasonalShore(p,{x,y,layout},{time,date,wind,rain,wet,seasonStrength,seasonal}) {
+export function seasonalShore(p,{x,y,layout},{time,date,wind,rain,wet,seasonStrength,seasonal},garden=false) {
   const {ctx,rect,oval,line}=p
   if(date.season===3 || !seasonStrength) return
   ctx.save()
@@ -58,10 +58,16 @@ export function seasonalShore(p,{x,y,layout},{time,date,wind,rain,wet,seasonStre
   } else if(date.season===1 && seasonal.heat) {
     ctx.globalAlpha=seasonal.heat
     for(let i=0;i<4;i++) {
-      const a=-73+i*12+Math.sin(time*1.4+i*5)*9,b=36+3*Math.sin(time*2+i)
+      const {x:left,width}=layout.garden
+      const a=garden?left+width*(.16+.22*i)+Math.sin(time*1.4+i*5)*5:-73+i*12+Math.sin(time*1.4+i*5)*9
+      const b=garden?9+Math.sin(time*2+i)*4:36+3*Math.sin(time*2+i)
       rect('#30202b',a,b,3,2)
       rect('#ffbc31',a+1,b,1,2)
       oval('#fff3bc',a+1,b-1,1,Math.abs(Math.sin(time*22))+.25)
+      if(garden) {
+        rect('#ffd855',a+2,b,1,1)
+        line('#fff5cc',a+1,b-1,a-1,b-2,p.fine?.5:1)
+      }
     }
   } else if(date.season===2) {
     for(let i=0;i<28;i++) {
@@ -74,6 +80,60 @@ export function seasonalShore(p,{x,y,layout},{time,date,wind,rain,wet,seasonStre
     }
   }
   ctx.restore()
+}
+
+// A sheltered rock below the arch, clear of the line and float.
+export function baskingSeal(p,world,frame) {
+  const {hour,date,seasonal,time,motion}=frame
+  if(hour<18 || hour>=21 || date.day%2 || seasonal.crickets<.12) return
+  const u=(hour-18)*60
+  const alpha=Math.min(1,u/8,(180-u)/8,(seasonal.crickets-.12)*4)
+  const lift=motion?Math.max(0,Math.sin(time*.23))**4:.8
+  const {ctx,poly,oval,line,rect}=p
+  ctx.save()
+  ctx.globalAlpha=alpha
+  ctx.translate(Math.round(world.w*.065+frame.shift.x*.6),world.horizon+58+Math.round(frame.shift.y*.6))
+  oval('#233049',0,1,16,2)
+  poly('#172235',-15,0,-9,-5,6,-6,15,0)
+  poly('#626174',-14,0,-9,-5,6,-6,0,-3)
+  line('#c79463',-9,-5,6,-6)
+  line('#ffcf95',-17,1,-9,1)
+  line('#9bbcd5',5,2,16,2)
+  oval('#222639',0,-8,8,3)
+  oval('#80797a',1,-8,7,2)
+  poly('#38384a',6,-8,12,-10,10,-7,13,-6,6,-6)
+  line('#dfae86',-3,-10,4,-10)
+  line('#353349',0,-7,-3,-5,2)
+  ctx.translate(-6,-9-2*lift)
+  oval('#414457',0,0,3,3)
+  oval('#b3a19a',-2,1,2,1)
+  line('#fad49e',-2,-2,0,-2)
+  rect('#151a2a',-4,0)
+  rect('#111626',-1,-1)
+  if(p.fine) for(const d of [-1,1]) p.fine.line('#ffe1ab',-2,1,-5,1+d,.25)
+  ctx.restore()
+  return true
+}
+
+export function mothAt({hour,seasonal,motion,elapsed}) {
+  if(hour<18 || hour>=22 || seasonal.crickets<.12) return
+  const t=motion?elapsed/1000%97:6
+  if(t>17) return
+  const flight=Math.max(0,1-t/4,(t-13)/4)
+  return {flight,wing:flight?Math.sin(t*23):.6,look:1-flight}
+}
+
+export function drawMoth(p,{flight,wing}) {
+  const spread=4+2*wing
+  p.ctx.globalAlpha=1-flight
+  p.glow(0,0,10,'#ffc16966')
+  for(const s of [-1,1]) {
+    p.poly('#692e27',0,-2,s*spread,-5,s*spread,1,s*2,4,0,3)
+    p.poly('#ffdd97',0,-2,s*spread,-4,s*(spread-1),1,s*2,3)
+    p.rect('#ba6843',s*3,-2,1,2)
+    p.line('#ffdfa1',0,-2,s*2,-5)
+  }
+  p.line('#2f1e28',0,-3,0,3,2)
 }
 
 // These small pockets of colour stay attached to the path, even in a gale.

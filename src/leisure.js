@@ -23,7 +23,8 @@ export function leisureMenu(cards,state,actions,invite) {
   let place, last
   const visible=item=>!item.piece || placed(state,item.piece)
   function cats() {
-    const buttons=Object.entries(invitations).filter(([,item])=>visible(item) && (!place || item.near===place))
+    const buttons=Object.entries(invitations).filter(([key,item])=>visible(item) &&
+      (!place || item.near===place || (key==='door' && place==='haustuer')))
     if(!buttons.length) return ''
     return '<div class="pastimes" role="group" aria-label="Katze einladen"><h3>Katze einladen</h3>'+
       buttons.map(([key,item])=>'<button data-invite="'+key+'">'+icon('paw')+'<span><span></span><small></small></span></button>').join('')+

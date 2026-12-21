@@ -135,7 +135,7 @@ export function snowyGallery(p) {
   }
 }
 
-export function snowyJetty(p,{end,lampPost}) {
+export function snowyJetty(p,{end,lampPost},moorings) {
   const rand=random(410)
   for(let x=end+4;x<-25;x+=5) {
     p.rect('#a4bfd4',x,81,5,rand(1,3))
@@ -143,9 +143,9 @@ export function snowyJetty(p,{end,lampPost}) {
     p.rect('#c1d9e7',x-3,87,rand(1,4))
   }
   for(let x=end;x<-34;x+=28) {
-    snowCap(p,x-1,73,7)
+    snowCap(moorings,x-1,73,7)
     if(x+28<-34) for(let j=5;j<28;j++) {
-      if(rand(0,4)) p.rect('#dfedf7',x+j,76+4*Math.sin(j*Math.PI/28))
+      if(rand(0,4)) moorings.rect('#dfedf7',x+j,76+4*Math.sin(j*Math.PI/28))
     }
   }
   snowCap(p,lampPost-14,44,18)

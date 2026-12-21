@@ -196,15 +196,15 @@ function fogLight(layer,width,horizon) {
 }
 
 // One smooth gust drives the trees, sea, air and ambient sound together.
+export const windPulse=t=>(1+Math.sin(t*0.52+0.74*Math.sin(t*0.26)))/2
 export function coastalWeather(elapsed,motion,lightning=true,date=calendar(elapsed)) {
   const weather = weatherAt(elapsed)
   const { wind:mean,storm } = weather
   const t = elapsed/1000
-  const pulse = t=>(1+Math.sin(t*0.52+0.74*Math.sin(t*0.26)))/2
   const strength=seasonStrength(date)
   const gust=date.season===2 ? 1+strength*0.24*weather.clouds**2 : 1
-  const wind = Math.min(1,mean*gust*(motion?0.78+0.96*pulse(t)**3:1))
-  const drifting=motion && weather.snowCover ? Math.min(1,Math.max(0,mean*2.6-.42)*pulse(t-.85)**5) : 0
+  const wind = Math.min(1,mean*gust*(motion?0.78+0.96*windPulse(t)**3:1))
+  const drifting=motion && weather.snowCover ? Math.min(1,Math.max(0,mean*2.6-.42)*windPulse(t-.85)**5) : 0
   const swell = motion ? (1+Math.sin(t*1.52+0.38*Math.sin(t*0.57)))/2 : 0.5
   const surf=(0.25+0.75*wind)*(swell+(1-swell)*storm*0.52)
   const flash=motion && lightning ? weather.flash ?? 0 : 0

@@ -34,6 +34,7 @@ export function roomPose(scene,elapsed,motion,hornAt=-Infinity) {
   const pet=action==='read' && !bedside ? hold(age,17,19,24,26) : 0
   return {
     action,bedside,t,age,brim,head,sip,page,pet,
+    eyes:hold(pause,.8,1.15,5.25,5.6),
     breath:Math.round(Math.sin(t*1.65)*.8),
     pen:hold(pause,.35,1.5,5.7,7),
     lift:hold(pause,0,.3,.45,1.2),
@@ -45,7 +46,7 @@ export function roomPose(scene,elapsed,motion,hornAt=-Infinity) {
 }
 
 // The peak shades the upper locks even when he looks up at the window.
-export function portrait(p,{head,brim,action}) {
+export function portrait(p,{head,brim,action,eyes=0,smile=0}) {
   const {poly,line,oval,rect}=p
   const turn=Math.round(head*3)
   const fine=p.density===4
@@ -76,6 +77,7 @@ export function portrait(p,{head,brim,action}) {
 
   // Like the outdoor profile, keep the eyes just under the brim and catch
   // a little light on the tip of the nose. The far eye is foreshortened.
+  const brow=Math.round(smile*2)
   at(p,turn-2,-turn,()=>{
     const closed=action==='doze' || action==='record'
     line('#c39875',3,5,7,5)
@@ -83,8 +85,14 @@ export function portrait(p,{head,brim,action}) {
     rect('#2b2026',4,7,4,closed?1:2)
     rect('#2b2026',13,7,3,closed?1:2)
     if(!closed) {
-      rect('#fff4ca',6,7)
-      rect('#fff4ca',14,7)
+      const gaze=Math.round(eyes)
+      rect('#fff4ca',6+gaze,7)
+      rect('#fff4ca',14+gaze,7)
+      if(brow) {
+        line('#70534c',5,12-brow,10,11,2)
+        line('#fff0c7',4,11-brow,9,10,2)
+        line('#ffe4ac',11,10,15,12)
+      }
     }
     if(fine) {
       oval('#7b402f',10.5,9.5,2.5,2)
@@ -122,6 +130,11 @@ export function portrait(p,{head,brim,action}) {
   poly('#ffbd43',2,band,12,band-1,17,band-1,end-2,band+1,end-5,lip-1,11,lip-1)
   line('#ffe299',11,lip-1,end-5,lip-2)
   line('#ffcf65',end-5,lip-2,end-2,band+1)
+  if(brow) {
+    const y=6-turn-brow
+    line('#edd6a8',turn+1,y+1,turn+5,y)
+    line('#edd6a8',turn+10,y,turn+13,y+1)
+  }
   oval(ink,-9,-3,3)
   oval('#ce7427',-9,-3,2)
   oval('#ffe8a6',-9,-4,1)

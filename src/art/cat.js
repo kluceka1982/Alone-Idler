@@ -1,5 +1,6 @@
 import { random } from './pixels.js'
 import { door } from './anchors.js'
+import { gull } from './gulls.js'
 
 const fur='#0a101d', sheen='#212639', rim='#f2ad5c'
 
@@ -208,9 +209,30 @@ export function createCat(day=1) {
 
 // At island scale keep the ears, whiskers and the stripe of light on the
 // curled tail on whole pixels, even when the cat is only eight pixels tall.
-export function drawCoastCat({ctx,rect,oval,line,poly,fine},world,cat,time) {
+export function drawCoastCat(p,world,cat,time) {
+  const {ctx,rect,oval,line,poly,fine}=p
   const asleep=cat.action==='sleep', walking=cat.action==='walk' || cat.action==='jump'
+  const stalk=cat.action==='stalk'
   ctx.save()
+  if(cat.gull) {
+    const {x,y,flight,flap}=cat.gull
+    ctx.save()
+    ctx.globalAlpha=Math.min(1,4*(1-flight))
+    ctx.translate(world.x+x,world.y+y)
+    if(flight>0) {
+      ctx.scale(cat.gull.landing?-.65:.65,.65)
+      gull(p,-10,-10,flap)
+    } else {
+      for(const s of [-2,2]) line('#ffaf45',s,-4,s,0)
+      poly('#626681',-6,-6,9,-7,4,-3,-4,-3)
+      oval('#fff1cd',0,-5,6,3)
+      oval('#a2b1c1',2,-6,4,2)
+      oval('#fff5dc',-4,-9,3)
+      rect('#252538',-5,-10)
+      rect('#ffb344',-10,-9,4,1)
+    }
+    ctx.restore()
+  }
   if(cat.butterfly) {
     const {x,y,wing}=cat.butterfly
     const brush=fine??{oval,line,rect}
@@ -227,9 +249,28 @@ export function drawCoastCat({ctx,rect,oval,line,poly,fine},world,cat,time) {
     brush.line('#3d2430',0,-2,0,2,1)
     ctx.restore()
   }
+  if(cat.stone) {
+    ctx.save()
+    ctx.translate(world.x+cat.stone.x,world.y+cat.stone.y)
+    poly('#292939',-14,2,-9,-3,6,-3,12,1,7,3,-12,4)
+    poly('#70605a',-12,1,-9,-3,6,-3,10,0)
+    line('#d49859',-9,-3,5,-3)
+    ctx.restore()
+  }
   ctx.translate(world.x+cat.x,world.y+cat.y)
   ctx.scale(cat.dir,1)
   oval('#08091890',0,0,9,1)
+  if(cat.roll>0) {
+    const roll=cat.roll
+    const sway=Math.sin(time*4)
+    ctx.translate(roll*sway*2,-1)
+    oval('#b87349',0,-5,5,3*roll)
+    for(const side of [-1,1]) {
+      const x=side*3,y=-5-roll*(6+side*sway)
+      line(fur,x,-5,x+side+sway,y,2)
+      rect('#ffbb7d',x+side+sway-1,y,2,1)
+    }
+  }
   if(cat.leaf) {
     const a=cat.paw?8:12
     line('#974729',a-2,0,a+3,-2,2)
@@ -245,6 +286,17 @@ export function drawCoastCat({ctx,rect,oval,line,poly,fine},world,cat,time) {
     line('#85492e',-7,-2,-5,-1)
     line('#d6823d',-5,-1,0,-1)
     rect('#ffc57a',4,0,3)
+    if(cat.roll) {
+      oval('#593e39',-2,-5,4,2*cat.roll)
+      line('#bd7950',-4,-6,-2,-6)
+      line(fur,-7,-3,-10,-3+Math.sin(time*5)*2,2)
+    }
+  } else if(stalk) {
+    const stride=Math.round(Math.sin(time*6))
+    for(const side of [-1,1]) line(fur,side*4,-3,side*(5+stride),0,2)
+    oval(fur,0,-4,7,3)
+    line(rim,-5,-6,2,-7)
+    line(fur,-6,-5,-12,-4+stride,2)
   } else if(walking) {
     const stride=Math.round(2*Math.sin(time*18))
     for(const side of [-1,1]) {
@@ -262,12 +314,12 @@ export function drawCoastCat({ctx,rect,oval,line,poly,fine},world,cat,time) {
     rect('#efad60',3,0,2)
   }
   if(cat.paw) {
-    const paw=-4+(cat.shake??0)
+    const paw=-4+Math.round(4*(cat.press??0))+(cat.shake??0)
     line(fur,2,-7,7,paw,2)
     line(rim,7,paw,9,paw)
     if(cat.snow) rect('#eaf4ff',8,paw+1,2)
   }
-  const x=walking?6:asleep?4:2, y=walking?-8:asleep?-5:-11-(cat.rise??0)
+  const x=walking||stalk?6:asleep?4:2, y=stalk?-6:walking?-8:asleep?-5:-11-(cat.rise??0)
   oval(fur,x,y,4,3)
   poly(fur,x-4,y,x-4,y-5,x,y-2,x+3,y-5,x+4,y)
   line(rim,x-4,y-6,x-2,y-3)
@@ -278,13 +330,13 @@ export function drawCoastCat({ctx,rect,oval,line,poly,fine},world,cat,time) {
   rect('#bd7d55',x+4,y+2,3)
   if(fine) {
     const {line,oval,poly,rect}=fine
-    const back=walking?-8:asleep?-7-(Math.sin(time*2.35)>.6?1:0):-9
+    const back=stalk?-7:walking?-8:asleep?-7-(Math.sin(time*2.35)>.6?1:0):-9
     for(let i=0;i<6;i++) {
       const v=back+(i-4)**2*.08
       line('#4c4051',i-6,v+1,i-5,v+2,.5)
       line(i%2?'#ffe5a0':'#c0774c',i-6,v,i-5,v-.25,.5)
     }
-    if(!walking) {
+    if(!walking && !stalk) {
       line('#9e5036',-7,-.5,-2,0,.5)
       line('#ffbc65',-4,-.5,1,-1,.5)
       oval('#eb9057',4,0,1.5,.5)
@@ -431,7 +483,7 @@ export function drawCat(p,cat,time) {
   }
   ctx.translate(hx*scale,hy*scale)
   for(const s of [-1,1]) {
-    const ear=alert?-12:-10+(s===1 && time%6<0.24?2:0)
+    const ear=cat.ears!=null?-10-Math.round(4*cat.ears):alert?-12:-10+(s===1 && time%6<0.24?2:0)
     poly(fur,s*8,0,s*8,ear,s,-4)
     line(rim,s*8,ear,s*3,-5)
     if(!away) poly('#855348',s*6,-3,s*7,ear+3,s*3,-4)

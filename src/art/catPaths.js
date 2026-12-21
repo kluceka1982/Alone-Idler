@@ -1,7 +1,8 @@
 import { createCat } from './cat.js'
-import { door } from './anchors.js'
+import { pierWalkY, stairRoute } from './anchors.js'
 import { birdX } from './home.js'
 import { roomPose } from './roomKeeper.js'
+import { atWindow, doorstep } from './companions.js'
 
 const clamp=t=>Math.max(0,Math.min(1,t))
 const smooth=t=>clamp(t)**2*(3-2*clamp(t))
@@ -14,8 +15,11 @@ function path(place,world,local) {
   const coast=(...args)=>point('coast',...args)
   const study=(...args)=>point('study',...args)
   const bed=(...args)=>point('bedroom',...args)
-  const doorstep=coast(door.x,door.y+14)
-  const steps=[doorstep,coast(14,38),coast(42,50),coast(-19,84)]
+  const steps=stairRoute.map(([x,y])=>coast(x,y))
+  const [doorstep,firstLanding,turn]=steps
+  // Both legs adjoining the turn can put paws or tail behind the near rail.
+  turn.stairTurn=true
+  firstLanding.stairLanding=true
   const {seat,chair,scale:k}=b
   const landing=bed(b.w+22,seat+8*k)
   const carpet=bed(chair+42*k,seat+8*k)
@@ -40,9 +44,9 @@ function path(place,world,local) {
     case 'yarn': return [landing,carpet,foot,bed(b.woolX-20*k,b.woolY+4*k)]
     case 'door': return [doorstep]
     case 'bench': return [doorstep,coast(l.benchX+27,21),coast(l.benchX+12,12,'sit',-1)]
-    case 'pier': return [...steps,coast(l.end+39,85,'sit',-1)]
-    case 'meadow': return [doorstep,coast(14,38),coast(l.compact?42:57,54)]
-    case 'camp': return [doorstep,coast(14,38),coast(l.camp.x-16,l.camp.y+5),coast(l.camp.x+15,l.camp.y+9,'sleep',-1)]
+    case 'pier': return [...steps,{...coast(l.pierCatX,pierWalkY,'sit',-1),onPier:true}]
+    case 'meadow': return [doorstep,firstLanding,coast(l.compact?42:57,54)]
+    case 'camp': return [doorstep,firstLanding,coast(l.camp.x-16,l.camp.y+5),coast(l.camp.x+15,l.camp.y+9,'sleep',-1)]
     case 'chair': return [floor,study(s.chair+25,s.floor+11),study(s.chair+6,s.desk+43)]
     case 'paper': return [...toDesk,study(s.book+5,s.desk-2,'sleep',-1)]
     case 'window': case 'clue': return [...toDesk,window]
@@ -74,7 +78,11 @@ function travel(from,to,t) {
     if(t<duration) {
       if(cross) return {pose:{...start,action:'sit'}}
       const u=t/duration
-      return {pose:point(start.room,Math.round(start.x+dx*u),Math.round(start.y+dy*u-(jump?Math.sin(Math.PI*u)*(outside?6:15):0)),jump?'jump':'walk',dx<0?-1:1)}
+      const pose=point(start.room,Math.round(start.x+dx*u),Math.round(start.y+dy*u-(jump?Math.sin(Math.PI*u)*(outside?6:15):0)),jump?'jump':'walk',dx<0?-1:1)
+      if(start.stairTurn || end.stairTurn) pose.stairs=true
+      if(start.stairLanding || end.stairLanding) pose.upperSteps=true
+      if(start.onPier || end.onPier) pose.onPier=true
+      return {pose}
     }
     t-=duration
   }
@@ -149,6 +157,7 @@ function play(cat,t,world,keeper,frame) {
   }
   if(place==='meadow') {
     const u=still?2:cycle
+    if(frame.sky.daylight*frame.sky.direct>.5 && !frame.wet) cat.stone={x:cat.x+16,y:cat.y}
     const hop=Math.sin(Math.PI*clamp((u-1.6)/.9))
     const offset=14*(smooth((u-1.6)/.9)-smooth((u-12)/2))
     cat.x+=Math.round(offset)
@@ -159,29 +168,42 @@ function play(cat,t,world,keeper,frame) {
     const hover=1-smooth((u-2.5)/2)
     cat.butterfly={x:Math.min(l.camp.x+21,cat.x+Math.round(9+(1-hover)*15*Math.sin(u*.87))),
       y:Math.round(30+7*Math.cos(u*1.35)+9*hover),wing:Math.sin(u*11)}
+    if(cat.stone && u>14 && u<36) {
+      const step=smooth((u-14)/3)-smooth((u-33)/3)
+      cat.x+=Math.round(16*step)
+      cat.dir=u>32?-1:1
+      cat.action=step<1?'walk':'sleep'
+      cat.roll=smooth((u-19)/2)-smooth((u-26)/2)
+      cat.y-=Math.round(2*step)
+      delete cat.butterfly
+    }
   }
-  if(place==='door') {
-    const winter=frame.date.season===3
-    const reach=still ? .8 : smooth(cycle-1)-smooth(cycle-4)
-    if(keeper.action==='shower') cat.x-=15
-    cat.x+=Math.round(reach*7)
-    cat.paw=reach>.5
-    cat.snow=winter && cycle<12
-    cat.track=winter && cycle>2 && cycle<12
-    cat.shake=winter && cycle>3 && cycle<4?Math.round(Math.sin(cycle*20)*2):0
-    cat.leaf=!winter && cycle<12
-    if(cycle>12) cat.action='sleep'
-  }
+  if(place==='door') doorstep(cat,keeper,frame,age,cycle)
+  if(place==='camp') cat.rest=age
   if(place==='pier') {
     cat.paw=keeper.task==='fish' && keeper.reel>0 && keeper.reel<1
     if(cat.paw) cat.rise=Math.round(3*Math.sin(Math.PI*keeper.reel))
+    if(!keeper.jetty && keeper.task!=='fish' && keeper.task!=='feed' && !frame.date.night &&
+       frame.meanWind<.45 && !frame.rain && !frame.snow) {
+      const u=still?6:phase
+      if(u<17) {
+        const creep=smooth((u-3)/5)-smooth((u-12)/4)
+        const flight=1-smooth(u/2)+smooth((u-8)/3)
+        cat.x-=Math.round(12*creep)
+        if(creep>0) cat.action='stalk'
+        if(u<11) cat.gull={x:l.end+11-Math.round(44*flight),y:85-Math.round(31*flight),
+          flight,landing:u<2,flap:Math.sin(u*15)}
+      }
+    }
   }
   if(place==='bench') {
     if(age>14) cat.action='sleep'
     cat.makeRoom=keeper.x===l.benchX?Math.round(3*smooth(still?1:age)):0
   }
   if(place==='paper' && keeper.indoor?.action==='write') cat.letter=still?4:age
-  if(place==='window' && (cycle<5 || frame.wind>.6)) {
+  if(place==='window' && keeper.indoor?.action==='watch') {
+    atWindow(cat,frame,world.roomLayout,age)
+  } else if(place==='window' && (cycle<5 || frame.wind>.6)) {
     cat.action='gaze'
     cat.focus=still ? .4 : (age%5)/5
   }
@@ -215,9 +237,9 @@ export function createIslandCat(day) {
       if(journal.shore!==undefined) Object.assign(cat,{action:'sit',dir:1})
       return {...cat,place}
     }
-    const pose=place==='study'?cat:play({...cat,place},t-journey,world,keeper,frame)
+    const pose=place==='study'?cat:play({...cat,place,from:visit.from},t-journey,world,keeper,frame)
     const watching=place==='feeder' || (feeder && frame.date.season===3 && ['sill','window'].includes(pose.place))
-    if(watching && !['walk','jump','sleep'].includes(pose.action)) {
+    if(watching && !pose.window && !['walk','jump','sleep'].includes(pose.action)) {
       const u=frame.motion?frame.time%37:5
       if(u<=18) {
         const x=birdX(u)

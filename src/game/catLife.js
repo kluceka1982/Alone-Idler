@@ -70,7 +70,7 @@ export function createCatLife(state,roll) {
     if(date.night || weather.rain || weather.snow) options.push('study','nap')
     if(date.season>=2 || weather.rain) options.push('door')
     options.push('bench','pier','meadow','meadow')
-    const friends={bank:'bench',steg:'pier',sessel:scene?.bedside?'quilt':'knee',fenster:'window',
+    const friends={bank:'bench',steg:'pier',haustuer:'door',sessel:scene?.bedside?'quilt':'knee',fenster:'window',
       tisch:['write','chart','letters'].includes(scene?.action)?'paper':'window'}
     const together=state.task==='fish'?'pier':friends[scene?.place]
     if(together && state.elapsed>=nextMeeting) {
@@ -107,6 +107,8 @@ export function createCatLife(state,roll) {
     else if(visit.place==='camp' && !fire) settle(weather.rain?'door':'study',scene)
     else if(visit.place==='chair' && scene?.room==='study') settle('window',scene)
     else if(visit.room==='coast' && catRestriction(visit.place,date,weather)) settle('door',scene)
+    else if(visit.place==='door' && ['bench','pier'].includes(visit.from) &&
+      scene?.key==='shelter' && now-scene.since>=1800 && !pending) settle('window',scene)
     else if(now>=visit.until && visit.place!=='camp') settle(choose(scene,date,weather),scene)
     else if(pending && now>=pending.at) {
       settle(pending.place,scene,false,true)

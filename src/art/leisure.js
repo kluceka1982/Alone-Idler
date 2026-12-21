@@ -1,6 +1,6 @@
 import { gestureAge } from '../game/diorama.js'
 import { pipeDuration, retreatDelay } from '../game/leisure.js'
-import { door } from './anchors.js'
+import { pierWalkY, stairRoute } from './anchors.js'
 import { drawOuting, outingPose, stance } from './outings.js'
 
 const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
@@ -8,8 +8,7 @@ const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
 // Use the same landings as the steps and the cat. The route is sampled
 // afresh after a resize, with a shorter walk from the bench.
 function walkHome(pose,u) {
-  const route=pose.jetty ? [[-19,84],[42,50],[14,38]] : []
-  route.push([door.x,door.y+14])
+  const route=pose.jetty ? [...stairRoute].reverse() : [stairRoute[0]]
   let x=pose.x,y=pose.y,total=0
   for(const [a,b] of route) {
     total+=Math.hypot(a-x,b-y)
@@ -22,12 +21,19 @@ function walkHome(pose,u) {
   pose.handX=-5+Math.round(4*pose.step)
   pose.handY=-9
   pose.jetty=false
-  for(const [a,b] of route) {
+  for(const [i,[a,b]] of route.entries()) {
     const dx=a-pose.x,dy=b-pose.y,length=Math.hypot(dx,dy)
     if(distance<=length) {
+      // The pier leads to the lower flight, then the turn behind the lamp.
+      if(i>0) {
+        pose.onPier=false
+        pose.stairs=true
+      }
+      if(i>1) pose.upperSteps=true
       pose.right=dx>0
       pose.x+=Math.round(dx*distance/length)
-      pose.y+=Math.round(dy*distance/length-Math.abs(Math.cos(stride)))
+      // On level planks only the swinging foot lifts off the walking line.
+      if(dy) pose.y+=Math.round(dy*distance/length-Math.abs(Math.cos(stride)))
       break
     }
     pose.x=a
@@ -47,7 +53,7 @@ export function leisurePose(state,layout,scene,breath) {
   const lift = age < 6 ? Math.sin(age*Math.PI/6)**2 : 0
   const jetty = place==='steg'
   const pose = {
-    task:null, action, age, lift, jetty, breath,
+    task:null, action, age, lift, jetty, onPier:jetty, breath,
     x:jetty ? layout.end+19 : layout.benchX, y:jetty ? 93 : 20,
     swing:jetty ? Math.round(2*Math.sin(t*1.6)*(.5+.5*Math.cos(t*.32))) : 0,
     handX:-9, handY:-9, look:Math.round(lift),
@@ -71,6 +77,7 @@ export function leisurePose(state,layout,scene,breath) {
   if(!state.motion) return pose
 
   const weather=scene.badWeather==null ? 0 : (state.elapsed-scene.badWeather)/1000
+  if(weather>0) pose.homeward=true
   const walk=jetty?8:3
   const leave=retreatDelay/1000-walk
   const rise=Math.max(scene.sit?1-ease(t/1.6):0,ease((weather-leave+2)/2))
@@ -101,7 +108,7 @@ export function leisurePose(state,layout,scene,breath) {
     pose.look=0
     pose.handX=Math.round(-9+6*rise)
     pose.handY=-9
-    if(jetty) pose.y-=Math.round(8*rise)
+    if(jetty) pose.y-=Math.round((93-pierWalkY)*rise)
     if(weather>=leave) walkHome(pose,Math.min(1,(weather-leave)/walk))
     Object.assign(pose,stance(rise,pose.step,jetty))
   }
@@ -128,8 +135,11 @@ export function drawPastime(p,pose,frame) {
     p.ctx.save()
     p.ctx.translate(Math.round(7*lower),Math.round(5*lower))
     const y=-15+breath-look
-    line(ink,-10,y,-17,y+2,1.5)
-    line('#854d32',-11,y,-17,y+2,.75)
+    // Let the bowl project past the end post while the stem passes behind it.
+    const extension=pose.jetty?4:0
+    line(ink,-10,y,-17-extension,y+2,1.5)
+    line('#854d32',-11,y,-17-extension,y+2,.75)
+    p.ctx.translate(-extension,0)
     oval(ink,-19,y+2,2,2)
     rect(ink,-21,y-1,5,4)
     rect('#a04b26',-20,y,3,3)

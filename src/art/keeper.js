@@ -19,7 +19,7 @@ export function keeperPose(state,layout,time,feeding,atFire = false,leisure) {
     const windup=ease(feeding.time/0.32)
     const toss=ease((feeding.time-0.32)/0.28)
     const rest=ease((feeding.time-0.68)/0.45)
-    return { task:'feed',feeding,breath,x:layout.end+18,y:85,
+    return { task:'feed',feeding,breath,onPier:true,x:layout.end+18,y:85,
       handX:Math.round(-10+5*windup-13*toss+8*rest),
       handY:Math.round(-10+4*windup-10*toss+8*rest) }
   }
@@ -27,7 +27,7 @@ export function keeperPose(state,layout,time,feeding,atFire = false,leisure) {
     const cast=Math.min(1,phase/0.16)
     const reel=Math.max(0,(phase-0.8)/0.2)
     const reach=cast*(1-reel)
-    return { task,phase,breath,x:layout.end+18,y:85,cast,reel,reach }
+    return { task,phase,breath,onPier:true,x:layout.end+18,y:85,cast,reel,reach }
   }
   if(task==='light') {
     // Keep the cloth on the glass above the gallery rail.
@@ -48,9 +48,10 @@ function fishing(p,pose,{time,wind,swell,date}) {
   const {cast,reel,reach}=pose
   const {rect,line,oval}=p
   const hand=-9, grip=-12+pose.breath
-  const tipX=Math.round(-12-27*reach+12*(1-cast))
+  // Start and finish over open water, clear of the end post and its lantern.
+  const tipX=Math.round(-28-11*reach+14*Math.sin(Math.PI*cast))
   const tipY=Math.round(-44+19*reach+pose.breath)
-  const floatX=Math.round(-12-39*reach+2*wind)
+  const floatX=Math.round(-28-23*reach+2*wind)
   const floatY=Math.round(-24+(45+date.drop)*reach-24*Math.sin(Math.PI*cast)-swell*2)
   const midX=Math.round((tipX+hand)/2), midY=Math.round((tipY+grip)/2)-3
   if(p.fine) return tackle4(p.fine,{tipX,tipY,midX,midY,floatX,floatY,grip,cast,reel,time,wind})
@@ -170,11 +171,12 @@ export function drawKeeper(p,world,frame,pose) {
     rect(ink,-4,-8,4,8)
     rect(ink,-6,-2,6,3)
     rect(ink,-10,-10,15,5)
-    rect(ink,-10,-8,5,8)
+    const shift=Math.round((pose.stretch??0)*2)
+    rect(ink,-10,-8,5,8-shift)
     rect('#38404b',-9,-9,8,2)
     rect('#272e3d',-9,-7,2,5)
-    rect(ink,-13,-2,8,3)
-    rect('#68534a',-13,-2,3)
+    rect(ink,-13-shift,-2-shift,8,3)
+    rect('#68534a',-13-shift,-2-shift,3)
   } else {
     for(const x of [-5,2]) {
       rect(ink,x,-11,5,11)

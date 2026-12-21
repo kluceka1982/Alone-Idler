@@ -130,7 +130,11 @@ export function createLeisure(state, random = Math.random) {
     if (manual) state.manualLeisure=key
     else {
       const roll = random()
-      minutes = roll < .2 && !lastShort ? 3+random()*2 : roll < .7 ? 5+random()*4 : 9+random()*6
+      const {rain,fog}=weatherAt(state.elapsed)
+      const linger=key==='warm' || rain>.1 || fog>.35
+      const short=linger ? .1 : .2
+      const long=linger ? .4 : .7
+      minutes = roll < short && !lastShort ? 3+random()*2 : roll < long ? 5+random()*4 : 9+random()*6
       lastShort = minutes < 5
       if (state.diorama?.tempo==='quiet') minutes*=1.6
     }

@@ -122,7 +122,8 @@ export function keeper4(p,pose) {
     poly('#414253',-10,-9,0,-10,0,-7,-7,-6,-8,-4,-10,-5)
     line('#998273',-10,-9,-4,-10,.75)
     line('#64575a',-9,-7,-6,-6,.5)
-    boot(p,-10,0)
+    const shift=2*(pose.stretch??0)
+    boot(p,-10-shift,-shift)
   }
   // Oilskin folds hang from the shoulder to the belt and over the hips.
   const hem=standing?-7:-6-rise
@@ -152,7 +153,8 @@ export function keeper4(p,pose) {
   const elbow=pose.action==='shower'?-9:pose.gallery?-6:-2.75-reach
   sleeve(p,1,head+5,standing?-5:elbow,standing?(head+hy)/2+6:pose.gallery?-14:-9.75,hx,hy)
   if(atFire) {
-    line('#ffaf47',-13,-2,-10,-2,.75)
+    const shift=2*(pose.stretch??0)
+    line('#ffaf47',-13-shift,-2-shift,-10-shift,-2-shift,.75)
     line('#ff9833',-10,-9,-10,-4,.75)
     glow(-16,-11,22,'#ff802262')
   }

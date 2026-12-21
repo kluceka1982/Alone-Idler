@@ -134,17 +134,24 @@ function byStove(p,pose,frame) {
 
 export function drawStudyKeeper(p,l,pose,frame,cat) {
   const {oval,rect,line}=p
-  const {action,head,breath,pen,sip,trace,t,lift}=pose
+  const {action,breath,pen,sip,trace,t,lift}=pose
   if(action==='warm') return at(p,64,0,()=>byStove(p,pose,frame),true)
   const book=l.book-l.chair
   const pause=cat?.letter
-  const windowCat=cat?.place==='window' && action==='watch'
-  const sill=windowCat?Math.min(54,cat.x-l.chair-17):36
+  const glance=cat?.window
+  if(glance) {
+    pose.eyes=glance.gaze
+    pose.head=.42+.55*glance.light
+    pose.smile=glance.hand
+  } else if(pause!=null) pose.smile=Math.min(1,pause/1.5)
+  const head=pose.head
+  const reach=glance?glance.near*(.2+.8*glance.hand):0
+  const sill=glance?36+reach*(Math.min(54,cat.x-l.chair-17)-36):36
   const tea=action==='tea', letter=action==='letters', watch=action==='watch'
   const hx=tea?34-sip*8:book-4
   const hy=tea?-3-19*sip:letter?-18-3*trace:-8
   seated(p,breath)
-  if(watch) arm(p,jersey,14,-20+breath,23,-22,sill-4,-27)
+  if(watch) arm(p,jersey,14,-20+breath,23+5*reach,-22,sill-4,-27)
   else arm(p,jersey,14,-20+breath,30,-13,tea?hx+8:letter?hx+13:book-17,tea?hy-5:hy)
   const placing=action==='record' && frame.motion && t<2.4
   at(p,(watch?3:9)-head*3,-45-4*head-2*sip,()=>portrait(p,placing?{...pose,action:'listen'}:pose))
@@ -190,7 +197,7 @@ export function drawStudyKeeper(p,l,pose,frame,cat) {
   } else if (watch) {
     hand(p,sill,-27)
     x=13
-    y=-32-2*trace
+    y=glance?-21-2*reach:-32-2*trace
   } else if (letter) {
     paper(p,hx,hy+5)
     hand(p,hx+14,hy,true)

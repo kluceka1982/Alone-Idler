@@ -1,6 +1,13 @@
 export const LAMP_X = 0
 export const LAMP_Y = -112
 export const door = { x: -8, y: 7 }
+export const stairway = [[door.x,door.y+14],[14,38],[42,50],[-19,84]]
+export const stairLamp = [15,45]
+export const pierLamp = [-19,83]
+// The traps and the lamp post reach row 84. The front plank ends at 87.
+export const pierWalkY = 86
+// Cross the planks in front of the foot lamp before turning up the steps.
+export const stairRoute = [...stairway.slice(0,-1),[pierLamp[0]+4,pierWalkY]]
 export const chimney = { x: -57, y: -59 }
 export const towerDepth = 42
 export const moonFraction = 0.215
@@ -16,12 +23,18 @@ export function coastLayout(w,h,horizon,pier) {
   const originX = Math.min(centre+12,264)
   const originY = 164
   const end = -Math.min(203,Math.round(w*0.46)) - (pier ? 14 : 0)
+  const lampPost=end+Math.round((-end-30)*0.4)
+  // Keep the spare coil beside the traps, clear of the nearest front post.
+  const post=end+3+28*Math.round((-63-end-3)/28)
+  const coilX=post<=-63?Math.max(-63,post+9):Math.min(-63,post-9)
+  // Leave the post behind the cat's tail without crowding the angler.
+  const pierCatX=Math.max(end+33,Math.min(end+39,lampPost-10))
   const gardenScale=w<360?.78:1
   return {
     centre, clearing, camp, compact:w<360, originX, originY, width: originX+w-centre+16, height: originY+h-horizon+10,
     hammock:w-centre<96?{x:54,y:-45,width:32}:{x:66,y:-37,width:50},
     garden:{x:Math.round(-127*gardenScale),width:Math.round(52*gardenScale)},
-    benchX:Math.round(-71*(w<360 ? .78 : 1)), end, lampPost:end+Math.round((-end-30)*0.4), waterline: 102,
+    benchX:Math.round(-71*(w<360 ? .78 : 1)), end, lampPost, pierCatX, coilX, waterline: 102,
     inlet:h-horizon<136?Math.min(88,w-centre-22):null,
   }
 }

@@ -4,9 +4,9 @@
 
 ## Ausgangsstand und Rückkehr
 
-Bei der Prüfung für „Sicher im Hafen“ wichen im Regenbild der Küste 47 Pixel am Desktop und 53 im Hochformat ab. Die Blütenblätter auf den nassen Bohlen und die Ringe im Wasser erklären die Abweichung vollständig. `npm run check:graphics -- --quick` zeichnet beide Bilder zusätzlich ohne diese Schicht und vergleicht sie bytegenau mit den ursprünglichen PNGs.
+Bei der Prüfung für „Sicher im Hafen“ wichen im Regenbild der Küste 47 Pixel am Desktop und 53 im Hochformat ab. Die Blütenblätter auf den nassen Bohlen und die Ringe im Wasser erklären die damalige Abweichung vollständig. `npm run check:graphics -- --quick` zeichnet beide Bilder zusätzlich ohne diese Schicht und prüft sie unter den Schlüsseln mit `bare-`.
 
-Für Ansichten, die sich seit der Grafikabnahme verändert haben, enthält [diorama-hashes.json](diorama-hashes.json) die Prüfsummen aus dem Stand 0.27.1 vor der Korrektur, aufgenommen mit Chrome 159.0.8154.108. Der Vergleich prüft weiterhin beide Auflösungen und die ursprünglichen Zeit- und Wetterwerte. Die historischen Bilder und Prüfsummen bleiben erhalten. Schlüssel mit `4x-` beziehen sich auf die Reihe aus [figures-4x-hashes.json](figures-4x-hashes.json), die übrigen auf gleichnamige Bilddateien.
+Für Ansichten, die sich seit der Grafikabnahme verändert haben, enthält [diorama-hashes.json](diorama-hashes.json) die Prüfsummen aus dem Stand 0.27.1, aufgenommen mit Chrome 159.0.8154.108. Die Küstenansichten und Figurenproben zeigen seit 0.29.8 auch beim Angeln das durchgehende Tau vor dem Wärter. Der Vergleich prüft weiterhin beide Auflösungen und die ursprünglichen Zeit- und Wetterwerte. Die historischen Bilder bleiben erhalten. Schlüssel mit `4x-` beziehen sich auf die Reihe aus [figures-4x-hashes.json](figures-4x-hashes.json).
 
 Seit 0.20.19 hat das Schlafzimmer einen eigenen kleinen Ofen. Für die früher direkt mit PNGs verglichenen Schlafzimmerbilder in 1× und 4× prüft der Test nun die SHA-256-Werte der PNGs in [bedroom-hashes.json](bedroom-hashes.json). So bleiben die historischen Bilder erhalten. `--quick --rooms` erneuert die Werte für Desktop und Hochformat, `--quick --rooms --final` die für Querformat.
 

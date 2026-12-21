@@ -1,4 +1,4 @@
-import { door } from './anchors.js'
+import { door, pierWalkY } from './anchors.js'
 import { lowerSteps } from './terrain4.js'
 import { random } from './pixels.js'
 
@@ -42,7 +42,7 @@ export function createTracks() {
           for(let x=door.x-7,i=0;x>layout.benchX+5;x-=6,i++) stamp(x,21+i%2*2)
         } else if(path==='pier') {
           for(const [i,{a,b}] of lowerSteps.entries()) stamp(a+10+i%2*4,b+1)
-          for(let x=-25,i=0;x>layout.end+18;x-=7,i++) stamp(x,83+i%2*2)
+          for(let x=-25,i=0;x>layout.end+18;x-=7,i++) stamp(x,pierWalkY-1+i%2)
         }
       }
       previous=here
@@ -53,7 +53,7 @@ export function createTracks() {
         paw={x:cat.x,y:cat.y,side:!paw?.side}
       }
     } else paw=null
-    if(cat.track && !pawDown) stamp(door.x+11,22,true)
+    if(cat.track && !pawDown) stamp(door.x+15,22,true)
     pawDown=cat.track
     return marks
   }

@@ -62,7 +62,7 @@ const server=await createServer({
         .replace('const current = frame.step(', 'const current = window.frame = frame.step(')
         .replace('world.x = current.x', 'window.sceneWorld = world; world.x = current.x')
         .replace('const sight=updateWeather(', 'const sight=window.sight=updateWeather(')
-        .replace('seasonalShore(front,world,current)', 'if(!window.historicalShore) seasonalShore(front,world,current)')
+        .replace('seasonalShore(front,', 'if(!window.historicalShore) seasonalShore(front,')
         .replace('animate(sea,world,mirror,current)', 'window.mirror=mirror; animate(sea,world,mirror,current)')
         .replace('const pose = keeperPose(', 'const pose = window.pose = keeperPose(')
         .replace('const cat = stepCat(', 'const cat = window.petPose = stepCat(')
@@ -130,7 +130,7 @@ async function checkHistoricalShore(page,file) {
     window.historicalShore=false
     return canvas.toDataURL().split(',')[1]
   })
-  assert.ok(Buffer.from(png,'base64').equals(await readFile(dir+'/'+file)),file)
+  await checkImage(dir+'/bare-'+file,Buffer.from(png,'base64'))
 }
 
 // Three fishing phases, two axe positions, lamp, catch, camp and channel.
@@ -237,8 +237,7 @@ async function verifyFigures(page,name) {
   assert.equal(fine.poses[7].cat.place,'camp')
   const file=dir+samplePrefix+name+'-actors.png'
   const bytes=Buffer.from(fine.png,'base64')
-  if(figureSamples) await writeFile(file,bytes)
-  else assert.ok(bytes.equals(await readFile(file)),file)
+  await checkImage(file,bytes,figureSamples)
   await verifyInterface(page,name)
   console.log('OK',name,'keeper, axe impact, gull, cat and shipping')
 }
@@ -605,6 +604,8 @@ async function verifyBuildings(page) {
 async function verifyTerrain(page) {
   await page.evaluate(async()=>{
     const {coastLayout}=await import('/src/art/anchors.js')
+    const {moorings4}=await import('/src/art/jetty4.js')
+    const {quarterGrid,surface}=await import('/src/art/pixels.js')
     const {ticker,stage,canvas}=stageApp
     const {state}=sample
     const saved=structuredClone(state)
@@ -637,6 +638,16 @@ async function verifyTerrain(page) {
       let edges=0
       for(let i=0;i<data.length;i+=4) if(data[i]!==data[i+1]) edges++
       if(edges<150) throw Error('No quarter-pixel grain on the pier')
+      // Check the whole near edge across the traps, coil and barrels.
+      const edge=surface(60*4,16*4)
+      edge.ctx.translate(94*4,-70*4)
+      moorings4(quarterGrid(edge),{end})
+      const posts=edge.ctx.getImageData(0,0,60*4,16*4).data
+      const painted=pixels(landing).getContext('2d').getImageData(
+        (frame.x-94-landing.x)*4,(frame.y+70-landing.y)*4,60*4,16*4).data
+      for(let i=0;i<posts.length;i++) {
+        if(posts[i|3]===255 && posts[i]!==painted[i]) throw Error('Gear obscures pier rope or post')
+      }
     }
     const layout=coastLayout(canvas.width/4,canvas.height/4,frame.y,1)
     state.task='wood'

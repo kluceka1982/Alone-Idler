@@ -1,7 +1,8 @@
 import { detailSurface, quarterGrid, random, surface } from './pixels.js'
 import { drift4, winterDepth, winterPlane } from './winter.js'
 import { verge4 } from './seasons.js'
-import { jetty4, pathLamp4 } from './jetty4.js'
+import { jetty4, moorings4, pathLamp4 } from './jetty4.js'
+import { pierLamp, stairLamp, stairway } from './anchors.js'
 
 const ink='#0b1522'
 const granite=['#202d3f','#273546','#2d3b4d','#39495a']
@@ -137,8 +138,59 @@ function flight(points,width) {
   return treads
 }
 
-export const lowerSteps=flight([[-8,21],[14,38],[42,50],[-19,84]],24)
+export const lowerSteps=flight(stairway,24)
 export const walls4=[[-98,43,94],[-67,65,68],[48,30,94]]
+
+function pathMask(x,y,w,h,scale,winter) {
+  function sheet() {
+    const p=detailSurface(x,y,w,h,scale)
+    p.ctx.translate(-p.x*scale,-p.y*scale)
+    return scale===4?quarterGrid(p):p
+  }
+  const mask=sheet()
+  if(winter) mask.snow=sheet()
+  return mask
+}
+
+// Only the near flight crosses the walker. Keep its silhouette separate
+// from the return flight on the slope behind his head.
+export function railMask(posts,scale,winter,paint,turn) {
+  const near=posts.filter(([,y])=>y>=turn[1])
+  const [right,top]=near[0], [left,bottom]=near.at(-1)
+  // Leave room for the post caps, snow and the feet of the posts.
+  const x=Math.floor(left)-1,y=Math.floor(top)-12
+  const rail=pathMask(x,y,Math.ceil(right)+4-x,Math.ceil(bottom)+2-y,scale,winter)
+  paint(rail,near)
+  return rail
+}
+
+// The near edge runs continuously in front of the gear and the walkers.
+export function mooringMask(layout,scale,winter,posts) {
+  const mask=pathMask(layout.end-2,69,-layout.end-26,32,scale,winter)
+  posts(mask,layout)
+  mask.paint=({ctx,snow})=>{
+    const x=mask.x*scale,y=mask.y*scale
+    ctx.drawImage(mask.canvas,x,y)
+    if(!snow) return
+    // Snow along the back of the planks stops behind the traps and barrels.
+    snow.ctx.clearRect(-94*scale,79*scale,59*scale,5*scale)
+    snow.ctx.save()
+    snow.ctx.globalCompositeOperation='destination-out'
+    snow.ctx.drawImage(mask.canvas,x,y)
+    snow.ctx.restore()
+    snow.ctx.drawImage(mask.snow.canvas,x,y)
+  }
+  return mask
+}
+
+// The lantern hides passing figures, but its halo only tints them.
+export function lampMask(scale,winter,paint) {
+  const [x,y]=stairLamp
+  const lamp=pathMask(x-24,y-47,48,48,scale,winter)
+  lamp.light=pathMask(lamp.x,lamp.y,48,48,scale,false)
+  paint({...lamp,glow:lamp.light.glow},x,y)
+  return lamp
+}
 
 function steps(p,treads,width) {
   const {rect,line,poly}=p
@@ -163,6 +215,12 @@ function steps(p,treads,width) {
     drift4(p.snow,left-3,b,3,1)
     if(post) rail.push([a+width+1,b])
   }
+  handrail(p,rail)
+  return rail
+}
+
+function handrail(p,rail) {
+  const {rect,line}=p
   for(const [i,[x,y]] of rail.entries()) {
     if(i) {
       const [a,b]=rail[i-1]
@@ -374,7 +432,9 @@ export function terrain4(layout,pier,season,pines) {
   bluff(land,28,right,ridge,104,337)
   steps(land,flight([[right+12,-39],[cut+22,level],[138,-6]],13),13)
   woodlot(land,layout.clearing)
-  steps(land,flight([[138,-6],[28,22]],13),13)
+  const bend=[138,-6]
+  const posts=steps(land,flight([bend,[28,22]],13),13)
+  land.rail=railMask(posts,4,winter,handrail,bend)
   bluff(land,layout.compact?-114:-164,right,x=>21+Math.max(0,(-x-148)*.1),95,551)
   if(layout.compact) {
     for(let y=11;y<103;y++) {
@@ -385,8 +445,11 @@ export function terrain4(layout,pier,season,pines) {
   bluff(land,-92,right,x=>43-.09*x,98,773)
   bluff(land,-62,right,x=>64-.17*x,102,113)
   for(const wall of walls4) retainingWall(front,...wall)
-  steps(front,lowerSteps,24)
-  for(const [x,y] of [[61,13],[15,45],[-19,83]]) pathLamp4(front,x,y)
+  const stairPosts=steps(front,lowerSteps,24)
+  front.rail=railMask(stairPosts,4,winter,handrail,stairway[2])
+  front.lamp=lampMask(4,winter,pathLamp4)
+  front.moorings=mooringMask(layout,4,winter,moorings4)
+  for(const [x,y] of [[61,13],stairLamp,pierLamp]) pathLamp4(front,x,y)
   jetty4(front,layout,pier)
   foreground(front,layout,right,bottom)
   const flowers=verge4(front,season)
