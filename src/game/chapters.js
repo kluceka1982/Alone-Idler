@@ -323,6 +323,12 @@ export function available(state, step, at = state.elapsed) {
   return observationTime(state, step, at) !== undefined
 }
 
+export function readyStep(state,key) {
+  if (state.journal?.[key] !== undefined) return
+  const step = nextStep(state)
+  if (step?.key === key && available(state,step)) return step
+}
+
 export function investigate(state, key, inside, bay=false, activity, cliffs=false, room) {
   const step = nextStep(state)
   if (!step || key !== step.key || inside !== step.inside) return false

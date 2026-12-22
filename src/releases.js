@@ -1,6 +1,31 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.38.10',
+    title: 'Was die Flut zurückließ',
+    story: 'Als ich am Morgen zum Steg kam, war das Wasser längst gefallen. Zwischen den Pfählen schaukelte noch die Flasche vom Vorabend, und gleich daneben glänzte eine Muschel im nassen Sand.',
+  },
+  {
+    version: '0.38.9',
+    title: 'Als der Sand wich',
+    story: 'Tagelang sah ich unter dem Steg nur Sand und Tang. Heute Mittag gab die See eine weiße Muschel frei, und ich konnte sie gleich aus dem Schlick lösen.',
+  },
+  {
+    version: '0.38.8',
+    title: 'In Reichweite',
+    story: 'Ein paar Abende lang trieb nur Tang am Steg vorbei. Als ich bei Hochwasser den ersten Korken zwischen den Blättern sah, konnte ich die Flasche gleich mit der langen Leine heranziehen.',
+  },
+  {
+    version: '0.38.7',
+    title: 'Ein Stern am Ofen',
+    story: 'In der Neumondnacht glitzerte am Riegel der Ofentür ein kleiner Stern. Ich hielt den Brief gegen den Feuerschein und erkannte in den hellen Punkten das Sternbild aus meinem Traum.',
+  },
+  {
+    version: '0.38.6',
+    title: 'Licht auf den Bohlen',
+    story: 'Auf dem Weg zum Steg sah ich, wie die Schatten der Geländerpfosten weich über die Stufen fielen. Selbst im Schatten der dicken Pfähle konnte ich die feine Maserung der Bohlen erkennen.',
+  },
+  {
     version: '0.38.5',
     title: 'Am Flugloch',
     story: 'Auf einer Blüte im Beet glitzerte ein heller Punkt. Ich folgte einer Biene bis zum Stock und sah am Flugloch noch einmal das kleine Licht. Für beide habe ich eine Stelle im Sammelbuch gefunden.',

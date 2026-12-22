@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { newGame,load,save } from '../src/game/state.js'
 import { advance,selectTask } from '../src/game/rules.js'
-import { observe,clueAt,readyClue,highWater,signals,nextClue,restoreJournal } from '../src/game/watch.js'
+import { observe,clueAt,readyClue,highWater,secondCupVisible,signals,nextClue,restoreJournal } from '../src/game/watch.js'
 import { catAtWindow } from '../src/game/catLife.js'
 import { signalLayout,windowScale } from '../src/art/anchors.js'
 import { roomLayout } from '../src/art/study.js'
@@ -49,6 +49,7 @@ test('the first week reveals only one observation at a time and the lights chang
     assert.equal(clueAt(s),time)
     advance(s,time-1)
     assert.equal(readyClue(s),undefined)
+    assert.equal(secondCupVisible(s),false)
     assert.equal(observe(s,key,inside),false)
     if (key==='three') assert.equal(signals(s,false),0)
     if (key==='glass') assert.equal(signals(s,true),3)
@@ -60,6 +61,7 @@ test('the first week reveals only one observation at a time and the lights chang
       continue
     }
     assert.equal(readyClue(s),key)
+    assert.equal(secondCupVisible(s),key==='cup')
     if (key==='glass') {
       assert.equal(signals(s,true),2)
       assert.equal(signals(s,false),3)
@@ -69,6 +71,9 @@ test('the first week reveals only one observation at a time and the lights chang
     assert.equal(readyClue(s),undefined)
   }
   assert.equal(signals(s,true),3)
+  assert.ok(secondCupVisible(s))
+  s.journal.cleared=true
+  assert.equal(secondCupVisible(s),false)
 })
 
 test('normal and trial watch remain independent and survive reload at every step',t=>{

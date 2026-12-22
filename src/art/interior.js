@@ -2,7 +2,7 @@ import { random } from './pixels.js'
 import { createGlassRain, createWinterGlass, fogGlass } from './glass.js'
 import { study } from './study.js'
 import { drawCat } from './cat.js'
-import { keepsakes } from './discoveries.js'
+import { discoveryGlints, keepsakes } from './discoveries.js'
 import { createCurtains, workInProgress } from './furnishings.js'
 import { deskLight, reflectedLight, roomLight, roomShadows } from './studyLight.js'
 import { surfaceLight } from './lighting.js'
@@ -180,7 +180,7 @@ export function createInterior(layout,layer,lightLayer) {
   return {
     layout,
     showDetail:art.showDetail,
-    draw(frame,cat,second,journal,workshop,scene,horn,order,stage) {
+    draw(frame,cat,second,journal,workshop,scene,horn,order,stage,discoveries) {
       const {elapsed}=frame
       const action=scene?.room==='study'?scene.action:null
       if(horn && action==='write') hornAt=elapsed
@@ -274,6 +274,7 @@ export function createInterior(layout,layer,lightLayer) {
         front.oval('#632e1d',x,y-14,5,1)
       }
       if(second) steam(front,layout.second,layout.desk-17,frame.time+0.7,0.82)
+      if(discoveries) discoveryGlints(front,discoveries,frame)
       const reflection=keeper(action,art.fine,action==='warm'?layout.stove+16:layout.chair,layout.desk,1,p=>{
         drawStudyKeeper(p,layout,roomPose(scene,elapsed,frame.motion,hornAt),frame,cat)
       },2)

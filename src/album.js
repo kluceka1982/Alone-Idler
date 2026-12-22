@@ -1,6 +1,6 @@
 import { calendar, nextWindow, seasons, yearOf } from './game/calendar.js'
 import { chapterStep } from './game/chapters.js'
-import { album, albumStatus, completePage, findEntries, firstTrace } from './game/collections.js'
+import { album, albumStatus, completePage, findEntries, firstTrace, pendingFinds } from './game/collections.js'
 import { sketch } from './art/charts.js'
 import { plates, hasSheet, surveyChoices, surveySubject } from './game/surveys.js'
 import { button, conditions, stamp } from './almanac.js'
@@ -63,7 +63,11 @@ function search(state,item,inside) {
   const hint=details+'<p class="when">'+chance(first,item.matches(calendar(now)),now)+'</p>'
   if (first>now) return hint
   if (inside!==!!item.inside) return hint+locationButton(inside)
-  return hint+(item.id==='sleep'?dream(item.season):button('gather',item.label))
+  const others=['bee','bloom','sleep'].includes(item.id)
+    ? pendingFinds(state,item.id).filter(f=>f.key!==item.key) : []
+  const more=others.length?'<p>Weitere Funde an diesem Ort</p>'+
+    others.map(f=>button('find-'+f.key,seasons[f.season]+' · '+f.name)).join(''):''
+  return hint+(item.id==='sleep'?dream(item.season):button('gather',item.label))+more
 }
 
 export function collectionPage(state,inside,season,slot,article) {

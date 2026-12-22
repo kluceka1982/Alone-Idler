@@ -363,6 +363,24 @@ export function landingLight(p,{end,lampPost},{sky,time},{lamp,twilight,moon,sun
   const post=lampPost-13
   const skyLight=.16+.55*(moon+sun)+.28*flash
   const ambient=sun>moon?'#fff5ce':'#a0dcff'
+  // One soft footprint per post. Repeated translucent line pixels would
+  // accumulate to almost solid ink at this resolution.
+  function postShadow(x,y,width,height,left,top,right,bottom) {
+    if(!sky.shadowAlpha) return
+    const dx=sky.shadowX*height,dy=sky.shadowY*height
+    const length=Math.hypot(dx,dy)
+    ctx.save()
+    ctx.beginPath()
+    // Only shade the exposed stone or planks on either side of the post.
+    if(left<x) ctx.rect(4*left,4*top,4*(x-left),4*(bottom-top))
+    if(right>x+width) ctx.rect(4*(x+width),4*top,4*(right-x-width),4*(bottom-top))
+    ctx.clip()
+    ctx.globalAlpha=sky.shadowAlpha*.48
+    ctx.translate(4*(x+width/2),4*y)
+    ctx.rotate(Math.atan2(dy,dx))
+    pool(p,length/3,0,2*length/3+width/2,1+width*.24,'#172038ff')
+    ctx.restore()
+  }
   function glint(x,y,w,local) {
     const wave=Math.sin(x*.72+y+time*2)
     ctx.globalAlpha=Math.min(1,(.2+.8*film)*(local+skyLight)*(.79+.21*wave))
@@ -380,7 +398,7 @@ export function landingLight(p,{end,lampPost},{sky,time},{lamp,twilight,moon,sun
       glint(a+.75,b+.25,3.5+2*Math.sin(i),local)
     }
   }
-  for(const {a,b,left,right,dy,post} of lowerSteps) {
+  for(const {b,left,right,dy,postX} of lowerSteps) {
     const mid=(left+right)/2
     const source=b<32?9:b<61?15:-19
     const local=lamp*Math.max(0,1-Math.hypot(mid-source,b-(b<32?17:b<61?42:81))/34)
@@ -391,10 +409,7 @@ export function landingLight(p,{end,lampPost},{sky,time},{lamp,twilight,moon,sun
     pool(p,center,b+.75,13,2.5,'#ffb039df')
     glint(center-4+2*Math.sin(b),b+.75,6+3*Math.cos(b),local)
     glint(left+.5,b+.25,3,local*.4)
-    if(post) {
-      ctx.globalAlpha=sky.shadowAlpha
-      line('#172038',a+13,b,a+13+sky.shadowX*9,b+sky.shadowY*9,1.5)
-    }
+    if(postX!==null) postShadow(postX-.75,b+1,3.25,9,left,b,right+3,b+dy+1)
   }
   for(let x=end;x<-24;x+=5) {
     const mid=x+4
@@ -411,8 +426,7 @@ export function landingLight(p,{end,lampPost},{sky,time},{lamp,twilight,moon,sun
     if(film) glint(x+2,83+Math.sin(x),3,local)
   }
   for(let x=end;x<-34;x+=28) {
-    ctx.globalAlpha=sky.shadowAlpha
-    line('#0f1b35',x+1,83,x+1+sky.shadowX*11,83+sky.shadowY*7,2)
+    postShadow(x,83,5.5,11,end,81,-17,87)
     glint(x+.5,72.5,3.25,lamp*Math.max(0,1-Math.abs(x-post)/26))
   }
 }

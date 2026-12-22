@@ -202,7 +202,7 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
   apply()
   // Keep the same button through camera movement and the bobbing of a bottle.
   const discoveries=new Map()
-  function positionDiscoveries(spots,{w,h}) {
+  function positionDiscoveries(spots,{w,h},room='coast') {
     for(const [key,button] of discoveries) {
       if(spots.has(key)) continue
       if(document.activeElement===button) canvas.focus({preventScroll:true})
@@ -219,7 +219,14 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
         button.title=title
         button.setAttribute('aria-label',title+' untersuchen')
         discoveries.set(key,button)
-        world.append(button)
+        const parent=room==='coast'?world:room==='study'?$('entry'):room==='chartroom'?$('chartroom'):view
+        if(room!=='coast') {
+          button.dataset.storyRoom=room
+          button.setAttribute('aria-controls','logbook')
+          button.setAttribute('aria-haspopup','dialog')
+          button.setAttribute('aria-label',title+' im Tagebuch untersuchen')
+        }
+        parent.append(button)
       }
       button.style.left=x/w*100+'%'
       button.style.top=y/h*100+'%'
@@ -227,7 +234,7 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
       button.style.height=height/h*100+'%'
     }
   }
-  function positionDoor({x,y,date},{w,h,horizon,layout}) {
+  function positionDoor({x,y},{w,h,horizon,layout}) {
     function spot(id,dx,dy,width,height) {
       const style=$(id).style
       style.left=(x+dx)/w*100+'%'
@@ -245,7 +252,7 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
     spot('waldweg',layout.clearing.x+6,layout.clearing.y+3,34,21)
     spot('to-cliffs',layout.sign.x,layout.sign.y,29,25)
     // Keep the leisure action on the bed frame or glass above the flower row.
-    const picking=discoveries.has('herb') || discoveries.has('bloom'+date.season)
+    const picking=discoveries.has('herb') || [...discoveries.keys()].some(key=>key.startsWith('bloom'))
     const gap=Math.max(12,14*h/Math.max(1,viewHeight))
     const gardenY=state.plot===2 || gap>14 ? 8-Math.max(15,gap) : 8+gap
     spot('garten',layout.garden.x,picking?gardenY:6,layout.garden.width,picking?16:27)
@@ -285,6 +292,7 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
     }
     place('tisch',chair-4,desk+7,49,78)
     place('ofen',layout.stove+6,floor-50,42,61)
+    place('kettle',layout.stove+1,floor-100,38,32)
     place('schoner',pane.x-25,floor-170,30,30)
     place('platte',layout.playerX,layout.playerY-14,30,30)
     place('staffelei',layout.easelX,layout.easelY-18,32,36)

@@ -157,7 +157,8 @@ header #update {
 .spot:hover, .spot:focus-visible { box-shadow: 0 0 12px #ffbd5b88, inset 0 0 8px #fabb5355; outline: 2px solid #ffc26b }
 .spot:is(:hover,:focus-visible)::after { content: attr(title); position: absolute; bottom: calc(100% + 6px); background: #101725e6; border: 1px solid #ae8157; font: 400 20px var(--display); padding: 4px 10px; white-space: nowrap }
 #klippen::after, #waldweg::after, #kiefern::after, #to-cliffs::after { right: 0 }
-#ofen::after, #garten::after { left: 0 }
+#ofen::after, #kettle::after, #garten::after { left: 0 }
+#kettle { min-width:28px; min-height:24px }
 #fenster:hover:not(:focus-visible) { box-shadow:none; outline:none }
 #fenster:hover:not(:focus-visible)::after { display:none }
 /* The left panes share the action. The scope and clues above them stay clickable. */
@@ -170,6 +171,8 @@ header #update {
 #world .spot, #world #door { min-height:clamp(24px,10%,34px) }
 #world .spot { min-width:clamp(32px,6%,44px) }
 #world .spot[data-discovery] { min-width:24px; min-height:24px }
+.spot[data-story-room] { min-width:24px; min-height:24px }
+.watching [data-story-room] { visibility:hidden }
 #world [data-discovery]::after { left:0 }
 #world :is(#waldweg,#kiefern,#to-cliffs) { min-height:clamp(24px,10%,29px) }
 #entry :is(#schoner,#platte,#staffelei,#cup) { min-width:clamp(30px,8%,44px); min-height:clamp(26px,11%,36px) }

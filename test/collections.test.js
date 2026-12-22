@@ -5,7 +5,7 @@ import { trialWatch, restoreJournal } from '../src/game/watch.js'
 import { advance, OFFLINE_LIMIT, selectTask } from '../src/game/rules.js'
 import { DAY, calendar, nextWindow, yearOf, yearEnd } from '../src/game/calendar.js'
 import { nextStep, investigate, traceKey } from '../src/game/chapters.js'
-import { album, albumStatus, collectFind, completePage, finds, firstTrace } from '../src/game/collections.js'
+import { album, albumStatus, collectFind, completePage, finds, firstTrace, stoveDream } from '../src/game/collections.js'
 import { surveyChoices, surveySubject, sketchCoast } from '../src/game/surveys.js'
 import { make } from '../checks/workshopFixture.mjs'
 import { craft, volumeYears } from '../src/game/workshop.js'
@@ -108,6 +108,27 @@ test('forged traces and later dependent finds are dropped without erasing the st
   assert.equal(s.journal.sleep3,undefined)
   assert.ok(s.journal.post3)
   assert.ok(s.journal.coast)
+})
+
+test('the stove keeps a dream from the first qualifying new moon until it is solved',()=>{
+  for(const [season,day] of [2,6,14,18].entries()) {
+    const key='sleep'+season
+    const s={elapsed:at(day,21),journal:{}}
+    for(const clue of ['dream','post'+season,'sky'+season]) {
+      assert.equal(stoveDream(s),undefined)
+      s.journal[clue]=at(day,19)
+    }
+    assert.equal(stoveDream({...s,elapsed:s.elapsed-1}),undefined)
+    assert.equal(stoveDream({...s,elapsed:at(day+1,5)}).key,key)
+    assert.equal(stoveDream({...s,elapsed:at(day+6,21)}).key,key)
+    assert.equal(stoveDream(s).key,key)
+    assert.equal(collectFind(s,key,true,(season+1)%4),false)
+    assert.equal(stoveDream(s).key,key)
+    s.elapsed=at(day+6,12)
+    assert.ok(collectFind(s,key,true,season))
+    assert.equal(s.journal[key+'Trace'],at(day,21))
+    assert.equal(stoveDream(s),undefined)
+  }
 })
 
 test('the choice of two views persists across years, only one dated sheet is allowed each year',()=>{

@@ -303,10 +303,11 @@ async function verifyWonders(page) {
     checkArt('autumn leaves',(p,w,f)=>driftLeaves(p,w,f,true))
     checkArt('green lights',(p,w)=>drawSignals(p,w,{x:40,rows:[7,16,25]},3,1))
     checkArt('summer light',(p,w,f)=>seasonalLight(p,w,{...f,seasonal:{heat:1}}))
-    checkArt('constellation',(p,w)=>west(p,w,{date:{night:true,phase:1}},{scope:0}))
-    checkArt('western gate',(p,w,f)=>west(p,w,f,{echo:0,ruins:0}))
-    checkArt('steps and shells',(p,w,f)=>strand(p,w,f,{copies:0,bottle:0,steps:0}))
-    checkArt('bottle',(p,w,f)=>strand(p,w,{...f,date:{tide:0}},{cup:0}))
+    checkArt('constellation',(p,w)=>west(p,w,{date:{night:true,phase:1}},{journal:{scope:0,ladder:0}}))
+    checkArt('western gate',(p,w,f)=>west(p,w,f,{journal:{echo:0,ruins:0}}))
+    checkArt('steps and shells',(p,w,f)=>strand(p,w,f,{journal:{copies:0,bottle:0,steps:0}}))
+    checkArt('bottle',(p,w,f)=>strand(p,w,{...f,date:{tide:0}},
+      {trial:true,elapsed:0,levels:{pier:1},journal:{cup:0,pier:0,fish:0,catch0:0}}))
   })
   console.log('OK',page.viewportSize(),'ten 4× sightings, reflection, camp and driftwood')
 }
@@ -437,7 +438,7 @@ async function verifyRooms(page,name) {
     const tick=()=>ticker.update(ticker.lastTime+100)
     const pieces=Object.fromEntries([...furniture,...bedroomPieces].map(key=>[key,{shown:true,at:0}]))
     state.workshop={built:0,pieces,bound:[1,2],plans:[],years:{},active:null}
-    state.journal={...state.journal,return:1,shell:1,herb:1,scope:1}
+    state.journal={...state.journal,return:1,cup:1,shell:1,herb:1,scope:1}
     for(const [room,keys] of [['study',furniture],['bedroom',bedroomPieces]]) {
       visit(room)
       tick()

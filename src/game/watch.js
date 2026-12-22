@@ -87,6 +87,11 @@ export function readyClue(state) {
   if (key!=='tide' && clueAt(state,key)<=state.elapsed) return key
 }
 
+export function secondCupVisible(state) {
+  const j=state.journal
+  return j?.return!==undefined && !j.cleared && (j.cup!==undefined || readyClue(state)==='cup')
+}
+
 // Pre-update sketches can still have a same-evening high water in the log.
 export function highWater(first,gap=first<firstEvening ? 60000 : DAY/2) {
   return 150000+Math.ceil((first+gap-150000)/DAY)*DAY

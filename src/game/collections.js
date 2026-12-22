@@ -133,15 +133,30 @@ function searchStart(j,find,built) {
   return Math.max(...find.needs.map(k=>j[k]))
 }
 
+// A fixed prerequisite date gives the same first window on every frame.
+const windows=new WeakMap()
 export function firstTrace(j,find,built) {
   const start=searchStart(j,find,built)
-  if(start!==undefined) return nextWindow(start,find.matches)
+  if(start===undefined) return
+  const cached=windows.get(find)
+  if(cached?.start===start) return cached.at
+  const at=nextWindow(start,find.matches)
+  windows.set(find,{start,at})
+  return at
 }
 
-// The scene shows only today's finds. Avoid searching past windows on every frame.
-export function liveFind(state,key,date) {
-  const find=byKey[key], j=state.journal??{}
-  if(find && j[key]===undefined && find.matches(date) && searchStart(j,find,state.built)<=state.elapsed) return find
+export function pendingFinds(state,id) {
+  const j=state.journal??{}, pending=[]
+  for(let season=0;season<4;season++) {
+    const find=byKey[id+season]
+    if(j[find.key]===undefined && firstTrace(j,find,state.built)<=state.elapsed) pending.push(find)
+  }
+  return pending
+}
+
+export function stoveDream(state,date=calendar(state.elapsed)) {
+  const dreams=pendingFinds(state,'sleep')
+  return dreams.find(f=>f.season===date.season) ?? dreams[0]
 }
 
 function seenAt(j,find,at,built) {

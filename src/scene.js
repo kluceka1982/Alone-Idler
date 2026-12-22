@@ -2,11 +2,13 @@ import { signalLayout } from './art/anchors.js'
 import { buildingPlot, crafting } from './game/construction.js'
 import { drawSites, phase, woodShelter } from './art/construction.js'
 import { drawTerrace, terraceDiscoveries } from './art/terrace.js'
-import { drawBay, drawLanding } from './art/bay.js'
+import { bayLayout, drawBay, drawLanding } from './art/bay.js'
 import { chartLayout, drawChartroom } from './art/chartroom.js'
 import { drawCliffs } from './art/cliffs.js'
-import { signals } from './game/watch.js'
+import { secondCupVisible, signals } from './game/watch.js'
 import { calendar } from './game/calendar.js'
+import { stoveDream } from './game/collections.js'
+import { available, nextStep } from './game/chapters.js'
 import { discoveryGlints, strand, west } from './art/discoveries.js'
 import { passingBoat, shipping } from './art/shipping.js'
 import { roomLayout } from './art/study.js'
@@ -36,6 +38,44 @@ import { createSceneFrame, viewport } from './sceneFrame.js'
 import { createLayers } from './layers.js'
 import { weatherPicture } from './game/diorama.js'
 import { requestedSight } from './game/wonders.js'
+
+// Outside the main shore, let the object lead to the same question or
+// action as the diary. Keep the centre of existing controls available.
+function chapterSpot(state,room,world,spots) {
+  const step=nextStep(state)
+  if(!step || step.activity) return
+  const place=step.room ?? (step.inside?'study':step.bay?'bay':step.cliffs?'cliffs':'coast')
+  if(place!==room || !available(state,step)) return
+  const {key}=step
+  function mark(title,x,y,width=24,height=22) {
+    spots.set(key,{title,x,y,width,height,glintX:x,glintY:y})
+  }
+  if(room==='bay') {
+    const {x,y}=bayLayout(world)
+    return mark('Bootshaus',x,y-22,38,31)
+  }
+  if(room==='cliffs') {
+    if(key==='starChart' || key==='autumnInk') return mark('Sternwarte',Math.round(.78*world.w),world.horizon,44,40)
+    if(key==='mistShip') return mark('Blick in den Nebel',world.w*.55,world.horizon-7,44,32)
+    return mark('Nebenglocke',Math.round(.33*world.w),world.horizon+34,30,34)
+  }
+  if(room==='chartroom') {
+    const {table}=chartLayout(world)
+    return mark('Seekarte',table.x-40,table.y,46,32)
+  }
+  const {stove,floor,book,desk,chart,scope,pane,right,lamp}=world.roomLayout
+  switch(key) {
+    case 'dream': return mark('Traum am Ofen',stove-12,floor-49)
+    case 'scope': return mark('Messingring',scope+17,pane.bottom-6,17,18)
+    case 'echo': return mark('Weiße Muschel',right-24,desk-4)
+    case 'coast': return mark('Alte Seekarte',chart.x+10,chart.y+15)
+    case 'springInk': return mark('Gepresste Blüte',chart.x+7,chart.y+8)
+    case 'thirdLight': return mark('Öllampe',lamp,desk-22)
+    case 'twoCups': return mark('Frühstück am Fenster',right-11,desk-10)
+    case 'oldBooks': return mark('Jahrgänge',book-20,desk-8)
+    default: return mark('Blätter auf dem Schreibtisch',book+21,desk-8)
+  }
+}
 
 export async function createScene(canvas, state, controls, ambience, observe, leisure, diorama) {
   const app = new Application()
@@ -323,6 +363,11 @@ export async function createScene(canvas, state, controls, ambience, observe, le
     const visit=leisure.cat.step(leisure.scene,current)
     const cat=stepCat(current,world,pose,visit,journal,pieces?.rug?.shown,pieces?.feeder?.shown)
     const roomCat=cat.room===controls.room?cat:null
+    discoveries.clear()
+    if(controls.room!=='coast') {
+      if(!diorama.active && !upstairs) chapterSpot(state,controls.room,world,discoveries)
+      controls.positionDiscoveries(discoveries,world,controls.room)
+    }
     if(bay || cliffs || chartroom) {
       world.skyInset = Math.ceil(controls.skyInset*world.h)
       animate(sea,world,null,current)
@@ -333,6 +378,7 @@ export async function createScene(canvas, state, controls, ambience, observe, le
       front.ctx.clearRect(0,0,world.w,world.h)
       if(chartroom) {
         drawChartroom(front,world,picture,state,controls.wallPage)
+        discoveryGlints(front,discoveries,current)
         foreground.texture.source.update()
         ambience(current,pose,true)
         return
@@ -343,6 +389,7 @@ export async function createScene(canvas, state, controls, ambience, observe, le
         drawRain(front,world,picture,i)
         drawSnow(front,world,picture,i)
       }
+      discoveryGlints(front,discoveries,current)
       foreground.texture.source.update()
       ambience(current,pose,false)
       return
@@ -352,8 +399,7 @@ export async function createScene(canvas, state, controls, ambience, observe, le
     baskingSeal(sea,world,current)
     drawWonder(sea,world,current)
     driftLeaves(sea,world,current,false)
-    discoveries.clear()
-    west(sea,world,current,journal,inside?undefined:discoveries)
+    west(sea,world,current,state,inside?undefined:discoveries)
     if (state.buoys || state.provisions) shipping(sea,world,current,state)
     if (pose.action==='binoculars') passingBoat(sea,world,current,pose.passage)
     bayFog(sea,world,picture)
@@ -386,9 +432,11 @@ export async function createScene(canvas, state, controls, ambience, observe, le
       bedroom.draw(picture,pieces,pose.indoor,roomCat)
     } else if (inside) {
       const order=crafting(state) ?? 'bench'
-      room.draw(picture,roomCat,(journal.return!==undefined && !journal.cleared) ||
+      const dream=!diorama.active && stoveDream(state,current.date)
+      if(dream) discoveries.set(dream.key,{stove:true,glintX:room.layout.stove-12,glintY:room.layout.floor-49})
+      room.draw(picture,roomCat,secondCupVisible(state) ||
         (journal.twoCups!==undefined && current.date.hours>=5 && current.date.hours<12),journal,state.workshop,pose.indoor,horn,
-        order,phase(state,order))
+        order,phase(state,order),discoveries)
     } else {
       const {pixels:front,sprite:foreground}=particles(resolution===4)
       const brightness = current.date.season===3 ? 0 : moon.alpha*Math.max(0,1-rain*2)
@@ -399,7 +447,7 @@ export async function createScene(canvas, state, controls, ambience, observe, le
       seasonalShore(front,world,current,state.plot===1 || pose.action==='blossoms')
       driftwood(front,world,current)
       driftLeaves(front,world,current,true)
-      strand(front,world,current,journal,discoveries)
+      strand(front,world,current,state,discoveries)
       terraceDiscoveries(state,world.layout,current,discoveries)
       controls.positionDiscoveries(discoveries,world)
       controls.positionDoor(current,world)

@@ -75,7 +75,7 @@ export function createUI(state, actions) {
   $('#journal').insertAdjacentHTML('afterbegin',glyph('book'))
   $('#about').insertAdjacentHTML('afterbegin', glyph('info'))
   $('#about').onclick = () => $('#project').showModal()
-  const { refresh: refreshJournal, readVolume } = createJournal(state,{...actions,showMessage,openFeeding:()=>openStock('fish')})
+  const { refresh: refreshJournal, readVolume, openDream } = createJournal(state,{...actions,showMessage,openFeeding:()=>openStock('fish')})
   const shop = createWorkshop(state,actions,prices,readVolume,timerText)
   $('#to-bedroom').insertAdjacentHTML('afterbegin',glyph('moon'))
   $('#bed-bench').insertAdjacentHTML('afterbegin',glyph('hammer'))
@@ -276,6 +276,7 @@ export function createUI(state, actions) {
     $('#upgrades').setAttribute('aria-expanded', tab === 'upgrades')
     $('#current').setAttribute('aria-expanded',tab === 'tasks' || tab === 'leisure')
     for (const id of Object.keys(places)) $('#'+id).setAttribute('aria-expanded',tab === id && opener.id===id)
+    $('#kettle').setAttribute('aria-expanded',tab==='ofen' && opener.id==='kettle')
     for(const button of habits) button.setAttribute('aria-expanded',!!tab && opener===button)
     if (!tab) return
     renderCards()
@@ -667,8 +668,10 @@ export function createUI(state, actions) {
   document.addEventListener('keydown',e => {
     if (e.key === 'Escape' && !state.paused) closeMenu()
   })
-  for (const id of [...Object.keys(places),'current','tasks','upgrades']) $('#'+id).onclick = event => {
+  for (const id of [...Object.keys(places),'kettle','current','tasks','upgrades']) $('#'+id).onclick = event => {
+    if(id==='ofen' && openDream()) return closeMenu()
     opener = event.currentTarget
+    if (id==='kettle') return showTab('ofen')
     if (opener.id==='current') showTab(actions.leisure.scene?'leisure':'tasks')
     else if (opener.id==='tasks' && tab==='leisure') closeMenu()
     else showTab(opener.id)

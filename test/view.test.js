@@ -10,7 +10,7 @@ import { discoveryGlints, strand, west } from '../src/art/discoveries.js'
 import { terraceDiscoveries } from '../src/art/terrace.js'
 import { calendar, DAY } from '../src/game/calendar.js'
 import { collectFind } from '../src/game/collections.js'
-import { investigate } from '../src/game/chapters.js'
+import { chapters, investigate, nextStep } from '../src/game/chapters.js'
 
 function terraceSpots(s) {
   const {layout,horizon}=viewport(320,482,1)
@@ -19,7 +19,7 @@ function terraceSpots(s) {
   return spots
 }
 
-test('garden discoveries respect chapter III, its pressed flower and the current flood tide',()=>{
+test('garden discoveries wait for the first flood tide and stay after it',()=>{
   const s={plot:1,built:{},journal:{cup:0,bottle:0,shell:0},elapsed:DAY}
   assert.equal(terraceSpots(s).size,0)
   s.trial=true
@@ -31,44 +31,55 @@ test('garden discoveries respect chapter III, its pressed flower and the current
   s.elapsed=5*DAY-6.5*60000 // Summer, 13:00
   assert.equal(terraceSpots({...s,elapsed:s.elapsed-1}).size,0)
   assert.deepEqual([...terraceSpots(s).keys()],['bloom1'])
-  assert.equal(terraceSpots({...s,elapsed:s.elapsed+6*60000}).size,0)
+  assert.ok(terraceSpots({...s,elapsed:s.elapsed+6*60000}).has('bloom1'))
   assert.ok(collectFind(s,'bloom1',false))
   assert.equal(terraceSpots(s).size,0)
 })
 
-test('only a finished hive offers a daytime observation, once per season including winter',()=>{
+test('a finished hive keeps each daytime observation available into the night',()=>{
   const s={plot:1,built:{},jobs:{hive:2*DAY},elapsed:DAY-5*60000}
   assert.equal(terraceSpots(s).size,0)
   s.built.hive=2*DAY
   for(let season=0;season<4;season++) {
-    s.elapsed=(3+season*5)*DAY-12.5*60000 // 07:00
+    s.elapsed=(season?season*5:3)*DAY-12.5*60000 // first 07:00 after construction or season change
     const key='bee'+season
     assert.equal(terraceSpots({...s,elapsed:s.elapsed-1}).size,0)
     assert.deepEqual([...terraceSpots(s).keys()],[key])
-    assert.equal(terraceSpots({...s,elapsed:s.elapsed+12*60000}).size,0)
+    assert.ok(terraceSpots({...s,elapsed:s.elapsed+12*60000}).has(key))
     assert.ok(collectFind(s,key,false))
     assert.equal(terraceSpots(s).size,0)
   }
 })
 
-function coastSpots(journal,date,time=0) {
+function coastSpots(state,date=calendar(state.elapsed),time=0,draw=()=>{}) {
   const view=viewport(320,482,1)
   const world={...view,x:view.layout.centre,y:view.horizon}
-  const pixels={rect(){},oval(){},line(){},glow(){},poly(){}}
+  const pixels={rect:draw,oval:draw,line:draw,glow:draw,poly:draw}
   const spots=new Map()
-  west(pixels,world,{date},journal,spots)
-  strand(pixels,world,{date,time},journal,spots)
+  west(pixels,world,{date},state,spots)
+  strand(pixels,world,{date,time},state,spots)
   return spots
 }
 
+function beforeStep(key,elapsed) {
+  // Isolate the story from seasonal letters and constellations.
+  const journal={cup:0,post0:0,post1:0,post2:0,post3:0,sky0:0,sky1:0,sky2:0,sky3:0}
+  for(const step of chapters.flatMap(c=>c.steps)) {
+    if(step.key===key) break
+    journal[step.key]=0
+  }
+  return {journal,elapsed}
+}
+
 test('shell glints pulse independently, stay still without motion and leave with the find',()=>{
-  const low={tide:2,season:0,phase:3}
-  const j={bottle:0,beach0:0}
+  const state=beforeStep('shell',3*DAY-10*60000)
+  const j=state.journal
+  j.beach0=0
   function glints(time,motion) {
     const lights=[]
     const ctx={save(){},restore(){}}
     const pixels={ctx,rect(){},glow(x,y){lights.push({x,y,alpha:ctx.globalAlpha})}}
-    discoveryGlints(pixels,coastSpots(j,low),{time,motion})
+    discoveryGlints(pixels,coastSpots(state),{time,motion})
     return lights
   }
   const [white,rare]=glints(0,true)
@@ -81,43 +92,113 @@ test('shell glints pulse independently, stay still without motion and leave with
   assert.deepEqual(glints(0,true),[])
 })
 
-test('the floating target follows the cork and disappears with the tide',()=>{
-  const j={cup:0}
-  const high={season:2,tide:0}
-  const first=coastSpots(j,high).get('bottle')
-  assert.equal(coastSpots(j,high,Math.PI/4).get('bottle').y,first.y+1)
-  assert.equal(coastSpots(j,{...high,tide:1}).size,0)
-  j.bottle=1
-  assert.deepEqual([...coastSpots(j,high).keys()],['post2'])
-  j.post2=2
-  assert.equal(coastSpots(j,high).size,0)
+test('the first bottle waits for the chapter delay, pier and first catch even at high tide',()=>{
+  const s={elapsed:13*DAY-1,levels:{pier:1},journal:{cup:10*DAY,pier:0,fish:0,catch0:0}}
+  assert.equal(calendar(s.elapsed).tide,0)
+  assert.equal(coastSpots(s).has('bottle'),false)
+  s.elapsed++
+  assert.equal(coastSpots({...s,levels:{pier:0}}).has('bottle'),false)
+  assert.equal(coastSpots({...s,journal:{cup:10*DAY,pier:0}}).size,0)
+  assert.ok(coastSpots(s).has('bottle'))
+  assert.ok(investigate(s,'bottle',false))
+})
+
+test('the floating target follows the cork and can be retrieved after high tide',()=>{
+  const s={elapsed:12*DAY,levels:{pier:1},journal:{cup:0,pier:0,fish:0,catch0:0}}
+  const first=coastSpots(s).get('bottle')
+  assert.equal(coastSpots(s,calendar(s.elapsed),Math.PI/4).get('bottle').y,first.y+1)
+  s.elapsed+=6*60000
+  assert.ok(coastSpots(s).has('bottle'))
+  assert.ok(investigate(s,'bottle',false))
+  assert.equal(s.journal.bottleTrace,12*DAY-30000)
+  assert.equal(coastSpots(s).has('bottle'),false)
+  assert.equal(coastSpots(s).has('post2'),false)
+  s.elapsed+=DAY
+  assert.ok(coastSpots(s).has('post2'))
+  assert.ok(collectFind(s,'post2',false))
+  assert.equal(coastSpots(s).has('post2'),false)
+  assert.equal(s.journal.post2Trace,13*DAY-30000)
+})
+
+test('coastal discoveries wait for the diary even during a matching tide or moon',()=>{
+  function drawing(state) {
+    const marks=[]
+    coastSpots(state,calendar(state.elapsed),0,(...args)=>marks.push(args))
+    return marks
+  }
+  const low=200*DAY-10*60000, dark=201*DAY+2*60000, full=203*DAY+2*60000
+  for(const [key,at] of [['shell',low],['steps',low],['rubbing',low],['ladder',dark],['keel',full],['ruins',low]]) {
+    const s=beforeStep(key,at-1)
+    const step=nextStep(s)
+    s.journal[step.previous]=at-step.delay
+    assert.ok(step.matches(calendar(s.elapsed)),key)
+    assert.equal(coastSpots(s).has(key),false,key)
+    assert.equal(investigate(s,key,false),false,key)
+    // The bare shore can still include the already uncovered steps.
+    const journal=key==='rubbing' || key==='ruins' ? {steps:0,rubbing:0} : {}
+    assert.deepEqual(drawing(s),drawing({elapsed:s.elapsed,journal}),key)
+    s.elapsed=at
+    assert.ok(coastSpots(s).has(key),key)
+    if(key!=='rubbing') assert.notDeepEqual(drawing(s),drawing({elapsed:at,journal}),key)
+    s.elapsed+=DAY/2
+    assert.ok(!step.matches(calendar(s.elapsed)),key)
+    assert.ok(coastSpots(s).has(key),key)
+    assert.ok(investigate(s,key,false),key)
+    assert.equal(s.journal[key+'Trace'],at,key)
+    assert.equal(coastSpots(s).has(key),false,key)
+  }
 })
 
 test('the rare shell stays separately reachable through both steps of the investigation',()=>{
-  const j={copies:0,shell:0,beach1:0}
-  const low={tide:2,season:1,phase:3}
+  const s=beforeStep('steps',7*DAY-10*60000)
+  s.trial=true
+  s.journal.beach1=0
   for(const key of ['steps','rubbing']) {
-    const spots=coastSpots(j,low)
+    const spots=coastSpots(s)
     const stairs=spots.get(key), shell=spots.get('rare1')
     assert.ok(stairs.x+stairs.width/2<shell.x-shell.width/2)
-    j[key]=1
+    assert.ok(investigate(s,key,false))
   }
-  assert.deepEqual([...coastSpots(j,low).keys()],['rare1'])
+  assert.deepEqual([...coastSpots(s).keys()],['rare1'])
 })
 
-test('only outstanding night observations and the unsolved low-tide gate are interactive',()=>{
-  const j={scope:0}
-  const night={night:true,tide:0,season:3}
-  assert.equal(coastSpots(j,{...night,phase:3}).size,0)
-  for(const [phase,key] of [[1,'ladder'],[2,'sky3'],[3,'keel']]) {
-    assert.deepEqual([...coastSpots(j,{...night,phase}).keys()],[key])
-    j[key]=1
-    assert.equal(coastSpots(j,{...night,phase}).size,0)
+test('stars wait for the first matching night and the gate waits for low tide',()=>{
+  const s=beforeStep('ladder',15*DAY+2*60000)
+  s.journal.scope=s.elapsed
+  delete s.journal.sky3
+  assert.equal(coastSpots(s).size,0)
+  for(const [day,key] of [[17,'ladder'],[18,'sky3'],[19,'keel']]) {
+    s.elapsed=day*DAY+2*60000
+    assert.deepEqual([...coastSpots(s).keys()],[key])
+    assert.ok(key==='sky3'?collectFind(s,key,false):investigate(s,key,false))
+    assert.equal(coastSpots(s).size,0)
   }
-  j.echo=2
-  assert.deepEqual([...coastSpots(j,{tide:2,drop:6}).keys()],['ruins'])
-  j.ruins=3
-  assert.equal(coastSpots(j,{tide:2,drop:6}).size,0)
+  s.journal.echo=s.elapsed
+  s.elapsed=22*DAY-10*60000
+  assert.deepEqual([...coastSpots(s).keys()],['ruins'])
+  assert.ok(investigate(s,'ruins',false))
+  assert.equal(coastSpots(s).size,0)
+})
+
+test('letters, shells and constellations of four seasons remain individually collectible',()=>{
+  const s=beforeStep('keel',40*DAY)
+  s.journal.fish=0
+  for(let season=0;season<4;season++) {
+    delete s.journal['post'+season]
+    delete s.journal['sky'+season]
+    if(season%2) s.journal['beach'+season]=0
+  }
+  const spots=coastSpots(s)
+  assert.equal(spots.size,13)
+  for(const [key,spot] of spots) {
+    for(const [other,b] of spots) {
+      if(other===key) continue
+      assert.ok(Math.abs(spot.x-b.x)>=b.width/2 || Math.abs(spot.y-b.y)>=b.height/2,key+' and '+other)
+    }
+    if(key==='keel') assert.ok(investigate(s,key,false))
+    else assert.ok(collectFind(s,key,false),key)
+    assert.equal(coastSpots(s).has(key),false)
+  }
 })
 
 test('the hand stays on the inboard shaft throughout the stroke', () => {

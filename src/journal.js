@@ -1,14 +1,14 @@
 import { calendar, fishKey, moons, seasons, species, tides, yearOf } from './game/calendar.js'
-import { album, albumStatus, collectFind, findEntries, liveFind } from './game/collections.js'
+import { album, albumStatus, collectFind, findEntries, pendingFinds, stoveDream } from './game/collections.js'
 import { sketch } from './art/charts.js'
 import { sheetId, sketchCoast, surveyChoices, surveySubject } from './game/surveys.js'
 import { albumDrawing, collectionPage, surveyCard, surveyPage, surveyShelf, wonderPage } from './album.js'
 import { toggleWonder, wonders } from './game/wonders.js'
 import { completedPlans, planEntry, yearLabel, yearSummary, yearTable } from './workshop.js'
 import { isFull, releaseFish } from './game/rules.js'
-import { available, chapters, chapterStep, nextStep, stepStart, investigate, plants, traceKey } from './game/chapters.js'
+import { available, chapters, chapterStep, readyStep, nextStep, stepStart, investigate, plants, traceKey } from './game/chapters.js'
 import { button, catchBook, chapterHint, chapterWait, conditions, discoveries, drawing, stamp } from './almanac.js'
-import { everyday, clueAt, readyClue, nextClue, observe, signals, shortFollowUp } from './game/watch.js'
+import { everyday, clueAt, readyClue, nextClue, observe, secondCupVisible, signals, shortFollowUp } from './game/watch.js'
 import { weatherLabel } from './game/weather.js'
 import { books, readingState } from './game/reading.js'
 import { createReader } from './reader.js'
@@ -114,7 +114,7 @@ Ich habe den Stuhl herangezogen. Gewöhnlich genügt mir ein Blick, um zu sehen,
 Sie sitzt noch immer da und wartet.`],
   return:['Ein heller Rand',`Bevor ich hinausging, hatte ich mir die Stelle auf dem Schreibtisch noch genau angesehen. Ich hätte aus dem Kopf sagen können, wo die Bücher lagen und wie weit die Lampe von der Tischkante entfernt stand.
 
-Als ich wieder in die Stube kam, sah ich rechts neben der Lampe einen hellen Rand. Ein dünner Faden Dampf stieg darüber auf. Genau dorthin hatte die Katze geschaut.`],
+Als ich wieder in die Stube kam, fiel ein heller Streifen Licht auf die Tischkante. Die Katze saß noch am Fenster und sah unverwandt auf die Stelle neben der Lampe.`],
   cup:['Für wen?',`Meine Tasse steht links bei den Büchern. Wenn ich sie in die Hand nehme, liegt mein Daumen von selbst auf dem kleinen Sprung in der Glasur. Ich kenne die Stelle inzwischen so gut, dass ich kaum noch darauf achte.
 
 Rechts neben der Öllampe steht eine zweite Tasse. Ich habe die Hand darum gelegt und gleich wieder zurückgezogen. Sie ist noch heiß.
@@ -147,7 +147,7 @@ const pauses={
   shore:'Ich habe die Skizze in die Jackentasche gesteckt. Beim nächsten Abendlicht gehe ich wieder hinunter zum Steg.',
   cat:'Seit ich vom Steg zurück bin, liegt die Katze zusammengerollt auf meinem Stuhl. Ich lasse sie noch ein wenig schlafen.',
   return:'Den Platz rechts neben der Lampe lasse ich heute frei. Morgen sehe ich nach meinem Rundgang noch einmal nach.',
-  cup:'Ein feiner Faden Dampf steigt neben der Lampe auf. Ich hänge erst den nassen Mantel zum Trocknen auf.',
+  cup:'Ich hänge erst den nassen Mantel zum Trocknen auf. Dann sehe ich nach, was die Katze am Schreibtisch entdeckt hat.',
 }
 
 function settlingIn(state) {
@@ -600,6 +600,21 @@ export function createJournal(state,{view,save,bell,fogSignal,openFeeding,relax,
     }
   }
 
+  function openDream() {
+    const dream=view.room==='study' && stoveDream(state)
+    if(!dream) return false
+    openFind(dream.key)
+    return true
+  }
+
+  function openFind(key) {
+    season=Number(key.at(-1))
+    slot=album(story(),season,state.built).findIndex(item=>item.key===key)
+    open('album',false)
+    $('specimen').focus()
+    $('specimen').scrollIntoView({block:'start'})
+  }
+
   function refresh() {
     const next=readyClue(state)
     const step=nextStep(state)
@@ -611,10 +626,19 @@ export function createJournal(state,{view,save,bell,fogSignal,openFeeding,relax,
     if(key===last) return
     last=key
     const mapped=story().map!==undefined
+    const dream=view.room==='study' && stoveDream(state,c)
+    const stove=$('ofen')
+    $('kettle').hidden=!dream
+    if(dream) stove.dataset.discovery=dream.key
+    else delete stove.dataset.discovery
+    stove.title=dream?'Traum im Sammelbuch':'Stubenofen'
+    stove.setAttribute('aria-label',dream?'Traum am Stubenofen entdecken':'Hände am Stubenofen wärmen')
+    stove.setAttribute('aria-controls',dream?'logbook':'cards')
+    stove.setAttribute('aria-haspopup',dream?'dialog':'false')
     $('map').hidden=!mapped && next!=='map'
     $('arch').hidden=view.inside || (story().three===undefined && next!=='three')
     $('glass').hidden=story().glass===undefined && next!=='glass'
-    $('cup').hidden=(story().cup===undefined && next!=='cup') || story().cleared===true
+    $('cup').hidden=!secondCupVisible(state)
     $('cat-clue').hidden=next!=='cat' || sleeping
     const target=steps[next]?.[3]
     for(const el of document.querySelectorAll('.clue')) el.classList.toggle('marked',el.id===target)
@@ -654,19 +678,22 @@ export function createJournal(state,{view,save,bell,fogSignal,openFeeding,relax,
   for(const tab of tabs) tab.onclick=()=>open(tab.dataset.page)
   for(const key of tools) $(key).onclick=()=>open(page===key?reading.page:key)
   for(const el of document.querySelectorAll('.clue')) el.onclick=()=>open(el.id)
+  $('view').addEventListener('click',event=>{
+    const {storyRoom,discovery}=event.target.dataset
+    if(storyRoom===view.room && readyStep(state,discovery)) open('diary',false)
+  })
   $('world').addEventListener('click',event=>{
     const key=event.target.dataset.discovery
     if(!key || view.room!=='coast' || story()[key]!==undefined) return
-    // A tide can turn between frames. Only the books can recover an old trace.
-    const date=calendar(state.elapsed)
-    const find=liveFind(state,key,date)
-    if(find) {
+    if(Object.hasOwn(findEntries,key)) {
+      const type=key.slice(0,-1)
+      if((type==='bee' || type==='bloom') && pendingFinds(state,type).length>1) return openFind(key)
       if(!collectFind(state,key,false)) return
-      showMessage('Sammelbuch · '+find.name)
+      showMessage('Sammelbuch · '+findEntries[key][4])
     } else {
-      const step=nextStep(state)
-      if(step?.key!==key || !step.matches(date)) return
-      // The gate still needs an answer. Early sightings show the waiting hint.
+      const step=readyStep(state,key)
+      if(!step) return
+      // The gate still needs an answer in the diary.
       if(step.other || !investigate(state,key,false)) return open('diary',false)
       state.journal.inside=false
       showMessage('Tagebuch · '+entries[key][4])
@@ -761,6 +788,7 @@ export function createJournal(state,{view,save,bell,fogSignal,openFeeding,relax,
       open(action)
       dialog.querySelector('[data-page=album]').focus({preventScroll:true})
     }
+    else if(action?.startsWith('find-')) openFind(action.slice(5))
     else if(action?.startsWith('slot-')) {
       slot=Number(action.at(-1))
       open('album',false)
@@ -828,5 +856,5 @@ export function createJournal(state,{view,save,bell,fogSignal,openFeeding,relax,
       dialog.querySelector('[data-page=diary]').focus()
     }
   }
-  return { refresh, readVolume }
+  return { refresh, readVolume, openDream }
 }

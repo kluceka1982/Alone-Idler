@@ -132,7 +132,7 @@ function flight(points,width) {
     for(let j=0;j<n;j++) {
       const a=x+j*dx-width/2,b=y+j*dy
       const left=Math.min(a,a+dx),right=Math.max(a,a+dx)+width
-      treads.push({a,b,dx,dy,left,right,post:j%3===0})
+      treads.push({a,b,dx,dy,left,right,postX:j%3===0?a+width+1:null})
     }
   }
   return treads
@@ -196,7 +196,7 @@ function steps(p,treads,width) {
   const {rect,line,poly}=p
   const rand=random(92)
   const rail=[]
-  for(const {a,b,dx,dy,left,right,post} of treads) {
+  for(const {a,b,dx,dy,left,right,postX} of treads) {
     poly(ink,a-3,b,a+width+4,b,a+dx+width+4,b+dy+5,a+dx-4,b+dy+5)
     rect('#3f3940',left,b,right-left,dy+2)
     rect(rand()?'#8f7662':'#756461',left,b,right-left,dy+.5)
@@ -213,7 +213,7 @@ function steps(p,treads,width) {
       rect('#c2a983',end,b,2.75,1)
     }
     drift4(p.snow,left-3,b,3,1)
-    if(post) rail.push([a+width+1,b])
+    if(postX!==null) rail.push([postX,b])
   }
   handrail(p,rail)
   return rail

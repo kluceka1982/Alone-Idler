@@ -1,7 +1,7 @@
 import { boards, outbuilding, phase, post, storeCrates, surveySite } from './construction.js'
 import { DAY } from '../game/calendar.js'
-import { available, nextStep } from '../game/chapters.js'
-import { liveFind } from '../game/collections.js'
+import { readyStep } from '../game/chapters.js'
+import { pendingFinds } from '../game/collections.js'
 
 const ink='#191b28', wood='#96512f', sun='#e9aa5a', cream='#ffe09a'
 const flowers=['#ffdc62','#ff8790','#bb9cf5','#f1f8ff']
@@ -199,17 +199,18 @@ const hiveX=layout=>layout.arbor.x+32
 export function terraceDiscoveries(s,layout,{x,y,date},spots) {
   if(!s.plot) return
   const {garden}=layout
-  const step=s.journal?.herb===undefined ? nextStep(s) : undefined
-  const flower=step?.key==='herb' && available(s,step) ? step : liveFind(s,'bloom'+date.season,date)
+  const blooms=pendingFinds(s,'bloom')
+  const flower=readyStep(s,'herb') ?? blooms.find(f=>f.season===date.season) ?? blooms[0]
   if(flower) spots.set(flower.key,{
     title:'Blüte im Garten',x:x+garden.x,y:y+8,width:garden.width-6,height:14,
-    glintX:x+garden.x+Math.round(garden.width*.06),glintY:y+3,flower:true,
+    glintX:x+garden.x+Math.round(garden.width*.06),glintY:y+3,flower:true,blooms,
   })
   // The flight hole remains a target even when rain or winter keeps the bees in.
-  const bee=liveFind(s,'bee'+date.season,date)
+  const visits=pendingFinds(s,'bee')
+  const bee=visits.find(f=>f.season===date.season) ?? visits[0]
   if(bee) spots.set(bee.key,{
     title:'Bienen am Bienenstock',x:x+hiveX(layout)-2,y:y+32,width:26,height:24,
-    glintX:x+hiveX(layout)-5,glintY:y+35,
+    glintX:x+hiveX(layout)-5,glintY:y+35,visits,
   })
 }
 
