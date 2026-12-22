@@ -1,6 +1,11 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.38.2',
+    title: 'Die Fugen im Turm',
+    story: 'Schon vom Wasser aus kann ich im Abendlicht die schmalen Fugen zwischen den Steinen des Turms erkennen. Bevor meine Wache beginnt, blättere ich noch einmal im alten Insellogbuch.',
+  },
+  {
     version: '0.38.1',
     title: 'Die letzte Zeile',
     story: 'Bevor ich die Tür zum Turm hinter mir zuziehe, trage ich noch den letzten Fang ins Logbuch ein. Wenn ich wiederkomme, weiß ich genau, wo ich weiterzählen muss.',

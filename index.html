@@ -22,6 +22,7 @@
           <button id="start-options" aria-haspopup="dialog" disabled>Optionen</button>
           <p id="watch-summary" role="status"></p>
         </div>
+        <button id="start-version" aria-haspopup="dialog" aria-controls="logbook" title="Insellogbuch öffnen"></button>
       </section>
       <div id="view">
         <div id="world">
@@ -436,8 +437,8 @@
       <dialog id="logbook" class="frame" aria-labelledby="logbook-title">
         <form method="dialog">
           <button class="close" aria-label="Schließen"></button>
-          <h2 id="logbook-title">Logbuch</h2>
-          <div class="book-tabs" role="group" aria-label="Aufzeichnungen">
+          <h2 id="logbook-title">Insellogbuch</h2>
+          <div class="book-tabs" role="group" aria-label="Aufzeichnungen" hidden>
             <button type="button" data-page="diary">Story</button>
             <button type="button" data-page="archive">Archiv</button>
             <button type="button" data-page="log">Logbuch</button>
@@ -451,7 +452,7 @@
             </button>
             <button type="button" id="bookmarks" aria-controls="records"><span class="ribbon" aria-hidden="true"></span>Lesezeichen <span id="bookmark-count"></span></button>
           </div>
-          <section id="records"></section>
+          <section id="records" hidden></section>
           <div id="entries"></div>
           <button class="done">Zurück zur Insel</button>
         </form>

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
+import { releases } from '../src/releases.js'
 
 const server = await createServer({ server:{ host:'127.0.0.1', port:0, watch:null, hmr:false } })
 await server.listen()
@@ -23,6 +24,21 @@ try {
     const saved = () => page.evaluate(() => readSave())
     await page.goto(server.resolvedUrls.local[0])
     await page.waitForSelector('#new-game:enabled')
+    const coastSize = () => page.locator('#start-coast').evaluate(el => [el.width,el.height])
+    await page.waitForFunction(() => document.querySelector('#start-coast').width > 300)
+    const detailed = await coastSize()
+    assert.equal(await page.inputValue('#art-preview'),'4')
+    const version = 'v' + releases[0].version
+    assert.equal(await page.textContent('#start-version'),version)
+    await press('#start-version')
+    assert.ok(await page.isVisible('#entries'))
+    assert.ok(await page.isHidden('#logbook .book-tabs'))
+    assert.equal(await page.textContent('#logbook-title'),'Insellogbuch')
+    assert.deepEqual(await page.locator('#entries article').evaluateAll(nodes => nodes.map(n => n.dataset.version)),
+      releases.map(entry => entry.version))
+    assert.equal(await page.textContent('#entries article:first-child p'),releases[0].story)
+    await press('#logbook .done')
+    assert.equal(await saved(),null)
     assert.ok(await page.isDisabled('#continue-game'))
     assert.ok(await page.isHidden('#scene'))
     assert.ok(await page.locator('.start-actions button').evaluateAll(buttons => buttons.length === 3 &&
@@ -43,6 +59,11 @@ try {
     assert.ok(await page.isDisabled('#lightning'))
     await page.fill('[data-volume=music]', '35')
     await page.selectOption('#art-preview','1')
+    const original = await coastSize()
+    assert.deepEqual(detailed,original.map(n => n*4))
+    await page.selectOption('#art-preview','4')
+    assert.deepEqual(await coastSize(),detailed)
+    await page.selectOption('#art-preview','1')
     await press('#close-guide')
     await page.evaluate(() => { window.now = 60000 })
     assert.equal(await saved(),null)
@@ -54,6 +75,15 @@ try {
     assert.equal(first.motion,false)
     assert.equal(first.volumes.music,.35)
     assert.equal(await page.inputValue('#art-preview'),'1')
+    assert.equal(await page.textContent('#version'),version)
+    await press('#version')
+    assert.equal(await page.locator('#entries article').count(),releases.length)
+    assert.equal(await page.textContent('#logbook .done'),'Zurück zur Insel')
+    await page.keyboard.press('Escape')
+    await press('#journal')
+    assert.ok(await page.isVisible('#logbook .book-tabs'))
+    assert.ok(await page.isHidden('#entries'))
+    await page.keyboard.press('Escape')
     await press('#settings')
     assert.ok(await page.isVisible('#save-tab'))
     assert.equal(await page.locator('[data-volume=music] ~ span').count(),1)
@@ -81,6 +111,9 @@ try {
     assert.equal(working.task,'fish')
     assert.equal(working.progress,3500)
     assert.ok(await page.isEnabled('#continue-game'))
+    await press('#start-version')
+    await page.keyboard.press('Escape')
+    assert.deepEqual(await saved(),working)
     await press('#new-game')
     await press('#cancel-save')
     await press('#start-options')

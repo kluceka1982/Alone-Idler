@@ -15,7 +15,7 @@ import { absenceThreshold, prepareTime, continueWatch } from './game/time.js'
 import { createLeisure, unavailable } from './game/leisure.js'
 import { provision } from './game/supplies.js'
 import { buildings, reserveBuild } from './game/construction.js'
-import { createUI } from './ui.js'
+import { createUI, setupSharedDialogs } from './ui.js'
 import { createScene } from './scene.js'
 import { createAudio } from './audio.js'
 import { releases } from './releases.js'
@@ -34,6 +34,7 @@ if (query.has('update')) {
   url.searchParams.delete('update')
   history.replaceState(history.state, '', url)
 }
+setupSharedDialogs()
 const { state, fresh } = direct ? { state:load(Date.now(),trial,restart) } : await startScreen(audio)
 document.querySelector('#start-screen').remove()
 document.querySelector('main').classList.remove('starting')

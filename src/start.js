@@ -27,8 +27,13 @@ export function startScreen(audio) {
 
   tabs.hidden = true
   $('#dialog-title').textContent = 'Optionen'
-  $('#guide .close').innerHTML = glyph('close')
   $('#close-guide').textContent = 'Zurück zum Start'
+  $('#logbook .done').textContent = 'Zurück zum Start'
+  $('#start-version').onclick = () => {
+    const book = $('#logbook')
+    book.showModal()
+    book.scrollTop = 0
+  }
   options.onclick = () => {
     if (settings.sound) restoreAudio()
     guide.showModal()
@@ -52,16 +57,21 @@ export function startScreen(audio) {
   showSlot(initial)
   const refresh = () => showSlot(readSlot())
   window.addEventListener('storage', refresh)
-  const resize = new ResizeObserver(() => paintStartCoast($('#start-coast')))
+  const preview = $('#art-preview')
+  const paint = () => paintStartCoast($('#start-coast'), Number(preview.value))
+  const resize = new ResizeObserver(paint)
   resize.observe($('#start-screen'))
+  preview.addEventListener('change', paint)
 
   return new Promise(resolve => {
     function enter(state, fresh = false) {
       window.removeEventListener('storage', refresh)
       resize.disconnect()
+      preview.removeEventListener('change', paint)
       tabs.hidden = false
       $('#dialog-title').textContent = 'Spielmenü'
       $('#close-guide').textContent = 'Zurück zur Insel'
+      $('#logbook .done').textContent = 'Zurück zur Insel'
       $('#replace-save').onclick = null
       resolve({ state, fresh })
     }

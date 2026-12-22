@@ -2,7 +2,7 @@
 
 ## Bedienflächen und Szenen
 
-`npm run check:start` prüft den Startbildschirm auf Desktop und Smartphone. Die Prüfung umfasst den ersten Start, Optionen, Rückkehr und Pause sowie den Schutz vorhandener und unlesbarer Spielstände. Die übrigen Spielprüfungen wählen beim Laden automatisch die vorhandene Wache oder ein neues Spiel.
+`npm run check:start` prüft den Startbildschirm auf Desktop und Smartphone. Die Prüfung umfasst das Insellogbuch vor der ersten Wache, die Küste in 1× und 4×, den ersten Start, Optionen, Rückkehr und Pause sowie den Schutz vorhandener und unlesbarer Spielstände. Die übrigen Spielprüfungen wählen beim Laden automatisch die vorhandene Wache oder ein neues Spiel.
 
 `npm run check:layout` besucht alle sechs Ansichten mit voller Einrichtung bei acht Fenstergrößen. Für Wegweiser, Katzenkorb, Ofen, Werkbank und Grammophon müssen die Mitte und mindestens 360 von 400 über die Fläche verteilten Punkte erreichbar sein. Der Test prüft auch den Formatwechsel im Schlafzimmer und die Ziele nach Zoom und Verschieben. In zwei kleinen Touchformaten und am Desktop öffnet er die Menüs an der Küste und in der Stube, darunter Fensterhinweis und Fensterfreizeit getrennt. Mit gesetztem `PREVIEW_DIR` speichert er die Ansichten für den Bildvergleich.
 

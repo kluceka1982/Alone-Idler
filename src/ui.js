@@ -25,6 +25,22 @@ const labels = { wood: 'Holz', fish: 'Fisch', coins: 'Münzen' }
 const format = new Intl.NumberFormat('de-DE', { notation: 'compact', maximumFractionDigits: 1 })
 const count = n => n < 10000 ? n : format.format(n)
 const $ = selector => document.querySelector(selector)
+const version = 'v' + releases[0].version
+
+// The island chronicle is available before a watch (and its journal) exists.
+export function setupSharedDialogs() {
+  for (const button of [$('#start-version'), $('#version')]) {
+    button.innerHTML = glyph('book') + version
+    button.setAttribute('aria-label', version + ' – ' + button.title)
+  }
+  for (const button of document.querySelectorAll('dialog .close')) button.innerHTML = glyph('close')
+  $('#logbook-title').insertAdjacentHTML('afterbegin', icon('lantern'))
+  $('#entries').innerHTML = releases.map(entry =>
+    `<article data-version="${entry.version}">
+      <h3>${entry.title} <span>v${entry.version}</span></h3>
+      <p>${entry.story}</p>
+    </article>`).join('')
+}
 
 export function createUI(state, actions) {
   const restoreAudio = setupPreferences(state, actions, showMessage)
@@ -57,18 +73,8 @@ export function createUI(state, actions) {
   $('#dialog-title').insertAdjacentHTML('afterbegin', glyph('settings'))
   $('#sun').innerHTML = icon('lantern')
   $('#journal').insertAdjacentHTML('afterbegin',glyph('book'))
-  for (const button of document.querySelectorAll('dialog .close')) button.innerHTML = glyph('close')
-  const version = 'v' + releases[0].version
-  $('#version').innerHTML = glyph('book') + version
-  $('#version').setAttribute('aria-label', version + ' – Inselchronik öffnen')
   $('#about').insertAdjacentHTML('afterbegin', glyph('info'))
   $('#about').onclick = () => $('#project').showModal()
-  $('#logbook-title').insertAdjacentHTML('afterbegin', icon('lantern'))
-  $('#entries').innerHTML = releases.map(entry =>
-    `<article data-version="${entry.version}">
-      <h3>${entry.title} <span>v${entry.version}</span></h3>
-      <p>${entry.story}</p>
-    </article>`).join('')
   const { refresh: refreshJournal, readVolume } = createJournal(state,{...actions,openFeeding:()=>openStock('fish')})
   const shop = createWorkshop(state,actions,prices,readVolume,timerText)
   $('#to-bedroom').insertAdjacentHTML('afterbegin',glyph('moon'))
