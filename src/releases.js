@@ -1,6 +1,11 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.37.5',
+    title: 'Die Zeile fürs Lampenöl',
+    story: 'Heute Abend habe ich die Kannen im Regal gezählt. Die Zeile fürs Lampenöl auf meiner Vorratsliste blieb dabei ganz ruhig, ohne das seltsame Flackern der letzten Tage.',
+  },
+  {
     version: '0.37.4',
     title: 'Leise Pfoten auf den Planken',
     story: 'Auf dem Heimweg von der Laube hörte ich hinter mir vier leise Pfoten auf den Planken. Später strich die Katze an meinen Stiefeln vorbei und sprang zum Fenster hinauf. Ich las noch eine Seite, während hinter dem Vorhang die Schwanzspitze wippte.',

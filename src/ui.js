@@ -405,7 +405,7 @@ export function createUI(state, actions) {
     const remaining = state.jobs[key]-state.elapsed
     card.disabled = !(available || canQueue || queued)
     card.dataset.reserve = canQueue || queued ? 'yes' : 'no'
-    card.classList.toggle('active',building)
+    card.classList.toggle('active',building === true)
     card.style.setProperty('--progress',building ? (100-remaining/time*100)+'%' : '0%')
     card.querySelector('small').textContent = [badge,time && !building && blocked!=='Fertig' ? duration(time) : ''].filter(Boolean).join(' · ')
     card.querySelector('.benefit').textContent = benefit
