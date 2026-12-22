@@ -1,3 +1,4 @@
+import { enterGameOnLoad } from './enterGame.mjs'
 import assert from 'node:assert/strict'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -15,6 +16,7 @@ try {
   browser = await chromium.launch({channel:'chrome'})
   for (const [width,height] of [[1280,800],[320,568]]) {
     const page = await browser.newPage({viewport:{width,height},isMobile:width<500,hasTouch:width<500})
+    await page.addInitScript(enterGameOnLoad)
     const errors=[]
     page.on('pageerror',e=>errors.push(e.message))
     const initial={...newGame(0), motion:false, wood:500,fish:250,coins:1000, journal:{wood:0}}

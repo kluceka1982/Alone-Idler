@@ -11,6 +11,8 @@
 
 ## Deine erste Wache
 
+Wähle auf dem Startbildschirm **Neues Spiel** oder kehre mit **Weiterspielen** zu deiner letzten Wache zurück. Gibt es schon einen Spielstand, fragt Alone vor dem Ersetzen nach. Unter **Optionen** stellst du Ton, Animationen und Grafik ein.
+
 Wähle **Holz sammeln** oder **Fischen**. Der Wärter wiederholt die Aufgabe, bis du ihn stoppst, die Arbeit wechselst oder das Lager voll ist. Solange das Leuchtfeuer brennt, verdienst du Münzen. Mit **Lampe warten** bringst du es wieder auf volle Leuchtkraft.
 
 Für längere Pausen kannst du unter **Aufgaben** den Wechsel zwischen Holz und Fisch einschalten. Sobald ein Lager voll ist, arbeitet der Wärter am anderen Vorrat weiter. Sind beide voll, hört er auf. Die Lampe wartest du selbst. Unter **Ausbau → Insel & Vorräte** siehst du, wie lange dein Öl noch reicht. Schon vor dem ersten Lagerausbau ist Platz für vier Kannen. Mit dem Gewächshaus reichen 29 volle Kannen für die gesamte angerechnete Abwesenheit, sofern die Lampe brennt.
@@ -83,7 +85,7 @@ npm run dev
 
 | Versionen | Meilensteine |
 | --- | --- |
-| 0.30–0.37 | Zwanzig Bauprojekte, parallele Fertigung, Aufgabenwechsel, Naturwunder, Bucht und Klippen, Kartenstube, Jahrgangsvergleich und zehn Kapitel |
+| 0.30–0.38 | Startbildschirm, zwanzig Bauprojekte, parallele Fertigung, Aufgabenwechsel, Naturwunder, Bucht und Klippen, Kartenstube, Jahrgangsvergleich und zehn Kapitel |
 | 0.26–0.29 | Gemeinsame Geschichten, sechs neue Freizeitorte, Diorama mit Kamerawahl, einstellbarer Inselalltag, gemeinsame Zeit und manuelle Pause |
 | 0.21–0.25 | Freie Stunden, Möbel, Gewohnheiten und Spuren von Wärter und Katze, Nebelbänke und Winterfronten |
 | 0.12–0.20 | Küstenstürme, Schnee, Jahreszeiten, Inselwunder, Lagerfeuer, Schlafzimmer mit Nachtmodus und Inselkalender |

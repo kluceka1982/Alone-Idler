@@ -1,3 +1,4 @@
+import { enterGameOnLoad } from './enterGame.mjs'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
@@ -22,6 +23,7 @@ try {
   browser=await chromium.launch({channel:'chrome'})
   for (const [width,height] of [[1280,800],[320,568]]) {
     const page=await browser.newPage({viewport:{width,height},isMobile:width<500,hasTouch:width<500})
+    await page.addInitScript(enterGameOnLoad)
     const errors=[]
     page.on('pageerror',e=>errors.push(e.message))
     page.setDefaultTimeout(10000)

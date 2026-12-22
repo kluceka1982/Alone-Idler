@@ -5,10 +5,10 @@ import { clueAt, readyClue } from './game/watch.js'
 import { firstWindow, nextStep } from './game/chapters.js'
 import { albumStatus } from './game/collections.js'
 import { surveyChoices } from './game/surveys.js'
-import { setupMenu } from './menu.js'
+import { setupMenu, setupPreferences } from './menu.js'
 import { leisureMenu, pastimeIcon, taskTabs } from './leisure.js'
 import { breaks, places } from './game/leisure.js'
-import { glyph, icon, stylePreview } from './art/icons.js'
+import { glyph, icon } from './art/icons.js'
 import { releases } from './releases.js'
 import { tasks, upgrades, income, reward, isFull, lightRemaining, untilArrival, FIREWOOD_MS } from './game/rules.js'
 import { projects, buildings, crafting, occupied, slots, barrelFull } from './game/construction.js'
@@ -27,9 +27,7 @@ const count = n => n < 10000 ? n : format.format(n)
 const $ = selector => document.querySelector(selector)
 
 export function createUI(state, actions) {
-  const preview=$('#art-preview')
-  stylePreview(preview.value)
-  preview.addEventListener('change',()=>stylePreview(preview.value))
+  const restoreAudio = setupPreferences(state, actions, showMessage)
   let tab, opener, lastTask, section = 'gear', summaryUntil = 0
   let lastInventory, lastMeter, lastService, timer
   const refreshClock = setupCalendar(state)
@@ -593,14 +591,6 @@ export function createUI(state, actions) {
     $('.meter span').style.width = (sleeping ? energy : task ? state.progress/(task.seconds*10) : 0)+'%'
   }
 
-  function audioButton() {
-    $('#sound').innerHTML = glyph(state.sound ? 'sound' : 'mute')
-    $('#sound').title = state.sound ? 'Ton ausschalten' : 'Ton einschalten'
-    $('#sound').setAttribute('aria-label',$('#sound').title)
-    $('#audio').checked = state.sound
-    $('#muted-hint').hidden = state.sound
-  }
-
   const openMenu = setupMenu(state, actions)
   function openGuide(selected) {
     $('#income').textContent = `${state.light ? 'Das Licht reicht mit deinem Ölvorrat noch für '+duration(lightRemaining(state))+'.' : 'Die Lampe ist aus. Unter „Aufgaben“ kannst du sie wieder anzünden.'} Du hast Platz für ${capacity(state,'wood')} Holz, ${capacity(state,'fish')} Fisch und ${capacity(state,'coins')} Münzen. Solange die Lampe brennt, verliert sie alle 10 Sekunden einen Prozentpunkt Leuchtkraft. Dafür erhältst du jeweils bis zu ${income(state)} Münzen. Bei vollem Geldbeutel brennt das Licht weiter, bringt aber keine Münzen.`
@@ -733,57 +723,6 @@ export function createUI(state, actions) {
   }
   $('#settings').onclick = () => openGuide($('#preferences-tab'))
   $('.status').onclick = () => openGuide($('#help-tab'))
-  $('#sound').onclick = $('#audio').onchange = async () => {
-    if (!await actions.toggleAudio()) showMessage('Ton ist in diesem Browser nicht verfügbar.')
-    audioButton()
-  }
-  function applyMotion() {
-    document.documentElement.classList.toggle('still', !state.motion)
-    $('#lightning').disabled = !state.motion
-    $('#lightning').checked = state.motion && state.lightning !== false
-    if (!state.motion) for (const effect of $('.wallet').getAnimations({subtree:true})) effect.cancel()
-  }
-  applyMotion()
-  $('#motion').onchange = e => {
-    state.motion = e.target.checked
-    applyMotion()
-    actions.save()
-  }
-  $('#lightning').onchange = e => {
-    state.lightning = e.target.checked
-    actions.save()
-  }
-  for (const channel of document.querySelectorAll('[data-channel]')) {
-    const key=channel.dataset.channel+'Muted'
-    channel.checked=state.volumes?.[key]!==true
-    channel.onchange=()=>{
-      state.volumes={...state.volumes,[key]:!channel.checked}
-      actions.setLevels(state.volumes)
-      actions.save()
-    }
-  }
-  for (const slider of document.querySelectorAll('[data-volume]')) {
-    const key=slider.dataset.volume
-    const percent=document.createElement('span')
-    percent.setAttribute('aria-hidden','true')
-    slider.after(percent)
-    function displayLevel() {
-      percent.textContent=slider.value+' %'
-      slider.setAttribute('aria-valuetext',percent.textContent)
-    }
-    slider.value=100*(state.volumes?.[key] ?? 1)
-    displayLevel()
-    slider.oninput=()=>{
-      displayLevel()
-      state.volumes={...state.volumes,[key]:Number(slider.value)/100}
-      actions.setLevels(state.volumes)
-      actions.save()
-    }
-    if (key==='feedback') slider.onchange=()=>{
-      if (state.sound && slider.valueAsNumber>0) actions.previewFeedback()
-    }
-  }
-  audioButton()
   update()
-  return { update, showGains, showMessage, showUpdate, audioButton }
+  return { update, showGains, showMessage, showUpdate, restoreAudio }
 }

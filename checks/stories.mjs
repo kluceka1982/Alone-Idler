@@ -1,3 +1,4 @@
+import { enterGameOnLoad } from './enterGame.mjs'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
@@ -24,6 +25,7 @@ let browser
 const errors=[]
 async function open(width,height) {
   const page=await browser.newPage({viewport:{width,height},isMobile:width<500,hasTouch:width<500})
+  await page.addInitScript(enterGameOnLoad)
   page.on('pageerror',err=>{errors.push(err.message); console.error(err)})
   await page.addInitScript(({game,hour})=>{
     if(!hour) {

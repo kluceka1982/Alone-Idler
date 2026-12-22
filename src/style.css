@@ -923,7 +923,10 @@ dialog :is(button,input,summary,select):focus-visible, #cards button:focus-visib
 }
 #start-diorama { color: #281a1c; background: linear-gradient(#ffe49f,#e8aa53); box-shadow: inset 0 -3px #b3763b }
 .watch-start button:hover { filter: brightness(1.13) }
-#guide:has(#diorama:not([hidden])) .done { display: none }
+.menu-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px }
+.menu-actions .done { flex: 1 1 260px; margin: 0 }
+#guide #return-error { color: #ffb6a8 }
+#guide:has(#diorama:not([hidden])) #close-guide { display: none }
 @media (max-width: 520px) {
   #guide [role=tablist] { display: grid; grid-template-columns: 1fr 1fr }
   #guide [role=tab] { min-height: 38px; font-size: 21px }

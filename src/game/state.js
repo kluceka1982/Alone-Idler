@@ -151,8 +151,15 @@ function stopFullTask(state) {
 
 export function load(now,trial=false,restart=false) {
   if(trial && restart) return trialWatch(newGame(now))
+  return readSlot(trial).state ?? (trial ? trialWatch(newGame(now)) : newGame(now))
+}
+
+// An unreadable watch still needs confirmation before it can be overwritten.
+export function readSlot(trial=false) {
+  let raw
   try {
-    const data = migrate(JSON.parse(localStorage.getItem(trial ? SAVE_KEY+':trial' : SAVE_KEY)))
+    raw = localStorage.getItem(trial ? SAVE_KEY+':trial' : SAVE_KEY)
+    const data = migrate(JSON.parse(raw))
     if (valid(data)) {
       if (trial) data.trial=true
       else delete data.trial
@@ -181,10 +188,10 @@ export function load(now,trial=false,restart=false) {
         if(pieces.includes(data.queued)) data.queued=null
         if(data.journal?.oldBooks!==undefined) restoreJournal(data)
       }
-      return stopFullTask(data)
+      return { state:stopFullTask(data), occupied:true }
     }
   } catch { /* Storage may be disabled or a previous save damaged. */ }
-  return trial ? trialWatch(newGame(now)) : newGame(now)
+  return { state:null, occupied:raw != null }
 }
 
 export function save(state,trial=false) {

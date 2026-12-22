@@ -2,10 +2,18 @@ import { buildingPlot } from './game/construction.js'
 import { MAX_STORE, oilCapacity, plots, supplies } from './game/supplies.js'
 import { exportProgress, importProgress } from './game/state.js'
 import { clock, upgrades, MAX_LEVEL } from './game/rules.js'
+import { glyph, stylePreview } from './art/icons.js'
 
 const $ = selector => document.querySelector(selector)
 
 export function setupMenu(state, actions) {
+  const returnStart = $('#return-start'), returnError = $('#return-error')
+  returnStart.hidden = false
+  returnStart.onclick = () => {
+    if (actions.returnToStart()) return
+    returnError.hidden = false
+    returnError.scrollIntoView({ block:'nearest' })
+  }
   const shared = $('#time-shared'), wait = $('#wait-on-return')
   function showTime() {
     shared.checked = state.sharedTime
@@ -78,21 +86,7 @@ export function setupMenu(state, actions) {
     }
   })
 
-  const confirm = $('#confirm-save')
-  function ask(imported) {
-    const slot = actions.trial ? 'Probewache' : 'Wache'
-    $('#confirm-title').textContent = imported ? 'Sicherung laden?' : 'Neue ' + slot + ' beginnen?'
-    $('#confirm-text').textContent = imported ?
-      'Wenn du die Sicherung lädst, ersetzt sie den gesamten Spielstand deiner aktuellen ' + slot + '.' :
-      'Alle Vorräte, Ausbauten, Entdeckungen und Tagebucheinträge deiner aktuellen ' + slot + ' gehen dauerhaft verloren.'
-    $('#confirm-error').textContent = ''
-    $('#replace-save').textContent = imported ? 'Spielstand ersetzen' : 'Spielstand löschen'
-    $('#replace-save').onclick = () => {
-      if (!actions.replace(imported)) $('#confirm-error').textContent = 'Speichern fehlgeschlagen. Dein Spielstand bleibt unverändert.'
-    }
-    confirm.showModal()
-  }
-  $('#cancel-save').onclick = () => confirm.close()
+  const ask = imported => confirmReplacement(actions.trial, actions.replace, imported)
   $('#reset-save').onclick = () => ask()
   $('#export-save').onclick = () => {
     $('#save-error').textContent = ''
@@ -121,6 +115,7 @@ export function setupMenu(state, actions) {
 
   return function openMenu(selected) {
     actions.diorama.refresh()
+    returnError.hidden = true
     $('#save-error').textContent = ''
     $('#motion').checked = state.motion
     if (selected === $('#help-tab')) $('#income').parentElement.open = true
@@ -129,4 +124,97 @@ export function setupMenu(state, actions) {
     selected.focus()
     $('#guide').scrollTop = 0
   }
+}
+
+export function confirmReplacement(trial, replace, imported) {
+  const confirm = $('#confirm-save')
+  const slot = trial ? 'Probewache' : 'Wache'
+  $('#confirm-title').textContent = imported ? 'Sicherung laden?' : 'Neue ' + slot + ' beginnen?'
+  $('#confirm-text').textContent = imported ?
+    'Wenn du die Sicherung lädst, ersetzt sie den gesamten Spielstand deiner aktuellen ' + slot + '.' :
+    'Alle Vorräte, Ausbauten, Entdeckungen und Tagebucheinträge deiner aktuellen ' + slot + ' gehen dauerhaft verloren.'
+  $('#confirm-error').textContent = ''
+  $('#replace-save').textContent = imported ? 'Spielstand ersetzen' : 'Spielstand löschen'
+  $('#replace-save').onclick = () => {
+    if (!replace(imported)) $('#confirm-error').textContent = 'Speichern fehlgeschlagen. Dein Spielstand bleibt unverändert.'
+  }
+  confirm.showModal()
+  $('#cancel-save').onclick = () => confirm.close()
+}
+
+export function setupPreferences(state, { audio, save }, showMessage) {
+  const preview=$('#art-preview')
+  stylePreview(preview.value)
+  preview.onchange = () => stylePreview(preview.value)
+  function audioButton() {
+    $('#sound').innerHTML = glyph(state.sound ? 'sound' : 'mute')
+    $('#sound').title = state.sound ? 'Ton ausschalten' : 'Ton einschalten'
+    $('#sound').setAttribute('aria-label',$('#sound').title)
+    $('#audio').checked = state.sound
+    $('#muted-hint').hidden = state.sound
+  }
+
+  async function setAudio(on) {
+    try {
+      await audio.enable(on, state.volumes)
+      state.sound = on
+    } catch {
+      state.sound = false
+      showMessage('Ton ist in diesem Browser nicht verfügbar.')
+    }
+    audioButton()
+  }
+  $('#sound').onclick = $('#audio').onchange = async () => {
+    await setAudio(!state.sound)
+    save()
+  }
+  function applyMotion() {
+    document.documentElement.classList.toggle('still', !state.motion)
+    $('#lightning').disabled = !state.motion
+    $('#lightning').checked = state.motion && state.lightning !== false
+    if (!state.motion) for (const effect of $('.wallet').getAnimations({subtree:true})) effect.cancel()
+  }
+  applyMotion()
+  $('#motion').checked = state.motion
+  $('#motion').onchange = e => {
+    state.motion = e.target.checked
+    applyMotion()
+    save()
+  }
+  $('#lightning').onchange = e => {
+    state.lightning = e.target.checked
+    save()
+  }
+  for (const channel of document.querySelectorAll('[data-channel]')) {
+    const key=channel.dataset.channel+'Muted'
+    channel.checked=state.volumes?.[key]!==true
+    channel.onchange=()=>{
+      state.volumes={...state.volumes,[key]:!channel.checked}
+      audio.setLevels(state.volumes)
+      save()
+    }
+  }
+  for (const slider of document.querySelectorAll('[data-volume]')) {
+    const key=slider.dataset.volume
+    const percent=slider.nextElementSibling ?? document.createElement('span')
+    percent.setAttribute('aria-hidden','true')
+    slider.after(percent)
+    function displayLevel() {
+      percent.textContent=slider.value+' %'
+      slider.setAttribute('aria-valuetext',percent.textContent)
+    }
+    slider.value=100*(state.volumes?.[key] ?? 1)
+    displayLevel()
+    slider.oninput=()=>{
+      displayLevel()
+      state.volumes={...state.volumes,[key]:Number(slider.value)/100}
+      audio.setLevels(state.volumes)
+      save()
+    }
+    if (key==='feedback') slider.onchange=()=>{
+      if (state.sound && slider.valueAsNumber>0) audio.effect('select')
+    }
+  }
+  audioButton()
+  return () => setAudio(true)
 }

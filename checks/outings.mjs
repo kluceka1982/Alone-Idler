@@ -1,3 +1,4 @@
+import { enterGameOnLoad } from './enterGame.mjs'
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -49,6 +50,7 @@ try {
   for(const [width,height] of [[1440,900],[320,568],[844,390]]) {
     const mobile=width<1000
     const page=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile})
+    await page.addInitScript(enterGameOnLoad)
     page.setDefaultTimeout(7500)
     const errors=[]
     page.on('pageerror',error=>{errors.push(error.message); console.error(error)})

@@ -1,0 +1,151 @@
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright-core'
+import { createServer } from 'vite'
+
+const server = await createServer({ server:{ host:'127.0.0.1', port:0, watch:null, hmr:false } })
+await server.listen()
+let browser
+try {
+  browser = await chromium.launch({ channel:'chrome' })
+  for (const [width,height] of [[1440,900],[320,568],[844,390]]) {
+    const mobile = width < 1000
+    const page = await browser.newPage({ viewport:{width,height}, isMobile:mobile, hasTouch:mobile, reducedMotion:'no-preference' })
+    const errors = []
+    page.on('pageerror', error => errors.push(error.message))
+    page.setDefaultTimeout(5000)
+    await page.addInitScript(() => {
+      window.now = Number(sessionStorage.getItem('now'))
+      Date.now = () => window.now
+      window.slot = 'licht-ueber-der-see:v1'
+      window.readSave = () => JSON.parse(localStorage.getItem(slot))
+    })
+    const press = selector => mobile ? page.tap(selector) : page.click(selector)
+    const saved = () => page.evaluate(() => readSave())
+    await page.goto(server.resolvedUrls.local[0])
+    await page.waitForSelector('#new-game:enabled')
+    assert.ok(await page.isDisabled('#continue-game'))
+    assert.ok(await page.isHidden('#scene'))
+    assert.ok(await page.locator('.start-actions button').evaluateAll(buttons => buttons.length === 3 &&
+      buttons.every(button => {
+        const { top,left,right,bottom } = button.getBoundingClientRect()
+        return left>=0 && top>=0 && right<=innerWidth && bottom<=innerHeight && button.scrollWidth<=button.clientWidth
+      })))
+    await page.keyboard.press('p')
+    assert.ok(await page.isHidden('#pause-dialog'))
+    await press('#start-options')
+    assert.ok(await page.isHidden('#save-tab'))
+    assert.ok(await page.isHidden('#return-start'))
+    if (!mobile) {
+      await press('#audio')
+      await page.waitForSelector('#muted-hint',{ state:'hidden' })
+    }
+    await press('#motion')
+    assert.ok(await page.isDisabled('#lightning'))
+    await page.fill('[data-volume=music]', '35')
+    await page.selectOption('#art-preview','1')
+    await press('#close-guide')
+    await page.evaluate(() => { window.now = 60000 })
+    assert.equal(await saved(),null)
+    await press('#new-game')
+    await page.waitForSelector('#settings')
+    const first = await saved()
+    assert.equal(first.elapsed,0)
+    assert.equal(first.sound,!mobile)
+    assert.equal(first.motion,false)
+    assert.equal(first.volumes.music,.35)
+    assert.equal(await page.inputValue('#art-preview'),'1')
+    await press('#settings')
+    assert.ok(await page.isVisible('#save-tab'))
+    assert.equal(await page.locator('[data-volume=music] ~ span').count(),1)
+    await page.keyboard.press('Escape')
+    await press('#tasks')
+    await press('[data-key=fish]')
+    await press('#settings')
+    assert.equal(await page.textContent('#return-start'),'Zurück zum Startbildschirm')
+    const beforeReturn = await saved()
+    await page.evaluate(() => {
+      sessionStorage.setItem('now','80000')
+      window.write = Storage.prototype.setItem
+      Storage.prototype.setItem = () => { throw Error('full') }
+      window.now = 63500
+    })
+    await press('#return-start')
+    assert.ok(await page.isVisible('#return-error'))
+    assert.ok(await page.isVisible('#guide'))
+    assert.deepEqual(await saved(),beforeReturn)
+    await page.evaluate(() => { Storage.prototype.setItem = window.write })
+    await press('#return-start')
+    await page.waitForSelector('#continue-game:enabled')
+    const working = await saved()
+    assert.equal(working.savedAt,63500)
+    assert.equal(working.task,'fish')
+    assert.equal(working.progress,3500)
+    assert.ok(await page.isEnabled('#continue-game'))
+    await press('#new-game')
+    await press('#cancel-save')
+    await press('#start-options')
+    await press('#motion')
+    await page.keyboard.press('Escape')
+    assert.deepEqual(await saved(),working)
+    await page.evaluate(() => { window.now = 90000 })
+    await press('#continue-game')
+    const resumed = await saved()
+    assert.equal(resumed.elapsed,30000)
+    assert.ok(resumed.fish > first.fish)
+    assert.equal(resumed.motion,true)
+    await press('#pause')
+    await page.reload()
+    assert.ok(await page.isHidden('#pause-dialog'))
+    await press('#continue-game')
+    assert.ok(await page.isVisible('#pause-dialog'))
+    assert.equal((await saved()).elapsed,30000)
+    await press('#continue-watch')
+    await press('#settings')
+    await press('#save-tab')
+    await press('#time-shared')
+    await press('#wait-on-return')
+    await page.evaluate(() => sessionStorage.setItem('now','250000'))
+    await press('#return-start')
+    await press('#continue-game')
+    assert.ok(await page.isVisible('#pause-dialog'))
+    assert.equal((await saved()).elapsed,30000)
+    await page.reload()
+    await press('#new-game')
+    const paused = await saved()
+    await page.evaluate(() => {
+      window.write = Storage.prototype.setItem
+      Storage.prototype.setItem = () => { throw Error('full') }
+    })
+    await press('#replace-save')
+    assert.ok(await page.isVisible('#confirm-error'))
+    assert.deepEqual(await saved(),paused)
+    await page.evaluate(() => { Storage.prototype.setItem = window.write })
+    await press('#replace-save')
+    assert.ok(await page.isVisible('#settings'))
+    assert.ok(await page.isHidden('#pause-dialog'))
+    assert.ok((await saved()).waitOnReturn)
+    assert.equal((await saved()).elapsed,0)
+    assert.equal((await saved()).volumes.music,.35)
+    if (!mobile) {
+      const mainWatch = await saved()
+      await page.goto(server.resolvedUrls.local[0]+'?wache=flut&start')
+      await press('#settings')
+      await press('#return-start')
+      await page.waitForSelector('#continue-game:enabled')
+      assert.deepEqual(await saved(),mainWatch)
+      assert.ok(await page.evaluate(() => JSON.parse(localStorage.getItem(slot+':trial')).trial))
+    }
+    await page.addInitScript(() => localStorage.setItem('licht-ueber-der-see:v1','broken'))
+    await page.reload()
+    assert.ok(await page.isDisabled('#continue-game'))
+    await press('#new-game')
+    await page.keyboard.press('Escape')
+    assert.equal(await page.evaluate(() => localStorage.getItem(slot)),'broken')
+    assert.deepEqual(errors,[])
+    await page.close()
+    console.log('OK',width,height,'start, options, continuation, pause and replacement')
+  }
+} finally {
+  await browser?.close()
+  await server.close()
+}

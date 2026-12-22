@@ -12,7 +12,17 @@
     <meta name="description" content="Alone ist ein ruhiger Diorama-Idler-Companion für den Browser. Hüte das Leuchtfeuer, angle am Steg und erlebe deine kleine Insel im Wechsel der Jahreszeiten.">
   </head>
   <body>
-    <main>
+    <main class="starting">
+      <section id="start-screen" aria-labelledby="start-title">
+        <canvas id="start-coast" aria-hidden="true"></canvas>
+        <h1 id="start-title">Alone</h1>
+        <div class="start-actions">
+          <button id="new-game" disabled>Neues Spiel</button>
+          <button id="continue-game" aria-describedby="watch-summary" disabled>Weiterspielen</button>
+          <button id="start-options" aria-haspopup="dialog" disabled>Optionen</button>
+          <p id="watch-summary" role="status"></p>
+        </div>
+      </section>
       <div id="view">
         <div id="world">
           <canvas id="scene" tabindex="0" aria-label="Küste – bei Zoom mit Pfeiltasten oder Ziehen verschieben"></canvas>
@@ -367,7 +377,11 @@
               <p>Hast du die zweite Küste entdeckt, kannst du sie einmal pro Inseljahr zeichnen. Wähle dafür den Blick vom Steg oder aus dem Fenster.</p>
             </details>
           </section>
-          <button class="done">Zurück zur Insel</button>
+          <p id="return-error" role="alert" hidden>Speichern fehlgeschlagen. Deine Wache bleibt geöffnet. Versuche es erneut oder sichere sie unter „Spielstand“ mit „Exportieren“.</p>
+          <div class="menu-actions">
+            <button class="done" id="close-guide">Zurück zur Insel</button>
+            <button type="button" class="done" id="return-start" hidden>Zurück zum Startbildschirm</button>
+          </div>
         </form>
       </dialog>
 

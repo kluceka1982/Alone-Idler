@@ -1,3 +1,4 @@
+import { enterGameOnLoad } from './enterGame.mjs'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -17,6 +18,7 @@ try {
   for(const [width,height] of [[320,568],[390,844],[844,390],[900,600],[1440,900],[2560,1080]]) {
     const mobile=width<=844
     const page=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile})
+    await page.addInitScript(enterGameOnLoad)
     const errors=[]
     page.on('pageerror',error=>errors.push(error.message))
     page.setDefaultTimeout(3500)
@@ -313,6 +315,7 @@ try {
   for (const [width,height] of [[320,568],[1440,900]]) {
     const mobile=width===320
     const page=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile})
+    await page.addInitScript(enterGameOnLoad)
     const errors=[]
     page.on('pageerror',error=>errors.push(error.message))
     page.setDefaultTimeout(5000)
@@ -357,6 +360,7 @@ try {
   for (const [width,height] of [[320,568],[844,390],[1440,900]]) {
     const mobile=width<=844
     const page=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile})
+    await page.addInitScript(enterGameOnLoad)
     const errors=[]
     page.on('pageerror',error=>errors.push(error.message))
     page.setDefaultTimeout(5000)

@@ -1,3 +1,4 @@
+import { enterGameOnLoad } from './enterGame.mjs'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
@@ -50,7 +51,7 @@ const server = await createServer({
     transform(code, id) {
       if (id.endsWith('/src/art/wonders.js')) return code.replace('sky.alpha=wonder.alpha',
         "if(fine) sky.label='wonder-sky-4x'; sky.alpha=wonder.alpha")
-      if (id.endsWith('/src/main.js')) return '('+setup+')('+JSON.stringify(seed)+','+realTime+','+previewScale+')\n'+code+'\nwindow.watch = { state, ui, tick, save }'
+      if (id.endsWith('/src/main.js')) return '('+enterGameOnLoad+')()\n;('+setup+')('+JSON.stringify(seed)+','+realTime+','+previewScale+')\n'+code+'\nwindow.watch = { state, ui, tick, save }'
       if (id.endsWith('/src/scene.js')) return code.replace('const app = new Application()', 'const app = window.stageApp = new Application()')
         .replace('const current = frame.step(', 'const current = window.frame = frame.step(')
         .replace('observe(wonder.key)',realTime ? `{

@@ -1,3 +1,4 @@
+import { enterGameOnLoad } from './enterGame.mjs'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
@@ -815,6 +816,7 @@ try {
   for(const [name,width,height] of sizes) {
     const mobile=name!=='desktop'
     const page=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:mobile?3:1})
+    await page.addInitScript(enterGameOnLoad)
     const errors=[]
     page.on('pageerror',err=>errors.push(err.message))
     await page.addInitScript(data=>{

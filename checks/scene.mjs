@@ -1,3 +1,4 @@
+import { enterGameOnLoad } from './enterGame.mjs'
 import { migrate } from '../src/game/state.js'
 import { releases } from '../src/releases.js'
 import { checkStudy } from './study.mjs'
@@ -58,6 +59,7 @@ try {
   for (const [name,width,height] of [['desktop',1440,900],['mobile',390,844]]) {
     const mobile = name === 'mobile'
     const page = await browser.newPage({ viewport: {width,height}, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: mobile ? 3 : 1 })
+    await page.addInitScript(enterGameOnLoad)
     page.on('pageerror', console.error)
     await page.addInitScript(data => {
       window.audioNodes=0

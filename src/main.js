@@ -1,5 +1,6 @@
 import './style.css'
 import './interface4.css'
+import { startScreen } from './start.js'
 import { setupView } from './view.js'
 import { setupDiorama } from './diorama.js'
 import { load, save as persist, replacement } from './game/state.js'
@@ -20,17 +21,23 @@ import { createAudio } from './audio.js'
 import { releases } from './releases.js'
 import { releaseInfo, recommendReset, watchUpdates } from './updates.js'
 
-const now = Date.now()
 const query=new URLSearchParams(location.search)
 const trial=query.get('wache')==='flut'
 const restart=trial && query.has('start')
-const state = load(now,trial,restart)
+const audio = createAudio()
+// Imports, resets and updates already follow an explicit choice in the game.
+const direct = trial || history.state?.resumeWatch || query.has('update')
+if (history.state?.resumeWatch) history.replaceState(null, '')
 if(restart) history.replaceState(null,'','?wache=flut')
 if (query.has('update')) {
   const url = new URL(location.href)
   url.searchParams.delete('update')
   history.replaceState(history.state, '', url)
 }
+const { state, fresh } = direct ? { state:load(Date.now(),trial,restart) } : await startScreen(audio)
+document.querySelector('#start-screen').remove()
+document.querySelector('main').classList.remove('starting')
+const now = Date.now()
 const installed = releaseInfo(releases)
 const suggestRestart = recommendReset(installed, state.gameVersion)
 state.gameVersion = installed.version
@@ -47,11 +54,10 @@ function save(game) {
 }
 if(trial) document.getElementById('trial').hidden=false
 state.motion ??= !matchMedia('(prefers-reduced-motion: reduce)').matches
-prepareTime(state, now, true)
+prepareTime(state, now, !fresh)
 const away = now - state.savedAt
 const initialReport = {}
 const initialGains = state.paused ? null : advance(state, now, initialReport)
-const audio = createAudio()
 const leisure = createLeisure(state)
 leisure.restore(initialReport)
 const pauseDialog = document.getElementById('pause-dialog')
@@ -112,18 +118,6 @@ function tick() {
   if (gains.light || gains.fish || gains.wood) audio.effect('collect')
 }
 
-async function setAudio(on) {
-  try {
-    await audio.enable(on,state.volumes)
-    state.sound = on
-    save(state)
-    return true
-  } catch {
-    state.sound = false
-    return false
-  }
-}
-
 const view=setupView(state.journal?.inside===true,state.bedroom,open=>{
   state.bedroom=open
   save(state)
@@ -147,9 +141,18 @@ const ui = createUI(state, {
   },
   storage,
   trial,
+  returnToStart() {
+    tick()
+    if (!save(state)) return false
+    replacing = true
+    if (trial) history.replaceState(null, '', location.pathname)
+    location.reload()
+    return true
+  },
   replace(imported) {
     if (!save(replacement(state, Date.now(), trial, imported))) return false
     replacing = true
+    history.replaceState({ resumeWatch:true }, '')
     location.reload()
     return true
   },
@@ -164,9 +167,7 @@ const ui = createUI(state, {
     save(state)
     return true
   },
-  setLevels: audio.setLevels,
-  previewFeedback: () => audio.effect('select'),
-  toggleAudio: () => setAudio(!state.sound),
+  audio,
   spendStock(key,amount) {
     tick()
     const spend = key === 'wood' ? addFirewood : takeFish
@@ -223,12 +224,13 @@ const ui = createUI(state, {
   },
 })
 
-// Restore a previous audio preference only after the next user gesture.
-if (state.sound) {
-  document.addEventListener('click', async event => {
+// The start screen already supplied a user gesture.
+if (state.sound && !direct && navigator.userActivation?.isActive) {
+  ui.restoreAudio()
+} else if (state.sound) {
+  document.addEventListener('click', event => {
     if (event.target.closest('#sound, #audio, label')) return
-    await setAudio(true)
-    ui.audioButton()
+    ui.restoreAudio()
   }, { once: true, capture: true })
 }
 if (away > absenceThreshold) ui.showGains(initialGains,initialReport)

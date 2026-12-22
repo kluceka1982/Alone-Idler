@@ -1,6 +1,16 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.38.1',
+    title: 'Die letzte Zeile',
+    story: 'Bevor ich die Tür zum Turm hinter mir zuziehe, trage ich noch den letzten Fang ins Logbuch ein. Wenn ich wiederkomme, weiß ich genau, wo ich weiterzählen muss.',
+  },
+  {
+    version: '0.38.0',
+    title: 'Das Band im Logbuch',
+    story: 'Vor der Wache lege ich das Logbuch auf den Tisch und drehe den Docht zurecht. Das schmale Band zeigt mir, wo ich gestern aufgehört habe. Manchmal schlage ich auch eine ganz neue Seite auf.',
+  },
+  {
     version: '0.37.5',
     title: 'Die Zeile fürs Lampenöl',
     story: 'Heute Abend habe ich die Kannen im Regal gezählt. Die Zeile fürs Lampenöl auf meiner Vorratsliste blieb dabei ganz ruhig, ohne das seltsame Flackern der letzten Tage.',

@@ -1,3 +1,4 @@
+import { enterGameOnLoad } from './enterGame.mjs'
 import { finishAtBench } from './workshopFixture.mjs'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
@@ -105,6 +106,7 @@ try {
   for (const [width,height] of [[1280,800],[320,568],[844,390]]) {
     const mobile = width < 900
     const page = await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile})
+    await page.addInitScript(enterGameOnLoad)
     page.setDefaultTimeout(5000)
     const errors = []
     page.on('pageerror',e=>errors.push(e.message))
@@ -247,6 +249,7 @@ try {
     await page.close()
   }
   const silent=await browser.newPage()
+  await silent.addInitScript(enterGameOnLoad)
   const errors=[]
   silent.on('pageerror',e=>errors.push(e.message))
   await silent.addInitScript(()=>{ window.AudioContext=undefined })
