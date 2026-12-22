@@ -11,7 +11,7 @@ export function createTracks() {
     const dt=(elapsed-last)/1000
     last=elapsed
     const pier=keeper.jetty || keeper.task==='fish' || keeper.task==='feed'
-    const here=Math.abs(keeper.x-layout.benchX)<=3?'bench':pier?'pier':null
+    const here=Math.abs(keeper.x+(cat.makeRoom??0)-layout.benchX)<=3?'bench':pier?'pier':null
     // Keep impressions on their supports after rotating the phone.
     if(oldLayout && oldLayout!==layout) {
       for(const mark of marks) {

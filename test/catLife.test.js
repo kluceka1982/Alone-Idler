@@ -183,6 +183,36 @@ test('the meadow jump clears the rail, stays in view and leaves the shadow on th
   }
 })
 
+test('the bench supports the cat sitting and asleep, alone and beside the keeper',()=>{
+  for(const world of [island(320,568),island(1440,900)]) {
+    const {layout}=world
+    const state=noon(),frame=createSceneFrame(),draw=createIslandCat(1),tracks=createTracks()
+    const visit={from:'door',place:'bench',since:state.elapsed}
+    const scale=layout.compact?.78:1
+    let shifted=false
+    for(const ms of [0,600,800,1000,1200,2000,17000,18000]) {
+      state.elapsed=visit.since+ms
+      if(ms===18000) state.task='fish'
+      const keeper=keeperPose(state,layout,0)
+      const current=frame.step(0,world,state)
+      const cat=draw(current,world,keeper,visit,{})
+      accompany(keeper,cat,current)
+      if(ms<=2000) {
+        const marks=tracks({...current,snowCover:1},layout,keeper,cat)
+        assert.ok(!marks.some(mark=>!mark.small),'sliding over should not leave boot prints')
+      }
+      if(cat.action==='jump' && keeper.x<layout.benchX) shifted=true
+      if(ms<2000) continue
+      assert.equal(cat.action,ms===2000?'sit':'sleep')
+      assert.equal(cat.y,14)
+      assert.ok(cat.x-9>=-87*scale && cat.x+9<=-56*scale)
+      if(state.task) assert.equal(keeper.x,layout.end+18)
+      else assert.ok(keeper.x>=-87*scale && keeper.x<=cat.x-10)
+    }
+    assert.ok(shifted)
+  }
+})
+
 test('the keeper and cat pass behind the ropes and in front of gear on short and long piers',()=>{
   for(const [w,h] of [[320,568],[1440,900]]) for(const pier of [0,1]) {
     const world=island(w,h,pier),{layout}=world

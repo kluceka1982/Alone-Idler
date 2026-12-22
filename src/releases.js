@@ -1,6 +1,16 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.38.16',
+    title: 'Ein Platz auf der Bank',
+    story: 'Als die Katze heute zum Sprung ansetzte, bin ich auf der Bank ein Stück zur Seite gerückt. Bald lag sie neben mir in der Sonne, die Pfoten und die Schwanzspitze auf dem warmen Holz.',
+  },
+  {
+    version: '0.38.15',
+    title: 'Der rote Einband',
+    story: 'Als ich heute Abend im Sessel las, spiegelte sich der rote Einband im dunklen Fenster. Bei jedem Umblättern sah ich eine helle Ecke über dem Buchrücken aufsteigen.',
+  },
+  {
     version: '0.38.14',
     title: 'Bis zur letzten Zeile',
     story: 'Den langen Brief vom Deich habe ich heute Stück für Stück unter der Öllampe hindurchgezogen. Erst als ich auch die letzten Zeilen über die kleine Feder gelesen hatte, legte ich das Blatt zu den übrigen Briefen.',

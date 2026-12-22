@@ -48,9 +48,9 @@ function path(place,world,local,quiltX) {
     case 'yarn': return [landing,carpet,foot,bed(b.woolX-20*k,b.woolY+4*k)]
     case 'door': return [doorstep]
     case 'arbor': return [...arborRoute.map(([x,y])=>coast(x,y)),coast(l.arbor.x+22,l.arbor.y),
-      {...coast(l.arbor.x+12,l.arbor.y-8,'sit',-1),perch:true}]
+      {...coast(l.arbor.x+12,l.arbor.y-8,'sit',-1),perch:place}]
     case 'bees': return [doorstep,coast(l.benchX+16,21,'gaze',-1)]
-    case 'bench': return [doorstep,coast(l.benchX+27,21),{...coast(l.benchX+12,12,'sit',-1),perch:true}]
+    case 'bench': return [doorstep,coast(l.benchX+27,21),{...coast(l.benchCatX,14,'sit',-1),perch:place}]
     case 'dock': {
       const {x,y}=bayLayout(world)
       return [point('bay',world.w+14,y+2),point('bay',x+33,y+2,'sleep',-1)]
@@ -113,7 +113,7 @@ function travel(origin,destination,t,world,redirect=false) {
           destination.slice(0,destination.length-(route.length-i))
         return {path:[...path,pose]}
       }
-      return {pose}
+      return {pose,bench:start.perch==='bench'?1-u:end.perch==='bench'?u:0}
     }
     t-=duration
   }
@@ -240,10 +240,7 @@ function play(cat,t,world,keeper,frame) {
       }
     }
   }
-  if(place==='bench') {
-    if(age>14) cat.action='sleep'
-    cat.makeRoom=keeper.x===l.benchX?Math.round(3*smooth(still?1:age)):0
-  }
+  if(place==='bench' && age>14) cat.action='sleep'
   if(place==='paper' && keeper.indoor?.action==='write') cat.letter=still?4:age
   if(place==='window' && keeper.indoor?.action==='watch') {
     atWindow(cat,frame,world.roomLayout,age)
@@ -286,13 +283,19 @@ export function createIslandCat(day) {
     }
     const dest=route(place,local)
     const t=(frame.elapsed-visit.since)/1000
+    // Slide over during the jump so the cat lands on the seat, clear of the keeper.
+    const makeRoom=keeper.x===world.layout.benchX?8:0
     if(!frame.motion) journey=0
     if(journey===null) {
       const segment=travel(diversion??route(visit.from,source??local),dest,t,world)
-      if(segment.pose) return segment.pose
+      if(segment.pose) {
+        if(segment.bench) segment.pose.makeRoom=Math.round(makeRoom*smooth(segment.bench))
+        return segment.pose
+      }
       journey=t-segment.t
     }
     const cat=dest.at(-1)
+    if(place==='bench') cat.makeRoom=makeRoom
     if(shift && Math.abs(shift.target-quiltX)>.1)
       return {...cat,place,action:'walk',dir:shift.target>quiltX?1:-1}
     if(place==='clue') {

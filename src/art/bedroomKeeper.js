@@ -42,7 +42,7 @@ function shirt(p,breath) {
   }
 }
 
-export function book(p,turn) {
+export function openBook(p) {
   const {poly,line,rect}=p
   poly(ink,-21,-18,-9,-18,0,-14,9,-18,21,-18,18,-1,0,4,-18,-1)
   poly('#972e25',-20,-17,-9,-16,0,-13,9,-16,20,-17,17,-2,0,3,-17,-2)
@@ -60,12 +60,38 @@ export function book(p,turn) {
   }
   line('#6c351d',0,-14,0,1)
   rect('#c23e25',1,1,2,7)
+}
+
+// From the front of the chair only the top edges of the pages clear the binding.
+function heldBook(p,turn) {
+  const {poly,line,rect}=p
+  const fine=p.density===4
   if(turn>0 && turn<1) {
-    const x=17*Math.cos(turn*Math.PI),h=10*Math.sin(turn*Math.PI)
-    poly('#fff8dc',0,-2,x,-6-h,x,-19-h,0,-14)
-    line('#cc9154',0,-2,x,-6-h)
-    line('#ce995c',0,-9,x*.82,-13-h)
+    const x=-17*Math.cos(turn*Math.PI),y=-19-7*Math.sin(turn*Math.PI)
+    poly('#ffe1a0',0,-15,x*.65-2,y+2,x,y,x+2,y+9,0,-9)
+    line('#fff6cf',0,-15,x*.65-2,y+2)
+    line('#fff6cf',x*.65-2,y+2,x,y)
   }
+  poly(ink,-21,-17,-18,-20,-8,-19,0,-16,8,-19,18,-20,21,-17,18,0,2,4,-2,4,-18,0)
+  for(const d of [-1,1]) {
+    poly('#d59b60',0,-15,8*d,-18,18*d,-19,20*d,-16,0,-10)
+    line('#fff1bd',0,-15,8*d,-18)
+    line('#fff1bd',8*d,-18,18*d,-19)
+    poly('#591f26',0,-13,20*d,-17,17*d,-1,0,3)
+    poly(d<0?'#ab4030':'#862a29',2*d,-12,19*d,-16,16*d,-2,2*d,2)
+    line('#dd7341',2*d,-13,19*d,-17)
+    if(fine) {
+      line('#ffe09a',3*d,-14.5,17*d,-17.5,.5)
+      line('#d68d4c',4*d,-11,17*d,-14,.5)
+      line('#d68d4c',17*d,-14,15*d,-3,.5)
+      line('#d68d4c',15*d,-3,4*d,0,.5)
+      line('#d68d4c',4*d,0,4*d,-11,.5)
+    }
+  }
+  rect('#541d23',-2,-13,4,16)
+  rect('#92302a',-1,-13,2,15)
+  for(const y of [-12,-10,0]) rect('#efad55',-2,y,4,fine?.75:1)
+  poly('#c23e25',0,4,2,4,3,9,2,8,1,9)
 }
 
 export function drawBedroomKeeper(p,pose,frame,kick) {
@@ -88,20 +114,25 @@ export function drawBedroomKeeper(p,pose,frame,kick) {
   const x=read?18:6
   const restY=read?-45:-42
   arm(p,linen,17,-62+breath,26,-54,x+5,restY)
+  // Release the edge before reaching behind the cover, from our left to our right.
+  const across=Math.max(0,(page-.35)/.65)
   const reach=read?Math.sin(turn*Math.PI):0
-  const left=read?-19+page*(32-27*turn+10*smooth):doze?-9:-29
+  const grip=-19-8*Math.sin(page*Math.PI)
+  const left=read?grip+across*(15-13*Math.cos(turn*Math.PI)-4*smooth):doze?-9:-29
   const wrist=left-4-7*pet
-  const y=restY-7*page-6*reach+14*pet+6*smooth
-  arm(p,linen,-18,-62+breath,-28,-53,wrist,y)
+  const y=restY-12*page-5*reach+14*pet+2*smooth
+  arm(p,linen,-18,-62+breath,-28+10*across*turn,-53,wrist,y)
   p.line('#ffc47a',-35,-58,-35,-50)
-  if(read) at(p,0,-40,()=>book(p,turn))
+  const turning=read && across>0
+  if(turning) hand(p,left,y)
+  if(read) at(p,0,-40,()=>heldBook(p,turn))
   hand(p,x,restY,true)
   if(pose.knee) {
     // At the knee the cat reaches the lowered hand before he scratches.
     const rub=pet===1?Math.round(Math.sin(6*t)):0
     const nuzzle=Math.min(1,Math.max(0,(pet-.65)/.35))
     drawCat(p,{x:-38,y:6,dir:1,action:nuzzle?'gaze':'sit',focus:nuzzle*.5},frame.time)
-    hand(p,left-12*pet,y+rub,false,3*smooth)
-  } else hand(p,left,y)
+    if(!turning) hand(p,left-12*pet,y+rub)
+  } else if(!turning) hand(p,left,y)
   indoorLight(p,frame,true)
 }

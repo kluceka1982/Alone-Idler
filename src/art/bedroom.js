@@ -10,7 +10,7 @@ import { bedDetail } from './bedDetail.js'
 import { inset, roomActor, roomArt } from './roomArt.js'
 import { roomPose } from './roomKeeper.js'
 import { mothAt, drawMoth } from './seasons.js'
-import { book, drawBedroomKeeper } from './bedroomKeeper.js'
+import { drawBedroomKeeper, openBook } from './bedroomKeeper.js'
 import { basket, rocker } from './home.js'
 import { looseThread } from './traces.js'
 import { rug4 } from './roomMaterials4.js'
@@ -438,7 +438,7 @@ export function createBedroom({w,h},layer,lightLayer) {
         p.ctx.globalAlpha=frame.traces.book
         p.oval('#36162693',0,-2,21,5)
         p.ctx.scale(.94,.48)
-        book(p,0)
+        openBook(p)
       })
       pet(cat && !byHand && !nested,art.fine,cat?.x,cat?.y,scale,p=>{
         if(cat.action==='curl') dozingCat(p,time)

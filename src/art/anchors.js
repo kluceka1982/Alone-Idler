@@ -38,7 +38,10 @@ export function coastLayout(w,h,horizon,pier) {
     hammock:w-centre<96?{x:37,y:-49,width:30}:w-centre<130?{x:54,y:-49,width:28}:{x:66,y:-37,width:50},
     garden:{x:Math.round(-127*gardenScale),width:Math.round(52*gardenScale)},
     arbor:{x:w<360?-96:-108,y:48},
-    benchX:Math.round(-71*(w<360 ? .78 : 1)), end, lampPost, pierCatX, coilX, waterline: 102,
+    benchX:Math.round(-71*gardenScale),
+    // The cottage narrows in portrait, but the cat still needs nine pixels for her tail.
+    benchCatX:Math.floor(-56*gardenScale)-9,
+    end, lampPost, pierCatX, coilX, waterline: 102,
     inlet:h-horizon<136?Math.min(88,w-centre-22):null,
   }
 }
