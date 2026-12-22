@@ -199,18 +199,23 @@ const hiveX=layout=>layout.arbor.x+32
 export function terraceDiscoveries(s,layout,{x,y,date},spots) {
   if(!s.plot) return
   const {garden}=layout
-  const blooms=pendingFinds(s,'bloom')
+  // The target is shared, but each season keeps its own flower or bee.
+  const blooms=pendingFinds(s,'bloom').map(({key,season})=>({
+    key,season,x:x+garden.x+(season-1.5)*10,
+  }))
   const flower=readyStep(s,'herb') ?? blooms.find(f=>f.season===date.season) ?? blooms[0]
   if(flower) spots.set(flower.key,{
     title:'Blüte im Garten',x:x+garden.x,y:y+8,width:garden.width-6,height:14,
-    glintX:x+garden.x+Math.round(garden.width*.06),glintY:y+3,flower:true,blooms,
+    glintX:flower.x??x+garden.x+Math.round(garden.width*.06),glintY:y+3,flower:true,blooms,
   })
   // The flight hole remains a target even when rain or winter keeps the bees in.
-  const visits=pendingFinds(s,'bee')
+  const visits=pendingFinds(s,'bee').map(({key,season})=>({
+    key,season,x:x+hiveX(layout)-6+season%2*8,y:y+33-Math.floor(season/2)*7,
+  }))
   const bee=visits.find(f=>f.season===date.season) ?? visits[0]
   if(bee) spots.set(bee.key,{
     title:'Bienen am Bienenstock',x:x+hiveX(layout)-2,y:y+32,width:26,height:24,
-    glintX:x+hiveX(layout)-5,glintY:y+35,visits,
+    glintX:bee.x,glintY:bee.y+2,visits,
   })
 }
 

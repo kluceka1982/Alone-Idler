@@ -2,20 +2,20 @@ import { calendar, fishKey, moons, seasons, species, tides, yearOf } from './gam
 import { album, albumStatus, collectFind, findEntries, pendingFinds, stoveDream } from './game/collections.js'
 import { sketch } from './art/charts.js'
 import { sheetId, sketchCoast, surveyChoices, surveySubject } from './game/surveys.js'
-import { albumDrawing, collectionPage, surveyCard, surveyPage, surveyShelf, wonderPage } from './album.js'
+import { albumDrawing, collectionPage, sheetEntry, surveyCard, surveyPage, surveySheets, surveyShelf, wonderPage } from './album.js'
 import { toggleWonder, wonders } from './game/wonders.js'
 import { completedPlans, planEntry, yearLabel, yearSummary, yearTable } from './workshop.js'
 import { isFull, releaseFish } from './game/rules.js'
-import { available, chapters, chapterStep, readyStep, nextStep, stepStart, investigate, plants, traceKey } from './game/chapters.js'
-import { button, catchBook, chapterHint, chapterWait, conditions, discoveries, drawing, stamp } from './almanac.js'
-import { everyday, clueAt, readyClue, nextClue, observe, secondCupVisible, signals, shortFollowUp } from './game/watch.js'
+import { chapters, chapterStep, readyStep, nextStep, stepStart, investigate, plants, traceKey } from './game/chapters.js'
+import { button, catchBook, chapterHint, chapterReady, chapterWait, conditions, discoveries, drawing, stamp } from './almanac.js'
+import { everyday, clueAt, readyClue, nextClue, observe, signals, shortFollowUp } from './game/watch.js'
 import { weatherLabel } from './game/weather.js'
 import { books, readingState } from './game/reading.js'
 import { createReader } from './reader.js'
 import { addRibbons, setRibbon, timeline } from './notebook.js'
 import { archiveMatcher } from './archive.js'
 import { bayNotes } from './game/bay.js'
-import { cliffNotes, constellations } from './game/cliffs.js'
+import { cliffNotes } from './game/cliffs.js'
 
 const firstCatches={
   Hering:'Im Wasser sah ich zunächst nur einen silbernen Streifen. Erst als ich den Hering über die Bohlen hob, konnte ich den dunklen Rücken und die feinen Schuppen an den Seiten unterscheiden.',
@@ -162,6 +162,7 @@ function settlingIn(state) {
 
 const tools=['timeline','bookmarks']
 const fromBooks=key=>key.startsWith('catch') || Object.hasOwn(findEntries,key) || Object.hasOwn(wonders,key)
+const inArchive=(key,filters)=>entries[key][2] && (filters.includeBooks || !fromBooks(key))
 
 function article(key,at,archive,trace,folded=false) {
   const [title,text,kind,place,item]=entries[key]
@@ -211,31 +212,31 @@ export function createJournal(state,{view,save,bell,fogSignal,openFeeding,relax,
     const pages=new Set()
     for(const [key] of times()) {
       if(!unread(key)) continue
-      if(key==='mistShip') pages.add('album')
-      if(Object.hasOwn(constellations,key)) pages.add('archive')
+      if(inArchive(key,filters)) pages.add('archive')
       if(key.startsWith('catch')) pages.add('book')
-      else if(fromBooks(key)) pages.add('album')
-      else if(isWork(key)) pages.add('log')
-      else {
-        pages.add('diary')
-        if(entries[key][2]) pages.add('archive')
-      }
+      else if(!fromBooks(key)) pages.add(isWork(key)?'log':'diary')
     }
     if(state.workshop?.plans.some((p,i)=>p.finished!==null && unread('plan-'+i))) pages.add('log')
-    const newSketches=state.surveys.some((_,i)=>unread('survey-'+i))
-    if(newSketches) pages.add('archive')
+    // A catch, pressed flower or sketch can belong to more than one book.
+    const journal=story()
+    const unreadEntry=key=>journal[key]!==undefined && unread(key)
+    const unreadSeasons=seasons.map((_,i)=>album(journal,i,state.built).some(f=>unreadEntry(f.key)))
+    const newSketches=surveySheets(state).some(id=>unread(sheetEntry(id)))
+    const newWonders=Object.keys(wonders).some(unreadEntry)
+    if(unreadSeasons.some(Boolean) || newSketches || newWonders || unreadEntry('mistShip')) pages.add('album')
+    if(state.surveys.some((_,i)=>unread(sheetEntry(i)))) pages.add('archive')
     const sketches=records.querySelector('[data-action=surveys]')
     if(sketches) mark(sketches,newSketches)
     const memories=records.querySelector('[data-action=wonders]')
-    if(memories) mark(memories,Object.keys(wonders).some(key=>story()[key]!==undefined && unread(key)))
+    if(memories) mark(memories,newWonders)
     const sheets=[...records.querySelectorAll('#sheet option')]
-    for(const option of sheets) option.label=(unread('survey-'+option.value)?'• ':'')+option.text
+    const unreadSheet=option=>unread(sheetEntry(sheetId(option.value)))
+    for(const option of sheets) option.label=(unreadSheet(option)?'• ':'')+option.text
     const shelf=records.querySelector('#archive-sketches > summary')
-    if(shelf) mark(shelf,sheets.some(option=>unread('survey-'+option.value)))
+    if(shelf) mark(shelf,sheets.some(unreadSheet))
     for(const tab of tabs) mark(tab,pages.has(tab.dataset.page))
     for(const tab of records.querySelectorAll('.season-tabs button')) {
-      const items=album(story(),Number(tab.dataset.action.at(-1)),state.built)
-      mark(tab,items.some(f=>story()[f.key]!==undefined && unread(f.key)))
+      mark(tab,unreadSeasons[Number(tab.dataset.action.at(-1))])
     }
   }
 
@@ -445,7 +446,7 @@ export function createJournal(state,{view,save,bell,fogSignal,openFeeding,relax,
     const matches=archiveMatcher(reading,open)
     const list=times().filter(([key,at])=>{
       const [title,text,kind,place,item]=entries[key]
-      if(!kind || !filters.includeBooks && fromBooks(key)) return false
+      if(!inArchive(key,filters)) return false
       const name=key==='herb'?plants[calendar(at).season]:item
       return matches(key,kind,place,story()[traceKey(key)]??at,name,title,text)
     })
@@ -459,7 +460,7 @@ export function createJournal(state,{view,save,bell,fogSignal,openFeeding,relax,
     records.querySelector('[data-action=reset-filters]').hidden=!active
     for(const button of records.querySelectorAll('[data-filter]')) button.setAttribute('aria-pressed',filters[button.dataset.filter])
     const sketches=indices.length?'<details class="record" id="archive-sketches"><summary><b>Küstenskizzen</b><span>'+
-      indices.length+(indices.length===1?' Blatt':' Blätter')+'</span></summary>'+surveyShelf(state,indices,archiveSheet)+'</details>':''
+      indices.length+(indices.length===1?' Blatt':' Blätter')+'</span></summary>'+surveyShelf(state,indices,archiveSheet,article)+'</details>':''
     const articles=list.map(([key,at])=>article(key,at,true,story()[traceKey(key)],true)).join('')
     const empty=active?'Keine Funde für diese Auswahl.':'Hier bewahre ich Fundstücke aus der Geschichte und meine Küstenskizzen auf.'
     results.innerHTML=sketches+articles||'<p class="empty">'+empty+'</p>'
@@ -568,7 +569,7 @@ export function createJournal(state,{view,save,bell,fogSignal,openFeeding,relax,
     else if(page==='bookmarks') records.innerHTML=bookmarkList()
     else if(page==='album') records.innerHTML=collectionPage(state,view.inside,season,slot,article)
     else if(page==='wonders') records.innerHTML=wonderPage(state,article)
-    else if(page==='surveys') records.innerHTML=surveyPage(state,view.inside,sheet,view.chartroom)
+    else if(page==='surveys') records.innerHTML=surveyPage(state,view.inside,sheet,view.chartroom,article)
     else if(page==='book') records.innerHTML=catchBook(state,firstCatches)
     else if(page==='log') records.innerHTML=workshopLog()+crossings()+workNotes()||'<p class="empty">Hier schreibe ich auf, was ich auf der Insel baue und was mir bei der Arbeit zum ersten Mal gelingt.</p>'
     else if(page==='volumes') records.innerHTML=volume()
@@ -618,10 +619,10 @@ export function createJournal(state,{view,save,bell,fogSignal,openFeeding,relax,
   function refresh() {
     const next=readyClue(state)
     const step=nextStep(state)
-    const storyReady=!!next || available(state,step)
+    const sleeping=state.sleepSince!=null
+    const storyReady=next ? !(next==='cat' && sleeping) : chapterReady(state,step)
     if(view.inside && next==='glass' && state.sound && !rang) rang=bell()
     const c=calendar(state.elapsed)
-    const sleeping=state.sleepSince!=null
     const key=[next,step?.key,storyReady,stepStart(state,step)<=state.elapsed,view.room,state.manualLeisure,sleeping,Object.keys(story()).length,Object.keys(state.built).length,c.day,c.tide,c.night,state.levels.pier,state.plot,isFull(state,'fish'),state.cutters,state.rafts,state.workshop?.active,state.workshop?.bound.length,state.surveys.length].join()
     if(key===last) return
     last=key
@@ -638,16 +639,16 @@ export function createJournal(state,{view,save,bell,fogSignal,openFeeding,relax,
     $('map').hidden=!mapped && next!=='map'
     $('arch').hidden=view.inside || (story().three===undefined && next!=='three')
     $('glass').hidden=story().glass===undefined && next!=='glass'
-    $('cup').hidden=!secondCupVisible(state)
+    $('cup').hidden=next!=='cup'
     $('cat-clue').hidden=next!=='cat' || sleeping
-    const target=steps[next]?.[3]
+    const target=storyReady && steps[next]?.[3]
     for(const el of document.querySelectorAll('.clue')) el.classList.toggle('marked',el.id===target)
     const albumReady=albumStatus(state).some(p=>p.traces.length) || surveyChoices(state).some(c=>c.seen!==undefined)
-    $('journal').classList.toggle('marked',storyReady || (albumReady && !arriving()))
+    $('journal').classList.toggle('marked',storyReady || albumReady)
     navigation.querySelector('[data-page=diary]').classList.toggle('marked',storyReady)
     navigation.querySelector('[data-page=album]').classList.toggle('marked',albumReady)
     if(dialog.open && sleeping && page==='cat-clue') return open('diary',false)
-    if(dialog.open && (['diary','log','book','archive','album','surveys',...tools].includes(page) || ['map','glass','arch','cup','chart-table'].includes(page))) {
+    if(dialog.open && (books.includes(page) || tools.includes(page) || ['map','glass','arch','cup','chart-table'].includes(page))) {
       refreshPage()
     }
   }
@@ -822,7 +823,10 @@ export function createJournal(state,{view,save,bell,fogSignal,openFeeding,relax,
     }
     else if(action==='voyage') {
       const step=nextStep(state)
-      if(step?.activity && relax(step.activity)) dialog.close()
+      if(step?.activity && relax(step.activity)) {
+        dialog.close()
+        refresh()
+      }
     }
     else if(action==='remember-ship' && story().mistShip!==undefined) {
       dialog.close()

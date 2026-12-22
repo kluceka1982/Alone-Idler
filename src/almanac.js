@@ -1,6 +1,6 @@
 import { sketch } from './art/charts.js'
 import { calendar, clock, fishKey, moons, nextWindow, seasons, species, tides } from './game/calendar.js'
-import { nextStep, observationTime, firstWindow, stepStart, patterns, plants, bayOpening, followUpDelay } from './game/chapters.js'
+import { nextStep, available, observationTime, firstWindow, stepStart, patterns, plants, bayOpening, followUpDelay } from './game/chapters.js'
 import { capacity } from './game/supplies.js'
 import { nextCalm } from './game/bay.js'
 import { cliffWeather, constellations } from './game/cliffs.js'
@@ -172,6 +172,18 @@ export function chapterWait(state,step) {
   return {title:'Zwischen den Wachen',text:step.wait,condition:'Frühestens ab '+stamp(Math.ceil(at/1000)*1000)}
 }
 
+function voyageBlock(state,step) {
+  if(step.key==='boatMark' && state.manualLeisure==='boatshed') return 'Ich sitze schon im Bootshaus.'
+  return unavailable(state,step.activity)
+}
+
+// Mark the action when it can be started. The observation itself is only
+// recorded after a minute in the boathouse.
+export function chapterReady(state,step) {
+  if(!step?.activity) return available(state,step)
+  return (step.key==='boatMark' || stepStart(state,step)<=state.elapsed) && !voyageBlock(state,step)
+}
+
 export function chapterHint(state, inside, bay=false, cliffs=false, room) {
   const step = nextStep(state)
   if (state.journal?.twoCups!==undefined) return '<div class="lead"><h3>Der Platz am Fenster</h3><p>Die Bücher liegen noch offen. Nach dem Frühstück gehe ich hinunter zum Steg.</p>'+button('volumes','Jahrgänge vergleichen')+button('surveys','Küstenskizzen')+button('remember-ship','Das Schiff noch einmal sehen')+'</div>'
@@ -198,13 +210,11 @@ export function chapterHint(state, inside, bay=false, cliffs=false, room) {
     html+='<p class="when">'+cliffWeather[step.weather].label+' · '+when+'</p>'
   }
   if(step.activity) {
-    const reason=unavailable(state,step.activity)
-    const staying=step.key==='boatMark' && state.manualLeisure==='boatshed'
+    const reason=voyageBlock(state,step)
     const forecast=reason==='Bei ruhiger See'?nextCalm(state.elapsed):undefined
     const note=step.key==='boatMark'?'Eine Minute im Bootshaus genügt.':
       forecast?'Ruhige See ab '+stamp(forecast)+'. Die Spur bleibt erhalten.':'Für die Ausfahrt brauche ich ruhige See.'
-    return html+'<p class="when">'+note+'</p>'+(reason?'<p>'+reason+'</p>':
-      staying?'<p>Ich sitze schon im Bootshaus.</p>':button('voyage',step.label))+'</div>'
+    return html+'<p class="when">'+note+'</p>'+(reason?'<p>'+reason+'</p>':button('voyage',step.label))+'</div>'
   }
   if (step.condition) {
     html += '<p class="when">' + step.condition + '<br>'

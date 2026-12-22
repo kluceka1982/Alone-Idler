@@ -8,6 +8,7 @@ import { DAY } from '../src/game/calendar.js'
 import { projects } from '../src/game/construction.js'
 import { newGame } from '../src/game/state.js'
 import { trialWatch } from '../src/game/watch.js'
+import { readEntry } from './readEntry.mjs'
 
 // The separate trial keeps the compact tide and moon sequence. Begin just after the cup, with the construction projects already complete.
 const save = trialWatch(newGame(150000))
@@ -119,6 +120,7 @@ try {
       await page.waitForSelector('[data-action="'+key+'"]')
       const frame=change && await page.evaluate(()=>document.querySelector('#scene').toDataURL())
       await action(key)
+      await page.waitForSelector('[data-discovery="'+key+'"]',{state:'detached'})
       if (change) await page.waitForFunction(prev=>document.querySelector('#scene').toDataURL()!==prev,frame)
       const s=await current()
       assert.equal(s.journal[key],s.elapsed)
@@ -135,7 +137,7 @@ try {
     await click('[data-filter=unreadOnly]')
     assert.equal(await page.textContent('#archive-count'),'1 Fund')
     await click('#record-glass > summary')
-    await page.locator('#record-glass p').first().evaluate(p=>p.scrollIntoView({block:'center'}))
+    await readEntry(page,'glass')
     await page.waitForSelector('#record-glass > summary:not(.unread)')
     assert.ok(await page.isVisible('#record-glass p'))
     await click('#record-glass > summary')
@@ -242,6 +244,7 @@ try {
         await shot('brief')
         await action('dream-0')
       } else await action('gather')
+      await page.waitForSelector('[data-discovery="'+key+'"]',{state:'detached'})
       assert.equal((await current()).journal[key],(await current()).elapsed)
       assert.ok(await page.isVisible('#specimen article'))
       await fits()
@@ -268,6 +271,9 @@ try {
     await action('draw-0')
     assert.equal((await current()).surveys.length,2)
     await jump(42,22) // Spring new moon, after the letter and constellation
+    for(const key of ['bottle','shell','herb','steps','rubbing','ladder','keel','ruins','beach0','rare0','post0','sky0']) {
+      assert.equal(await page.locator('[data-discovery="'+key+'"]').count(),0,key)
+    }
     await click('[data-page=album]')
     await action('season-2')
     await page.keyboard.press('Escape')

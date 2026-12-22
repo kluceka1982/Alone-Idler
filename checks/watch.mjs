@@ -1,4 +1,5 @@
 import { enterGameOnLoad } from './enterGame.mjs'
+import { readEntry } from './readEntry.mjs'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
@@ -57,6 +58,22 @@ try {
     }
     await click('#tasks')
     await click('[data-key=fish]')
+    // The first ebb can leave a shell before the story has even started.
+    await jump(at(2,1)-1)
+    assert.ok(await page.isHidden('#journal.marked'))
+    await click('#journal')
+    await click('[data-page=album]')
+    await page.evaluate(()=>{ const now=Date.now()+1; Date.now=()=>now })
+    await page.waitForSelector('[data-action=slot-2].ready')
+    assert.ok(await page.isVisible('[data-action=season-0] b'))
+    assert.ok(await page.isVisible('[data-page=album].marked'))
+    assert.ok(await page.isHidden('[data-page=diary].marked'))
+    assert.ok(await page.isVisible('#journal.marked'))
+    await action('slot-2')
+    await action('gather')
+    assert.ok(await page.isVisible('[data-preview=beach0]'))
+    assert.equal(await page.locator('#journal.marked,#logbook .book-tabs .marked,.season-tabs b').count(),0)
+    await click('[data-page=diary]')
     await jump(at(3,19)-1)
     assert.ok(await page.isHidden('#journal.marked'))
     await click('#journal')
@@ -120,8 +137,10 @@ try {
     await jump(at(9,13))
     await click('#cup')
     await action('cup')
+    assert.ok(await page.isHidden('#cup'),'The recorded cup is no longer an inspection target')
     assert.match(await page.textContent('.lead'),/Tag 13 · 19:00/)
     await reload()
+    assert.ok(await page.isHidden('#cup'))
     const before=await save()
     assert.equal(before.journal.cup,at(9,13))
     assert.equal(before.fish,250)
@@ -152,7 +171,7 @@ try {
     await click('#record-three > summary')
     await click('#compare-three summary')
     assert.ok(await page.isVisible('#compare-three svg'))
-    await page.locator('#record-three p').first().evaluate(p=>p.scrollIntoView({block:'center'}))
+    await readEntry(page,'three')
     await page.waitForFunction(()=>!document.querySelector('#record-three > summary').classList.contains('unread'))
     const position=()=>page.locator('#logbook').evaluate(el=>el.scrollTop)
     const top=await position()
@@ -242,6 +261,7 @@ try {
     await click('#arch')
     await action('shore')
     assert.match(await page.textContent('.lead'),/Schlafzimmer/)
+    assert.ok(await page.isHidden('[data-page=diary].marked'))
     await action('follow')
     assert.ok(await page.isVisible('#bedroom'))
     await click('#to-study')
@@ -251,6 +271,7 @@ try {
     await click('#to-bedroom')
     await click('#sleep')
     await click('#to-study')
+    assert.ok(await page.isVisible('#journal.marked'))
     await click('#cat-clue')
     await action('cat')
     await page.keyboard.press('Escape')

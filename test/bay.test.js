@@ -10,7 +10,7 @@ import { createLeisure, unavailable } from '../src/game/leisure.js'
 import { calmAt, depotLimits, sunset } from '../src/game/bay.js'
 import { catRestriction } from '../src/game/catLife.js'
 import { weatherAt } from '../src/game/weather.js'
-import { chapterHint, drawing } from '../src/almanac.js'
+import { chapterHint, chapterReady, drawing } from '../src/almanac.js'
 
 const backup=s=>importProgress(exportProgress(s,false),false)
 function next(at,match) {
@@ -31,6 +31,31 @@ test('older saves keep the coast and invalid construction chains cannot open the
   assert.equal(backup({...s,built:{...s.built,rowboat:60*HOUR-1}}),null)
   assert.equal(unavailable(old,'boatshed'),'Erst bauen')
   assert.equal(selectTask(old,'fish',true),false)
+})
+
+test('the story marker follows the voyage button, including sleep and a stay already in progress',()=>{
+  const s=atBay()
+  function check(ready) {
+    assert.equal(chapterReady(s,nextStep(s)),ready)
+    assert.equal(chapterHint(s,false,true).includes('data-action="voyage"'),ready)
+  }
+  check(true)
+  s.sleepSince=s.elapsed
+  check(false)
+  s.sleepSince=null
+  s.elapsed+=60000
+  s.manualLeisure='boatshed'
+  check(false)
+  delete s.manualLeisure
+  check(true)
+  for(const key of ['boatMark','notches','boatPrint','boatChart']) s.journal[key]=s.elapsed
+  check(false)
+  s.elapsed=next(stepStart(s,nextStep(s)),t=>!calmAt(t))
+  check(false)
+  s.elapsed=next(s.elapsed,calmAt)
+  check(true)
+  s.sleepSince=s.elapsed
+  check(false)
 })
 
 test('chapter VII needs a stay, retains daylight, and requires a deliberate calm voyage and return',()=>{

@@ -12,6 +12,8 @@ import { join } from 'node:path'
 const server=await createServer({server:{host:'127.0.0.1',port:0,watch:null,hmr:false},
   plugins:[{name:'discovery-fixture',transform(code,id) {
     if(id.endsWith('/src/main.js')) return code+'\nwindow.watch={state,view,ui}'
+    if(id.endsWith('/src/art/discoveries.js')) return code.replace('if(!spots.size) return',
+      'window.glints=[...spots.keys()]; if(!spots.size) return')
   }}]})
 await server.listen()
 let browser
@@ -29,6 +31,10 @@ try {
     await page.goto(server.resolvedUrls.local[0])
     await page.waitForFunction(()=>window.watch && document.querySelector('#door').style.left)
     const press=selector=>mobile?page.tap(selector):page.click(selector)
+    async function cleared(key) {
+      await page.waitForFunction(k=>window.glints && !glints.includes(k) &&
+        !document.querySelector('[data-discovery="'+k+'"]'),key)
+    }
     async function setUp(key,room) {
       await page.evaluate(({key,room,keys,elapsed})=>{
         const {state,view,ui}=watch
@@ -53,14 +59,39 @@ try {
     }))
     assert.equal(hits.length,15)
     assert.deepEqual(hits.filter(([key,actual])=>key!==actual),[],width+'px '+JSON.stringify(hits))
+    // Both books must clear the old spot, even with other seasons waiting.
+    const old=[await page.locator('[data-discovery=keel]').boundingBox()]
+    assert.ok(await page.evaluate(()=>['keel','post0','sky0','beach0'].every(k=>glints.includes(k))))
+    await press('#journal')
+    await press('[data-page=diary]')
+    await press('[data-action=keel]')
+    await cleared('keel')
+    await press('[data-page=album]')
+    await press('[data-action=season-0]')
+    for(const [slot,key] of [[5,'post0'],[6,'sky0'],[2,'beach0']]) {
+      old.push(await page.locator('[data-discovery='+key+']').boundingBox())
+      await press('[data-action=slot-'+slot+']')
+      await press('[data-action=gather]')
+      await cleared(key)
+    }
+    await page.keyboard.press('Escape')
+    assert.deepEqual(await page.evaluate(boxes=>boxes.map(({x,y,width,height})=>
+      document.elementFromPoint(x+width/2,y+height/2)?.dataset.discovery??null),old),old.map(()=>null))
     await press('[data-discovery=bee0]')
     await press('[data-action=find-bee3]')
     await press('[data-action=gather]')
     assert.ok(await page.evaluate(()=>watch.state.journal.bee3Trace!==undefined))
     await page.keyboard.press('Escape')
-    for(const key of ['sky1','post2','rare3','beach0','keel']) {
+    await press('[data-discovery=bee0]')
+    assert.equal(await page.locator('[data-action=find-bee3]').count(),0)
+    await press('[data-action=gather]')
+    await cleared('bee0')
+    await page.keyboard.press('Escape')
+    await page.waitForSelector('[data-discovery=bee1]')
+    for(const key of ['sky1','post2','rare3']) {
       await press('[data-discovery='+key+']')
       await page.waitForFunction(k=>watch.state.journal[k]!==undefined,key)
+      await cleared(key)
     }
     for(const [key,room] of [['scope','study'],['dream','study'],['notches','bay'],['boatPrint','bay'],
         ['copies','study'],['reply','cliffs'],['starChart','cliffs'],['twoPlaces','chartroom']]) {
@@ -68,6 +99,7 @@ try {
       await press('[data-discovery='+key+']')
       await press('[data-action='+key+']')
       assert.ok(await page.evaluate(k=>watch.state.journal[k]!==undefined,key))
+      await cleared(key)
       await page.keyboard.press('Escape')
     }
     assert.deepEqual(errors,[])

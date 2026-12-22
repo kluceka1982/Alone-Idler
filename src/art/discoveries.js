@@ -16,16 +16,14 @@ export function discoveryGlints(p,spots,{time,motion}) {
     const pulse=motion ? (.5+.5*Math.cos(phase))**3 : .65
     ctx.globalAlpha=1
     // Keep out-of-season flowers and resting bees visible too.
-    spot.blooms?.forEach(({season},i,all)=>{
-      const a=x+(i-(all.length-1)/2)*10
+    spot.blooms?.forEach(({season,x:a})=>{
       rect('#284b36',a,y,1,6)
       for(const [u,v] of [[-2,0],[2,0],[0,-2],[0,2]]) {
         p.oval(['#ffdc62','#ff8790','#bb9cf5','#fff5dc'][season],a+u,y+v,1.5)
       }
       rect('#b96323',a,y)
     })
-    spot.visits?.forEach((_,i)=>{
-      const a=x-4+i%2*8,b=y+1-Math.floor(i/2)*7
+    spot.visits?.forEach(({x:a,y:b})=>{
       rect(ink,a-2,b,5,3)
       rect('#ffbf43',a-1,b,1,2)
       rect('#ffbf43',a+1,b,1,2)
@@ -68,21 +66,26 @@ export function west(p, {w,horizon}, {date}, state, spots) {
   const {rect, line, oval, poly, glow} = p
   const x = archX(w)
   if(j.scope!==undefined) {
-    const groups=[]
-    for(const key of ['ladder','keel']) {
-      if(readyStep(state,key)) groups.push({key,stars:patterns[key],title:key==='ladder'?'Himmelstreppe':'Kiel'})
-    }
-    for(const f of pendingFinds(state,'sky')) groups.push({key:f.key,stars:constellations[f.season],title:f.name})
-    // Recorded stars still return on their own moonlit nights.
-    const known=date.phase===1?'ladder':date.phase===3?'keel':'sky'+date.season
-    if(date.night && date.phase && j[known]!==undefined) {
-      groups.push({stars:date.phase===2?constellations[date.season]:patterns[known]})
-    }
-    for(const [i,{key,stars,title}] of groups.entries()) {
+    // Keep each pattern in its own place when another is recorded.
+    function group(key,stars,title) {
+      const i=key==='ladder'?0:key==='keel'?1:2+Number(key.at(-1))
       const left=x-23+(i%3)*46, top=horizon-83-Math.floor(i/3)*36
-      if(key) spots?.set(key,{title,x:left+15,y:top+9,width:38,height:25,
+      if(j[key]!==undefined) {
+        for(const [dx,dy] of stars) oval('#e6d9bb',left+dx,top+dy,p.fine?1.25:1)
+        return
+      }
+      spots?.set(key,{title,x:left+15,y:top+9,width:38,height:25,
         glintX:left+stars[0][0],glintY:top+stars[0][1]})
       drawStars(p,stars,left,top,date.night)
+    }
+    for(const key of ['ladder','keel']) {
+      if(readyStep(state,key)) group(key,patterns[key],key==='ladder'?'Himmelstreppe':'Kiel')
+    }
+    for(const f of pendingFinds(state,'sky')) group(f.key,constellations[f.season],f.name)
+    // Recorded stars return on their own nights without a discovery glint.
+    const known=date.phase===1?'ladder':date.phase===3?'keel':'sky'+date.season
+    if(date.night && date.phase && j[known]!==undefined) {
+      group(known,date.phase===2?constellations[date.season]:patterns[known])
     }
   }
   if (j.ruins === undefined && !readyStep(state,'ruins')) return
@@ -161,9 +164,10 @@ export function strand(p, world, {date, time}, state, spots) {
   const shells=[...pendingFinds(state,'rare'),...pendingFinds(state,'beach')]
   // Keep the letters clear of the stones, even with four seasons outstanding.
   const columns=x>=134?4:2
-  for(const [i,post] of posts.entries()) {
+  for(const post of posts) {
+    const i=post.season
     const left=x-16-(i%columns)*(columns===4?33:25)
-    const top=y-(white || stairs || exposed || shells.length || posts.length>1?20:0)-(i%2)*4
+    const top=y-20-(i%2)*4
       -Math.floor(i/columns)*24+Math.round(Math.sin(time*2+i))
     bottle(p,left,top,spots,post.key,post.name)
     rect(['#e4ad55','#bd5247','#997ab1','#76aacf'][post.season],left-4,top-13,9,2)
@@ -172,7 +176,7 @@ export function strand(p, world, {date, time}, state, spots) {
       grid.poly('#b04d39',left+3,top-12,left+7,top-10,left+5,top-10,left+6,top-8)
     }
   }
-  const rock=exposed || stairs ? 26 : 15
+  const rock=26
   if(date.tide===2 || white || stairs) for (const [dx,dy,r] of [[-13,5,11],[-26,9,6],[rock,9,10]]) {
     if(p.fine) {
       const {oval,line,rect}=grid
@@ -201,10 +205,10 @@ export function strand(p, world, {date, time}, state, spots) {
   }
   // Each season has at most one shell left. On a tall shore use the
   // shallows below the pier instead of continuing onto the cliff.
-  const offsets=world.h-y>=58 ? [[rock,6],[-39,6],[-18,34],[15,39]]
-    : [[rock,6],[-39,6],[108,6],[140,6]]
-  for(const [i,shell] of shells.entries()) {
-    const [dx,dy]=offsets[i], left=x+dx, top=y+dy
+  const offsets=world.h-y>=58 ? [[-39,6],[rock,6],[-18,34],[15,39]]
+    : [[-39,6],[rock,6],[108,6],[140,6]]
+  for(const shell of shells) {
+    const [dx,dy]=offsets[shell.season], left=x+dx, top=y+dy
     spots?.set(shell.key,{title:shell.name,x:left,y:top,width:22,height:18,shell:true})
     grid.oval('#283047',left,top+3,10,3)
     grid.oval('#526078',left,top+2,9,2)

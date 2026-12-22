@@ -51,6 +51,25 @@ test('a finished hive keeps each daytime observation available into the night',(
   }
 })
 
+test('shared garden and hive targets only show the remaining seasons',()=>{
+  const s={plot:2,built:{hive:0},journal:{herb:0},elapsed:40*DAY}
+  for(const [type,items,first] of [['bloom','blooms',1],['bee','visits',0]]) {
+    const original=terraceSpots(s).get(type+first)[items]
+    for(const {key} of original) {
+      const before=terraceSpots(s).get(key)
+      assert.ok(collectFind(s,key,false))
+      const spots=terraceSpots(s)
+      assert.ok(!spots.has(key))
+      const remaining=original.filter(item=>s.journal[item.key]===undefined)
+      if(!remaining.length) continue
+      const next=spots.get(remaining[0].key)
+      assert.deepEqual(next[items],remaining)
+      assert.notDeepEqual([next.glintX,next.glintY],[before.glintX,before.glintY])
+    }
+  }
+  assert.equal(terraceSpots(s).size,0)
+})
+
 function coastSpots(state,date=calendar(state.elapsed),time=0,draw=()=>{}) {
   const view=viewport(320,482,1)
   const world={...view,x:view.layout.centre,y:view.horizon}
@@ -191,6 +210,7 @@ test('letters, shells and constellations of four seasons remain individually col
   const spots=coastSpots(s)
   assert.equal(spots.size,13)
   for(const [key,spot] of spots) {
+    assert.deepEqual(coastSpots(s).get(key),spot,key+' keeps its place')
     for(const [other,b] of spots) {
       if(other===key) continue
       assert.ok(Math.abs(spot.x-b.x)>=b.width/2 || Math.abs(spot.y-b.y)>=b.height/2,key+' and '+other)
@@ -198,6 +218,17 @@ test('letters, shells and constellations of four seasons remain individually col
     if(key==='keel') assert.ok(investigate(s,key,false))
     else assert.ok(collectFind(s,key,false),key)
     assert.equal(coastSpots(s).has(key),false)
+  }
+})
+
+test('recorded constellations return as quiet stars without a glow or target',()=>{
+  const s=beforeStep('echo',42*DAY+2*60000)
+  for(const phase of [1,2,3]) {
+    const dots=[],spots=new Map()
+    west({oval:(...args)=>dots.push(args),glow:()=>assert.fail('recorded star glows')},
+      {w:320,horizon:180},{date:{night:true,phase,season:0}},s,spots)
+    assert.ok(dots.length>0)
+    assert.equal(spots.size,0)
   }
 })
 

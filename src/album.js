@@ -1,7 +1,6 @@
 import { calendar, nextWindow, seasons, yearOf } from './game/calendar.js'
 import { chapterStep } from './game/chapters.js'
 import { album, albumStatus, completePage, findEntries, firstTrace, pendingFinds } from './game/collections.js'
-import { sketch } from './art/charts.js'
 import { plates, hasSheet, surveyChoices, surveySubject } from './game/surveys.js'
 import { button, conditions, stamp } from './almanac.js'
 import { panorama, specimen, starPlate, wonderSketch } from './art/album.js'
@@ -94,7 +93,7 @@ export function collectionPage(state,inside,season,slot,article) {
   const ready=pages.reduce((n,p)=>n+p.traces.length,0)
   const sketches=j.coast!==undefined?button('surveys','Küstenskizzen · '+state.surveys.length+
     (surveyChoices(state).some(c=>c.seen!==undefined)?' ◆':'')):''
-  const ship=j.mistShip===undefined?'':'<details class="record" id="mist-ship"><summary><b>Das Schiff im Nebel</b><span>Seltene Schiffsbeobachtung</span></summary>'+
+  const ship=j.mistShip===undefined?'':'<details class="record" id="mist-ship"><summary data-preview="mistShip"><b>Das Schiff im Nebel</b><span>Seltene Schiffsbeobachtung</span></summary>'+
     article('mistShip',j.mistShip,true,j.mistShipTrace)+button('remember-ship','Zur Erinnerung auf die Klippen')+'</details>'
   return '<div class="album-status"><strong>'+total+' / '+(4*slots.length)+' gefunden'+
     (ready?' · '+ready+(ready===1?' Spur':' Spuren'):'')+'</strong>'+
@@ -103,43 +102,50 @@ export function collectionPage(state,inside,season,slot,article) {
     '<p class="album-note">'+note+'</p><div class="specimens">'+cells+'</div>'
 }
 
+export function surveySheets(state) {
+  const indices=state.surveys.map((_,i)=>i).reverse()
+  if(state.built.chartroom!==undefined) indices.push(...Object.keys(plates).filter(key=>hasSheet(state,key)))
+  return indices
+}
+
+export const sheetEntry=index=>typeof index==='string'?index:'survey-'+index
+
 export function surveyCard(state,index) {
-  if(typeof index==='string') return '<article data-entry="'+index+'"><small>'+stamp(state.journal[index])+'</small><h3>'+plates[index]+'</h3>'+sketch(index)+'</article>'
   const sheet=state.surveys[index]
   const subject=surveySubject(index,sheet.side)
   const date=sheet.seen===sheet.at?stamp(sheet.at):'Spur · '+stamp(sheet.seen)+'<br>Nachgeholt · '+stamp(sheet.at)
-  return '<article data-entry="survey-'+index+'"><small>Skizzen · '+subject.place+' · '+weatherLabel(sheet.seen)+
+  return '<article data-entry="'+sheetEntry(index)+'"><small>Skizzen · '+subject.place+' · '+weatherLabel(sheet.seen)+
     '<br>'+conditions(sheet.seen)+'<br>'+date+'</small><h3>'+subject.name+'</h3>'+
     panorama(sheet,subject)+'<p>'+subject.text+'</p></article>'
 }
 
-export function surveyShelf(state,indices,selected) {
+export function surveyShelf(state,indices,selected,article) {
   if (!indices.length) return ''
   const index=indices.includes(selected)?selected:indices[0]
+  const card=typeof index==='string' ? article(index,state.journal[index],true,state.journal[index+'Trace']) : surveyCard(state,index)
   return '<select id="sheet" aria-label="Küstenskizze">'+indices.map(i=>{
     const sheet=state.surveys[i]
     const date=sheet?.at ?? state.journal[i]
     const name=sheet?surveySubject(i,sheet.side).name:plates[i]
     return '<option value="'+i+'"'+(i===index?' selected':'')+'>Jahr '+yearOf(date)+' · '+name+'</option>'
-  }).join('')+'</select>'+surveyCard(state,index)
+  }).join('')+'</select>'+card
 }
 
-export function surveyPage(state,inside,selected,chartroom=false) {
+export function surveyPage(state,inside,selected,chartroom,article) {
   const choices=surveyChoices(state)
   const cards=choices.map(c=>{
     const action=inside!==!!c.side ? locationButton(inside) : button('draw-'+c.side,'Dieses Motiv zeichnen')
     return '<article><h3>'+c.name+'</h3><small>'+c.place+' · '+c.when+'</small><p class="when">'+
       chance(c.first,c.seen===state.elapsed,state.elapsed)+'</p>'+(c.seen!==undefined?action:'')+'</article>'
   }).join('')
-  const indices=state.surveys.map((_,i)=>i).reverse()
-  if(state.built.chartroom!==undefined) indices.push(...Object.keys(plates).filter(key=>hasSheet(state,key)))
+  const indices=surveySheets(state)
   const index=indices.includes(selected)?selected:indices[0]
   const wall=state.built.chartroom===undefined || !indices.length ? '' : chartroom?
     button('hang',state.wall.includes(index)?'Von der Wand nehmen':'In der Kartenstube aufhängen'):
     button('visit-wall','Zur Bilderwand in der Kartenstube')
   return '<div class="lead"><h3>An der zweiten Küste</h3><p>Für jedes Inseljahr ist ein Blatt frei. Soll ich vom Steg aus zeichnen oder vom Fenster der Stube? Ich kann mir Zeit lassen. Beide Motive bleiben zur Wahl, bis ich eines davon zeichne.</p></div>'+
     cards+button('album','Zum Sammelbuch')+(indices.length?'<h3>Küstenskizzen</h3>':'')+
-    surveyShelf(state,indices,selected)+wall
+    surveyShelf(state,indices,selected,article)+wall
 }
 
 export function albumDrawing(key) {

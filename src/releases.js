@@ -1,6 +1,26 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.38.14',
+    title: 'Bis zur letzten Zeile',
+    story: 'Den langen Brief vom Deich habe ich heute Stück für Stück unter der Öllampe hindurchgezogen. Erst als ich auch die letzten Zeilen über die kleine Feder gelesen hatte, legte ich das Blatt zu den übrigen Briefen.',
+  },
+  {
+    version: '0.38.13',
+    title: 'Am Rand der Zeichnung',
+    story: 'Unter der Skizze vom Felsbogen habe ich heute meine alten Zeilen über die drei grünen Lichter gelesen. Als ich später das Tagebuch aufschlug, war die kleine goldene Feder auch dort verschwunden.',
+  },
+  {
+    version: '0.38.12',
+    title: 'Die kleine Raute',
+    story: 'Bei der ersten Ebbe sah ich die kleine goldene Raute schon an meinem Tagebuch. Als ich die rosa Muschel ins Sammelbuch gelegt hatte, war auch das Zeichen fort.',
+  },
+  {
+    version: '0.38.11',
+    title: 'Eine Mulde im Sand',
+    story: 'Ich habe die rosa Muschel ins Sammelbuch gelegt. Als ich wieder zum Steg kam, stand ein Fingerbreit Wasser in der kleinen Mulde, die sie im Sand hinterlassen hatte. Ein Stück weiter glänzte noch der goldene Fächer.',
+  },
+  {
     version: '0.38.10',
     title: 'Was die Flut zurückließ',
     story: 'Als ich am Morgen zum Steg kam, war das Wasser längst gefallen. Zwischen den Pfählen schaukelte noch die Flasche vom Vorabend, und gleich daneben glänzte eine Muschel im nassen Sand.',

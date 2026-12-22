@@ -1,0 +1,22 @@
+// Show the whole text, including passages below the fold on a phone.
+export async function readEntry(page,key) {
+  const entry=page.locator('[data-entry="'+key+'"]')
+  await entry.evaluate(async el=>{
+    const book=el.closest('dialog')
+    const tabs=book.querySelector('.book-tabs')
+    const paragraphs=el.querySelectorAll('p')
+    const inset=getComputedStyle(tabs).position==='sticky' ? tabs.offsetHeight : 0
+    const bounds=book.getBoundingClientRect()
+    book.scrollTop+=paragraphs[0].getBoundingClientRect().top-bounds.top-inset-20
+    while(paragraphs[paragraphs.length-1].getBoundingClientRect().bottom>bounds.bottom-5) {
+      await new Promise(resolve=>setTimeout(resolve,1150))
+      const before=book.scrollTop
+      book.scrollTop+=Math.floor((book.clientHeight-inset)*.75)
+      if(book.scrollTop===before) break
+    }
+  })
+  await page.waitForFunction(k=>{
+    const entry=document.querySelector('[data-entry="'+k+'"]')
+    return entry && !entry.querySelector(':scope > .unread')
+  },key)
+}
