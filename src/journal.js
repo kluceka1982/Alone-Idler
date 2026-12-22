@@ -1,5 +1,5 @@
 import { calendar, fishKey, moons, seasons, species, tides, yearOf } from './game/calendar.js'
-import { album, albumStatus, collectFind, findEntries } from './game/collections.js'
+import { album, albumStatus, collectFind, findEntries, liveFind } from './game/collections.js'
 import { sketch } from './art/charts.js'
 import { sheetId, sketchCoast, surveyChoices, surveySubject } from './game/surveys.js'
 import { albumDrawing, collectionPage, surveyCard, surveyPage, surveyShelf, wonderPage } from './album.js'
@@ -183,7 +183,7 @@ function article(key,at,archive,trace,folded=false) {
   return '<article data-entry="'+key+'"><small>'+detail+date+'</small><h3>'+heading+'</h3>'+body+'</article>'
 }
 
-export function createJournal(state,{view,save,bell,fogSignal,openFeeding,relax,leisure}) {
+export function createJournal(state,{view,save,bell,fogSignal,openFeeding,relax,leisure,showMessage}) {
   const dialog=$('logbook'), records=$('records')
   const navigation=dialog.querySelector('.book-tabs')
   const tabs=navigation.querySelectorAll('[data-page]')
@@ -654,6 +654,26 @@ export function createJournal(state,{view,save,bell,fogSignal,openFeeding,relax,
   for(const tab of tabs) tab.onclick=()=>open(tab.dataset.page)
   for(const key of tools) $(key).onclick=()=>open(page===key?reading.page:key)
   for(const el of document.querySelectorAll('.clue')) el.onclick=()=>open(el.id)
+  $('world').addEventListener('click',event=>{
+    const key=event.target.dataset.discovery
+    if(!key || view.room!=='coast' || story()[key]!==undefined) return
+    // A tide can turn between frames. Only the books can recover an old trace.
+    const date=calendar(state.elapsed)
+    const find=liveFind(state,key,date)
+    if(find) {
+      if(!collectFind(state,key,false)) return
+      showMessage('Sammelbuch · '+find.name)
+    } else {
+      const step=nextStep(state)
+      if(step?.key!==key || !step.matches(date)) return
+      // The gate still needs an answer. Early sightings show the waiting hint.
+      if(step.other || !investigate(state,key,false)) return open('diary',false)
+      state.journal.inside=false
+      showMessage('Tagebuch · '+entries[key][4])
+    }
+    save()
+    refresh()
+  })
   $('chart-table').onclick=()=>open('chart-table')
   $('wall-papers').onclick=()=>open('surveys',false)
   $('wall-books').onclick=()=>readVolume(state.workshop.bound.at(-1))

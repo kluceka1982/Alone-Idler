@@ -200,7 +200,34 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
   showBedroom(startBedroom)
   if(state?.chartroom) showChartroom(true,false)
   apply()
-  function positionDoor({x,y},{w,h,horizon,layout}) {
+  // Keep the same button through camera movement and the bobbing of a bottle.
+  const discoveries=new Map()
+  function positionDiscoveries(spots,{w,h}) {
+    for(const [key,button] of discoveries) {
+      if(spots.has(key)) continue
+      if(document.activeElement===button) canvas.focus({preventScroll:true})
+      button.remove()
+      discoveries.delete(key)
+    }
+    for(const [key,{title,x,y,width,height}] of spots) {
+      let button=discoveries.get(key)
+      if(!button) {
+        button=document.createElement('button')
+        button.type='button'
+        button.className='spot'
+        button.dataset.discovery=key
+        button.title=title
+        button.setAttribute('aria-label',title+' untersuchen')
+        discoveries.set(key,button)
+        world.append(button)
+      }
+      button.style.left=x/w*100+'%'
+      button.style.top=y/h*100+'%'
+      button.style.width=width/w*100+'%'
+      button.style.height=height/h*100+'%'
+    }
+  }
+  function positionDoor({x,y,date},{w,h,horizon,layout}) {
     function spot(id,dx,dy,width,height) {
       const style=$(id).style
       style.left=(x+dx)/w*100+'%'
@@ -217,7 +244,11 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
     spot('klippen',layout.camp.x+11,layout.camp.y-4,51,29)
     spot('waldweg',layout.clearing.x+6,layout.clearing.y+3,34,21)
     spot('to-cliffs',layout.sign.x,layout.sign.y,29,25)
-    spot('garten',layout.garden.x,6,layout.garden.width,27)
+    // Keep the leisure action on the bed frame or glass above the flower row.
+    const picking=discoveries.has('herb') || discoveries.has('bloom'+date.season)
+    const gap=Math.max(12,14*h/Math.max(1,viewHeight))
+    const gardenY=state.plot===2 || gap>14 ? 8-Math.max(15,gap) : 8+gap
+    spot('garten',layout.garden.x,picking?gardenY:6,layout.garden.width,picking?16:27)
     // Let the two touch targets grow away from the threshold they share.
     const minTap=Math.max(24,Math.min(34,viewHeight*.1))*h/Math.max(1,viewHeight)
     const entrance=Math.max(29,minTap), porch=Math.max(20,minTap)
@@ -274,7 +305,7 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
     return [Math.round(left),Math.round(top),Math.round(w/zoom),Math.round(h/zoom)]
   }
   return {
-    positionDoor,positionWool,arrange,visibleArea,showCoast,showBay,showCliffs,
+    positionDoor,positionDiscoveries,positionWool,arrange,visibleArea,showCoast,showBay,showCliffs,
     showShip(){ showCliffs(); shipSince=state.elapsed },
     get shipSince(){return shipSince},
     get skyInset(){

@@ -4,14 +4,47 @@ import { archX } from './anchors.js'
 
 const ink = '#152235'
 
+// Reflect the light off the rim, leaving the colour of the shell visible.
+export function discoveryGlints(p,spots,{time,motion}) {
+  if(!spots.size) return
+  const {ctx,rect,glow}=p
+  ctx.save()
+  for(const [key,spot] of spots) {
+    const {x,y,shell,glintX=x-4,glintY=y-4}=spot
+    // Keep neighbouring finds out of sync without following camera movement.
+    const phase=time*2.2+key.charCodeAt(0)*2.4+key.charCodeAt(1)*.4
+    const pulse=motion ? (.5+.5*Math.cos(phase))**3 : .65
+    const small=shell || spot.flower
+    ctx.globalAlpha=(small ? .42 : .25)+.55*pulse
+    if(spot.flower) glow(glintX,glintY,6,'#6d3029bc')
+    glow(glintX,glintY,small?8:6,'#ffd072b0')
+    const r=small?3:2
+    const stroke=p.fine ? .75 : 1
+    rect('#ffe398ce',glintX-r,glintY,2*r+stroke,stroke)
+    rect('#fff4cae0',glintX,glintY-r-1,stroke,2*r+2+stroke)
+    if(p.fine) rect('#fffef3',glintX-.5,glintY-.5,1.75,1.75)
+    else rect('#fffef3',glintX,glintY)
+    if(shell) {
+      ctx.globalAlpha=motion ? .15+.65*(.5+.5*Math.cos(phase-1.6))**4 : .5
+      rect('#fff4ca',x+4,y-2)
+    }
+  }
+  ctx.restore()
+}
+
 // Draw in the shared sky/water plane so the same discoveries reach the window.
-export function west(p, {w,horizon}, {date}, j) {
+export function west(p, {w,horizon}, {date}, j, spots) {
   const {rect, line, oval, poly, glow} = p
   const x = archX(w)
   const stars = date.phase === 1 ? patterns.ladder : date.phase === 3 ? patterns.keel :
     date.phase === 2 ? constellations[date.season] : null
   if (stars && date.night && j.scope !== undefined) {
     const y = horizon - 83
+    const key=date.phase===1?'ladder':date.phase===3?'keel':'sky'+date.season
+    if(j[key]===undefined && (key!=='keel' || j.ladder!==undefined)) {
+      spots?.set(key,{title:'Sternbild',x:x-8,y:y+9,width:38,height:25,
+        glintX:x-23+stars[0][0],glintY:y+stars[0][1]})
+    }
     for (const [dx,dy] of stars) {
       const left = x - 23 + dx, top = y + dy
       glow(left,top,6,'#ffe7ac99')
@@ -28,6 +61,7 @@ export function west(p, {w,horizon}, {date}, j) {
   if (j.echo === undefined || (date.tide !== 2 && j.ruins === undefined)) return
   const base = horizon + 34 + date.drop
   const top = horizon + 15
+  if(j.ruins===undefined) spots?.set('ruins',{title:'Westtor',x,y:(top+base)/2,width:40,height:30,glintX:x,glintY:top-2})
   oval('#233553',x,base,30,2)
   for (const side of [-1,1]) {
     const foot = x + side*10
@@ -68,16 +102,16 @@ export function west(p, {w,horizon}, {date}, j) {
   }
 }
 
-export function strand(p, world, {date, time}, j) {
+export function strand(p, world, {date, time}, j, spots) {
   const {rect, oval, line} = p
   const grid=p.fine??p
   const x = world.x + world.layout.end, y = world.y + world.layout.waterline
   if (j.cup !== undefined && j.bottle === undefined && date.tide === 0) {
-    bottle(p,x-10,y+Math.round(Math.sin(time*2)))
+    bottle(p,x-10,y+Math.round(Math.sin(time*2)),spots,'bottle')
   }
   if (j.bottle!==undefined && date.tide===0 && j['post'+date.season]===undefined) {
     const top=y+Math.round(Math.sin(time*2))
-    bottle(p,x-19,top)
+    bottle(p,x-19,top,spots,'post'+date.season)
     rect(['#e4ad55','#bd5247','#997ab1','#76aacf'][date.season],x-23,top-13,9,2)
     if(p.fine) {
       rect('#ffecb6',x-22.75,top-13,7.25,.5)
@@ -86,6 +120,7 @@ export function strand(p, world, {date, time}, j) {
   }
   const beach=j['beach'+date.season]!==undefined
   if (date.tide===1 && j.fish!==undefined && !beach) {
+    spots?.set('beach'+date.season,{title:'Muschel im Watt',x:x-24,y:y+4,width:22,height:18,shell:true})
     grid.oval('#283047',x-24,y+6,10,3)
     grid.oval(['#ffb394','#7799c0','#e69462','#fff4d5'][date.season],x-24,y+4,5,3)
     grid.line('#fff0c1',x-27,y+4,x-24,y+2,p.fine ? .5 : 1)
@@ -94,7 +129,9 @@ export function strand(p, world, {date, time}, j) {
     }
   }
   if (date.tide !== 2) return
-  for (const [dx,dy,r] of [[-13,5,11],[-26,9,6],[9,9,10]]) {
+  // Leave the rare shell and its rock clear of the exposed steps.
+  const rock=j.copies===undefined?9:24
+  for (const [dx,dy,r] of [[-13,5,11],[-26,9,6],[rock,9,10]]) {
     if(p.fine) {
       const {oval,line,rect}=grid
       const a=x+dx,b=y+dy
@@ -114,21 +151,26 @@ export function strand(p, world, {date, time}, j) {
     rect('#b9dae0',x+dx-r,y+dy+4,r+5)
   }
   if (j.bottle !== undefined && j.shell === undefined) {
+    spots?.set('shell',{title:'Weiße Muschel',x:x-14,y,width:20,height:18,shell:true})
     oval('#f5dfb2',x-14,y,4,3)
     if(p.fine) for(let i=-3;i<=3;i++) {
       line(i%2?'#bd8468':'#fff4d1',x-14,y+2,x-14+i,y-2.75+Math.abs(i)*.5,.5)
     } else for (const dx of [-3,0,3]) line('#b47e60',x-14,y+2,x-14+dx,y-2)
   }
   if (date.phase===3 && beach && j['rare'+date.season]===undefined) {
-    oval('#743b32',x+9,y+8,7,3)
-    for (const dx of [-5,-3,0,3,5]) line('#ffe3a2',x+9,y+10,x+9+dx,y+4)
-    rect('#fff8d5',x+8,y+5,3,2)
+    const left=x+rock
+    spots?.set('rare'+date.season,{title:'Seltene Muschel',x:left,y:y+7,width:22,height:18,shell:true})
+    oval('#743b32',left,y+8,7,3)
+    for (const dx of [-5,-3,0,3,5]) line('#ffe3a2',left,y+10,left+dx,y+4)
+    rect('#fff8d5',left-1,y+5,3,2)
     if(p.fine) for(let i=-5;i<=5;i+=2) {
-      line('#ffbc65',x+9,y+10,x+9+i,y+5,.5)
-      oval('#fff1bd',x+9+i,y+5,.75,.5)
+      line('#ffbc65',left,y+10,left+i,y+5,.5)
+      oval('#fff1bd',left+i,y+5,.75,.5)
     }
   }
   if (j.copies === undefined) return
+  if(j.rubbing===undefined) spots?.set(j.steps===undefined?'steps':'rubbing',
+    {title:'Steintreppe',x:x-5,y,width:34,height:19})
   for (let i=0;i<3;i++) {
     const left = x-9-i*6, top = y-8+i*5
     rect(ink,left,top,21,7)
@@ -156,7 +198,8 @@ export function strand(p, world, {date, time}, j) {
   rect('#c4dee4',x-25,y+9,26,p.fine ? .5 : 1)
 }
 
-function bottle(p,x,y) {
+function bottle(p,x,y,spots,key) {
+  spots?.set(key,{title:'Flaschenpost',x,y:y-8,width:18,height:24})
   const {rect,oval}=p.fine??p
   oval(ink,x,y-6,5,7)
   rect(ink,x-3,y-17,7,10)

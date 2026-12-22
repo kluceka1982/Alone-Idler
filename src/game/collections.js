@@ -126,15 +126,25 @@ export function completePage(j,season) {
 
 // The saved dates of prerequisites are the starting point, including those
 // from old saves. A trace never advances the following search by itself.
-export function firstTrace(j,find,built) {
-  if (find.id==='bee') return built?.hive===undefined ? undefined : nextWindow(built.hive,find.matches)
+function searchStart(j,find,built) {
+  if (find.id==='bee') return built?.hive
+  if (find.id==='bloom' && originalFlower(j,find.season)) return
   if (find.id==='fish' || find.needs.some(k=>j[k]===undefined)) return
-  const start=Math.max(...find.needs.map(k=>j[k]))
-  return nextWindow(start,find.matches)
+  return Math.max(...find.needs.map(k=>j[k]))
+}
+
+export function firstTrace(j,find,built) {
+  const start=searchStart(j,find,built)
+  if(start!==undefined) return nextWindow(start,find.matches)
+}
+
+// The scene shows only today's finds. Avoid searching past windows on every frame.
+export function liveFind(state,key,date) {
+  const find=byKey[key], j=state.journal??{}
+  if(find && j[key]===undefined && find.matches(date) && searchStart(j,find,state.built)<=state.elapsed) return find
 }
 
 function seenAt(j,find,at,built) {
-  if (find.id==='bloom' && originalFlower(j,find.season)) return
   const first=firstTrace(j,find,built)
   if (first<=at) return find.matches(calendar(at)) ? at : first
 }

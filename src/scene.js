@@ -1,13 +1,13 @@
 import { signalLayout } from './art/anchors.js'
 import { buildingPlot, crafting } from './game/construction.js'
 import { drawSites, phase, woodShelter } from './art/construction.js'
-import { drawTerrace } from './art/terrace.js'
+import { drawTerrace, terraceDiscoveries } from './art/terrace.js'
 import { drawBay, drawLanding } from './art/bay.js'
 import { chartLayout, drawChartroom } from './art/chartroom.js'
 import { drawCliffs } from './art/cliffs.js'
 import { signals } from './game/watch.js'
 import { calendar } from './game/calendar.js'
-import { strand, west } from './art/discoveries.js'
+import { discoveryGlints, strand, west } from './art/discoveries.js'
 import { passingBoat, shipping } from './art/shipping.js'
 import { roomLayout } from './art/study.js'
 import { createInterior } from './art/interior.js'
@@ -49,6 +49,7 @@ export async function createScene(canvas, state, controls, ambience, observe, le
   const weatherCache={}
   const fireflies = createFireflies()
   const frame = createSceneFrame()
+  const discoveries = new Map()
   const particleStep = createParticleStep()
   document.addEventListener('visibilitychange',()=>particleStep(0))
   const stepCat = createIslandCat(calendar(state.elapsed).day)
@@ -296,7 +297,6 @@ export async function createScene(canvas, state, controls, ambience, observe, le
     const active=showIsland(resolution,current)
     if(upstairs) bedroom.showDetail(resolution)
     else if(inside && !chartroom) room.showDetail(resolution)
-    if (!inside) controls.positionDoor(current,world)
     const {ray,glow}=beacon(resolution)
     glow.position.set(current.lampX,current.lampY)
     placeBeam(ray,light)
@@ -352,7 +352,8 @@ export async function createScene(canvas, state, controls, ambience, observe, le
     baskingSeal(sea,world,current)
     drawWonder(sea,world,current)
     driftLeaves(sea,world,current,false)
-    west(sea,world,current,journal)
+    discoveries.clear()
+    west(sea,world,current,journal,inside?undefined:discoveries)
     if (state.buoys || state.provisions) shipping(sea,world,current,state)
     if (pose.action==='binoculars') passingBoat(sea,world,current,pose.passage)
     bayFog(sea,world,picture)
@@ -398,7 +399,10 @@ export async function createScene(canvas, state, controls, ambience, observe, le
       seasonalShore(front,world,current,state.plot===1 || pose.action==='blossoms')
       driftwood(front,world,current)
       driftLeaves(front,world,current,true)
-      strand(front,world,current,journal)
+      strand(front,world,current,journal,discoveries)
+      terraceDiscoveries(state,world.layout,current,discoveries)
+      controls.positionDiscoveries(discoveries,world)
+      controls.positionDoor(current,world)
       winterShore(front,world,current,tracks)
       drawTerrace(front,state,world.layout,picture)
       drawLanding(front,state,world.layout,picture,leisure.scene)
@@ -449,6 +453,7 @@ export async function createScene(canvas, state, controls, ambience, observe, le
       fireflies(front,world,time,brightness,cutter.visible ? pose : null)
       drawRain(front,world,picture,2)
       drawSnow(front,world,picture,2)
+      if(!diorama.active) discoveryGlints(front,discoveries,current)
       foreground.texture.source.update()
     }
     const {wonder}=current

@@ -153,6 +153,7 @@ export function setupDiorama(state,view,leisure,save) {
   })
   return {
     refresh,step,
+    get active(){return !!camera},
     get following(){return !!camera && state.diorama?.camera==='follow'},
     get roaming(){return !!camera && ['rare','follow'].includes(state.diorama?.camera)},
   }

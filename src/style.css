@@ -167,8 +167,10 @@ header #update {
 }
 #door { position: absolute; transform: translate(-50%,-50%); min-width: 32px; min-height: 36px }
 /* Fixed minima would put the porch over the door on a short coast. */
-#world :is(.spot,#door) { min-height:clamp(24px,10%,34px) }
+#world .spot, #world #door { min-height:clamp(24px,10%,34px) }
 #world .spot { min-width:clamp(32px,6%,44px) }
+#world .spot[data-discovery] { min-width:24px; min-height:24px }
+#world [data-discovery]::after { left:0 }
 #world :is(#waldweg,#kiefern,#to-cliffs) { min-height:clamp(24px,10%,29px) }
 #entry :is(#schoner,#platte,#staffelei,#cup) { min-width:clamp(30px,8%,44px); min-height:clamp(26px,11%,36px) }
 .spot::after { pointer-events:none }

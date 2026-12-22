@@ -75,7 +75,7 @@ export function createUI(state, actions) {
   $('#journal').insertAdjacentHTML('afterbegin',glyph('book'))
   $('#about').insertAdjacentHTML('afterbegin', glyph('info'))
   $('#about').onclick = () => $('#project').showModal()
-  const { refresh: refreshJournal, readVolume } = createJournal(state,{...actions,openFeeding:()=>openStock('fish')})
+  const { refresh: refreshJournal, readVolume } = createJournal(state,{...actions,showMessage,openFeeding:()=>openStock('fish')})
   const shop = createWorkshop(state,actions,prices,readVolume,timerText)
   $('#to-bedroom').insertAdjacentHTML('afterbegin',glyph('moon'))
   $('#bed-bench').insertAdjacentHTML('afterbegin',glyph('hammer'))

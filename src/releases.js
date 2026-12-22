@@ -1,6 +1,21 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.38.5',
+    title: 'Am Flugloch',
+    story: 'Auf einer Blüte im Beet glitzerte ein heller Punkt. Ich folgte einer Biene bis zum Stock und sah am Flugloch noch einmal das kleine Licht. Für beide habe ich eine Stelle im Sammelbuch gefunden.',
+  },
+  {
+    version: '0.38.4',
+    title: 'Ein Schimmer im Watt',
+    story: 'Zwischen den nassen Steinen am Steg sah ich einen feinen goldenen Schimmer. Erst als ich mich bückte, erkannte ich den gerippten Rand einer winzigen Muschel.',
+  },
+  {
+    version: '0.38.3',
+    title: 'Am letzten Pfahl',
+    story: 'Heute Morgen habe ich vom Steg aus eine rosa Muschel im Watt entdeckt und gleich aufgehoben. Als am Abend die Flut eine Flasche an den letzten Pfahl trieb, brauchte ich nur noch die Hand danach auszustrecken.',
+  },
+  {
     version: '0.38.2',
     title: 'Die Fugen im Turm',
     story: 'Schon vom Wasser aus kann ich im Abendlicht die schmalen Fugen zwischen den Steinen des Turms erkennen. Bevor meine Wache beginnt, blättere ich noch einmal im alten Insellogbuch.',

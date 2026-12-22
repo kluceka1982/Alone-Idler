@@ -5,6 +5,7 @@ import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 import { glyph } from '../src/art/icons.js'
 import { DAY } from '../src/game/calendar.js'
+import { projects } from '../src/game/construction.js'
 import { newGame } from '../src/game/state.js'
 import { trialWatch } from '../src/game/watch.js'
 
@@ -15,12 +16,77 @@ save.levels.pier=1
 Object.assign(save.journal,{glass:150000,shore:150000,cat:150000,return:150000,cup:150000})
 const server=await createServer({server:{host:'127.0.0.1',port:0,watch:null,hmr:false}})
 await server.listen()
+async function checkDiscoveries(browser,options) {
+  const page=await browser.newPage(options)
+  page.setDefaultTimeout(12000)
+  const press=selector=>options.hasTouch?page.tap(selector):page.click(selector)
+  const garden=options.hasTouch?{plot:1,store:3,oil:18}:{}
+  await page.addInitScript(data=>{
+    const key='licht-ueber-der-see:v1:trial'
+    if(!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify(data))
+    const now=Number(sessionStorage.getItem('now')??150000)
+    Date.now=()=>now
+  },{...save,...garden,jobs:{hive:save.elapsed+projects.hive.duration}})
+  const current=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('licht-ueber-der-see:v1:trial')))
+  async function visit(now) {
+    await page.evaluate(time=>sessionStorage.setItem('now',time),now)
+    await page.reload()
+  }
+  async function collect(key) {
+    const selector='[data-discovery="'+key+'"]'
+    await press(selector)
+    await page.waitForSelector(selector,{state:'detached'})
+    const state=await current()
+    assert.equal(state.journal[key],state.elapsed)
+    assert.ok(await page.isHidden('#logbook'))
+    assert.ok(await page.isVisible('#toast'))
+  }
+  await page.goto(server.resolvedUrls.local[0]+'?wache=flut')
+  await press('#exit')
+  await press('[data-discovery=bottle]')
+  assert.match(await page.textContent('#records .lead'),/ersten Fisch/)
+  assert.equal((await current()).journal.bottle,undefined)
+  await visit(158000)
+  await collect('bottle')
+  await collect('post0')
+  await visit(DAY-17.5*60000) // Day 2, 02:00
+  await press('#plus')
+  // Pan the magnified shore into view above the control panel.
+  for(let i=0;i<4;i++) await page.press('#scene','ArrowDown')
+  await page.press('#scene','ArrowLeft')
+  await collect('beach0')
+  await visit(3*DAY-10*60000) // Day 4, full moon at low tide
+  await page.waitForSelector('[data-discovery=rare0]')
+  await collect('shell')
+  await collect('rare0')
+  await collect('herb')
+  await page.reload()
+  await press('#journal')
+  await press('[data-page=album]')
+  for(const key of ['beach0','rare0','post0','herb']) assert.ok(await page.isVisible('[data-preview="'+key+'"]'))
+  assert.ok((await current()).journal.shell)
+  await visit(8*DAY-5.5*60000) // Day 9, summer at 14:00, hive finished
+  await page.waitForSelector('[data-discovery=bloom1]')
+  await press('#garten')
+  assert.ok(await page.isVisible('[data-break=blossoms]'))
+  await page.keyboard.press('Escape')
+  await collect('bee1')
+  await collect('bloom1')
+  await page.reload()
+  await press('#journal')
+  await press('[data-page=album]')
+  await press('[data-action=season-1]')
+  for(const key of ['bloom1','bee1']) assert.ok(await page.isVisible('[data-preview="'+key+'"]'))
+  await page.close()
+}
 let browser
 try {
   browser=await chromium.launch({channel:'chrome'})
   for (const [width,height] of [[1440,900],[320,568]]) {
     const mobile=width<500
-    const page=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile})
+    const options={viewport:{width,height},isMobile:mobile,hasTouch:mobile}
+    await checkDiscoveries(browser,options)
+    const page=await browser.newPage(options)
     page.setDefaultTimeout(12000)
     const errors=[]
     page.on('pageerror',e=>errors.push(e.message))

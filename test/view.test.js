@@ -6,6 +6,119 @@ import { skyLayout } from '../src/art/cliffs.js'
 import { constellations } from '../src/game/cliffs.js'
 import { bayLayout, oarPose } from '../src/art/bay.js'
 import { chartLayout } from '../src/art/chartroom.js'
+import { discoveryGlints, strand, west } from '../src/art/discoveries.js'
+import { terraceDiscoveries } from '../src/art/terrace.js'
+import { calendar, DAY } from '../src/game/calendar.js'
+import { collectFind } from '../src/game/collections.js'
+import { investigate } from '../src/game/chapters.js'
+
+function terraceSpots(s) {
+  const {layout,horizon}=viewport(320,482,1)
+  const spots=new Map()
+  terraceDiscoveries(s,layout,{x:layout.centre,y:horizon,date:calendar(s.elapsed)},spots)
+  return spots
+}
+
+test('garden discoveries respect chapter III, its pressed flower and the current flood tide',()=>{
+  const s={plot:1,built:{},journal:{cup:0,bottle:0,shell:0},elapsed:DAY}
+  assert.equal(terraceSpots(s).size,0)
+  s.trial=true
+  assert.deepEqual([...terraceSpots(s).keys()],['herb'])
+  assert.ok(investigate(s,'herb',false))
+  s.elapsed=2*DAY-6*60000 // Spring, 13:30
+  assert.equal(terraceSpots(s).size,0)
+  s.plot=2
+  s.elapsed=5*DAY-6.5*60000 // Summer, 13:00
+  assert.equal(terraceSpots({...s,elapsed:s.elapsed-1}).size,0)
+  assert.deepEqual([...terraceSpots(s).keys()],['bloom1'])
+  assert.equal(terraceSpots({...s,elapsed:s.elapsed+6*60000}).size,0)
+  assert.ok(collectFind(s,'bloom1',false))
+  assert.equal(terraceSpots(s).size,0)
+})
+
+test('only a finished hive offers a daytime observation, once per season including winter',()=>{
+  const s={plot:1,built:{},jobs:{hive:2*DAY},elapsed:DAY-5*60000}
+  assert.equal(terraceSpots(s).size,0)
+  s.built.hive=2*DAY
+  for(let season=0;season<4;season++) {
+    s.elapsed=(3+season*5)*DAY-12.5*60000 // 07:00
+    const key='bee'+season
+    assert.equal(terraceSpots({...s,elapsed:s.elapsed-1}).size,0)
+    assert.deepEqual([...terraceSpots(s).keys()],[key])
+    assert.equal(terraceSpots({...s,elapsed:s.elapsed+12*60000}).size,0)
+    assert.ok(collectFind(s,key,false))
+    assert.equal(terraceSpots(s).size,0)
+  }
+})
+
+function coastSpots(journal,date,time=0) {
+  const view=viewport(320,482,1)
+  const world={...view,x:view.layout.centre,y:view.horizon}
+  const pixels={rect(){},oval(){},line(){},glow(){},poly(){}}
+  const spots=new Map()
+  west(pixels,world,{date},journal,spots)
+  strand(pixels,world,{date,time},journal,spots)
+  return spots
+}
+
+test('shell glints pulse independently, stay still without motion and leave with the find',()=>{
+  const low={tide:2,season:0,phase:3}
+  const j={bottle:0,beach0:0}
+  function glints(time,motion) {
+    const lights=[]
+    const ctx={save(){},restore(){}}
+    const pixels={ctx,rect(){},glow(x,y){lights.push({x,y,alpha:ctx.globalAlpha})}}
+    discoveryGlints(pixels,coastSpots(j,low),{time,motion})
+    return lights
+  }
+  const [white,rare]=glints(0,true)
+  assert.notEqual(white.alpha,rare.alpha)
+  assert.notDeepEqual(glints(0,true),glints(1,true))
+  assert.deepEqual(glints(0,false),glints(1,false))
+  j.shell=1
+  assert.deepEqual(glints(0,true),[rare])
+  j.rare0=2
+  assert.deepEqual(glints(0,true),[])
+})
+
+test('the floating target follows the cork and disappears with the tide',()=>{
+  const j={cup:0}
+  const high={season:2,tide:0}
+  const first=coastSpots(j,high).get('bottle')
+  assert.equal(coastSpots(j,high,Math.PI/4).get('bottle').y,first.y+1)
+  assert.equal(coastSpots(j,{...high,tide:1}).size,0)
+  j.bottle=1
+  assert.deepEqual([...coastSpots(j,high).keys()],['post2'])
+  j.post2=2
+  assert.equal(coastSpots(j,high).size,0)
+})
+
+test('the rare shell stays separately reachable through both steps of the investigation',()=>{
+  const j={copies:0,shell:0,beach1:0}
+  const low={tide:2,season:1,phase:3}
+  for(const key of ['steps','rubbing']) {
+    const spots=coastSpots(j,low)
+    const stairs=spots.get(key), shell=spots.get('rare1')
+    assert.ok(stairs.x+stairs.width/2<shell.x-shell.width/2)
+    j[key]=1
+  }
+  assert.deepEqual([...coastSpots(j,low).keys()],['rare1'])
+})
+
+test('only outstanding night observations and the unsolved low-tide gate are interactive',()=>{
+  const j={scope:0}
+  const night={night:true,tide:0,season:3}
+  assert.equal(coastSpots(j,{...night,phase:3}).size,0)
+  for(const [phase,key] of [[1,'ladder'],[2,'sky3'],[3,'keel']]) {
+    assert.deepEqual([...coastSpots(j,{...night,phase}).keys()],[key])
+    j[key]=1
+    assert.equal(coastSpots(j,{...night,phase}).size,0)
+  }
+  j.echo=2
+  assert.deepEqual([...coastSpots(j,{tide:2,drop:6}).keys()],['ruins'])
+  j.ruins=3
+  assert.equal(coastSpots(j,{tide:2,drop:6}).size,0)
+})
 
 test('the hand stays on the inboard shaft throughout the stroke', () => {
   for(let i=0;i<48;i++) {
