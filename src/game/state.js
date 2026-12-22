@@ -1,13 +1,17 @@
 import { validBuilds } from './construction.js'
-import { MAX_STORE, oilCapacity, plots, services, SERVICE_SHIFT } from './supplies.js'
-import { DAY } from './calendar.js'
+import { depotLimits } from './bay.js'
+import { cliffsOpen } from './cliffs.js'
+import { MAX_STORE, oilCapacity, plots, services, SERVICE_SHIFT, validSmoke } from './supplies.js'
+import { calendar, DAY } from './calendar.js'
 import { restoreJournal, trialWatch } from './watch.js'
 import { restoreWonderRequests } from './wonders.js'
 import { tasks, MAX_LEVEL, isFull, limits } from './rules.js'
+import { pieces } from './recipes.js'
 import { validWorkshop } from './workshop.js'
-import { validSurveys } from './surveys.js'
+import { hasSheet, validSurveys } from './surveys.js'
 import { readingState } from './reading.js'
 import { restDefaults, validRest } from './rest.js'
+import { newer } from '../updates.js'
 import { releases } from '../releases.js'
 import { dioramaOptions } from './diorama.js'
 import { timeOptions } from './time.js'
@@ -27,6 +31,15 @@ export function migrate(data) {
   if (data.campfire === undefined) data = { ...data, campfire: 0 }
   // Older watches used a single deadline for the garden or greenhouse.
   const { readyAt, ...save } = data
+  // Only observations already in an older backup may use the former pacing.
+  // Keep the cutoff when this watch is exported again on the current version.
+  if (data.journal?.cup !== undefined && newer('0.31.1',data.gameVersion ?? '0.0.0')) {
+    save.legacyChaptersUntil ??= data.elapsed
+  }
+  const {depart,islandView,homecoming}=data.journal??{}
+  if ((islandView-depart<DAY/4 || homecoming-islandView<DAY/4) && newer('0.36.0',data.gameVersion ?? '0.0.0')) {
+    save.legacyVoyageUntil ??= homecoming ?? islandView
+  }
   if (readyAt != null) {
     if (!plots[data.plot] || Object.keys(data.jobs ?? {}).length) return null
     save.jobs = { [plots[data.plot]]:readyAt }
@@ -34,7 +47,8 @@ export function migrate(data) {
   return data.schema === base.schema ? { ...constructionDefaults(), ...restDefaults, bedroom:false, gameVersion:'0.0.0', ...save, ...timeOptions(data) } : null
 }
 
-const constructionDefaults = () => ({ jobs:{}, built:{}, queued:null, rainWater:0 })
+const constructionDefaults = () => ({ jobs:{}, built:{}, queued:null, alternateWork:false, rainWater:0, watered:0, smoked:0, smokeUntil:0,
+  depot:{wood:0,fish:0}, chartroom:false, wall:[], boatFishing:false, bay:false, cliffs:false })
 
 export function newGame(now) {
   return {
@@ -59,18 +73,27 @@ function valid(data) {
     const sailed = trips * DAY + underway
     if (sailed > data.elapsed || (sailed + remaining) % SERVICE_SHIFT !== 0) return false
   }
+  if (!data.depot || !Object.keys(depotLimits).every(k=>integer(data.depot[k]) &&
+      data.depot[k]<=(data.built.depot===undefined?0:depotLimits[k]))) return false
+  if (typeof data.cliffs!=='boolean' || (data.cliffs && (!cliffsOpen(data) || data.bay)) ||
+      typeof data.bay!=='boolean' || (data.bay && data.built.landing===undefined) ||
+      typeof data.boatFishing!=='boolean' || (data.boatFishing && (data.built.rowboat===undefined || data.task!=='fish'))) return false
   return ['savedAt', 'elapsed', 'cycle', 'wood', 'fish', 'coins', 'light', 'progress', 'campfire']
     .every(k => integer(data[k])) && data.light <= limits.light && data.cycle < 10000
     && ['axe', 'pier', 'lens'].every(k => integer(data.levels?.[k]) && data.levels[k] <= MAX_LEVEL)
-    && validBuilds(data)
-    && typeof data.sound === 'boolean'
+    && (data.legacyChaptersUntil===undefined || (integer(data.legacyChaptersUntil) && data.legacyChaptersUntil<=data.elapsed))
+    && (data.legacyVoyageUntil===undefined || (integer(data.legacyVoyageUntil) && data.legacyVoyageUntil<=data.elapsed))
+    && validBuilds(data) && validSmoke(data)
+    && integer(data.watered) && (!data.watered || (data.watered>data.built.herbs &&
+      data.watered<=data.elapsed && calendar(data.watered).hours===7))
+    && typeof data.sound === 'boolean' && typeof data.alternateWork === 'boolean'
     && typeof data.bedroom === 'boolean' && validRest(data)
     && (data.task === null ? data.progress === 0 :
       typeof data.task === 'string' && Object.hasOwn(tasks, data.task) && data.progress < tasks[data.task].seconds * 1000)
 }
 
 export function exportProgress(state, trial) {
-  const { sound, motion, lightning, nightMode, autoLeisure, manualLeisure, diorama, volumes, ...progress } = state
+  const { sound, motion, lightning, nightMode, autoLeisure, manualLeisure, diorama, volumes, trial:preview, ...progress } = state
   return JSON.stringify({ format: 'alone-v1', trial, progress })
 }
 
@@ -83,6 +106,9 @@ export function importProgress(text, trial) {
   for (const key of Object.keys(progress)) {
     if (key !== 'sound' && key !== 'levels') progress[key] = data[key]
   }
+  if (data.legacyChaptersUntil!==undefined) progress.legacyChaptersUntil=data.legacyChaptersUntil
+  if (data.legacyVoyageUntil!==undefined) progress.legacyVoyageUntil=data.legacyVoyageUntil
+  if (trial) progress.trial=true
   for (const key of Object.keys(progress.levels)) progress.levels[key] = data.levels[key]
   if (data.reading !== undefined) progress.reading = readingState(data.reading)
   if (data.journal !== undefined) {
@@ -91,13 +117,20 @@ export function importProgress(text, trial) {
     restoreJournal(progress)
     if (Object.keys(data.journal).some(key => progress.journal[key] !== data.journal[key])) return null
   }
+  if(typeof progress.chartroom!=='boolean' || !Array.isArray(progress.wall) ||
+     (progress.chartroom || progress.wall.length) && progress.built.chartroom===undefined ||
+     progress.chartroom && (!progress.journal?.inside || progress.bedroom) ||
+     !Array.isArray(progress.surveys) || new Set(progress.wall).size!==progress.wall.length ||
+     progress.wall.some(i=>!hasSheet(progress,i))) return null
   return restoreWonderRequests(progress,data) && validSurveys(progress) && validWorkshop(progress) ? stopFullTask(progress) : null
 }
 
 export function replacement(state, now, trial, imported) {
   const fresh = imported ?? (trial ? trialWatch(newGame(now)) : newGame(now))
   const { sound, motion, volumes } = state
-  const result = { ...fresh, savedAt: now, sound, motion, volumes }
+  // The next load credits the absence. A clock ahead of this device must not stall play.
+  const savedAt = fresh.sharedTime || fresh.paused ? now : Math.min(fresh.savedAt, now)
+  const result = { ...fresh, savedAt, sound, motion, volumes }
   if (!imported) Object.assign(result, timeOptions({...state, paused:false}))
   if (typeof state.lightning === 'boolean') result.lightning = state.lightning
   if (typeof state.nightMode === 'boolean') result.nightMode = state.nightMode
@@ -109,6 +142,7 @@ export function replacement(state, now, trial, imported) {
 // Older saves can exceed capacity. Keep the surplus but end the task.
 function stopFullTask(state) {
   if (state.task && isFull(state, state.task)) {
+    state.boatFishing=false
     state.task = null
     state.progress = 0
   }
@@ -120,12 +154,33 @@ export function load(now,trial=false,restart=false) {
   try {
     const data = migrate(JSON.parse(localStorage.getItem(trial ? SAVE_KEY+':trial' : SAVE_KEY)))
     if (valid(data)) {
+      if (trial) data.trial=true
+      else delete data.trial
       if (data.diorama!==undefined) data.diorama = dioramaOptions(data.diorama)
       if (data.reading !== undefined) data.reading = readingState(data.reading)
       restoreJournal(data)
+      if(!cliffsOpen(data)) data.cliffs=false
+      if(data.journal?.scope===undefined) {
+        delete data.jobs.observatory
+        delete data.built.observatory
+        if(data.queued==='observatory') data.queued=null
+      }
+      if(data.journal?.coast===undefined) {
+        delete data.jobs.chartroom
+        delete data.built.chartroom
+        if(data.queued==='chartroom') data.queued=null
+      }
       restoreWonderRequests(data)
       if (!validSurveys(data)) data.surveys = []
-      if (!validWorkshop(data)) data.workshop = null
+      data.chartroom=data.chartroom===true && !!data.journal?.inside && !data.bedroom && data.built.chartroom!==undefined
+      data.wall=data.built.chartroom!==undefined && Array.isArray(data.wall)
+        ? [...new Set(data.wall.filter(i=>hasSheet(data,i)))] : []
+      if (!validWorkshop(data)) {
+        data.workshop = null
+        for(const key of pieces) delete data.jobs[key]
+        if(pieces.includes(data.queued)) data.queued=null
+        if(data.journal?.oldBooks!==undefined) restoreJournal(data)
+      }
       return stopFullTask(data)
     }
   } catch { /* Storage may be disabled or a previous save damaged. */ }

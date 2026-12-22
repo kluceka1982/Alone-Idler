@@ -4,6 +4,7 @@ import { binding, ivyLeaf, masonry4, oak, rug4, stud, window4 } from './roomMate
 import { deskJoinery, enamel, ironwork, plaid, ropeAndMap, seaChart } from './study4.js'
 import { inset } from './roomArt.js'
 import { deskDetail } from './detail.js'
+import { clearsDesk } from './detail4.js'
 import { contact } from './lighting.js'
 
 const ink='#100f19', edge='#e3a65c', brass='#a45b25', cream='#ffe59b'
@@ -33,8 +34,8 @@ export function roomLayout(w,h) {
   // beside the schooner, or one shelf below it on a narrow wall.
   const low=h<350
   return {w,h,narrow,pane,chart,station,second:right-11,desk,floor,stove,chair,book,left,right,lamp,scope,tea:left+14,
-    playerX:pane.x-(low && !narrow?61:26),playerY:floor-(low?(narrow?121:158):195),
-    easelX:narrow && h>=370?pane.x-26:w-20,
+    playerX:pane.x-(low && !narrow?Math.min(pane.x-42,Math.max(74,Math.round(w*.12))):26),playerY:floor-(low?(narrow?121:158):195),
+    easelX:narrow && h>=370?pane.x-26:w-Math.max(20,Math.round(w*.04)),
     easelY:narrow && h>=370?floor-232:floor-(narrow || low?17:0)}
 }
 
@@ -529,13 +530,13 @@ function steps(p,l) {
   }
 }
 
-export function study(l,workshop,p=surface(l.w,l.h),action) {
+export function study(l,workshop,p=surface(l.w,l.h),action,stage) {
   const rand=random(1893)
   walls(p,l,rand,workshop?.pieces.rug?.shown)
   shelves(p,l,rand)
   chart(p,l,rand)
   stove(p,l)
-  furniture(p,l,rand,workshop,action)
+  furniture(p,l,rand,workshop,action,stage)
   if(p.density===4) inset(p,deskDetail(l,action))
   steps(p,l)
   if(workshop) fittings(p,l,workshop,action)
@@ -610,7 +611,7 @@ function fishingNet({rect,oval,line,density},x,y) {
   }
 }
 
-function furniture(p,l,rand,workshop,action) {
+function furniture(p,l,rand,workshop,action,stage) {
   const {left,right,desk,floor,chair,book,scope,pane,narrow}=l
   const {rect,poly,oval,line}=p
   // Telescope on the sill.
@@ -654,7 +655,7 @@ function furniture(p,l,rand,workshop,action) {
   }
   // Reed basket and a ball of wool.
   if(p.density===4) deskJoinery(p,l)
-  if(!workshop) {
+  if(!workshop && !stage) {
     const basket=right-44
     rect(ink,basket-19,floor-28,38,28)
     for(let y=0;y<8;y++) for(let i=0;i<6;i++) {
@@ -812,6 +813,7 @@ function deskItems(p,l,rand,action) {
     oval('#632e1d',tea,desk-14,5,1)
   }
   // Open log and quill.
+  if(clearsDesk(action)) return
   local(p,book,desk,()=>{
     rect('#842323',0,0,2,13)
     for(const sign of [-1,1]) {
@@ -824,7 +826,7 @@ function deskItems(p,l,rand,action) {
         rect('#f6d292',sign*rand(6,13),-6-i*2,2)
       }
     }
-    if(['write','paint','record','rigging'].includes(action)) return
+    if(action==='write') return
     rect('#091421',27,-11,12,11)
     rect('#3d3843',28,-9,4,8)
     rect('#dfad68',28,-7,1,5)

@@ -90,20 +90,33 @@ export const finds = pages.flatMap((page,season)=>page.map(([name,title,text],i)
   return {...row, key:row.id+season, name, title, text, season, needs,
     matches:c=>c.season===season && row.test(c)}
 }))
-const byKey = Object.fromEntries(finds.map(f=>[f.key,f]))
-export const findEntries = Object.fromEntries(finds.map(f=>[f.key,[f.title,f.text,f.kind,f.place,f.name]]))
+// These extra leaves never take away a glass bead earned for the original eight.
+const bees = [
+  ['Gelbe Höschen','Am Flugloch','Die erste Biene kam mit so dicken gelben Höschen heim, dass ich meinte, sie müsste am Flugloch hängen bleiben. Sie schlüpfte glatt hindurch.'],
+  ['Blütenbesuch','Von Blüte zu Blüte','Ich habe eine Biene vom Stock bis zu den rosa Blüten verfolgt. Auf dem Rückweg flog sie so dicht an meinem Ohr vorbei, dass ich den Kopf einzog.'],
+  ['Ein Tropfen Wachs','Am Deckel','Ein kleiner Wachstropfen hielt den Deckel fest. Ich habe ihn zwischen den Fingern gerollt. Noch beim Abendessen rochen meine Hände nach Honig.'],
+  ['Wintertraube','Hinter dem Holz','Heute lag Schnee auf dem Anflugbrett. Als ich das Ohr an die Wand des Kastens legte, hörte ich das leise Summen der Bienen dicht beieinander.'],
+].map(([name,title,text],season)=>({
+  id:'bee',key:'bee'+season,name,title,text,season,kind:'Bienen',place:'Bienenstock',
+  label:'Am Bienenstock nachsehen',when:'Tagsüber · 07–19 Uhr',needs:[],
+  matches:c=>c.season===season && c.hours>=7 && c.hours<19,
+}))
+const allFinds=[...finds,...bees]
+const byKey = Object.fromEntries(allFinds.map(f=>[f.key,f]))
+export const findEntries = Object.fromEntries(allFinds.map(f=>[f.key,[f.title,f.text,f.kind,f.place,f.name]]))
 
 function originalFlower(j,season) {
   return j.herb!==undefined && calendar(j.herb).season===season
 }
 
-export function album(j,season) {
+export function album(j,season,built) {
   const fish = [season*2,season*2+1].map(i=>({
     key:fishKey(i), name:species[i], id:'fish', kind:'Fische', place:'Fischersteg', season,
     when:i%2?'01–13 Uhr':'13–01 Uhr', matches:c=>c.fish===i,
   }))
   return [...fish,...finds.filter(f=>f.season===season).map(f=>
-    f.id==='bloom' && originalFlower(j,season) ? {...f,key:'herb'} : f)]
+    f.id==='bloom' && originalFlower(j,season) ? {...f,key:'herb'} : f),
+    ...(built?.hive!==undefined?[bees[season]]:[])]
 }
 
 export function completePage(j,season) {
@@ -113,36 +126,38 @@ export function completePage(j,season) {
 
 // The saved dates of prerequisites are the starting point, including those
 // from old saves. A trace never advances the following search by itself.
-export function firstTrace(j,find) {
+export function firstTrace(j,find,built) {
+  if (find.id==='bee') return built?.hive===undefined ? undefined : nextWindow(built.hive,find.matches)
   if (find.id==='fish' || find.needs.some(k=>j[k]===undefined)) return
   const start=Math.max(...find.needs.map(k=>j[k]))
   return nextWindow(start,find.matches)
 }
 
-function seenAt(j,find,at) {
+function seenAt(j,find,at,built) {
   if (find.id==='bloom' && originalFlower(j,find.season)) return
-  const first=firstTrace(j,find)
+  const first=firstTrace(j,find,built)
   if (first<=at) return find.matches(calendar(at)) ? at : first
 }
 
 export function collectFind(state,key,inside,answer) {
-  const j=state.journal
-  if (!j || !Object.hasOwn(byKey,key) || j[key]!==undefined) return false
+  const j=state.journal??{}
+  if (!Object.hasOwn(byKey,key) || j[key]!==undefined) return false
   const find=byKey[key]
   if (inside!==!!find.inside) return false
   if (find.id==='sleep' && answer!==find.season) return false
-  const seen=seenAt(j,find,state.elapsed)
+  const seen=seenAt(j,find,state.elapsed,state.built)
   if (seen===undefined) return false
+  state.journal=j
   if (seen!==state.elapsed) j[traceKey(key)]=seen
   j[key]=state.elapsed
   return true
 }
 
-export function restoreFinds(j,saved,valid) {
-  for (const find of finds) {
+export function restoreFinds(j,saved,valid,built) {
+  for (const find of allFinds) {
     const {key}=find, at=saved?.[key]
     if (!valid(at)) continue
-    const seen=seenAt(j,find,at)
+    const seen=seenAt(j,find,at,built)
     if (seen===undefined) continue
     if (seen!==at) {
       if (saved[traceKey(key)]!==seen) continue
@@ -155,9 +170,9 @@ export function restoreFinds(j,saved,valid) {
 export function albumStatus(state) {
   const j=state.journal??{}
   return seasons.map((_,season)=>{
-    const slots=album(j,season)
+    const slots=album(j,season,state.built)
     const missing=slots.filter(f=>j[f.key]===undefined)
-    const traces=missing.map(f=>firstTrace(j,f)).filter(at=>at<=state.elapsed)
+    const traces=missing.map(f=>firstTrace(j,f,state.built)).filter(at=>at<=state.elapsed)
     return { count:slots.length-missing.length, traces }
   })
 }

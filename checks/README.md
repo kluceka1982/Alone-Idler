@@ -1,8 +1,24 @@
 # Browserprüfungen und Bildvergleich
 
-## Die ersten Baustellen
+## Bedienflächen und Szenen
 
-`npm run check:construction` prüft auf Desktop und Smartphone mit gesteuerter Uhr einen Bau, das Vormerken und Aufheben eines Folgeauftrags, die Fertigstellung nach dem Neuladen und die sechs fertigen Projekte. Mit `-- --screenshots` entstehen zusätzlich Bilder im temporären Verzeichnis oder unter `PREVIEW_DIR`.
+`npm run check:layout` besucht alle sechs Ansichten mit voller Einrichtung bei acht Fenstergrößen. Für Wegweiser, Katzenkorb, Ofen, Werkbank und Grammophon müssen die Mitte und mindestens 360 von 400 über die Fläche verteilten Punkte erreichbar sein. Der Test prüft auch den Formatwechsel im Schlafzimmer und die Ziele nach Zoom und Verschieben. In zwei kleinen Touchformaten und am Desktop öffnet er die Menüs an der Küste und in der Stube, darunter Fensterhinweis und Fensterfreizeit getrennt. Mit gesetztem `PREVIEW_DIR` speichert er die Ansichten für den Bildvergleich.
+
+## Bauprojekte und Inselalltag
+
+Der [Prüfbericht zu „Was mit den Jahren bleibt“](Erweiterung-0.36.md) ordnet die Prüfungen den Abschnitten des Konzepts zu und vergleicht die Kapitelzeiten für drei Spielweisen.
+
+`npm run check:construction` prüft auf Desktop und Smartphone mit gesteuerter Uhr einen Bau, das Vormerken und Aufheben eines Folgeauftrags, die Fertigstellung nach dem Neuladen und alle zwanzig Projekte. Zum Rundgang gehören auch der Weg in die Bucht und zurück, Tee auf der überdachten Bank, eine Bienenbeobachtung, der Netzfang und ein Räuchergang für die Flößer. Mit `-- --screenshots` entstehen zusätzlich Bilder im temporären Verzeichnis oder unter `PREVIEW_DIR`.
+
+`npm run check:bay` spielt Kapitel VII auf beiden Bildschirmgrößen vom ersten Aufenthalt im Bootshaus bis zur Zeichnung im Archiv. Nach dem Neuladen prüft der Test die Rückkehr in die Bucht und das Angeln im Boot. Mit gesetztem `PREVIEW_DIR` speichert er die Ansichten dort.
+
+`npm run check:years` prüft die Kartenstube, die Bilderwand mit Jahresblättern und Kapitelzeichnungen, den Jahrgangsvergleich und die letzten beiden Kapitel auf Desktop und Smartphone. Mit gesetztem `PREVIEW_DIR` speichert der Test die Ansichten dort.
+
+`npm run check:economy` spielt alle zehn Kapitel und alle Inselprojekte mit regulären Vorräten durch. Bei Besuchen alle zehn Minuten in den ersten 40 Stunden und danach stündlich prüft der Test für jedes Kapitel den Zielzeitraum aus Abschnitt 4.4 des Konzepts. Sechs weitere Durchläufe vergleichen unterschiedliche Besuchsabstände und die Vorbereitung vor einer Pause. Alle sieben prüfen Sicherungen, den Küstendienst und den Langzeitbetrieb bis 2.500 Stunden. Der [Balancingbericht](Balancing-0.37.md) stellt die Ergebnisse gegenüber.
+
+`test/extension.test.js` prüft die Bauzeiten, die Rundgänge zu Baustellen, den parallelen Fertigungsplatz, die gemeinsame Vormerkung und die Übernahme älterer Spielstände.
+
+`npm run check:cliffs` prüft auf Desktop und Smartphone den Aufstieg am Waldweg, das Fernrohr, die Nebenglocke und Kapitel VIII mit verpasster Nebelbank. Nach dem Neuladen prüft der Test die Kapitelübersicht, das Sternbild im Archiv und die Schiffsbeobachtung im Sammelbuch. Mit gesetztem `PREVIEW_DIR` speichert er die Ansichten dort.
 
 ## Gemeinsame Geschichten
 
@@ -97,9 +113,11 @@ Die Messungen im Hochformat verwenden Touch-Emulation. Für einen Test auf einem
 
 Mit `npm run check:watch` spielt Chrome die erste Geschichte auf dem Desktop und im emulierten Hochformat ohne Ton und mit reduzierter Bewegung durch. Der Test lädt nach den einzelnen Beobachtungen neu und überspringt die Flut durch simulierte Abwesenheit. Er prüft außerdem die Leseposition beim Buchwechsel und Neuladen, die Markierung ungelesener Einträge, die Archivfilter, den einmaligen Glockenschlag bei aktiviertem Ton und den getrennten Speicherplatz der Probewache.
 
-Für einen manuellen Einstieg bei Hochwasser im Inselhandbuch „Probewache bei Flut neu starten“ wählen. „Zurück zum Spiel“ wechselt zum regulären Spielstand. Die reguläre Flut beginnt um 22 Uhr Spielzeit, frühestens eine Spielstunde nach der ersten Skizze. Die Spur bleibt über den Zeitpunkt hinaus verfügbar.
+Für einen manuellen Einstieg bei Hochwasser im Inselhandbuch „Probewache bei Flut neu starten“ wählen. „Zurück zum Spiel“ wechselt zum regulären Spielstand. Im regulären Spiel beginnt die Geschichte nach der ersten Holzsammlung, dem ersten Fang und der ersten Lampenwartung frühestens an Tag 3 um 19 Uhr. Die Flut wird um 22 Uhr vermerkt, frühestens einen halben Inseltag nach der Skizze. Die Gegenprobe am Fenster wird am folgenden Abend möglich. Die Probewache lässt die zusätzlichen Wartezeiten aus. Die natürlichen Gezeiten, Nächte und Mondphasen gelten in beiden Spielständen.
 
 ## Kapitel II bis VI
+
+Mit `npm run check:pacing` führt Chrome die reguläre Wache nach der zweiten Tasse durch alle weiteren Kapitel. Die Probe prüft im offenen Tagebuch die Hinweise, nachgeholte Gezeiten und Nächte, die Sperre gegen sofortige Folgeaktionen und die Rückkehr nach einem Neuladen. Für das Sammelbuch und die jahreszeitlichen Funde nutzt `npm run check:chapters` die kompakte Probewache.
 
 `npm run check:watch` und `npm run check:chapters` prüfen die Kapitelübersicht vom ersten Hinweis bis zum Abschluss der Geschichte. Beide prüfen außerdem das Setzen, Wiederfinden und Entfernen von Lesezeichen, auch nach einem Neustart.
 

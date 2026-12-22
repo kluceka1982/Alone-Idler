@@ -13,7 +13,25 @@
 
 Wähle **Holz sammeln** oder **Fischen**. Der Wärter wiederholt die Aufgabe, bis du ihn stoppst, die Arbeit wechselst oder das Lager voll ist. Solange das Leuchtfeuer brennt, verdienst du Münzen. Mit **Lampe warten** bringst du es wieder auf volle Leuchtkraft.
 
-Unter **Ausbau → Bauprojekte** findest du sechs kleine Vorhaben für die Insel. Sobald du selbst Holz gesammelt hast, kannst du den Holzunterstand bauen. Der Fischersteg, die Fresnel-Linse, das Lager und die Gartenprojekte brauchen ebenfalls Zeit. Währenddessen läuft die Arbeit weiter. Ab Lagerstufe 2 kannst du zwei Baustellen gleichzeitig betreiben. Einen weiteren Auftrag kannst du vormerken. Die Kosten fallen bei Baubeginn an.
+Für längere Pausen kannst du unter **Aufgaben** den Wechsel zwischen Holz und Fisch einschalten. Sobald ein Lager voll ist, arbeitet der Wärter am anderen Vorrat weiter. Sind beide voll, hört er auf. Die Lampe wartest du selbst. Unter **Ausbau → Insel & Vorräte** siehst du, wie lange dein Öl noch reicht. Schon vor dem ersten Lagerausbau ist Platz für vier Kannen. Mit dem Gewächshaus reichen 29 volle Kannen für die gesamte angerechnete Abwesenheit, sofern die Lampe brennt.
+
+Unter **Ausbau → Bauprojekte** findest du zwanzig Vorhaben für die Insel. Sobald du selbst Holz gesammelt hast, kannst du den Holzunterstand bauen. Der Fischersteg, die Fresnel-Linse, das Lager und die Gartenprojekte brauchen ebenfalls Zeit. Währenddessen läuft die Arbeit weiter. Ab Lagerstufe 2 kannst du zwei Baustellen gleichzeitig betreiben. Du kannst einen Auftrag vormerken, auch wenn noch Vorräte fehlen. Sobald Platz und Vorräte reichen, beginnt der Bau und du bezahlst ihn.
+
+Mit dem **Gartenbeet** werden die überdachte Sitzbank und der Bienenstock verfügbar. Unter dem Dach kannst du auch bei Regen lesen. Am Bienenstock gibt es in jeder Jahreszeit eine neue Beobachtung fürs Sammelbuch. Hast du ein Regenfass, kannst du Minze und Zitronenmelisse für deinen Tee anbauen. Ab Lagerstufe 3 schützt eine kleine Steinmauer die Kräuter vor dem Wind.
+
+Ab Fischersteg Stufe 3 kannst du den **Netzschuppen** bauen. Um 22 Uhr kommen bis zu 30 Fisch ins Lager. In der **Räucherhütte** ab Lagerstufe 3 bereitest du Proviant für die Flößer vor. Unter **Ausbau → Küste** startest du einen Räuchergang mit 1.000 Fisch. Nach 24 Minuten werden dir beim nächsten Kauf von Flößerproviant 2.000 Fisch angerechnet. Die Fahrten selbst kannst du ab Lagerstufe 5 buchen.
+
+Ab Fischersteg Stufe 4 führt der **Bootsanleger** in die kleine Bucht. Mit Gewächshaus und Anleger kannst du das Bootshaus bauen, mit Bootshaus und Werkbank das Ruderboot. Bei ruhiger See kannst du angeln, Treibgut bergen oder vom Wasser aus den Turm betrachten. Wenn die Sonne untergeht, kannst du ins Abendrot rudern. Das **Küstenlager** ab Lagerstufe 5 nimmt überschüssige Schiffsladungen auf. Unter **Ausbau → Küste** holst du sie ab.
+
+Nach Kapitel VI beginnt **Das Boot ohne Namen** frühestens nach 150 Spielstunden. Bleibe mit fertigem Ruderboot eine Minute im Bootshaus und folge den Hinweisen im Tagebuch.
+
+Nach Kapitel VI kannst du die **Kartenstube** ans Wärterhaus anbauen. Am Zeichentisch kannst du die beiden Seekarten vergleichen. Unter **Küstenskizzen** kannst du deine jährlichen Zeichnungen und die Küstenbilder aus der Geschichte aufhängen. Ab dem fünften Bild kannst du zwischen den Wänden wechseln. Der **Alte Wellenbrecher** braucht Bootshaus und Küstenlager. Beobachte die Steine in der kleinen Bucht bei Hoch- und Niedrigwasser.
+
+Nach Kapitel VIII brauchst du für die nächste Spur die Sternwarte und mindestens zwei an der Werkbank gebundene Jahrgänge. Nach Kapitel IX kannst du zwei Bände im **Logbuch** oder in der **Kartenstube** vergleichen. Für Kapitel X brauchst du die fertige Kartenstube. Nach dem letzten Eintrag läuft das Inselleben weiter.
+
+Der **Waldweg** führt zu den **oberen Klippen**, sobald du das Fernrohr in Kapitel V ausgerichtet oder Lagerstufe 5 erreicht hast. Die **Sternwarte** braucht das ausgerichtete Fernrohr und das Gewächshaus. Öffne in einer klaren Nacht über **Aussicht** die Kupferkuppel. Vor Mitternacht, ab Mitternacht und ab drei Uhr kannst du unterschiedliche Sternbilder für dein Archiv zeichnen.
+
+Ab Lagerstufe 5 kannst du die **Nebenglocke** bauen. Wenn ein Kutter oder Floß im dichten Nebel anlegt, erzählt der Wärter im Logbuch davon. Nach Kapitel VII und frühestens nach 210 Spielstunden beginnt **Ein Licht im Nebel** mit der nächsten Nebelbank. Verpasste Spuren bleiben im Tagebuch erhalten. Du kannst die Geschichte auch ohne Ton spielen.
 
 Über **Aufgaben → Freizeit** oder direkt am jeweiligen Ort wählst du eine Pause. Auf der Bank liest der Wärter, am Steg lässt er die Beine baumeln. Von der Turmgalerie aus verfolgt er ein Schiff durchs Fernglas. Auf den Klippen spielt er Mundharmonika oder schaut in die Sterne. Am Waldweg kannst du spazieren gehen und schnitzen, im Garten die Blüten betrachten.
 
@@ -25,9 +43,11 @@ Die Katze sucht sich selbst einen Platz an der Küste oder im Haus. Unter **Frei
 
 Manche Geschichten ergeben sich, wenn beide am selben Ort sind. Kommt am Steg ein Schauer auf, läuft die Katze schon mal zur Tür voraus und wartet dort auf den Wärter. Am Feuer zieht er den Stiefel zurück, wenn sie sich davor eingerollt hat. Im Winter kannst du sie an den Stufen in den Schnee locken. Hat der Wärter gerade frei, kommt er von der Bank herüber.
 
+Die **Werkbank** braucht nach dem Gewächshaus eine Stunde auf einem Bauplatz. Danach läuft ein Fertigungsauftrag parallel zu beiden Baustellen. Je nach Stück dauert das fünf Minuten bis zwei Stunden. Die gemeinsame Vormerkung gilt auch für Möbel. Jahrgänge kannst du weiterhin sofort binden.
+
 An der **Werkbank** baust du zum Beispiel ein Grammophon, einen Schaukelstuhl oder eine Hängematte. Stücke für das Schlafzimmer stellst du dort unter **Einrichten** auf. Die passenden Pausen und Katzenspiele erscheinen unter **Freizeit**. Die Nutzung kostet nichts. Im Winter kommen die Vögel von allein ans Vogelhäuschen.
 
-Ein Inseltag dauert **24 Minuten**. Bei Ebbe findest du Muscheln im Watt, bei Hochwasser treibt Flaschenpost an den Steg. Dein Tagebuch führt dich zur nächsten Spur. Mit der Zeit baust du den Steg aus, legst einen Garten an und richtest die Stube ein.
+Ein Inseltag dauert **24 Minuten**. Bei Ebbe findest du Muscheln im Watt, bei Hochwasser treibt Flaschenpost an den Steg. Die ersten beiden Tage hast du Zeit zum Ankommen. Sammle Holz, fange einen Fisch und warte die Lampe. Frühestens am dritten Abend ab 19 Uhr führt dich das Tagebuch zur ersten Spur. Zwischen den Beobachtungen verrät es dir, wann es weitergeht. Verpasste Gezeiten und Mondnächte kannst du nachholen. Mit der Zeit baust du den Steg aus, legst einen Garten an und richtest die Stube ein.
 
 Unter **Tagebuch → Sammelbuch → Wunder der Insel** kannst du entdeckte Naturwunder einzeln vormerken. Sobald Tageszeit, Jahreszeit und Wetter passen, kannst du sie an der Küste oder vom Fenster der Stube aus wiedersehen. Die Vormerkung erlischt nach einer sichtbaren Begegnung. Du kannst sie auch selbst zurücknehmen.
 
@@ -63,7 +83,7 @@ npm run dev
 
 | Versionen | Meilensteine |
 | --- | --- |
-| 0.30–0.31 | Sichtbare Baustellen, sechs Inselprojekte mit Bauzeiten und Aufträgen, Wiedersehen mit vorgemerkten Naturwundern |
+| 0.30–0.37 | Zwanzig Bauprojekte, parallele Fertigung, Aufgabenwechsel, Naturwunder, Bucht und Klippen, Kartenstube, Jahrgangsvergleich und zehn Kapitel |
 | 0.26–0.29 | Gemeinsame Geschichten, sechs neue Freizeitorte, Diorama mit Kamerawahl, einstellbarer Inselalltag, gemeinsame Zeit und manuelle Pause |
 | 0.21–0.25 | Freie Stunden, Möbel, Gewohnheiten und Spuren von Wärter und Katze, Nebelbänke und Winterfronten |
 | 0.12–0.20 | Küstenstürme, Schnee, Jahreszeiten, Inselwunder, Lagerfeuer, Schlafzimmer mit Nachtmodus und Inselkalender |

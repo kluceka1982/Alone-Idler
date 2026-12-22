@@ -23,6 +23,7 @@ export default defineConfig({
           'art-details': [
             './src/art/detail.js',
             './src/art/bedDetail.js',
+            './src/art/chartroom.js',
             './src/art/catPaths.js',
             './src/art/hearth.js',
             './src/art/leisure.js',

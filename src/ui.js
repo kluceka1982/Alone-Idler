@@ -1,6 +1,7 @@
 import { createJournal } from './journal.js'
 import { setupCalendar } from './islandCalendar.js'
 import { createWorkshop, planProgress } from './workshop.js'
+import { clueAt, readyClue } from './game/watch.js'
 import { firstWindow, nextStep } from './game/chapters.js'
 import { albumStatus } from './game/collections.js'
 import { surveyChoices } from './game/surveys.js'
@@ -9,11 +10,13 @@ import { leisureMenu, pastimeIcon, taskTabs } from './leisure.js'
 import { breaks, places } from './game/leisure.js'
 import { glyph, icon, stylePreview } from './art/icons.js'
 import { releases } from './releases.js'
-import { tasks, upgrades, income, reward, isFull, untilArrival, FIREWOOD_MS } from './game/rules.js'
-import { projects, buildings, occupied, slots, barrelFull } from './game/construction.js'
+import { tasks, upgrades, income, reward, isFull, lightRemaining, untilArrival, FIREWOOD_MS } from './game/rules.js'
+import { projects, buildings, crafting, occupied, slots, barrelFull } from './game/construction.js'
 import { rainIntensity, windDirection, weatherLabel } from './game/weather.js'
-import { capacity, oilCapacity, quote, supplies, services, MAX_STORE, HOUR, SERVICE_SHIFT } from './game/supplies.js'
+import { capacity, oilCapacity, quote, supplies, services, MAX_STORE, HOUR, SERVICE_SHIFT, smokeBatch, smokeLimit } from './game/supplies.js'
 import { DAY, isNight } from './game/calendar.js'
+import { depotLimits } from './game/bay.js'
+import { cliffsOpen, cliffNotes } from './game/cliffs.js'
 import { activity, energyPercent, needsLight } from './game/rest.js'
 import { bedroomPieces, furnish, placed, recipes } from './game/workshop.js'
 import { furnishingIcon } from './art/furnishings.js'
@@ -69,7 +72,7 @@ export function createUI(state, actions) {
       <p>${entry.story}</p>
     </article>`).join('')
   const { refresh: refreshJournal, readVolume } = createJournal(state,{...actions,openFeeding:()=>openStock('fish')})
-  const shop = createWorkshop(state,actions,prices,readVolume)
+  const shop = createWorkshop(state,actions,prices,readVolume,timerText)
   $('#to-bedroom').insertAdjacentHTML('afterbegin',glyph('moon'))
   $('#bed-bench').insertAdjacentHTML('afterbegin',glyph('hammer'))
   $('#bed-bench').onclick = () => shop.open('bedroom')
@@ -214,25 +217,40 @@ export function createUI(state, actions) {
       if (report.slept) notes.push('Geschlafen · ' + duration(report.slept) + ' · Energie ' + energyPercent(state) + ' %')
       if (report.alarm) notes.push('Aufgewacht · Lampe warten')
       if (report.used) notes.push(report.used + (report.used === 1 ? ' Kanne verbraucht' : ' Kannen verbraucht'))
-      if (report.filled) notes.push(report.filled === 'wood' ? 'Holzlager voll' : 'Fischkorb voll')
-      if (report.lostCoins) notes.push('Geldbeutel voll')
+      if (report.switched) notes.push('Aufgabe gewechselt · '+tasks[report.switched].name)
+      if (report.filled && isFull(state,report.filled)) notes.push(report.filled === 'wood' ? 'Holzlager voll' : 'Fischkorb voll')
+      if (report.lostCoins) notes.push('Geldbeutel voll · '+count(report.lostCoins)+' Münzen ohne Platz')
+      if (report.netFish) notes.push('Davon aus den Netzen · '+report.netFish+' Fisch')
+      if (report.stored?.wood || report.stored?.fish) notes.push('Küstenlager · +'+report.stored.wood+' Holz, +'+report.stored.fish+' Fisch')
+      if (report.moored) notes.push('Unruhige See · Zurück am Steg')
+      if (report.cliffNote) notes.push('Logbuch · '+cliffNotes[report.cliffNote][0])
+      if (report.smoked) notes.push('Räucherhütte · Proviant fertig')
       if (report.cutters || report.rafts) notes.push('Küstendienst · ' + report.cutters + ' Kutter, ' +
         report.rafts + (report.rafts === 1 ? ' Floß' : ' Flöße'))
-      if (!state.light) notes.push('Licht aus')
+      if (report.dark) notes.push(duration(report.dark)+' ohne Licht')
+      if (!state.light) notes.push('Licht aus · Lampe warten')
       if (report.finished) notes.push(...report.completed.map(item=>item.name+' fertig'))
       if (report.started && state.jobs[report.started]) notes.push(buildings[report.started].name+' begonnen')
       if (report.plan) notes.push('Vorhaben erfüllt · Ein neuer Wimpel am Fenster')
-      const first = firstWindow(state, nextStep(state))
+      const first = readyClue(state) ? clueAt(state) : firstWindow(state,nextStep(state))
       const recent = t => t>state.elapsed-report.duration && t<=state.elapsed
-      if (report.tide || recent(first)) notes.push('Neue Spur im Tagebuch')
+      if (recent(first)) notes.push('Neue Spur im Tagebuch')
       else if (report.discovery) notes.push('Neu im Fangbuch · ' + report.discovery)
       else if (albumStatus(state).some(p=>p.traces.some(recent))) notes.push('Sammelbuch · Spur verfügbar')
       else if (surveyChoices(state).some(c=>recent(c.first))) notes.push('Neues Motiv für eine Küstenskizze')
       const title = 'Abwesenheit · ' + duration(report.duration) + (report.capped ? ' angerechnet' : '')
       closeMenu()
       summaryUntil = Date.now() + 7000
-      showMessage('<strong>' + title + '</strong>' + (list || 'Keine Erträge') +
-        (notes.length ? '<small>' + notes.join(' · ') + '</small>' : ''), 7000)
+      showMessage('<details><summary>' + title + '</summary>' + (list || 'Keine Erträge') +
+        (notes.length ? '<small>' + notes.join(' · ') + '</small>' : '') + '</details>', 7000)
+      const details=$('#toast details')
+      details.open=!matchMedia('(max-height: 600px), (max-width: 550px)').matches
+      details.ontoggle=()=>{
+        if(details.open && details.isConnected) {
+          clearTimeout(timer)
+          timer=setTimeout(()=>{ $('#toast').hidden=true },7000)
+        }
+      }
     }
     else if (items.some(([k]) => k !== 'coins')) showMessage(list, 1400)
     for (const [k] of items) {
@@ -295,8 +313,11 @@ export function createUI(state, actions) {
         <span class="progress"></span>
       </button>`).join('')
     if (data === services) cards.insertAdjacentHTML('beforeend',
-      '<p class="coast-note">Ein Kauf reicht für 20 Fahrten. Kutter und Flöße können gleichzeitig unterwegs sein. Was nicht ins Lager passt, bleibt an Bord.</p>')
+      '<p class="coast-note">Ein Kauf reicht für 20 Fahrten. Beide Dienste zusammen kosten die gesamten Einnahmen der stärksten Linse. Wenn du für ein Bauprojekt sparst, kannst du einen Dienst aussetzen. Überschüsse bleiben an Bord, sofern kein Platz im Küstenlager ist.</p>'+
+      '<div id="depot" class="coast-info" hidden><h3>Küstenlager</h3><p></p><button id="unload">Ins Vorratslager holen</button></div>'+
+      '<div id="smoking" class="coast-info" hidden><h3>Räucherhütte</h3><p></p><button data-key="smoke"></button></div>')
     if (data === tasks) cards.insertAdjacentHTML('beforeend',
+      '<label class="alternate-work"><input id="alternate-work" type="checkbox"> Bei vollem Lager zwischen Holz und Fisch wechseln</label>'+
       '<div class="stock-actions"><button id="campfire" aria-haspopup="dialog">' + icon('campfire') +
       'Lagerfeuer …<span></span></button><button id="feed-gulls" aria-haspopup="dialog">' +
       icon('gull') + 'Möwen füttern …</button></div>' +
@@ -304,6 +325,7 @@ export function createUI(state, actions) {
       '<label><input id="auto-sleep" type="checkbox"> Automatisch 21–5 Uhr</label>' +
       '<button id="rest-toggle"></button><button id="visit-bed">'+glyph('moon')+'Schlafzimmer</button></div>')
     if (data === tasks) {
+      $('#alternate-work').onchange = e => actions.alternateWork(e.target.checked)
       $('#auto-sleep').onchange = e => actions.automatic(e.target.checked)
       const toggle = nightMode.cloneNode(true)
       toggle.id = 'rest-night-mode'
@@ -343,11 +365,13 @@ export function createUI(state, actions) {
 
   function constructionStatus() {
     const active = Object.entries(state.jobs).map(([k,end])=>buildings[k].name+' · '+timerText(end-state.elapsed))
-    const status = ['Bauplätze '+occupied(state)+' / '+slots(state), ...active]
+    const status = ['Bauplätze '+occupied(state)+' / '+slots(state)]
+    if(state.workshop) status.push('Werkbank · '+(crafting(state)?'belegt':'frei'))
+    status.push(...active)
     if (state.queued) status.push('Vorgemerkt · '+buildings[state.queued].name)
     else if (state.store<2) status.push('Zweiter Bauplatz ab Lagerstufe 2')
-    const note = state.queued ? 'Start bei freiem Platz und ausreichenden Vorräten. Zum Aufheben die vorgemerkte Karte wählen.' :
-      occupied(state)===slots(state) ? 'Ein Auftrag lässt sich vormerken. Bezahlt wird bei Baubeginn.' : ''
+    const note = state.queued ? 'Start bei freiem Platz und ausreichenden Vorräten. Zum Aufheben den Auftrag unter Ausbau oder an der Werkbank wählen.' :
+      'Ein Auftrag lässt sich vormerken. Bezahlt wird bei Baubeginn.'
     $('#building-status').innerHTML = status.map(line=>'<span>'+line+'</span>').join('') + (note?'<small>'+note+'</small>':'')
   }
 
@@ -357,11 +381,12 @@ export function createUI(state, actions) {
     let badge = '', benefit = item.benefit
     if (key === 'store') {
       badge = 'St. ' + state.store + ' / ' + MAX_STORE
-      benefit = state.store === MAX_STORE ? 'Lager vollständig ausgebaut' : 'Dreimal so viel Platz im Lager'
+      benefit = state.store === MAX_STORE ? 'Lager vollständig ausgebaut' :
+        'Dreifacher Platz · '+oilCapacity(state,state.plot,state.store+1)+' Ölkannen'+(state.store===1?' · 2. Bauplatz':'')
     } else if (key === 'oil') {
       badge = state.oil + ' / ' + oilCapacity(state)
-      benefit = blocked ? 'Je Kanne 16 min 40 s Licht' :
-        '+' + amount + (amount === 1 ? ' Kanne' : ' Kannen') + ' · je 16 min 40 s Licht'
+      benefit = state.light ? 'Licht für noch '+duration(lightRemaining(state)) : 'Licht aus · Lampe warten'
+      if (available) benefit+=' · +'+amount+(amount===1?' Kanne':' Kannen')
     } else if (item.stage) {
       badge = state.plot >= item.stage ? '✓' : ''
       benefit = oilCapacity(state,item.stage) + ' Kannen · Lager bis St. ' + Math.min(MAX_STORE,item.store + 2)
@@ -370,6 +395,12 @@ export function createUI(state, actions) {
       badge = '✓'
       if (key === 'vane') benefit = 'Wind aus '+windDirection(state.elapsed)+' · In 2 min '+weatherLabel(state.elapsed+120000)
       if (key === 'barrel') benefit = 'Regenwasser · '+Math.floor(100*state.rainWater/barrelFull)+' %'
+      if (key === 'smokehouse') benefit = 'Unter „Küste“ Fisch räuchern'
+      if (key === 'herbs') benefit = state.watered && state.elapsed-state.watered<DAY ?
+        'Frisch gegossen · Minztee und Melissentee' : 'Minze und Melisse · Gießen um 7 Uhr aus dem Fass'
+    }
+    if (!blocked && !building && costs.some(([k,n])=>n>capacity(state,k) && state[k]<n)) {
+      benefit = 'Für diese Kosten brauchst du ein größeres Lager.'
     }
     const remaining = state.jobs[key]-state.elapsed
     card.disabled = !(available || canQueue || queued)
@@ -387,6 +418,25 @@ export function createUI(state, actions) {
     const id = [lastInventory, state.light > 0, Math.ceil(state.buoys/1000), Math.ceil(state.provisions/1000)].join()
     if (lastService === id) return
     lastService = id
+    const depot=$('#depot')
+    depot.hidden=state.built.depot===undefined
+    if(!depot.hidden) {
+      const keys=Object.keys(depotLimits)
+      depot.querySelector('p').textContent=keys.map(k=>labels[k]+' · '+state.depot[k]+' / '+depotLimits[k]).join('   ·   ')
+      $('#unload').disabled=!keys.some(k=>state.depot[k] && !isFull(state,k))
+    }
+    const smoke=$('#smoking')
+    smoke.hidden=state.built.smokehouse===undefined
+    if (!smoke.hidden) {
+      const {available,blocked}=quote(state,'smoke')
+      const button=smoke.querySelector('button')
+      const n=value=>value.toLocaleString('de-DE')
+      smoke.querySelector('p').textContent='Proviant · '+n(state.smoked)+' / '+n(smokeLimit)+
+        ' Fisch. Pro Räuchergang brauchst du beim nächsten Kauf für die Flößer '+n(smokeBatch.yield)+' Fisch weniger. Der Münzpreis bleibt gleich.'
+      button.disabled=!available
+      button.textContent=state.smokeUntil ? 'Noch '+timerText(state.smokeUntil-state.elapsed) :
+        blocked || n(smokeBatch.fish)+' Fisch räuchern · '+duration(smokeBatch.duration)
+    }
     $('#routes').textContent = state.store < MAX_STORE ? 'Ab Lagerstufe 5 kannst du Kutter und Flöße versorgen.' :
       state.light ? 'Solange das Licht brennt, legt für jeden aktiven Dienst alle 24 Minuten ein Schiff an.' : 'Die Schiffe warten, bis das Leuchtfeuer wieder brennt.'
     for (const card of cards.querySelectorAll('.card')) {
@@ -403,15 +453,19 @@ export function createUI(state, actions) {
       const secs = Math.ceil(next / 1000)
       const countdown = Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2,'0')
       const arrival = reserve ? (state.light ? 'Ankunft in ' + countdown + ' min' : 'Fahrt pausiert') : 'Außer Dienst'
-      card.querySelector('.arrival').textContent = arrival + (isFull(state,cargo) ? ' · Lager voll' : '')
+      const overflow=state.built.depot!==undefined && state.depot[cargo]<depotLimits[cargo]
+      card.querySelector('.arrival').textContent = arrival + (isFull(state,cargo) ? overflow?' · Zum Küstenlager':' · Lager voll' : '')
       card.querySelector('.details').innerHTML = blocked || '<span>+' + duration(SERVICE_SHIFT) + '</span>' + prices(costs)
     }
   }
 
   function update() {
+    $('#to-bay').hidden=state.built.landing===undefined
+    $('#to-cliffs').hidden=!cliffsOpen(state)
     $('#garten').hidden=!state.plot
-    for (const [id,{piece}] of Object.entries(places)) {
+    for (const [id,{piece,project}] of Object.entries(places)) {
       if (piece) $('#'+id).hidden=!placed(state,piece)
+      if (project) $('#'+id).hidden=state.built[project]===undefined
     }
     $('#katzenkorb').hidden=!placed(state,'basket')
     for(const button of habits) {
@@ -423,12 +477,17 @@ export function createUI(state, actions) {
     shop.refresh()
     refreshClock()
     const inventory = [state.wood,state.fish,state.coins,state.store,state.oil,state.plot,
+      tab==='upgrades' && section==='supplies' ? Math.ceil(lightRemaining(state)/1000) : '',
+      state.depot.wood,state.depot.fish,!!state.workshop,state.journal?.scope,state.journal?.coast,
+      state.smoked,state.smokeUntil && Math.ceil((state.smokeUntil-state.elapsed)/1000),
+      state.watered && state.elapsed-state.watered<DAY,
       ...Object.values(state.levels),state.queued,...Object.keys(state.built),
       ...Object.entries(state.jobs).map(([k,t])=>k+Math.ceil((t-state.elapsed)/1000)),
       state.built.vane !== undefined && section==='projects' ? Math.floor(state.elapsed/1000) : '',
       Math.floor(100*state.rainWater/barrelFull)].join()
     if (inventory !== lastInventory) {
       lastInventory = inventory
+      if (!$('#decor').hidden) refreshDecor()
       for (const k of resources) {
         const node = $('#' + k)
         const limit = capacity(state,k)
@@ -479,9 +538,9 @@ export function createUI(state, actions) {
       }
     }
     const task = tasks[state.task], pause=actions.leisure.scene
-    const current = activity(state) ?? pause?.key ?? null
+    const current = state.boatFishing ? 'boatFishing' : activity(state) ?? pause?.key ?? null
     const sleeping = current === 'sleep', energy = energyPercent(state)
-    const status = sleeping ? 'Schläft · '+timerText(state.elapsed-state.sleepSince,false,Math.floor) : task?.name ?? pause?.status ?? 'Ruht sich aus'
+    const status = sleeping ? 'Schläft · '+timerText(state.elapsed-state.sleepSince,false,Math.floor) : state.boatFishing?'Angelt im Boot':task?.name ?? pause?.status ?? 'Ruht sich aus'
     const level = 'Energie '+energy+' %'
     const maintaining = needsLight(state) && current === 'light'
     const label = sleeping ? 'Aufwachen' : maintaining ? 'Wartung läuft' :
@@ -505,6 +564,8 @@ export function createUI(state, actions) {
         toggle.setAttribute('aria-pressed',String(dim))
       }
     }
+    $('#to-chartroom').hidden=state.built.chartroom===undefined
+    if (actions.view.chartroom) $('#wall-books').hidden=!state.workshop?.bound.length
     if (actions.view.bedroom) {
       write('#bed-status strong',status)
       write('#bed-status span',level)
@@ -517,6 +578,7 @@ export function createUI(state, actions) {
       write('#rest-hint',hint)
       write('#rest-toggle',label)
       $('#rest-toggle').disabled = maintaining
+      $('#alternate-work').checked = state.alternateWork
       $('#auto-sleep').checked = state.autoSleep
     }
     if (lastTask !== current || sleeping && $('#current').dataset.energy !== String(energy)) {
@@ -526,7 +588,7 @@ export function createUI(state, actions) {
       $('#current').classList.toggle('free',!!pause)
       $('#current').classList.toggle('idle',!current)
       $('#work').innerHTML = sleeping ? glyph('moon')+'Schläft · '+energy+' %' :
-        task ? icon(task.icon)+task.name : pause ? pastimeIcon(pause)+pause.status : glyph('tasks')+'Keine Aufgabe'
+        task ? icon(task.icon)+status : pause ? pastimeIcon(pause)+pause.status : glyph('tasks')+'Keine Aufgabe'
     }
     $('.meter span').style.width = (sleeping ? energy : task ? state.progress/(task.seconds*10) : 0)+'%'
   }
@@ -541,7 +603,7 @@ export function createUI(state, actions) {
 
   const openMenu = setupMenu(state, actions)
   function openGuide(selected) {
-    $('#income').textContent = `Du hast Platz für ${capacity(state,'wood')} Holz, ${capacity(state,'fish')} Fisch und ${capacity(state,'coins')} Münzen. Solange die Lampe brennt, verliert sie alle 10 Sekunden einen Prozentpunkt Leuchtkraft. Dafür erhältst du jeweils bis zu ${income(state)} Münzen. Bei vollem Geldbeutel brennt das Licht weiter, bringt aber keine Münzen.`
+    $('#income').textContent = `${state.light ? 'Das Licht reicht mit deinem Ölvorrat noch für '+duration(lightRemaining(state))+'.' : 'Die Lampe ist aus. Unter „Aufgaben“ kannst du sie wieder anzünden.'} Du hast Platz für ${capacity(state,'wood')} Holz, ${capacity(state,'fish')} Fisch und ${capacity(state,'coins')} Münzen. Solange die Lampe brennt, verliert sie alle 10 Sekunden einen Prozentpunkt Leuchtkraft. Dafür erhältst du jeweils bis zu ${income(state)} Münzen. Bei vollem Geldbeutel brennt das Licht weiter, bringt aber keine Münzen.`
     openMenu(selected)
   }
 
@@ -638,6 +700,11 @@ export function createUI(state, actions) {
     if (button?.id === 'rest-toggle') return changeSleep()
     if (button?.id === 'feed-gulls') return openStock('fish')
     if (button?.id === 'campfire') return openStock('wood')
+    if (button?.id === 'unload') {
+      actions.unload()
+      update()
+      return
+    }
     if (button?.dataset.section === 'workshop' || button?.id === 'active-plan') {
       closeMenu()
       shop.open(button.id === 'active-plan' ? 'plans' : 'room')
@@ -652,7 +719,7 @@ export function createUI(state, actions) {
     const key = button?.dataset.key
     if (!key) return
     if (tab === 'tasks') {
-      actions.select(key)
+      actions.select(key,key==='fish' && state.boatFishing)
       closeMenu()
     } else {
       const reserve = button.dataset.reserve === 'yes'

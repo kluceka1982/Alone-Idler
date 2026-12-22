@@ -1,3 +1,4 @@
+import { make } from '../checks/workshopFixture.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { bedroomPieces, craft, furnish, recipes } from '../src/game/workshop.js'
@@ -52,7 +53,7 @@ test('the armchair stays beside the stove and clear of the bedside table across 
 test('each bedroom recipe is paid once, stored first, and free to place and remove',()=>{
   const s={...newGame(0),store:5,plot:2,wood:90000,fish:40000,coins:140000}
   assert.equal(craft(s,'picture'),false)
-  assert.ok(craft(s,'bench'))
+  make(s,'bench')
   for (const key of bedroomPieces) {
     assert.equal(furnish(s,key),false)
     const expected=structuredClone(s)
@@ -61,8 +62,9 @@ test('each bedroom recipe is paid once, stored first, and free to place and remo
       assert.equal(craft(short,key),false)
       expected[k]-=cost
     }
-    assert.ok(craft(s,key))
-    expected.workshop.pieces[key]={at:0,shown:false}
+    make(s,key)
+    expected.elapsed+=recipes[key].duration
+    expected.workshop.pieces[key]={at:expected.elapsed,shown:false}
     assert.equal(craft(s,key),false)
     assert.deepEqual(s,expected)
     assert.ok(furnish(s,key))

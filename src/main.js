@@ -5,11 +5,14 @@ import { setupDiorama } from './diorama.js'
 import { load, save as persist, replacement } from './game/state.js'
 import { calendar } from './game/calendar.js'
 import { clearWonderRequest, rememberWonder, startWonderReplay, visibleWonder, wonders } from './game/wonders.js'
-import { advance, buy, selectTask, takeFish, addFirewood } from './game/rules.js'
+import { advance, selectTask, takeFish, addFirewood, unloadDepot } from './game/rules.js'
+import { bayNotes } from './game/bay.js'
+import { cliffNotes, denseFog } from './game/cliffs.js'
+import { weatherAt } from './game/weather.js'
 import { toggleSleep, wake } from './game/rest.js'
 import { absenceThreshold, prepareTime, continueWatch } from './game/time.js'
 import { createLeisure, unavailable } from './game/leisure.js'
-import { provision, services, supplies } from './game/supplies.js'
+import { provision } from './game/supplies.js'
 import { buildings, reserveBuild } from './game/construction.js'
 import { createUI } from './ui.js'
 import { createScene } from './scene.js'
@@ -72,7 +75,7 @@ function tick() {
   const covered=!!document.querySelector('dialog[open], #cards:not([hidden]), #decor:not([hidden])')
   leisure.step(covered,report,preferred)
   diorama.step()
-  if((state.wonderRequests || state.wonderReplay) && !view.bedroom && !document.hidden && !covered) {
+  if((state.wonderRequests || state.wonderReplay) && !view.bedroom && !view.chartroom && !view.bay && !view.cliffs && !document.hidden && !covered) {
     startWonderReplay(state)
   }
   // A travelling camera keeps watch over the whole island. Sample only
@@ -82,7 +85,21 @@ function tick() {
   audio.setMusic(calendar(state.elapsed),state.sleepSince !== null)
   ui.update()
   ui.showGains(gains, offline ? report : null)
-  if (sighting || offline || sleepSince !== state.sleepSince || report.finished || report.started || report.tide || report.discovery || report.cutters || report.rafts || report.plan) save(state)
+  if (report.switched) {
+    save(state)
+    if (!offline && state.task) ui.showMessage(state.task==='fish'?'Holzlager voll · Weiter am Steg':'Fischkorb voll · Weiter am Waldweg',3000)
+  }
+  if(report.cliffNote) {
+    save(state)
+    if(!offline) ui.showMessage('Logbuch · '+cliffNotes[report.cliffNote][0],4000)
+  }
+  if (report.bayNote || report.moored) {
+    save(state)
+    if (!offline) ui.showMessage(report.moored?'Unruhige See · Du angelst am Steg weiter':
+      report.bayNote==='boatMark'?'Eine Spur im Bootshaus · Sieh ins Tagebuch':'Logbuch · '+bayNotes[report.bayNote][0],4000)
+  }
+  if (sighting || offline || sleepSince !== state.sleepSince || report.finished || report.started || report.tide || report.discovery || report.cutters || report.rafts || report.plan || report.smoked || report.netFish) save(state)
+  if (!offline && report.smoked) ui.showMessage('Räucherhütte · Proviant für die Flößer fertig',3500)
   if (!offline && report.discovery) ui.showMessage('Neu im Fangbuch · ' + report.discovery, 3500)
   if (!offline && (report.finished || report.started)) {
     const notes=report.completed.map(item=>item.name+' fertig')
@@ -110,7 +127,7 @@ async function setAudio(on) {
 const view=setupView(state.journal?.inside===true,state.bedroom,open=>{
   state.bedroom=open
   save(state)
-},()=>state.elapsed)
+},()=>state.elapsed,state)
 const diorama=setupDiorama(state,view,leisure,()=>save(state))
 const ui = createUI(state, {
   diorama,
@@ -119,8 +136,12 @@ const ui = createUI(state, {
   relax(key) {
     tick()
     if (unavailable(state,key)) return false
-    if (state.task) selectTask(state,state.task)
+    if (state.task) selectTask(state,state.task,state.boatFishing)
     if (!leisure.start(key)) return false
+    if(key==='listenBell') audio.effect(state.journal?.mistShip!==undefined && denseFog(weatherAt(state.elapsed))?'answer':'fogBell')
+    if (leisure.current.room==='bay') view.showBay()
+    else if (leisure.current.room==='cliffs') view.showCliffs()
+    else if ((view.bay || view.cliffs) && leisure.current.room==='coast') view.showCoast()
     save(state)
     return true
   },
@@ -133,6 +154,7 @@ const ui = createUI(state, {
     return true
   },
   bell: ()=>audio.effect('bell'),
+  fogSignal: reply=>audio.effect(reply?'answer':'fogBell'),
   save: () => save(state),
   workshop(change, ...args) {
     tick()
@@ -173,16 +195,27 @@ const ui = createUI(state, {
     tick()
     save(state)
   },
-  select(key) {
+  alternateWork(on) {
     tick()
-    selectTask(state,key)
+    state.alternateWork=on
+    save(state)
+  },
+  unload() {
+    tick()
+    if (unloadDepot(state)) save(state)
+  },
+  select(key,boat=false) {
+    tick()
+    if (!selectTask(state,key,boat)) return
+    if (boat) view.showBay()
+    else if(view.bay || view.cliffs) view.showCoast()
     leisure.step(true)
     audio.effect('select')
     save(state)
   },
   purchase(key,reserve=false) {
     tick()
-    const purchase = reserve ? reserveBuild : Object.hasOwn(supplies,key) || Object.hasOwn(services,key) ? provision : buy
+    const purchase = reserve ? reserveBuild : provision
     if (!purchase(state,key)) return false
     audio.effect('buy')
     save(state)

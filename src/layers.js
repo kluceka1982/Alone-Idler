@@ -60,17 +60,22 @@ export function createLayers(stage) {
     }
   }
   // Reframe the existing sea and sky through the transparent opening in the wall.
-  function showRoom(view,pane,bedroom=false) {
-    planes.room.visible=!!pane && !bedroom
+  function showRoom(view,pane,bedroom=false,outlook=false) {
+    planes.room.visible=!!pane && !bedroom && !outlook
     planes.bedroom.visible=bedroom
-    const scale=pane ? windowScale(view,pane) : 1
+    // In the chartroom the wall is on the foreground plane. Only the
+    // sky and water behind its opening use the small side-window camera.
+    const side=outlook && pane
+    const scale=side ? .48 : pane ? windowScale(view,pane) : 1
     const dx=pane ? pane.x : 0
     const dy=pane ? Math.round(pane.y+pane.height*0.72-view.horizon*scale) : 0
     for(const [name,plane] of Object.entries(planes)) {
       if(name==='room' || name==='bedroom') continue
-      plane.visible=!pane || ['sky','weather','water','nearBeam','farBeam'].includes(name)
-      plane.scale.set(scale)
-      plane.position.set(dx,dy)
+      plane.visible=outlook ? ['sky','weather','water','foreground'].includes(name)
+        : !pane || ['sky','weather','water','nearBeam','farBeam'].includes(name)
+      const fixed=side && name==='foreground'
+      plane.scale.set(fixed?1:scale)
+      plane.position.set(fixed?0:dx,fixed?0:dy)
     }
     // Both walls are opaque outside their pane. Allow for the rounded
     // translation and nearest-neighbour sampling at the edges of the glass.

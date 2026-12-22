@@ -1,6 +1,10 @@
 import { signalLayout } from './art/anchors.js'
-import { buildingPlot } from './game/construction.js'
-import { drawSites, woodShelter } from './art/construction.js'
+import { buildingPlot, crafting } from './game/construction.js'
+import { drawSites, phase, woodShelter } from './art/construction.js'
+import { drawTerrace } from './art/terrace.js'
+import { drawBay, drawLanding } from './art/bay.js'
+import { chartLayout, drawChartroom } from './art/chartroom.js'
+import { drawCliffs } from './art/cliffs.js'
 import { signals } from './game/watch.js'
 import { calendar } from './game/calendar.js'
 import { strand, west } from './art/discoveries.js'
@@ -51,7 +55,7 @@ export async function createScene(canvas, state, controls, ambience, observe, le
   const stepTracks = createTracks()
   const traces = createTraces()
   let lastOutside,wetBoots
-  let room, inside, bearings, bedroom, upstairs
+  let room, inside, chartroom, bearings, bedroom, upstairs, bay, cliffs
   const { camera } = frame
   const { layer, lightLayer, placeBeam, clear, showRoom, inSight } = createLayers(app.stage)
   const game = canvas.parentElement
@@ -255,17 +259,21 @@ export async function createScene(canvas, state, controls, ambience, observe, le
     const { time, light, rain, sky } = current
     world.x = current.x
     world.y = current.y
-    if (inside !== controls.inside || upstairs !== controls.bedroom) {
+    if (chartroom!==controls.chartroom || inside !== controls.inside || upstairs !== controls.bedroom || bay!==controls.bay || cliffs!==controls.cliffs) {
+      chartroom=controls.chartroom
+      cliffs=controls.cliffs
+      bay=controls.bay
       inside = controls.inside
       upstairs = controls.bedroom
       if (upstairs) bedroom ??= createBedroom(world,layer,lightLayer)
-      else if (inside) {
+      else if (inside && !chartroom) {
         room ??= createInterior(world.roomLayout,layer,lightLayer)
       }
-      const pane=upstairs ? bedroom.pane : inside ? room.layout.pane : null
+      const charts=chartroom && chartLayout(world)
+      const pane=charts?charts.pane:upstairs ? bedroom.pane : inside ? room.layout.pane : null
       bearings=signalLayout(world,pane)
-      if(inside) controls.arrange(upstairs?bedroom.layout:room.layout,world,bearings)
-      showRoom(world,pane,upstairs)
+      if(inside) controls.arrange(charts || (upstairs?bedroom.layout:room.layout),world,bearings)
+      showRoom(world,pane,upstairs,bay || cliffs || chartroom)
     }
     // Both resolutions share the same simulation, trajectories and camera.
     const resolution = controls.detailScale
@@ -287,7 +295,7 @@ export async function createScene(canvas, state, controls, ambience, observe, le
     }
     const active=showIsland(resolution,current)
     if(upstairs) bedroom.showDetail(resolution)
-    else if(inside) room.showDetail(resolution)
+    else if(inside && !chartroom) room.showDetail(resolution)
     if (!inside) controls.positionDoor(current,world)
     const {ray,glow}=beacon(resolution)
     glow.position.set(current.lampX,current.lampY)
@@ -310,12 +318,40 @@ export async function createScene(canvas, state, controls, ambience, observe, le
     if (!inside) updateGround(current)
     const {pixels:sea,sprite:waterSprite}=water(resolution===4)
     const pose = keeperPose(state,world.layout,time,controls.feeding,current.fire,leisure.scene)
+    const journal=state.journal??{}
+    const pieces=state.workshop?.pieces
+    const visit=leisure.cat.step(leisure.scene,current)
+    const cat=stepCat(current,world,pose,visit,journal,pieces?.rug?.shown,pieces?.feeder?.shown)
+    const roomCat=cat.room===controls.room?cat:null
+    if(bay || cliffs || chartroom) {
+      world.skyInset = Math.ceil(controls.skyInset*world.h)
+      animate(sea,world,null,current)
+      seasonalLight(sea,world,current)
+      bayFog(sea,world,picture)
+      waterSprite.texture.source.update()
+      const {pixels:front,sprite:foreground}=particles(resolution===4)
+      front.ctx.clearRect(0,0,world.w,world.h)
+      if(chartroom) {
+        drawChartroom(front,world,picture,state,controls.wallPage)
+        foreground.texture.source.update()
+        ambience(current,pose,true)
+        return
+      }
+      if(cliffs) drawCliffs(front,world,picture,state,leisure.scene,controls.shipSince)
+      else drawBay(front,world,picture,state,leisure.scene,roomCat)
+      for(let i=0;i<3;i++) {
+        drawRain(front,world,picture,i)
+        drawSnow(front,world,picture,i)
+      }
+      foreground.texture.source.update()
+      ambience(current,pose,false)
+      return
+    }
     animate(sea,world,mirror,current)
     seasonalLight(sea,world,current)
     baskingSeal(sea,world,current)
     drawWonder(sea,world,current)
     driftLeaves(sea,world,current,false)
-    const journal=state.journal??{}
     west(sea,world,current,journal)
     if (state.buoys || state.provisions) shipping(sea,world,current,state)
     if (pose.action==='binoculars') passingBoat(sea,world,current,pose.passage)
@@ -338,21 +374,20 @@ export async function createScene(canvas, state, controls, ambience, observe, le
       if(age<0 || age>=85000) wetBoots=null
       else current.wetBoots=wetBoots.wet*(1-age/85000)
     }
-    const visit=leisure.cat.step(leisure.scene,current)
-    const pieces=state.workshop?.pieces
-    const cat = stepCat(current,world,pose,visit,journal,pieces?.rug?.shown,pieces?.feeder?.shown)
     accompany(pose,cat,current)
     const tracks=stepTracks(current,world.layout,pose,cat)
     current.traces=traces(current,pose,cat,pieces)
     picture.traces=current.traces
     picture.wetBoots=current.wetBoots
-    const roomCat=cat.room===controls.room?cat:null
     const horn=ambience(current,pose,inside,roomCat?.action==='curl'?'sleep':roomCat?.action,upstairs)
     if (upstairs) {
       controls.positionWool(bedroom.layout,roomCat)
       bedroom.draw(picture,pieces,pose.indoor,roomCat)
     } else if (inside) {
-      room.draw(picture,roomCat,journal.return!==undefined && !journal.cleared,journal,state.workshop,pose.indoor,horn)
+      const order=crafting(state) ?? 'bench'
+      room.draw(picture,roomCat,(journal.return!==undefined && !journal.cleared) ||
+        (journal.twoCups!==undefined && current.date.hours>=5 && current.date.hours<12),journal,state.workshop,pose.indoor,horn,
+        order,phase(state,order))
     } else {
       const {pixels:front,sprite:foreground}=particles(resolution===4)
       const brightness = current.date.season===3 ? 0 : moon.alpha*Math.max(0,1-rain*2)
@@ -365,7 +400,9 @@ export async function createScene(canvas, state, controls, ambience, observe, le
       driftLeaves(front,world,current,true)
       strand(front,world,current,journal)
       winterShore(front,world,current,tracks)
-      const walking=pose.action==='walk'
+      drawTerrace(front,state,world.layout,picture)
+      drawLanding(front,state,world.layout,picture,leisure.scene)
+      const walking=pose.action==='walk' || pose.forest
       // The pole is between the two flights, even when both are occupied.
       if(pose.upperSteps) drawKeeper(front,world,current,pose)
       if(roomCat?.upperSteps) drawCoastCat(front,world,cat,time)

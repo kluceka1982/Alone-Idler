@@ -1,4 +1,7 @@
 import { garden as drawGarden } from './garden.js'
+import { terraceIcons } from './terrace.js'
+import { bayIcons } from './bay.js'
+import { cliffIcons } from './cliffs.js'
 import { buoy, raft } from './shipping.js'
 import { surface, weatherSurface } from './pixels.js'
 import { gull } from './gulls.js'
@@ -183,6 +186,32 @@ function lens(p) {
 }
 
 const painters = {
+  chartroom({rect,line,oval}) {
+    rect(ink,3,6,25,22)
+    rect(cream,4,7,23,20)
+    for(const x of [3,26]) {
+      rect(ink,x-1,4,5,26)
+      rect('#d09048',x,5,3,24)
+      rect(cream,x,5,1,23)
+    }
+    oval('#966031',16,17,7)
+    oval(cream,16,17,6)
+    line(ink,16,8,16,25)
+    line(ink,9,17,23,17)
+    line('#b4442b',16,16,19,11,2)
+  },
+  breakwater({rect,poly}) {
+    rect('#448394',1,21,30,7)
+    for(const x of [2,12,22,7,17]) {
+      const y=x%2?17:24
+      poly(ink,x-1,y,x+1,y-9,x+7,y-10,x+10,y-3,x+10,y)
+      poly('#877f79',x,y-2,x+2,y-8,x+6,y-9,x+9,y-2)
+      rect(cream,x+3,y-8,4)
+    }
+  },
+  ...cliffIcons,
+  ...bayIcons,
+  ...terraceIcons,
   lookout({rect,poly,line}) {
     poly(ink,7,30,10,9,22,9,25,30)
     poly(cream,9,30,11,11,21,11,23,30)

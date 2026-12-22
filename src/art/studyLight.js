@@ -1,4 +1,5 @@
 import { pool } from './lighting.js'
+import { clearsDesk } from './detail4.js'
 
 // The window and the hearth are opposing light sources. Even at noon
 // a snow squall can leave the back of the room in blue shadow.
@@ -50,7 +51,7 @@ function hearthLight(p,{stove:x,floor:y},time,{fire,moon,sun}) {
   line('#effbff',x+14,y-101,x+20,y-103,.5)
 }
 
-export function deskLight(p,l,{time},levels) {
+export function deskLight(p,l,{time},levels,action) {
   const {ctx,rect,line,glow}=p
   const {book,desk:y,lamp:x,chair}=l
   const {lamp,fire}=levels
@@ -62,8 +63,10 @@ export function deskLight(p,l,{time},levels) {
   const sway=Math.sin(4*time)+Math.sin(8*time)*.55
   ctx.globalAlpha=lamp
   pool(p,x-7,y+1,46,5,'#ffad42bb')
-  glow(book+16+sway*3,y-9,33,'#ffbe5060')
-  for(let i=3;i<99;i++) {
+  glow(book+19+sway*3,y-9,22,'#ffbe503d')
+  if(action!=='tea') rect('#ffe5a7',l.tea-6,y-12,3,.75)
+  const log=!clearsDesk(action)
+  if(log) for(let i=3;i<99;i++) {
     const bend=Math.round(12*Math.sin(i/33))/4
     const edge=book+i/4
     const weight=Math.max(0,1-Math.abs(i-54-sway*8)/39)
@@ -85,8 +88,10 @@ export function deskLight(p,l,{time},levels) {
     rect('#fffccf',x-3+sway,y+b-1,1,2)
   }
   rect('#ffdf80',x+12,y-20,1.5,1)
-  rect('#fff1bf',book+36,y-7+sway,.5,4)
-  rect('#fff8c0',book+29+sway,y-10,5,.5)
+  if(log && action!=='write') {
+    rect('#fff1bf',book+36,y-7+sway,.5,4)
+    rect('#fff8c0',book+29+sway,y-10,5,.5)
+  }
   rect('#ffe09a',book+26+sway,y+14,4,.75)
 }
 
@@ -94,9 +99,9 @@ export function bedroomLight(p,l,frame,levels,pieces) {
   const {ctx,glow,rect}=p
   const {bed:x,floor:y,pane}=l
   const {lamp,sun,moon,flash}=levels
-  ctx.globalAlpha=levels.fire
-  pool(p,l.stove,y+9,38,7,'#ff802794')
-  glow(l.stove,y-35,37,'#ff641852')
+  ctx.globalAlpha=levels.fire*(frame.sleeping?.6:1)
+  pool(p,l.stove,y+9,frame.sleeping?23:38,7,'#ff802794')
+  glow(l.stove,y-35,frame.sleeping?25:37,'#ff641852')
   rect('#ffe197',l.stove+23,y-37,1.5,1.5)
   rect('#ffb3449d',l.stove-12,y+4,24,.75)
   // The gaps between panes remain dark as the projection crosses the boards.
@@ -111,7 +116,7 @@ export function bedroomLight(p,l,frame,levels,pieces) {
     p.poly(wash,a,y+21,b,y+21,b+dx+3,y+reach,a+dx-1,y+reach)
   }
   ctx.globalAlpha=.62*moon+.46*sun+.34*flash
-  glow(x+6,y-53,76,moon>sun?'#88cfffac':'#ffefbca9')
+  glow(x+6,y-53,frame.sleeping?47:76,moon>sun?'#88cfffac':'#ffefbca9')
   rect('#fffae5',x+2,y-66,3,.75)
   if(frame.snow) {
     ctx.globalAlpha=frame.snow*(.55+.25*frame.sky.daylight)
@@ -121,9 +126,9 @@ export function bedroomLight(p,l,frame,levels,pieces) {
   const raised=pieces.nightstand?.shown
   const base=y-(raised?30:0)
   ctx.globalAlpha=lamp
-  glow(x-24,base-19,74,'#ff8420c4')
-  glow(x-24,base-19,19,'#ffdf84dc')
-  pool(p,x-24,base,27,4,'#ffbe51b2')
+  glow(x-24,base-19,frame.sleeping?32:49,'#ff842098')
+  glow(x-24,base-19,15,'#ffdf84dc')
+  pool(p,x-24,base,frame.sleeping?16:27,4,'#ffbe51b2')
   rect('#fff2ae',x-28,base-4,9,.75)
   rect('#ffce66',x+.75,base-22,.75,19)
   if(raised) {
@@ -186,8 +191,8 @@ export function reflectedLight(p,l,frame,levels) {
   rect('#ffcb75aa',chair-22,desk+43,17)
   rect('#ffdd8e94',stove-13,floor-90,44)
   ctx.globalAlpha=warmth*(0.94+0.06*Math.sin(3*time))
-  glow(lamp-18,desk-28,109,'#ff982e44')
-  glow(book+16,desk-5,56,'#ffb03d3a')
+  glow(lamp-18,desk-28,80,'#ff982e40')
+  glow(book+16,desk-5,39,'#ffb03d2c')
   rect('#ffe398a8',book+3,desk-2,21)
   rect('#ffca69a8',lamp-32,desk,61)
   if(flash) {

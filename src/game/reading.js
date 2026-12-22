@@ -1,3 +1,5 @@
+import { plates } from './surveys.js'
+
 // Reading preferences are optional, including in backups from earlier watches.
 export const books = ['diary','archive','log','book','album','wonders','surveys','volumes']
 
@@ -18,8 +20,8 @@ export function readingState(saved) {
   return {
     page: books.includes(saved?.page) ? saved.page : 'diary',
     positions, read: keys(saved?.read), bookmarks: [...new Set(keys(saved?.bookmarks))],
-    season: index(saved?.season,4), slot: index(saved?.slot,8),
-    year: index(saved?.year), sheet: index(saved?.sheet), archiveSheet: index(saved?.archiveSheet),
+    season: index(saved?.season,4), slot: index(saved?.slot,9),
+    year: index(saved?.year), sheet: typeof saved?.sheet==='string' && Object.hasOwn(plates,saved.sheet)?saved.sheet:index(saved?.sheet), archiveSheet: index(saved?.archiveSheet),
     filters: {
       query: typeof saved?.filters?.query==='string' ? saved.filters.query.slice(0,120) : '',
       unreadOnly: saved?.filters?.unreadOnly===true,

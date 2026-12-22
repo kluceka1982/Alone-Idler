@@ -100,6 +100,18 @@ test('the cat traverses the sill, chair and rug before sleeping by the fire',()=
   assert.deepEqual(beds,new Set([desktop.desk+43,desktop.floor+11]))
 })
 
+test('the sill cat makes room gradually and never freezes mid-leap with motion disabled',()=>{
+  const step=createCat()
+  const sample=(time,occupied,motion=true)=>step({...evening(time),motion},desktop,false,{occupied})
+  const start=sample(1,false)
+  assert.equal(sample(2,true).x,start.x)
+  const middle=sample(2.4,true)
+  assert.equal(middle.action,'walk')
+  assert.ok(start.x<middle.x && middle.x<sample(3,true).x)
+  assert.equal(sample(10.3,true).action,'jump')
+  assert.notEqual(sample(10.3,true,false).action,'jump')
+})
+
 test('resize and a frozen animation clock preserve the current route',()=>{
   const step=createCat()
   for(const time of [0,10.3,17,25,46,99]) {

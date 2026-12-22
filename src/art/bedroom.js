@@ -36,7 +36,7 @@ export function bedroomLayout(w,h) {
   const woolX=(Math.min(Math.round(stove/scale),Math.round(stove/scale/2)+23)+29)*scale
   const woolY=seat+19*scale
   return {w,h,bed,floor,pane,stove,chair,seat,scale,woolX,woolY,
-    rockX:bed+107*scale,basketX:bed+24*scale,basketY:seat+21*scale}
+    rockX:bed+107*scale,basketX:bed+24*scale,basketY:seat+21*scale,runnerX:chair+53*scale}
 }
 
 function cot(p,x,y,sleeping) {
@@ -197,7 +197,7 @@ function paint(p,l,shown,sleeping) {
   const {rect,oval}=p
   const rand=random(711)
   const lights=[[l.stove,y-35*scale,80*scale]]
-  if(p.density!==4) lights.unshift([x+62,y-60,112],[x-30,y-57,125])
+  if(p.density!==4 && shown.lamp) lights.unshift([x-24*scale,y-(shown.nightstand?49:19)*scale,(sleeping?65:95)*scale])
   masonry(p,l,rand,lights)
   for(let a=0;a<w;a+=13) {
     rect(ink,a,y-45,13,35)
@@ -228,7 +228,7 @@ function paint(p,l,shown,sleeping) {
       curtain(p,a,pane.y-4,dir,pane.height+5)
     }
   }
-  bedroomWall(p,l,shown.picture)
+  bedroomWall(p,l,shown.picture,sleeping)
   const ledge=left+width-30
   for(const [i,c] of ['#9d573a','#346483','#944234'].entries()) {
     const a=ledge-10+i%2*4, b=bottom-5-i*5
@@ -241,8 +241,8 @@ function paint(p,l,shown,sleeping) {
       rect('#f1b457',a+22,b,.5,4)
     }
   }
-  candle(p,ledge,bottom-15,12)
-  if(width>135) candle(p,ledge-20,bottom,14)
+  candle(p,ledge,bottom-15,12,sleeping)
+  if(width>135) candle(p,ledge-20,bottom,14,sleeping)
   if(shown.runner) runner(p,Math.round((chair+foot)/2)-7,y+7,Math.round((foot-chair)/2)-8)
 }
 
@@ -267,7 +267,7 @@ function furniture(p,l,shown,sleeping) {
     bedsideLamp(p,-24,base)
     if(p.density!==4) {
       ctx.globalCompositeOperation='screen'
-      glow(-24,base-19,74,'#ff8b219c')
+      glow(-24,base-19,sleeping?32:49,'#ff8b219c')
       glow(-24,base-19,19,'#ffdf84bc')
       ctx.globalCompositeOperation='source-over'
     }
@@ -351,7 +351,6 @@ export function createBedroom({w,h},layer,lightLayer) {
           light.ctx.clearRect(0,0,w,h)
           light.rect('#100d291c',0,0,w,h)
           for(const a of [0,w]) light.glow(a,h*0.6,Math.round(w*0.18),'#080d2266')
-          light.glow(bed+46,floor-42,158,'#ff7b2226')
           light.glow(stove+10*scale,floor-35*scale,82*scale,'#ff752522')
           light.ctx.clearRect(pane.x,pane.y,pane.width,pane.height)
         }
@@ -394,7 +393,7 @@ export function createBedroom({w,h},layer,lightLayer) {
         lastTime=time
       }
       const rocking=present && scene.action==='rock'
-      const lamp=present && scene.key==='lamplight'
+      const lamp=present && scene.key==='lamplight' && pieces?.lamp?.shown
       const x=lamp?bed+21*scale:scene?.bedside?bed+72*scale:layout.chair
       const byHand=cat?.place==='knee' && present && !scene.bedside && !rocking
       keeper(present && !rocking,art.fine,x,scene?.bedside?floor+6*scale:layout.seat,scale,p=>{
@@ -415,25 +414,30 @@ export function createBedroom({w,h},layer,lightLayer) {
         }
         drawBedroomKeeper(p,pose,frame,cat?.kick??0)
         if(lamp) p.glow(-20,-49,55,'#ffb13c68')
-      })
-      thread(frame.traces?.runner,art.fine,bed+118*scale,floor+31*scale,scale,p=>looseThread(p,frame.traces.runner))
+      },2)
+      thread(frame.traces?.runner,art.fine,layout.runnerX-5*scale,floor+31*scale,scale,p=>looseThread(p,frame.traces.runner))
       chair(pieces?.rocker?.shown,art.fine,layout.rockX,layout.seat+19*scale,.88*scale,p=>{
         const pose=rocking && roomPose(scene,frame.elapsed,frame.motion)
         const u=pose?Math.min(1,pose.age/8):0
         p.oval('#110d2099',0,10,48,6)
+        for(const a of [-28,28]) p.oval('#0a0c1acc',a,10,12,2)
         p.ctx.rotate(-.11*Math.sin(6*Math.PI*u)*(1-u)**1.4)
         rocker(p,false)
         if(rocking) drawBedroomKeeper(p,pose,frame,Math.max(0,1-u*6))
         rocker(p,true)
-      })
+      },2)
       const nested=cat?.place==='basket'
       cushion(pieces?.basket?.shown,art.fine,layout.basketX,layout.basketY,scale,p=>{
         basket(p,false)
         if(nested) drawCat(p,{...cat,x:(cat.x-layout.basketX)/scale,y:(cat.y-layout.basketY)/scale},time)
         basket(p,true)
       })
-      marks(frame.traces?.book,art.fine,layout.chair+26*scale,layout.seat-45*scale,scale,p=>{
+      // The book lies flat on the sheepskin. Leave the seat clear for the cat.
+      const occupied=cat && Math.abs(cat.x-layout.chair)<33*scale && Math.abs(cat.y-(layout.seat-34*scale))<19*scale
+      marks(frame.traces?.book && !occupied,art.fine,layout.chair,layout.seat-30*scale,scale,p=>{
         p.ctx.globalAlpha=frame.traces.book
+        p.oval('#36162693',0,-2,21,5)
+        p.ctx.scale(.94,.48)
         book(p,0)
       })
       pet(cat && !byHand && !nested,art.fine,cat?.x,cat?.y,scale,p=>{
@@ -443,7 +447,7 @@ export function createBedroom({w,h},layer,lightLayer) {
           const n=p.density??1
           p.ctx.clearRect(-30*n,-6*n,60*n,22*n)
         }
-      })
+      },cat?.onBed?1:3)
     },
   }
 }

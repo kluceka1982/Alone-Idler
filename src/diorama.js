@@ -1,11 +1,12 @@
 import { dioramaOptions, keeperRoom, watchCamera } from './game/diorama.js'
 import { needsLight } from './game/rest.js'
+import { cliffsOpen } from './game/cliffs.js'
 import { icon } from './art/icons.js'
 
 const byId=id=>document.getElementById(id)
 const cameraNotes={
   stay:'Die aktuelle Ansicht bleibt im Bild, auch wenn der Wärter geht.',
-  rare:'Frühestens nach acht Minuten wechselt der Blick zwischen Küste und Zimmern.',
+  rare:'Frühestens nach acht Minuten wechselt der Blick zwischen den verfügbaren Ansichten.',
   follow:'Der Blick folgt dem Wärter, wenn er bleibt. Jede Ansicht dauert mindestens fünf Minuten.',
 }
 
@@ -35,6 +36,8 @@ export function setupDiorama(state,view,leisure,save) {
   const automatic=byId('watch-auto'), fullscreen=byId('fullscreen-diorama')
   const settings=['delay','camera','tempo','weather']
   const destination=()=>keeperRoom(state,leisure.scene)
+  const hasBay=()=>state.built.landing!==undefined
+  const hasCliffs=()=>cliffsOpen(state)
   let camera,hintTimer,ownsScreen=false,resuming=false
   warning.innerHTML=icon('lantern')+'<span>Lampe warten</span>'
   fullscreen.hidden=!document.fullscreenEnabled || !main.requestFullscreen
@@ -79,7 +82,7 @@ export function setupDiorama(state,view,leisure,save) {
     // Wait until the game has accounted for the absence. Start a fresh
     // hold at that time rather than cutting on the first frame back.
     if(resuming) {
-      camera=watchCamera(state.diorama.camera,view.room,state.elapsed,destination())
+      camera=watchCamera(state.diorama.camera,view.room,state.elapsed,destination(),hasBay,hasCliffs,()=>state.built.chartroom!==undefined)
       resuming=false
     }
     warning.hidden=!needsLight(state)
@@ -110,7 +113,7 @@ export function setupDiorama(state,view,leisure,save) {
     exit.hidden=false
     exit.focus({preventScroll:true})
     leisure.input()
-    camera=watchCamera(options.camera,view.room,state.elapsed,destination())
+    camera=watchCamera(options.camera,view.room,state.elapsed,destination(),hasBay,hasCliffs,()=>state.built.chartroom!==undefined)
     step()
     if(!options.introduced) {
       message('Klicken, tippen oder Esc drücken, um die Bedienung einzublenden.')

@@ -23,7 +23,7 @@ function ivy(p,x,y,length,rand) {
   }
 }
 
-function garland({rect,oval,glow,density,line},x,end,y,sag) {
+function garland({rect,oval,glow,density,line},x,end,y,sag,sleeping) {
   const count=Math.max(2,Math.round((end-x)/16))
   const step=density===4 ? .25 : 1
   const drop=i=>y+step*Math.round(sag*(1-(2*i-1)**2)/step)
@@ -36,8 +36,8 @@ function garland({rect,oval,glow,density,line},x,end,y,sag) {
     const a=Math.round(x+(end-x)*i/count), b=drop(i/count)+6
     rect(ink,a-1,b-5,3,4)
     oval('#e89332',a,b,2,3)
-    glow(a,b,24,'#ff912a60')
-    glow(a,b,8,'#ffbe4390')
+    glow(a,b,sleeping?8:17,'#ff912a48')
+    glow(a,b,sleeping?4:6,'#ffbe4390')
     oval('#fff1ab',a,b,1,2)
     rect('#fffeda',a,b-1,1,2)
     if(density===4) {
@@ -50,7 +50,7 @@ function garland({rect,oval,glow,density,line},x,end,y,sag) {
   }
 }
 
-export function candle({rect,oval,glow,density},x,y,h) {
+export function candle({rect,oval,glow,density},x,y,h,sleeping) {
   oval('#7d3b2b',x,y-1,7,2)
   rect(gold,x-6,y-2,12)
   rect('#c5733c',x-3,y-h,7,h-2)
@@ -58,8 +58,8 @@ export function candle({rect,oval,glow,density},x,y,h) {
   rect('#fff7c0',x-2,y-h,2,5)
   rect(ink,x,y-h-2,1,3)
   oval('#ff9c20',x,y-h-5,2,4)
-  glow(x,y-h-5,40,'#ff882d88')
-  glow(x,y-h-5,10,'#ffd344b8')
+  glow(x,y-h-5,sleeping?14:26,'#ff882d68')
+  glow(x,y-h-5,sleeping?5:8,'#ffd344b8')
   rect('#ffffdc',x-1,y-h-7,2,5)
   if(density===4) {
     oval('#fff1b1',x,y-h,3.5,.75)
@@ -71,7 +71,7 @@ export function candle({rect,oval,glow,density},x,y,h) {
 }
 
 // A shelf of logbooks, with a little trailing ivy over the brackets.
-function shelf(p,x,end,y,rand,row=0) {
+function shelf(p,x,end,y,rand,row,sleeping) {
   const {rect,oval,line,glow}=p
   for(const a of [x+6,end-9]) {
     rect(ink,a,y,5,16)
@@ -112,8 +112,8 @@ function shelf(p,x,end,y,rand,row=0) {
     }
     return
   }
-  candle(p,end-37,y,rand(10,17))
-  if(end-x>86) candle(p,end-24,y,8)
+  candle(p,end-37,y,rand(10,17),sleeping)
+  if(end-x>86) candle(p,end-24,y,8,sleeping)
   const pot=end-9
   rect(ink,pot-9,y-14,18,14)
   rect('#924333',pot-7,y-11,14,10)
@@ -126,7 +126,7 @@ function shelf(p,x,end,y,rand,row=0) {
     rect('#bbbc55',a-2,b-3,3)
   }
   ivy(p,end,y-17,rand(29,48),rand)
-  glow(end-33,y-16,56,'#ff9b2729')
+  glow(end-33,y-16,sleeping?25:56,'#ff9b2729')
 }
 
 function painting(p,x,y,rand) {
@@ -187,22 +187,22 @@ function compass(p,x,y) {
   }
 }
 
-export function bedroomWall(p,{w,bed,pane,stove,floor,scale},picture) {
+export function bedroomWall(p,{w,bed,pane,stove,floor,scale},picture,sleeping) {
   const rand=random(456)
   const end=pane.x+pane.width, foot=bed+Math.round(153*scale)
   const centre=Math.round((end+foot)/2), y=floor-Math.round(111*scale)
   const left=stove-Math.round(30*scale)
   if(left>51) {
-    for(let b=floor-28,i=1;b>65;b-=46,i++) shelf(p,-6,left-7,b,rand,i)
+    for(let b=floor-28,i=1;b>65;b-=46,i++) shelf(p,-6,left-7,b,rand,i,sleeping)
   }
   if(w-foot>55) {
-    for(let b=floor-80,i=2;b>55;b-=50,i++) shelf(p,foot+10,w-8,b,rand,i)
+    for(let b=floor-80,i=2;b>55;b-=50,i++) shelf(p,foot+10,w-8,b,rand,i,sleeping)
   }
   if(picture) painting(p,centre,y,rand)
   else compass(p,centre,y)
   for(let b=y-50,i=0;b>=60;b-=55,i++) {
     if(i===2 && picture) compass(p,centre,b-10)
-    else shelf(p,end+14,foot-6,b,rand,i)
+    else shelf(p,end+14,foot-6,b,rand,i,sleeping)
   }
   if(picture && pane.x-stove>=30 && floor-90*scale>78) compass(p,stove,54)
   if(w-foot>18 && w-foot<=55) {
@@ -215,10 +215,10 @@ export function bedroomWall(p,{w,bed,pane,stove,floor,scale},picture) {
     p.rect(gold,a-13,y-13,26)
     for(let i=-1;i<=1;i++) ivy(p,a+i*8,y-17,rand(24,44),rand)
   }
-  if(pane.y>100) shelf(p,pane.x-3,end-3,pane.y-27,rand,2)
-  garland(p,0,pane.x,10,21)
-  garland(p,pane.x,end,pane.y-14,15)
-  garland(p,end,w,12,Math.min(32,Math.round((w-end)*0.13)))
+  if(pane.y>100) shelf(p,pane.x-3,end-3,pane.y-27,rand,2,sleeping)
+  garland(p,0,pane.x,10,21,sleeping)
+  garland(p,pane.x,end,pane.y-14,15,sleeping)
+  garland(p,end,w,12,Math.min(32,Math.round((w-end)*0.13)),sleeping)
   for(const a of [pane.x-9,end+9]) {
     for(let i=-1;i<=1;i++) ivy(p,a+i*6,pane.y-14,rand(16,40),rand)
   }

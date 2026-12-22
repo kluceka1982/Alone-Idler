@@ -8,12 +8,12 @@ import { DAY } from '../src/game/calendar.js'
 import { newGame } from '../src/game/state.js'
 import { trialWatch } from '../src/game/watch.js'
 
-// Begin just after the cup, with the construction projects already complete.
+// The separate trial keeps the compact tide and moon sequence. Begin just after the cup, with the construction projects already complete.
 const save = trialWatch(newGame(150000))
 Object.assign(save,{plot:2,store:5,task:'fish',motion:false,oil:29})
 save.levels.pier=1
 Object.assign(save.journal,{glass:150000,shore:150000,cat:150000,return:150000,cup:150000})
-const server=await createServer({server:{host:'127.0.0.1',port:0}})
+const server=await createServer({server:{host:'127.0.0.1',port:0,watch:null,hmr:false}})
 await server.listen()
 let browser
 try {
@@ -25,7 +25,7 @@ try {
     const errors=[]
     page.on('pageerror',e=>errors.push(e.message))
     await page.addInitScript(data=>{
-      const key='licht-ueber-der-see:v1'
+      const key='licht-ueber-der-see:v1:trial'
       if(!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify(data))
       const now=Number(sessionStorage.getItem('now')??158000)
       Date.now=()=>now
@@ -37,7 +37,7 @@ try {
         await page.screenshot({path:join(tmpdir(),'alone-'+width+'-'+label+'.png')})
       }
     }
-    const current=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('licht-ueber-der-see:v1')))
+    const current=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('licht-ueber-der-see:v1:trial')))
     async function jump(day,hour) {
       const now=(day-1)*DAY+(hour-19.5)*60000
       await page.evaluate(now=>sessionStorage.setItem('now',String(now)),now)
@@ -58,7 +58,7 @@ try {
       assert.equal(s.motion,false)
       assert.ok(await page.evaluate(()=>document.querySelector('#logbook').scrollWidth<=document.querySelector('#logbook').clientWidth))
     }
-    await page.goto(server.resolvedUrls.local[0])
+    await page.goto(server.resolvedUrls.local[0]+'?wache=flut')
     await click('#journal')
     await click('[data-page=archive]')
     await page.fill('#archive-search','luecke fensterglas')
@@ -202,7 +202,7 @@ try {
     await jump(56,18)
     await spring()
     await gather(7,'sleep0')
-    assert.match(await page.textContent('.album-note'),/vollständig/)
+    assert.match(await page.textContent('.album-note'),/ersten acht Plätze.*Glasperle/)
     await shot('traum')
     await click('[data-page=diary]')
     assert.equal(await page.locator('.chapter').count(),6)
@@ -272,14 +272,14 @@ try {
     await page.evaluate(now=>{Date.now=()=>now},first+10000)
     await page.waitForFunction(()=>document.querySelector('#clock').textContent.includes('22:10'))
     await page.evaluate(now=>{Date.now=()=>now},first+20000)
-    await page.waitForFunction(now=>JSON.parse(localStorage.getItem('licht-ueber-der-see:v1')).elapsed===now,first+20000)
+    await page.waitForFunction(now=>JSON.parse(localStorage.getItem('licht-ueber-der-see:v1:trial')).elapsed===now,first+20000)
     assert.ok(await page.isVisible('#cards'))
     assert.equal((await current()).wonderReplay,undefined)
     await page.keyboard.press('Escape')
-    await page.waitForFunction(()=>JSON.parse(localStorage.getItem('licht-ueber-der-see:v1')).wonderReplay?.key==='aurora')
+    await page.waitForFunction(()=>JSON.parse(localStorage.getItem('licht-ueber-der-see:v1:trial')).wonderReplay?.key==='aurora')
     await click('#upgrades')
     await page.evaluate(now=>{Date.now=()=>now},first+25000)
-    await page.waitForFunction(now=>JSON.parse(localStorage.getItem('licht-ueber-der-see:v1')).elapsed===now,first+25000)
+    await page.waitForFunction(now=>JSON.parse(localStorage.getItem('licht-ueber-der-see:v1:trial')).elapsed===now,first+25000)
     assert.ok(await page.isVisible('#cards'))
     assert.equal((await current()).wonderRequests.aurora,first)
     await page.keyboard.press('Escape')

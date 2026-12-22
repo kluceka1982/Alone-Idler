@@ -259,7 +259,8 @@ function moorings({rect},{end}) {
     rect('#865138',x+1,74,2,22)
     rect('#dea465',x,73,5,2)
     for(const y of [76,78]) rect('#302430',x,y,5)
-    if(x+28<-34) for(let j=0;j<28;j++) {
+    // Keep the boarding gap at the end of the pier open.
+    if(x!==end && x+28<-34) for(let j=0;j<28;j++) {
       const top=77+Math.round(4*Math.sin(j*Math.PI/28))
       rect('#352a29',x+j,top,1,2)
       rect('#d19455',x+j,top)

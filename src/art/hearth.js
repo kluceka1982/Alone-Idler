@@ -54,6 +54,7 @@ function armchair(p) {
   rect('#db6535',-35,-24,71,2)
   rect('#3f1625',-35,-15,71,2)
   for(let x=-32;x<33;x+=5) rect(piping,x,-17,2)
+  for(let x=-25;x<4;x+=4) line('#ffc376',x,-23,x+1,-22,p.density===4?.5:1)
   // Sheepskin, with a folded end and a row of knotted tassels.
   oval('#61202a',0,-32,37,10)
   rect('#a85435',-31,-34,61,9)

@@ -146,11 +146,17 @@ header #update {
 #view { position: absolute; inset: 0 0 var(--bar); overflow: clip; z-index: -1 }
 #world, #entry { position: absolute; inset: 0; width: 100%; height: 100% }
 #world[inert] { transform: none !important }
+#world[inert] button { visibility: hidden }
+:is(#bay-controls,#cliff-controls) { position:absolute; bottom:3%; left:2%; right:2%; display:flex; justify-content:space-between; pointer-events:none }
+:is(#bay-controls,#cliff-controls) button { pointer-events:auto; padding:8px 12px; font:400 clamp(18px,2vw,22px)/1 var(--display) }
+:is(#bay-controls,#cliff-controls) button:hover { background:#36576c }
+:is(#to-bay,#to-cliffs)::after { white-space:nowrap }
+.watching :is(#bay-controls,#cliff-controls) { visibility:hidden }
 #exit { position: absolute; bottom: 3%; right: 1.5%; padding: 8px 14px; white-space: nowrap; font: 400 21px var(--display) }
 .spot { position: absolute; transform: translate(-50%,-50%); min-width: 44px; min-height: 36px }
 .spot:hover, .spot:focus-visible { box-shadow: 0 0 12px #ffbd5b88, inset 0 0 8px #fabb5355; outline: 2px solid #ffc26b }
 .spot:is(:hover,:focus-visible)::after { content: attr(title); position: absolute; bottom: calc(100% + 6px); background: #101725e6; border: 1px solid #ae8157; font: 400 20px var(--display); padding: 4px 10px; white-space: nowrap }
-#klippen::after, #waldweg::after, #kiefern::after { right: 0 }
+#klippen::after, #waldweg::after, #kiefern::after, #to-cliffs::after { right: 0 }
 #ofen::after, #garten::after { left: 0 }
 #fenster:hover:not(:focus-visible) { box-shadow:none; outline:none }
 #fenster:hover:not(:focus-visible)::after { display:none }
@@ -160,6 +166,12 @@ header #update {
   #exit { font-size: 18px; padding: 8px }
 }
 #door { position: absolute; transform: translate(-50%,-50%); min-width: 32px; min-height: 36px }
+/* Fixed minima would put the porch over the door on a short coast. */
+#world :is(.spot,#door) { min-height:clamp(24px,10%,34px) }
+#world .spot { min-width:clamp(32px,6%,44px) }
+#world :is(#waldweg,#kiefern,#to-cliffs) { min-height:clamp(24px,10%,29px) }
+#entry :is(#schoner,#platte,#staffelei,#cup) { min-width:clamp(30px,8%,44px); min-height:clamp(26px,11%,36px) }
+.spot::after { pointer-events:none }
 #door:hover, #door:focus-visible { box-shadow: 0 0 16px #ffae46, inset 0 0 14px #ffae4677; outline: 2px solid #ffc26b }
 #scene:focus-visible { outline: 2px solid var(--gold); outline-offset: -3px }
 /* Compact inventory and controls share the menus' brass trim. */
@@ -426,6 +438,9 @@ small { color: var(--muted); font: 800 var(--caption) 'Nunito Variable', sans-se
 .sections button { padding: 0 4px; font-size: clamp(15px,1.12vw,18px) }
 .coast-info { padding: 10px 14px; border-left: 3px solid var(--gold); background: #20394a }
 .coast-info h3 { margin: 0 }
+:is(#smoking,#depot) button { margin-top: 8px; padding: 8px 12px; color: var(--gold); font-weight: 800; border: 1px solid #b78a54; border-radius: 5px; background: #152938 }
+:is(#smoking,#depot) button:enabled:hover { background: #314d5e }
+:is(#smoking,#depot) button:disabled { color: var(--muted); border-color: #4a6371 }
 .coast-info p, .coast-note { margin: 2px 0 0; font-size: var(--caption); line-height: 1.45 }
 .coast-note { padding: 0 6px 3px; color: var(--muted) }
 @media (min-width: 760px), (min-width: 541px) and (max-height: 500px) {
@@ -873,20 +888,6 @@ dialog :is(button,input,summary,select):focus-visible, #cards button:focus-visib
   .wallet span { flex-direction: column; min-width: 46px; gap: 1px }
   .wallet img { width: 21px }
 }
-/* Keep the lantern clear outside and leave the chart accessible inside. */
-@media (min-width: 480px) and (max-width: 739px) and (max-height: 665px) {
-  #view:has(#entry[hidden]) ~ header .wallet {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 4px;
-  }
-  #view:has(#entry[hidden]) ~ header .wallet span {
-    flex-direction: row;
-    justify-content: space-between;
-    gap: 6px;
-    border: none;
-  }
-}
 @media (max-width: 380px) {
   .wallet { --slot: 3px; font-size: 14px }
 }
@@ -1095,7 +1096,7 @@ dialog :is(button,input,summary,select):focus-visible, #cards button:focus-visib
   width: clamp(76px,16vw,144px);
   aspect-ratio: 2;
   flex: none;
-  background: url('./art/chapter-scenes.svg') no-repeat 0 0 / 100% 600%;
+  background: url('./art/chapter-scenes.svg') no-repeat 0 0 / 100% 1000%;
   box-shadow: 0 0 0 2px #0f2030;
 }
 .chapter-label { line-height: 1.25; font-size: var(--caption); color: #aad7c2 }
@@ -1277,7 +1278,7 @@ dialog :is(button,input,summary,select):focus-visible, #cards button:focus-visib
 #shop-stock, #shop-stock span { display: flex; align-items: center; gap: 5px }
 #shop-stock { margin-top: 12px; font-size: var(--body); color: #d3ddff; justify-content: space-between; flex-wrap: wrap }
 #shop-stock img { width: 24px; height: 24px }
-#bench:not([hidden]) ~ #exit { bottom: min(3%, 5px) }
+#bench:not([hidden]) ~ .room-links #exit { bottom: min(3%, 5px) }
 #workshop .book-tabs { margin-top: 16px }
 #crafts, #records { overflow-wrap: anywhere }
 #active-plan { display: grid; justify-content: start; text-align: left; font-size: var(--caption); overflow-wrap: anywhere }
@@ -1305,12 +1306,15 @@ dialog :is(button,input,summary,select):focus-visible, #cards button:focus-visib
 #crafts .details { gap: 8px; color: #f7dd9b; flex-wrap: wrap }
 #crafts .details span { font-size: var(--caption); gap: 3px }
 #crafts label { color: var(--muted); margin: 12px 0 4px }
-#crafts select, #crafts input, #volume {
+#crafts select, #crafts input, #volume, #compare-year {
   display: block; width: 100%; color: #fff3da; background: #101927; border: 1px solid #65748c;
   font: inherit; height: 42px; padding: 5px 8px; border-radius: 3px
 }
 #crafts :is(select,input):focus-visible, #volume:focus-visible { outline: 2px solid var(--gold) }
 #crafts progress { display: block; width: 100%; accent-color: var(--gold) }
+#craft-status { margin-top:12px; border-left:3px solid var(--gold); padding:8px 10px; background:#192c36; color:var(--gold); overflow-wrap:anywhere }
+#crafts article > small { display:block; color:var(--muted) }
+#crafts button[data-reserve="yes"] { border-color:#bc9759 }
 #shop-result { color: #ffda95; font-size: var(--caption) }
 #workshop .done { margin-top: 14px }
 @media (max-width: 450px) {
@@ -1335,6 +1339,9 @@ dialog :is(button,input,summary,select):focus-visible, #cards button:focus-visib
 header, .toolbar, #bed-tools { transition: filter 1.4s ease }
 .dimmed :is(header, .toolbar, #bed-tools) { filter: brightness(.82) saturate(.78) }
 #view:has(#bedroom:not([hidden])) ~ #panel #toast { bottom: calc(100% + 100px) }
+@media (max-width: 760px) {
+  #view:has(:is(#bay-controls,#cliff-controls):not([hidden])) ~ #panel #toast { bottom: calc(100% + 68px) }
+}
 .asleep .card { transition: none }
 .asleep .card:enabled:hover { transform: none }
 .channels { display: flex; flex-wrap: wrap; gap: 5px 22px; margin-bottom: 12px }
@@ -1342,6 +1349,32 @@ header, .toolbar, #bed-tools { transition: filter 1.4s ease }
 .volumes .channels input { width: 20px; height: 20px }
 #entry:has(#bedroom:not([hidden])) > button:not(#sessel,#wool,#schaukelstuhl,#lichtkreis,#katzenkorb),
 #entry:has(#bedroom[hidden]) > :is(#sessel,#wool,#schaukelstuhl,#lichtkreis,#katzenkorb) { display: none }
+#entry:has(#chartroom:not([hidden])) > button { display: none }
+.room-links { display:contents }
+.room-links span:last-child, #entry:has(:is(#chartroom,#bedroom):not([hidden])) .room-links { display:none }
+#to-chartroom, :where(#chartroom) button.frame {
+  position:absolute; bottom:5px; padding:8px 12px; font:400 20px var(--display);
+}
+#to-chartroom { bottom:58px; left:1.5% }
+#wall-papers { left:1.5% }
+#wall-books { left:50%; transform:translateX(-50%) }
+#wall-next { left:1.5%; bottom:58px }
+#from-chartroom { right:1.5% }
+#chartroom button.frame:hover,#to-chartroom:hover { background:#36576c }
+@media(max-width:550px) {
+  #to-chartroom, :where(#chartroom) button.frame { font-size:17px; padding:7px }
+  #wall-books { left:1.5%; bottom:49px; transform:none }
+  #wall-next { bottom:49px; right:1.5%; left:auto }
+}
+.year-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
+.year-pair section { min-width:0; overflow-wrap:anywhere }
+.year-table { margin:1em 0; width:100%; table-layout:fixed; border-collapse:collapse; font-size:.94em }
+.year-table :is(td,th) { padding:6px 3px; border-bottom:1px solid #ceac7844; text-align:right; overflow-wrap:anywhere }
+.year-table th:first-child { text-align:left; width:37%; font-weight:400 }
+.year-table thead { color:var(--gold) }
+#records label:has(#compare-year) { display:block; margin-top:10px }
+#compare-year { margin-top:4px }
+.year-pair h3 { font-size:1.05em }
 #to-bedroom {
   position: absolute; bottom: 5px; left: 1.5%; padding: 8px 12px; gap: 6px;
   font: 400 21px var(--display);
@@ -1353,6 +1386,7 @@ header, .toolbar, #bed-tools { transition: filter 1.4s ease }
   font-variant-numeric: tabular-nums; font-size: var(--caption);
 }
 .rest-row { border-top: 1px solid #536478; padding: 8px 2px 0 }
+.alternate-work { display:flex; align-items:center; gap:8px; min-height:36px; margin:0; justify-content:center }
 .rest-row div { margin-right: auto }
 .rest-row small { display: block; color: var(--muted); font-size: 14px }
 .rest-row label { margin: 0; min-height: 36px }
@@ -1432,11 +1466,6 @@ header, .toolbar, #bed-tools { transition: filter 1.4s ease }
   #bed-tools button { min-height: 32px; font-size: 18px }
   #decor { max-height: calc(100dvh - var(--bar) - 112px) }
 }
-@media (orientation: landscape) and (max-height: 550px) {
-  #bedroom { left:auto; right:6px; align-items:flex-end }
-  #bed-tools { max-width:67vw }
-  #bed-status { min-width:0; padding-inline:4px }
-}
 @media (max-height: 640px) and (max-width: 480px) {
   #bed-tools { padding:4px; gap:3px }
   #bed-tools button { padding:4px; font-size:18px }
@@ -1449,4 +1478,92 @@ header, .toolbar, #bed-tools { transition: filter 1.4s ease }
   .stock-actions { grid-template-columns: 1fr 1fr }
   .stock-actions button { flex-direction: column; font-size: 19px; gap: 2px }
   .stock-actions .icon { width: 23px; height: 23px }
+}
+
+/* The canvas and its targets always share the same usable rectangle.
+   The controls live in the space below it, inside the clipped view. */
+#view { --rail: 0px }
+#view:has(#entry:not([hidden])) :is(#world,#entry) { height:calc(100% - var(--rail)) }
+#toast details { max-width:min(460px,90vw) }
+#toast summary { cursor:pointer; pointer-events:auto; font-weight:850 }
+#toast details[open] summary { margin-bottom:5px }
+#toast details span { display:inline-flex; margin-inline:4px }
+#toast details small { display:block }
+@media (max-width: 760px), (max-height: 740px) {
+  main:not(.watching) #view:has(#entry:not([hidden])):has(#bedroom[hidden]):has(#chartroom[hidden]) { --rail:46px }
+  .room-links {
+    display:flex; position:absolute; inset:100% 0 auto; height:var(--rail);
+    padding:4px 6px; gap:5px; background:linear-gradient(#1a3040,#101e2d);
+    border-top:1px solid var(--brass);
+  }
+  .room-links span:first-of-type { display:none }
+  .room-links span:last-child { display:inline }
+  #entry .room-links button {
+    position:static; flex:1; padding:0 4px; font:400 20px/1 var(--display);
+    border:1px solid #97754b; border-radius:5px; box-shadow:inset 0 -3px #090f17;
+  }
+  .room-links button:focus-visible { outline-offset:-3px }
+  #view:has(#entry:not([hidden])):has(#bedroom[hidden]) ~ #panel #toast { bottom:calc(100% + 50px) }
+  #toast:has(details:not([open])) { padding:3px 10px; font-size:13px }
+}
+@media (min-aspect-ratio: 7/10) and (max-height:740px), (max-width:459px) and (max-height:510px), (min-aspect-ratio: 4/5) and (min-height:741px) and (max-height:900px) and (max-width:1100px) {
+  main:not(.watching) #view { top:var(--header-height,48px) }
+}
+@media (min-width: 460px) and (min-aspect-ratio:7/10) and (max-height: 740px) {
+  header { padding:4px 8px; align-items:center; gap:6px; height:48px; background:linear-gradient(#142839,#102131) }
+  .brand { display:flex; gap:12px; align-items:center }
+  #clock { margin:0; font-size:13px; gap:5px; padding:0 6px }
+  #clock svg { width:16px; height:16px }
+  .wallet { padding:3px 0; font-size:13px; --slot:5px }
+  .wallet span { flex-direction:row; min-width:0; gap:3px }
+  .wallet img { width:20px }
+}
+@media (orientation:landscape) and (max-height:740px), (max-width:680px) and (max-height:640px) {
+  main:not(.watching) #view:has(#bedroom:not([hidden])) { --rail:var(--bed-height,50px) }
+  #bedroom { bottom:calc(0px - var(--rail)); left:0; right:0; width:100%; max-width:none; align-items:center }
+  #bed-tools {
+    width:100%; max-width:none; min-height:50px; padding:3px 5px;
+    justify-content:center; flex-wrap:nowrap; gap:5px; border-width:1px 0 0; border-radius:0;
+  }
+  #bed-tools button { flex:0 1 auto; font-size:18px; min-height:36px; padding:4px 8px }
+  #bed-tools #sleep { flex:0 1 auto; white-space:nowrap }
+  #bed-status { display:grid; width:auto; gap:0; min-width:0; padding-inline:4px }
+  #bed-status strong { font-size:18px }
+  #bed-status span { font-size:12px }
+  #decor { max-height:calc(100dvh - var(--bar) - var(--rail) - 56px) }
+  #view:has(#bedroom:not([hidden])) ~ #panel #toast { bottom:calc(100% + var(--bed-height,50px) + 2px) }
+}
+@media (orientation:landscape) and (max-height:740px) {
+  #view:has(:is(#bay-controls,#cliff-controls):not([hidden])) ~ #panel #toast:has(details:not([open])) {
+    bottom:calc(100% + 6px); max-width:42%; padding:4px; font-size:12px;
+  }
+}
+@media (orientation: landscape) and (min-width:560px) and (max-height:740px) {
+  main:not(.watching) #view:has(#chartroom:not([hidden])) { --rail:46px }
+  .wall-links {
+    display:flex; position:absolute; inset:100% 0 auto; height:var(--rail);
+    gap:4px; background:#142839; padding:4px;
+  }
+  #chartroom button.frame { position:static; flex:1; transform:none; padding:0 3px; white-space:nowrap; font-size:18px }
+}
+@media (min-aspect-ratio:7/10) and (max-height:740px) and (min-width:460px) and (max-width:880px) {
+  .brand, .game-title { gap:5px }
+  #about span, #version svg { display:none }
+  #about { padding:0; width:28px }
+  h1 { font-size:28px }
+  #version { padding:0 4px; font-size:12px }
+  #clock { flex-direction:column; align-items:start; justify-content:center; font-size:12px; gap:0 }
+  #clock span { gap:4px }
+  #clock span + span { border:0; padding:0 }
+}
+@media (min-aspect-ratio:7/10) and (max-height:740px) and (min-width:460px) and (max-width:559px) {
+  .wallet span { flex-direction:column; font-size:11px; gap:0 }
+  .wallet img { width:15px }
+}
+@media (max-width:559px) and (max-height:640px) {
+  #bed-tools { flex-wrap:wrap }
+  #bed-status { display:flex; gap:8px; align-items:center }
+}
+@media (max-width:440px) and (max-height:640px) {
+  #bed-status { width:100%; justify-content:center }
 }

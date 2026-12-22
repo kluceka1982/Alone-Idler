@@ -6,6 +6,7 @@ import { createServer } from 'vite'
 import { newGame } from '../src/game/state.js'
 import { HOUR } from '../src/game/supplies.js'
 import { projects } from '../src/game/construction.js'
+import { atBay } from './bayFixture.mjs'
 
 const server = await createServer({ server:{ host:'127.0.0.1',port:0,watch:null,hmr:false } })
 await server.listen()
@@ -58,22 +59,63 @@ try {
     assert.equal((await save()).jobs.store,960000)
     await jump(960000)
     assert.equal((await save()).store,1)
-    const full={...initial,elapsed:8*HOUR+180000, savedAt:960000,plot:2,store:5,
-      levels:{pier:5,lens:5,axe:5},wood:120000,rainWater:100000,
-      built:Object.fromEntries(Object.keys(projects).map(k=>[k,5*HOUR]))}
-    await page.addInitScript(data=>localStorage.setItem('licht-ueber-der-see:v1',JSON.stringify(data)),full)
+    const full={...initial,journal:{...atBay().journal,wood:0},legacyChaptersUntil:10*HOUR,
+      elapsed:154*HOUR+900000, savedAt:960000,plot:2,store:5,
+      workshop:{built:44*HOUR,pieces:{},years:{},plans:[],bound:[],active:null},
+      levels:{pier:5,lens:5,axe:5},wood:120000,fish:21000,coins:30000,rainWater:100000,
+      built:Object.fromEntries(Object.keys(projects).map(k=>[k,8*HOUR]))}
+    Object.assign(full.built,{landing:12*HOUR,boathouse:44*HOUR,rowboat:60*HOUR,depot:24*HOUR,
+      fogBell:48*HOUR,observatory:74*HOUR,chartroom:86*HOUR,breakwater:140*HOUR})
+    await page.addInitScript(data=>{
+      if (sessionStorage.getItem('now')==='960000') localStorage.setItem('licht-ueber-der-see:v1',JSON.stringify(data))
+    },full)
     await jump(960000)
-    assert.equal(Object.keys((await save()).built).length,6)
+    assert.equal(Object.keys((await save()).built).length,Object.keys(projects).length)
     await shot('finished')
+    await page.click('#to-bay')
+    await page.waitForFunction(()=>!document.querySelector('#bay-controls').hidden)
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))))
+    await shot('bay')
+    await page.click('#bucht')
+    await page.click('[data-break=boatshed]')
+    assert.equal((await save()).manualLeisure,'boatshed')
+    await page.click('#from-bay')
     await page.click('#upgrades')
     await page.click('[data-section=projects]')
     assert.match(await page.textContent('[data-key=vane]'),/Wind aus/)
+    assert.equal(await page.locator('#cards .card').count(),Object.keys(projects).length)
     await shot('finished-menu')
+    await page.click('[data-section=coast]')
+    await click('smoke')
+    assert.ok(await page.isDisabled('[data-key=smoke]'))
+    assert.equal((await save()).fish,20000)
+    await shot('smoke')
     await page.click('#upgrades')
+    await page.click('#laube')
+    await page.click('[data-break=coveredTea]')
+    assert.equal((await save()).manualLeisure,'coveredTea')
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))))
+    await shot('tea')
     await page.click('#journal')
     await page.click('[data-page=log]')
     assert.match(await page.textContent('#records'),/Unter dem Dach/)
     assert.match(await page.textContent('#records'),/Drei freie Plätze/)
+    assert.match(await page.textContent('#records'),/Das Flugbrett/)
+    await page.click('[data-page=album]')
+    await page.click('[data-action=season-1]')
+    await page.click('[data-action=slot-8]')
+    await page.click('[data-action=gather]')
+    assert.match(await page.textContent('#specimen'),/Blütenbesuch/)
+    assert.equal((await save()).journal.bee1,full.elapsed)
+    await shot('bee')
+    await jump(960000+1440000)
+    assert.equal((await save()).smoked,2000)
+    assert.equal((await save()).journal.bee1,full.elapsed)
+    await page.click('#upgrades')
+    await page.click('[data-section=coast]')
+    await click('provisions')
+    assert.equal((await save()).smoked,0)
+    assert.equal((await save()).fish,2030)
     assert.deepEqual(errors,[])
     await page.close()
   }

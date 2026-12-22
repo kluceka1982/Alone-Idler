@@ -1,18 +1,21 @@
 import { calendar, fishKey, moons, seasons, species, tides, yearOf } from './game/calendar.js'
 import { album, albumStatus, collectFind, findEntries } from './game/collections.js'
-import { sketchCoast, surveyChoices, surveySubject } from './game/surveys.js'
+import { sketch } from './art/charts.js'
+import { sheetId, sketchCoast, surveyChoices, surveySubject } from './game/surveys.js'
 import { albumDrawing, collectionPage, surveyCard, surveyPage, surveyShelf, wonderPage } from './album.js'
 import { toggleWonder, wonders } from './game/wonders.js'
-import { completedPlans, planEntry, yearLabel, yearSummary } from './workshop.js'
+import { completedPlans, planEntry, yearLabel, yearSummary, yearTable } from './workshop.js'
 import { isFull, releaseFish } from './game/rules.js'
-import { available, chapters, chapterStep, nextStep, investigate, plants, traceKey } from './game/chapters.js'
-import { button, catchBook, chapterHint, conditions, discoveries, drawing, stamp } from './almanac.js'
-import { everyday, highWater, nextClue, observe, signals } from './game/watch.js'
+import { available, chapters, chapterStep, nextStep, stepStart, investigate, plants, traceKey } from './game/chapters.js'
+import { button, catchBook, chapterHint, chapterWait, conditions, discoveries, drawing, stamp } from './almanac.js'
+import { everyday, clueAt, readyClue, nextClue, observe, signals, shortFollowUp } from './game/watch.js'
 import { weatherLabel } from './game/weather.js'
 import { books, readingState } from './game/reading.js'
 import { createReader } from './reader.js'
 import { addRibbons, setRibbon, timeline } from './notebook.js'
 import { archiveMatcher } from './archive.js'
+import { bayNotes } from './game/bay.js'
+import { cliffNotes, constellations } from './game/cliffs.js'
 
 const firstCatches={
   Hering:'Im Wasser sah ich zunächst nur einen silbernen Streifen. Erst als ich den Hering über die Bohlen hob, konnte ich den dunklen Rücken und die feinen Schuppen an den Seiten unterscheiden.',
@@ -26,6 +29,17 @@ const firstCatches={
 }
 
 const entries={
+  chartroom:['Die erste Rolle','Ich habe die Karte an den vier Ecken mit Messinggewichten beschwert. Jetzt reicht das Fensterlicht von einer Küste bis zur anderen.'],
+  breakwater:['Hinter den Steinen','Die letzte Reihe Steine liegt fest. Heute konnte ich vom Anleger aus die Muscheln am Grund zählen.'],
+  ...cliffNotes,
+  fogBell:['Der Glockenstuhl','Als ich den letzten Keil eingeschlagen hatte, strich der Wind durch die Balken. Ich zog am Seil und hörte unten im Wald die Tauben auffliegen.'],
+  observatory:['Unter der Kupferkuppel','Ich schob die beiden Hälften des Dachs auseinander. Ein Streifen Himmel lag genau über dem Fernrohr. Zum ersten Mal konnte ich meine Blätter einfach bis zur nächsten Nacht liegen lassen.'],
+  ...bayNotes,
+  plank:['Die lose Planke','Heute steht das Bootshaus ein ganzes Jahr am Wasser. Eine Bohle wippte, wenn ich darauf trat. Ich habe sie noch einmal festgenagelt. Jetzt fehlt mir auf dem Heimweg der kleine Ton.'],
+  landing:['Eine Stufe tiefer','Am Ende der neuen Bohlen habe ich einen Ring fürs Tau eingelassen. Von hier unten kann ich über die ganze kleine Bucht sehen.'],
+  boathouse:['Die beiden Tore','Beim ersten Öffnen der Tore fiel ein langer Streifen Licht bis an die Rückwand. Die Katze hat sich gleich auf die warmen Bretter vor der Tür gelegt.'],
+  rowboat:['Zwei Riemen','Die Riemen habe ich auf der Werkbank glatt geschliffen. Als ich das Boot ins Wasser schob, drehte es sich ganz langsam mit der Nase zur offenen See.'],
+  depot:['Hinter dem Steg','Die Flößer haben mir gezeigt, wie ich mit der Winde einen ganzen Stapel Stämme an Land holen kann. Im Schuppen bleibt alles trocken, bis ich oben wieder Platz habe.'],
   ...discoveries,
   ...findEntries,
   ...Object.fromEntries(Object.entries(wonders).map(([key,{name,text,place}])=>[key,[name,text,'Naturwunder',place,name]])),
@@ -46,13 +60,22 @@ const entries={
   vane:['Über dem First','Vom Steg aus kann ich den Pfeil auf dem Dach gut erkennen. Heute habe ich auf dem Heimweg dreimal nach oben geschaut.'],
   lamps:['Die letzte Stufe','Von der Tür aus sehe ich die kleinen Laternen an der Treppe. Die unterste steht genau an der Stufe, auf der ich im Dunkeln immer mit der Stiefelspitze hängen blieb.'],
   hut:['Drei freie Plätze','In der kleinen Hütte am Weg habe ich das untere Brett ein Stück versetzt. Nun passen drei Kannen Öl nebeneinander darauf.'],
+  arbor:['Ein Dach für zwei','Ich habe die Bank unter dem neuen Dach ein Brett breiter gemacht. Neben mir ist noch Platz für ein Buch und eine zusammengerollte Katze.'],
+  hive:['Das Flugbrett','Den hellen Kasten habe ich mit dem Flugloch zum Garten gestellt. Kaum hatte ich den Hammer weggelegt, landete die erste Biene auf dem Brett.'],
+  herbs:['Zwei Reihen Grün','In die eine Reihe habe ich Minze gesetzt, in die andere Zitronenmelisse. Ich brauche nur ein Blatt zwischen den Fingern zu reiben, um auch im Dunkeln zu wissen, welche Reihe ich vor mir habe.'],
+  wall:['Zwischen den Steinen','Die flachen Steine habe ich so aufeinandergesetzt, dass hier und da eine Handvoll Erde dazwischenpasst. Über der Mauer pfeift der Wind. Dicht an den Steinen stehen die Blüten ganz still.'],
+  nets:['Die erste Masche','Im Schuppen am Steg hängen die Netze jetzt auf zwei langen Stangen. Beim höchsten Wasserstand um zehn am Abend hole ich den Fang herein.'],
+  smokehouse:['Buchenrauch','Ich habe den kleinen Ofen am Hang zum ersten Mal angeheizt. An der Innenseite der Tür duftet das Holz schon nach dem Rauch, den ich von den Proviantkörben der Flößer kenne.'],
+  honey:['Der erste Honig','Am Ende des Sommers habe ich einen Löffel Honig aus der ersten Wabe gestrichen. Ein goldener Faden reichte vom Löffel bis in meine Tasse.'],
+  pawprints:['Spuren im Schnee','Im Schnee führten vier kleine Pfoten geradewegs zum Holzunterstand. Auf den Scheiten war eine runde Stelle frei geblieben. Ich nahm mein Holz von der anderen Seite.'],
+  drySeat:['Ein Platz im Trockenen','Mitten im Schauer kam die Katze unter das Dach der Bank geschlüpft. Sie schüttelte eine Pfote nach der anderen aus und setzte sich auf das trockenste Brett.'],
+  glove:['Der alte Handschuh','Zwischen den Scheiten fand ich heute meinen alten Handschuh. Im Daumen steckte noch die Nuss, die ich damals auf dem Waldweg aufgehoben hatte.'],
+  birthday:['Ein stiller Geburtstag','Heute vor zehn Jahren habe ich zum ersten Mal die Laterne angezündet. Ich bin eine Weile länger oben geblieben und habe zugesehen, wie mein Licht über die Wellen strich.'],
   garden:['Die erste Furche','Im Windschatten der Hütte ließ sich die erste Furche gut ziehen. Die Erde ist dort so schwarz, dass mir die beiden grünen Spitzen gleich aufgefallen sind. Als ich mich hinkniete, um sie genauer anzusehen, musste ich sie zwischen den Erdkrümeln erst wieder suchen.'],
   greenhouse:['Hinter Glas','Die letzte Scheibe im Dach hat mich einige Mühe gekostet. Als sie endlich saß, bin ich eine Weile im Gewächshaus geblieben. Durch das Glas konnte ich sehen, wie sich das Gras im Wind flach auf die Erde legte. Hier drinnen rührte sich kein Blatt.'],
   arrival:['Die erste Nacht',`Die Kisten stehen noch im Gang. Eigentlich wollte ich heute Abend wenigstens so viel auspacken, dass ich morgen früh alles zur Hand habe, was ich für die Arbeit brauche. Stattdessen bin ich eine gute Weile draußen auf dem Steg geblieben.
 
-Im Westen ragt ein gewaltiger Bogen aus schwarzem Fels aus dem Wasser. Durch die Öffnung hindurch sieht man ein Stück der offenen See. Vom Fenster der Stube aus habe ich ihn gleich wiedererkannt.
-
-Rechts daneben hängt eine alte Seekarte. Die will ich mir noch ansehen. Mit den Kisten hat es Zeit bis morgen.`],
+Die Katze hat sich die kleinste Kiste ausgesucht. Von ihrem Schwanz hängt ein Stück über den Rand. Ich habe meine Jacke daneben an den Haken gehängt und die Stiefel zum Trocknen an den Ofen gestellt.`],
   wood:['Winterholz','Unter den Kiefern liegen die ersten Scheite ordentlich aufgeschichtet. Für den Anfang bin ich mit dem Vorrat ganz zufrieden. An meinen Händen klebt noch das Harz. Jedes Mal, wenn ich mir übers Gesicht streiche, rieche ich wieder das frisch gespaltene Holz.'],
   fish:['Der erste Fang','Der Korken tauchte so sacht unter, dass ich beinahe zu lange gewartet hätte. Dann spannte sich die Leine, und im Wasser blitzte es silbern auf. Vom ersten Fang hier am Steg ist mir eine Schuppe am Ärmel geblieben.'],
   light:['Ruß am Ärmel','Wie viel Ruß sich in den Ecken der Laternenscheiben sammelt, sieht man erst, wenn man mit einem hellen Lappen darüberfährt. Die Scheiben sind wieder sauber. Unter meinen Fingernägeln sitzt der Ruß noch immer.'],
@@ -102,7 +125,7 @@ Ich habe doch nur für mich aufgegossen.`,'Fundstücke','Schreibtisch','Zweite T
 }
 
 const steps={
-  map:['Die alte Seekarte','Geh in die Wärterstube und sieh dir die Seekarte rechts vom Fenster an. Findest du den Felsbogen darauf wieder?','Zur Seekarte','map'],
+  map:['Die alte Seekarte','Heute Abend saß die Katze ungewöhnlich lange vor der alten Seekarte rechts vom Fenster. Ich habe sie zweimal gerufen, aber sie hat nicht einmal mit dem Ohr gezuckt. Als ich schließlich zu ihr hinüberging, fiel mir auf, wie wenig ich mir die Karte seit meiner Ankunft eigentlich angesehen habe.','Zur Seekarte','map'],
   three:['Unter dem Bogen','Schau vom Steg aus durch den Felsbogen im Westen. Zähle die Lichter für deine erste Skizze.','Zum Felsbogen','arch'],
   tide:['Höchster Wasserstand','Deine Skizze liegt im Archiv. Um 22 Uhr steht das Wasser am höchsten. Du kannst bis dahin weiterarbeiten oder das Spiel schließen. Die Spur bleibt dir auch später erhalten.'],
   glass:['Am Fenster der Stube','Die Katze schaut zum Fenster. Sieh durch die Scheibe und vergleiche die Lichter mit deiner Skizze vom Steg.','Zum Fensterglas','glass'],
@@ -117,21 +140,28 @@ const storyChapters=[
   {title:'I · Die erste Wache',keys:['arrival',...Object.keys(steps)]},
   ...chapters.map(({title,steps})=>({title,keys:steps.map(step=>step.key)})),
 ]
+const pauses={
+  three:'Den Bogen zeichne ich lieber morgen vom Steg aus. Heute Abend habe ich nur noch den Bleistift gespitzt.',
+  tide:'Am Pfahl habe ich eine Kerbe entdeckt. Beim nächsten hohen Wasser will ich sehen, ob die See sie erreicht.',
+  glass:'Die Höhe des Wassers habe ich am Rand der Skizze vermerkt. Am nächsten Abend will ich das Blatt ans Fenster halten.',
+  shore:'Ich habe die Skizze in die Jackentasche gesteckt. Beim nächsten Abendlicht gehe ich wieder hinunter zum Steg.',
+  cat:'Seit ich vom Steg zurück bin, liegt die Katze zusammengerollt auf meinem Stuhl. Ich lasse sie noch ein wenig schlafen.',
+  return:'Den Platz rechts neben der Lampe lasse ich heute frei. Morgen sehe ich nach meinem Rundgang noch einmal nach.',
+  cup:'Ein feiner Faden Dampf steigt neben der Lampe auf. Ich hänge erst den nassen Mantel zum Trocknen auf.',
+}
+
+function settlingIn(state) {
+  const j=state.journal??{}
+  const text=j.wood===undefined ? 'Am Waldweg liegen ein paar trockene Äste. Ich will Holz sammeln, solange der Boden noch trocken ist.' :
+    j.fish===undefined ? 'Die Angel lehnt schon an der Tür. Ich will am Steg fischen und sehen, was hier anbeißt.' :
+    j.light===undefined ? 'Oben an der Laterne liegt ein sauberer Lappen bereit. Bei meinem nächsten Gang nach oben will ich die Lampe warten.' :
+    calendar(state.elapsed).day===1 ? 'Die ersten Scheite liegen trocken und die Lampe brennt. Für heute genügt mir der Blick vom Steg.' :
+    'Die Katze kennt den Weg vom Ofen zum Fenster schon im Schlaf. Ich finde inzwischen auch im Dunkeln die richtige Stufe vor der Tür.'
+  return {title:'Ankommen',text}
+}
+
 const tools=['timeline','bookmarks']
 const fromBooks=key=>key.startsWith('catch') || Object.hasOwn(findEntries,key) || Object.hasOwn(wonders,key)
-
-// Small ink drawings on the same sheet let the player compare both bearings.
-function sketch(key) {
-  const map=key==='map'||key==='coast', gap=key==='glass'
-  const drawing=map?
-    '<path fill="#94704a" d="M167 0h113v98h-60l-6-14-19-4 9-15-30-8 9-14-22-9 12-10-19-10z"/><path d="M182 50h-42v4h43M188 43l3-22h7l4 22zm1-23 5-6 7 6z"/><circle cx="75" cy="51" r="20" stroke-dasharray="3 4"/><path d="M242 51V9m-17 22h34m-17-19-4 16h8z"/><circle cx="242" cy="31" r="13"/>':
-    '<path fill="#534638" d="M51 79l25-14 17-28 15-17 19-9 26 1 11 8 14 18 11 29 22 12h-42l-7-28-9-16-12-5-13 3-10 14-9 32z"/>'+
-    [42,56,70].filter(y=>!gap||y!==56).map(y=>'<circle fill="#135940" stroke="#194637" cx="140" cy="'+y+'" r="3.5"/>').join('')
-  const coast=key==='coast'?'<path fill="#886745" d="M0 0h46l-5 15 28 11-8 9 25 14-22 8 4 15-35 2 6 10-19 14H0z"/><path stroke-dasharray="3 4" d="M86 49l100-6M64 57l123-14"/>':''
-  const alt=coast?'Eine zweite Küste im Westen.':map?'Alte Seekarte mit dem Turm im Osten und offener See im Westen.':gap?'Zwei grüne Punkte, oben und unten.':'Drei grüne Punkte übereinander.'
-  return '<svg class="sketch" role="img" aria-label="'+alt+'" viewBox="0 0 280 98" fill="none" stroke="#553e2d" stroke-width="1.5">'+
-    '<path opacity=".5" d="M0 79h280M17 86h55m6-2h49m20 1h100M54 91h101m7 1h34M9 35h29m-21 4h13M225 63h30m-25 4h15"/>'+drawing+coast+'</svg>'
-}
 
 function article(key,at,archive,trace,folded=false) {
   const [title,text,kind,place,item]=entries[key]
@@ -153,7 +183,7 @@ function article(key,at,archive,trace,folded=false) {
   return '<article data-entry="'+key+'"><small>'+detail+date+'</small><h3>'+heading+'</h3>'+body+'</article>'
 }
 
-export function createJournal(state,{view,save,bell,openFeeding}) {
+export function createJournal(state,{view,save,bell,fogSignal,openFeeding,relax,leisure}) {
   const dialog=$('logbook'), records=$('records')
   const navigation=dialog.querySelector('.book-tabs')
   const tabs=navigation.querySelectorAll('[data-page]')
@@ -165,6 +195,7 @@ export function createJournal(state,{view,save,bell,openFeeding}) {
      reading.page==='surveys' && state.journal?.coast===undefined) reading.page='diary'
   const reader=createReader(dialog,reading,markTabs,save)
   const story=()=>state.journal??{}
+  const arriving=()=>story().map===undefined && readyClue(state)!=='map'
   const activeHint=()=>nextClue(state) ?? nextStep(state)?.key
   function times() {
     const dated={arrival:0,...story(),...state.built}
@@ -180,6 +211,8 @@ export function createJournal(state,{view,save,bell,openFeeding}) {
     const pages=new Set()
     for(const [key] of times()) {
       if(!unread(key)) continue
+      if(key==='mistShip') pages.add('album')
+      if(Object.hasOwn(constellations,key)) pages.add('archive')
       if(key.startsWith('catch')) pages.add('book')
       else if(fromBooks(key)) pages.add('album')
       else if(isWork(key)) pages.add('log')
@@ -201,16 +234,27 @@ export function createJournal(state,{view,save,bell,openFeeding}) {
     if(shelf) mark(shelf,sheets.some(option=>unread('survey-'+option.value)))
     for(const tab of tabs) mark(tab,pages.has(tab.dataset.page))
     for(const tab of records.querySelectorAll('.season-tabs button')) {
-      const items=album(story(),Number(tab.dataset.action.at(-1)))
+      const items=album(story(),Number(tab.dataset.action.at(-1)),state.built)
       mark(tab,items.some(f=>story()[f.key]!==undefined && unread(f.key)))
     }
   }
 
   function hintText(next) {
     const step=chapterStep(next)
-    if(step) return {title:step.chapter,text:step.text,condition:step.condition}
+    if(step) return (next===activeHint() && chapterWait(state,step)) || {title:step.chapter,text:step.text,condition:step.condition}
+    if(next===nextClue(state) && next!==readyClue(state)) {
+      if(next==='map') return settlingIn(state)
+      const at=clueAt(state,next)
+      if (shortFollowUp(state,next)) return {
+        title:'Noch in dieser Wache',
+        text:next==='three'?'Den Bleistift habe ich schon gespitzt. Ich nehme das Blatt mit hinunter zum Steg.':
+          next==='shore'?'Die Skizze steckt noch in meiner Jackentasche. Ich gehe gleich noch einmal zum Steg.':pauses.cup,
+        condition:'Ab '+stamp(Math.ceil(at/1000)*1000)+' · In wenigen Augenblicken kannst du weiterschauen.',
+      }
+      return {title:next==='tide'?'Hochwasser':'Zwischen den Wachen',text:pauses[next],
+        condition:'Ab '+stamp(Math.ceil(at/1000)*1000)+' · Die Spur bleibt dir erhalten.'}
+    }
     let [title,text,label]=steps[next]
-    if(next==='tide') title+=' · '+stamp(highWater(story().three))
     if(state.sleepSince!=null && next==='glass') {
       text='Sieh durch die Scheibe und vergleiche die Lichter mit deiner Skizze vom Steg.'
     }
@@ -227,9 +271,10 @@ export function createJournal(state,{view,save,bell,openFeeding}) {
 
   function hint() {
     const next=nextClue(state)
-    if(!next) return chapterHint(state,view.inside)
-    const {title,text,label}=hintText(next)
-    return '<div class="lead"><h3>'+title+'</h3><p>'+text+'</p>'+(label?button('follow',label):'')+'</div>'
+    if(!next) return chapterHint(state,view.inside,view.bay,view.cliffs,view.room)
+    const {title,text,label,condition}=hintText(next)
+    return '<div class="lead"><h3>'+title+'</h3><p>'+text+'</p>'+
+      (condition?'<p class="when">'+condition+'</p>':'')+(label?button('follow',label):'')+'</div>'
   }
 
   // Only render keys from this watch. Backups never supply markup or titles.
@@ -270,6 +315,7 @@ export function createJournal(state,{view,save,bell,openFeeding}) {
   }
 
   function storyNotes() {
+    if(arriving()) return article('arrival',0,false)
     const dated={arrival:0,...story()}
     let latest=true
     return storyChapters.slice().reverse().map(({title,keys})=>{
@@ -304,15 +350,33 @@ export function createJournal(state,{view,save,bell,openFeeding}) {
     return (w.bound.length ? button('volumes','Gebundene Jahrgänge · '+w.bound.length) : '') + completedPlans(w)
   }
 
+  let compared
+  function compareYears(w,years) {
+    if(story().starChart===undefined) return ''
+    if(compared===year || !years.includes(compared)) compared=years.find(n=>n!==year)
+    const options=years.filter(n=>n!==year).map(n=>'<option value="'+n+'"'+(n===compared?' selected':'')+'>'+yearLabel(n)+'</option>').join('')
+    const pair=[year,compared]
+    const columns=pair.map(n=>{
+      const i=state.surveys.findIndex(s=>yearOf(s.at)===n)
+      const notes=times().filter(([,at])=>yearOf(at)===n)
+      const memories=notes.map(([key])=>entries[key][0])
+      if(i>=0) memories.push(surveySubject(i,state.surveys[i].side).name)
+      return '<section><h3>'+yearLabel(n)+'</h3>'+
+        (memories.length?'<p>'+memories.join(' · ')+'</p>':'')+completedPlans(w,n)+'</section>'
+    }).join('')
+    return '<label>Vergleichen mit <select id="compare-year">'+options+'</select></label>'+
+      yearTable(w,pair)+'<h3>Erinnerungen</h3><div class="year-pair">'+columns+'</div><hr>'
+  }
   function volume() {
     const w=state.workshop
-    const options=[...w.bound].sort((a,b)=>b-a).map(n=>'<option value="'+n+'"'+
+    const years=[...w.bound].sort((a,b)=>b-a)
+    const options=years.map(n=>'<option value="'+n+'"'+
       (n===year?' selected':'')+'>'+yearLabel(n)+'</option>').join('')
     const notes=times().filter(([,at])=>yearOf(at)===year).reverse()
       .map(([key,at])=>article(key,at,false,story()[traceKey(key)])).join('')
     const index=state.surveys.findIndex(s=>yearOf(s.at)===year)
     return '<select aria-label="Gebundener Jahrgang" id="volume">'+options+'</select>'+
-      yearSummary(w,year)+completedPlans(w,year)+(index<0?'':surveyCard(state,index))+notes
+      (compareYears(w,years) || yearSummary(w,year)+completedPlans(w,year))+(index<0?'':surveyCard(state,index))+notes
   }
 
   function readVolume(n) {
@@ -323,10 +387,16 @@ export function createJournal(state,{view,save,bell,openFeeding}) {
   }
   records.onchange=e=>{
     const {id,value,checked}=e.target
+    if(id==='compare-year') {
+      compared=Number(value)
+      open('volumes',false)
+      $('compare-year').focus({preventScroll:true})
+      return
+    }
     if(id==='volume') return readVolume(Number(value))
     if(id==='sheet') {
       if(page==='archive') archiveSheet=Number(value)
-      else sheet=Number(value)
+      else sheet=sheetId(value)
     }
     else if(Object.hasOwn(filters,id)) {
       filters[id]=id==='includeBooks'?checked:value
@@ -342,8 +412,8 @@ export function createJournal(state,{view,save,bell,openFeeding}) {
   }
 
   function archiveControls() {
-    const kinds=['Karten','Skizzen','Fundstücke','Muscheln','Pflanzen','Briefe','Träume','Sternbilder']
-    if(filters.includeBooks) kinds.push('Fische','Naturwunder')
+    const kinds=['Karten','Skizzen','Fundstücke','Muscheln','Pflanzen','Briefe','Träume','Sternbilder','Schiffe']
+    if(filters.includeBooks) kinds.push('Fische','Naturwunder','Bienen')
     const locations=[...new Set(Object.values(entries).map(e=>e[3]).filter(Boolean))].sort()
     const conditions=[...seasons,...tides,...moons,'Regen','Trocken','Nebel','Schneefall','Frost']
     if(!kinds.includes(filters.category)) filters.category=''
@@ -423,7 +493,10 @@ export function createJournal(state,{view,save,bell,openFeeding}) {
   },true)
 
   function inspect(id) {
-    const next=nextClue(state)
+    const next=readyClue(state)
+    if(id==='chart-table') return '<h3>Die Westküste · 1893</h3>'+sketch('map')+
+      '<h3>Die zweite Küste</h3>'+sketch('coast')+
+      (story().starChart===undefined?'':'<h3>Die Sternenkarte</h3>'+drawing('starChart'))+hint()
     if(id==='map' && story().coast!==undefined) return '<h3>Die zweite Küste</h3>'+sketch('coast')+hint()
     if(id==='map') return '<h3>Die Westküste · 1893</h3>'+sketch('map')+
       '<p>Hier ist mein Turm, gleich daneben der Steg. Wenn ich von dort auf der Karte nach Westen gehe, komme ich mitten auf die offene See. Dabei müsste hier der große Felsbogen liegen.</p>'+
@@ -472,20 +545,30 @@ export function createJournal(state,{view,save,bell,openFeeding}) {
     for(const tab of tabs) tab.setAttribute('aria-pressed',tab.dataset.page===parent)
     $('entries').hidden=!history
     records.hidden=history
-    const titles={history:'Inselchronik',diary:'Geschichte',log:'Logbuch',archive:'Archiv',book:'Fangbuch',volumes:'Gebundene Jahrgänge',album:'Sammelbuch',wonders:'Wunder der Insel',surveys:'Küstenskizzen',timeline:'Kapitelübersicht',bookmarks:'Lesezeichen'}
+    const titles={'chart-table':'Am Zeichentisch',history:'Inselchronik',diary:'Geschichte',log:'Logbuch',archive:'Archiv',book:'Fangbuch',volumes:'Gebundene Jahrgänge',album:'Sammelbuch',wonders:'Wunder der Insel',surveys:'Küstenskizzen',timeline:'Kapitelübersicht',bookmarks:'Lesezeichen'}
     $('logbook-title').lastChild.textContent=titles[page]??'Beobachtung'
     if(page==='diary') {
       records.innerHTML=hint()+storyNotes()
       const lead=records.querySelector('.lead')
       lead.tabIndex=-1
       const key=activeHint()
-      if(key) lead.dataset.hint='hint-'+key
+      if(key && !arriving()) lead.dataset.hint='hint-'+key
     }
-    else if(page==='timeline') records.innerHTML=timeline(storyChapters,story())
+    else if(page==='timeline') {
+      const step=nextStep(state)
+      const waiting=step && state.elapsed<stepStart(state,step)
+      const pending=waiting ? storyChapters.findIndex(c=>c.keys[0]===step.key) : -1
+      if (arriving()) records.innerHTML=hint()
+      else if (pending>0) records.innerHTML=timeline(storyChapters.slice(0,pending),story())+hint()
+      else {
+        const visible=step ? storyChapters : storyChapters.filter((chapter,i)=>i===0 || story()[chapter.keys[0]]!==undefined)
+        records.innerHTML=timeline(visible,story())
+      }
+    }
     else if(page==='bookmarks') records.innerHTML=bookmarkList()
     else if(page==='album') records.innerHTML=collectionPage(state,view.inside,season,slot,article)
     else if(page==='wonders') records.innerHTML=wonderPage(state,article)
-    else if(page==='surveys') records.innerHTML=surveyPage(state,view.inside,sheet)
+    else if(page==='surveys') records.innerHTML=surveyPage(state,view.inside,sheet,view.chartroom)
     else if(page==='book') records.innerHTML=catchBook(state,firstCatches)
     else if(page==='log') records.innerHTML=workshopLog()+crossings()+workNotes()||'<p class="empty">Hier schreibe ich auf, was ich auf der Insel baue und was mir bei der Arbeit zum ersten Mal gelingt.</p>'
     else if(page==='volumes') records.innerHTML=volume()
@@ -518,35 +601,38 @@ export function createJournal(state,{view,save,bell,openFeeding}) {
   }
 
   function refresh() {
-    const next=nextClue(state)
+    const next=readyClue(state)
+    const step=nextStep(state)
+    const storyReady=!!next || available(state,step)
     if(view.inside && next==='glass' && state.sound && !rang) rang=bell()
     const c=calendar(state.elapsed)
     const sleeping=state.sleepSince!=null
-    const key=[next,view.inside,sleeping,Object.keys(story()).length,Object.keys(state.built).length,c.day,c.tide,c.night,state.levels.pier,state.plot,isFull(state,'fish'),state.cutters,state.rafts,state.workshop?.active,state.surveys.length].join()
+    const key=[next,step?.key,storyReady,stepStart(state,step)<=state.elapsed,view.room,state.manualLeisure,sleeping,Object.keys(story()).length,Object.keys(state.built).length,c.day,c.tide,c.night,state.levels.pier,state.plot,isFull(state,'fish'),state.cutters,state.rafts,state.workshop?.active,state.workshop?.bound.length,state.surveys.length].join()
     if(key===last) return
     last=key
     const mapped=story().map!==undefined
-    $('arch').hidden=!mapped || view.inside
-    $('glass').hidden=!mapped
-    $('cup').hidden=story().return===undefined || story().cleared===true
+    $('map').hidden=!mapped && next!=='map'
+    $('arch').hidden=view.inside || (story().three===undefined && next!=='three')
+    $('glass').hidden=story().glass===undefined && next!=='glass'
+    $('cup').hidden=(story().cup===undefined && next!=='cup') || story().cleared===true
     $('cat-clue').hidden=next!=='cat' || sleeping
     const target=steps[next]?.[3]
     for(const el of document.querySelectorAll('.clue')) el.classList.toggle('marked',el.id===target)
-    const storyReady=next ? next!=='tide' : available(state,nextStep(state))
     const albumReady=albumStatus(state).some(p=>p.traces.length) || surveyChoices(state).some(c=>c.seen!==undefined)
-    $('journal').classList.toggle('marked',storyReady || albumReady)
+    $('journal').classList.toggle('marked',storyReady || (albumReady && !arriving()))
     navigation.querySelector('[data-page=diary]').classList.toggle('marked',storyReady)
     navigation.querySelector('[data-page=album]').classList.toggle('marked',albumReady)
     if(dialog.open && sleeping && page==='cat-clue') return open('diary',false)
-    if(dialog.open && (['diary','log','book','archive','album','surveys',...tools].includes(page) || !next && ['map','glass','arch','cup'].includes(page) || page==='glass' && next==='glass')) {
+    if(dialog.open && (['diary','log','book','archive','album','surveys',...tools].includes(page) || ['map','glass','arch','cup','chart-table'].includes(page))) {
       refreshPage()
     }
   }
 
   function follow() {
-    const next=nextClue(state)
+    const next=readyClue(state)
     if(!steps[next]?.[3]) return
     dialog.close()
+    if(view.bay || view.cliffs) view.showCoast()
     if(next==='return') return $('enter').click()
     if(next==='cat' && state.sleepSince!=null) return $('to-bedroom').click()
     const target=steps[next][3]
@@ -561,13 +647,16 @@ export function createJournal(state,{view,save,bell,openFeeding}) {
       state.journal.inside=inside
       if(!inside && story().cup!==undefined) state.journal.cleared=true
       if(inside) observe(state,'return',true)
-      save()
     }
+    save()
     refresh()
   })
   for(const tab of tabs) tab.onclick=()=>open(tab.dataset.page)
   for(const key of tools) $(key).onclick=()=>open(page===key?reading.page:key)
   for(const el of document.querySelectorAll('.clue')) el.onclick=()=>open(el.id)
+  $('chart-table').onclick=()=>open('chart-table')
+  $('wall-papers').onclick=()=>open('surveys',false)
+  $('wall-books').onclick=()=>readVolume(state.workshop.bound.at(-1))
   $('journal').onclick=()=>open(reading.page)
   $('version').onclick=()=>open('history',!$('entries').contains($('update')))
   records.onclick=e=>{
@@ -628,6 +717,26 @@ export function createJournal(state,{view,save,bell,openFeeding}) {
       open('album',false)
       records.querySelector('.season-tabs [aria-pressed=true]').focus()
     }
+    else if(action==='hang' && view.chartroom) {
+      sheet=sheetId($('sheet').value)
+      const index=state.wall.indexOf(sheet)
+      if(index<0) state.wall.push(sheet)
+      else state.wall.splice(index,1)
+      view.updateWall(Math.floor(Math.max(0,index<0?state.wall.length-1:index)/4))
+      save()
+      refreshPage(true)
+      records.querySelector('[data-action=hang]').focus({preventScroll:true})
+    }
+    else if(action==='go-chartroom' || action==='visit-wall') {
+      $('to-chartroom').click()
+      open(action==='visit-wall'?'surveys':'diary',false)
+    }
+    else if(action==='go-study') {
+      if(!view.inside) $('enter').click()
+      if(view.bedroom) $('to-study').click()
+      if(view.chartroom) $('from-chartroom').click()
+      open('diary',false)
+    }
     else if(action==='surveys' || action==='wonders') {
       open(action)
       dialog.querySelector('[data-page=album]').focus({preventScroll:true})
@@ -643,7 +752,7 @@ export function createJournal(state,{view,save,bell,openFeeding}) {
     }
     else if(action==='gather' || action?.startsWith('dream-')) {
       const answer=action==='gather'?undefined:Number(action.at(-1))
-      if(collectFind(state,album(story(),season)[slot].key,view.inside,answer)) {
+      if(collectFind(state,album(story(),season,state.built)[slot].key,view.inside,answer)) {
         save()
         refresh()
         $('specimen').focus()
@@ -663,6 +772,20 @@ export function createJournal(state,{view,save,bell,openFeeding}) {
       open('book')
       dialog.querySelector('[data-page=book]').focus({preventScroll:true})
     }
+    else if(action==='voyage') {
+      const step=nextStep(state)
+      if(step?.activity && relax(step.activity)) dialog.close()
+    }
+    else if(action==='remember-ship' && story().mistShip!==undefined) {
+      dialog.close()
+      view.showShip()
+      fogSignal(true)
+    }
+    else if(action==='go-bay' || action==='go-cliffs') {
+      if(action==='go-bay') view.showBay()
+      else view.showCliffs()
+      open('diary',false)
+    }
     else if(action==='move') {
       $('enter').click()
       open('diary',false)
@@ -670,10 +793,17 @@ export function createJournal(state,{view,save,bell,openFeeding}) {
     }
     else if(action==='retry') $('attempt').textContent=nextStep(state).retry
     else if(action==='wrong') $('answer').textContent='Ich sehe noch einmal genau hin, vom oberen Rand des Bogens bis hinunter zu den Wellen.'
-    else if(action && (observe(state,action,view.inside) || investigate(state,action,view.inside))) {
+    else if(action && (observe(state,action,view.inside) || investigate(state,action,view.inside,view.bay,undefined,view.cliffs,view.room))) {
+      if(action==='homecoming') leisure.stop()
       state.journal.inside=view.inside
       save()
       refresh()
+      if(['reply','bearing','soundings','mistShip'].includes(action)) fogSignal(action!=='soundings')
+      if(action==='mistShip') {
+        dialog.close()
+        view.showShip()
+        return
+      }
       open('diary',false)
       dialog.querySelector('[data-page=diary]').focus()
     }

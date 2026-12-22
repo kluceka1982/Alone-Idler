@@ -1,0 +1,345 @@
+import { random, surface, weatherSurface } from './pixels.js'
+import { sketch } from './charts.js'
+import { panorama } from './album.js'
+import { surveySubject } from '../game/surveys.js'
+import { glass } from './interior.js'
+import { createGlassRain, createWinterGlass, fogGlass } from './glass.js'
+import { surfaceLight } from './lighting.js'
+
+const ink='#201a25', dark='#42232a', oak='#8c492f', honey='#dc9050', gold='#efb457', light='#ffe7a9'
+
+// Reuse the actual drawings, including the coast profile unique to each year.
+// Only the four sheets facing the camera need a decoded image.
+const pictures=new Map()
+function sheets(state,page) {
+  const visible=state.wall.slice(page*4,page*4+4)
+  for(const key of pictures.keys()) if(!visible.includes(key)) pictures.delete(key)
+  return visible.map(i=>{
+    if(!pictures.has(i)) {
+      const sheet=state.surveys[i],img=new Image(280,98)
+      const drawing=sheet?panorama(sheet,surveySubject(i,sheet.side)):sketch(i)
+      const svg=drawing.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="280" height="98" ')
+      img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)
+      pictures.set(i,img)
+    }
+    return pictures.get(i)
+  })
+}
+
+function bookcase(p,x,y,total) {
+  const {rect}=p
+  rect(ink,x-5,y-92,64,96)
+  rect(dark,x-2,y-90,58,87)
+  for(let i=0;i<3;i++) {
+    const b=y-7-i*28
+    rect(ink,x,b-24,54,24)
+    if(total<=i*10 && i===1) {
+      for(let j=0;j<3;j++) {
+        rect(oak,x+25+j%2*4,b-4-j*4,24,4)
+        rect(gold,x+36+j%2*4,b-3-j*4,3,2)
+        rect(light,x+26+j%2*4,b-4-j*4,23)
+      }
+    }
+    for(let j=0;j<10 && i*10+j<total;j++) {
+      const a=x+2+j*5,h=16+(j*7+i)%7
+      rect(['#874034','#2d6060','#916643','#554158'][(j+i)%4],a,b-h,4,h)
+      rect('#ffffff30',a,b-h,1,h)
+      for(const v of [3,6,h-3]) rect(gold,a,b-v,4)
+      rect(light,a+1,b-h+4,2,4)
+    }
+    rect(oak,x-3,b,60,4)
+    rect('#130f1da0',x,b+4,54,2)
+    rect(honey,x-3,b,60)
+  }
+  for(const a of [x-4,x+54]) {
+    rect(oak,a,y-92,4,91)
+    rect(honey,a,y-91,1,86)
+  }
+  rect(dark,x-8,y-97,70,6)
+  rect(honey,x-7,y-96,68,2)
+  // Brass orrery
+  rect(gold,x+18,y-99,18,2)
+  p.line(gold,x+22,y-97,x+34,y-124,2)
+  p.oval(ink,x+27,y-111,11)
+  p.oval('#35626a',x+27,y-111,9)
+  p.oval('#91a474',x+24,y-114,5,3)
+  p.line(gold,x+16,y-116,x+37,y-106)
+  p.line('#c1e0c3',x+21,y-117,x+24,y-119)
+  p.rect('#c1e0c3',x+26,y-119,2)
+}
+
+function drawingTable(p,x,y) {
+  const {rect,line,poly,oval}=p
+  const grain=p.fine??p,rand=random(593)
+  oval('#21142196',x,y+45,102,13)
+  for(const a of [x-80,x+68]) {
+    rect(ink,a,y,12,48)
+    rect(oak,a+2,y,7,46)
+    rect(honey,a+2,y+5,2,39)
+    rect(dark,a-2,y+40,16,6)
+  }
+  rect(ink,x-90,y,180,17)
+  rect(oak,x-88,y,176,15)
+  for(const a of [x-84,x-27,x+30]) {
+    rect(dark,a,y+4,53,10)
+    rect('#a85933',a+1,y+5,51,7)
+    rect(gold,a+24,y+7,5,3)
+    grain.rect('#ffdf99',a+24,y+7,3,.75)
+    grain.rect('#542828',a+24,y+10,6,.75)
+  }
+  poly(ink,x-76,y-42,x+76,y-42,x+93,y+4,x-93,y+4)
+  poly('#aa5c36',x-74,y-40,x+74,y-40,x+90,y,x-90,y)
+  rect(honey,x-90,y,180,2)
+  for(let i=0;i<6;i++) line(oak,x-74-2*i,y-39+7*i,x+74+2*i,y-39+7*i)
+  for(let i=0;i<130;i++) grain.rect(i%2?'#ffcd773f':'#43212655',x+rand(-73,65),y-rand(1,39),rand(2,10))
+  // West coast, broken soundings and a compass rose.
+  poly('#f7cf8e',x-52,y-36,x+40,y-36,x+49,y-3,x-59,y-3)
+  grain.line('#fff0bf',x-50,y-35,x+38,y-35,1)
+  grain.line('#8f5c34',x-56,y-3,x+48,y-3,1)
+  grain.line('#b180584d',x+3,y-34,x+4,y-4,1)
+  grain.line('#fff7d697',x+4,y-34,x+5,y-4,1)
+  poly('#997243',x-52,y-35,x-26,y-35,x-18,y-29,x-31,y-27,x-20,y-21,x-35,y-16,x-31,y-9,x-47,y-4,x-58,y-4)
+  for(let i=0;i<105;i++) grain.rect('#55372355',x+rand(-47,36),y-rand(5,34),rand(1,3))
+  for(let i=0;i<6;i++) grain.line('#99553766',x-48,y-32+5*i,x+38,y-32+5*i)
+  for(let i=0;i<9;i++) grain.line('#99553766',x-43+i*9,y-34,x-43+i*9,y-5)
+  grain.line('#412d2c',x-25,y-21,x-25,y-27)
+  grain.poly('#843a2d',x-27,y-27,x-25,y-30,x-23,y-27)
+  for(let i=0;i<=10;i++) rect('#a6432d',x-30+i*5,y-14-Math.sin(i*.42)*6,2)
+  oval(oak,x+23,y-25,8,7)
+  oval(light,x+23,y-25,7,6)
+  line(dark,x+13,y-25,x+33,y-25)
+  line(dark,x+23,y-34,x+23,y-16)
+  for(const a of [-51,40]) {
+    const b=a<0?-8:9
+    line(oak,x+a,y-37,x+a+b,y-6,5)
+    line(light,x+a,y-38,x+a+b,y-7,4)
+    oval(dark,x+a+b+2,y-3,3,2)
+    oval(gold,x+a+b+2,y-3,1)
+  }
+  for(const a of [50,56,62]) {
+    line(dark,x+a,y-30,x+a+12,y-11,6)
+    line(light,x+a,y-30,x+a+12,y-11,5)
+    oval(oak,x+a+14,y-7,3,2)
+    oval(dark,x+a+14,y-7,1)
+    rect('#b34029',x+a+5,y-22,5,3)
+  }
+  for(const d of [-8,10]) {
+    grain.line('#79442470',x-14,y-21,x+d-8,y-8,1)
+    grain.line('#79442499',x+d-8,y-8,x+d-13,y-7,1)
+  }
+  for(const d of [-8,10]) {
+    line(dark,x-8,y-24,x+d-8,y-8,2)
+    line(gold,x-8,y-24,x+d-8,y-8)
+  }
+  oval(oak,x-8,y-24,3)
+  oval(light,x-8,y-24,1)
+  rect(ink,x-70,y-16,9,8)
+  rect(gold,x-69,y-17,7,2)
+  line(dark,x-65,y-15,x-73,y-39)
+  line(light,x-69,y-27,x-73,y-39,2)
+  // Oil lamp
+  oval(ink,x+58,y-34,10,3)
+  rect(gold,x+52,y-41,13,7)
+  oval('#ae6933',x+58,y-50,7,10)
+  oval(light,x+58,y-50,5,9)
+  rect(dark,x+52,y-60,13,3)
+  rect(gold,x+55,y-63,7,3)
+  grain.line('#fff8d5',x+54,y-54,x+54,y-47,.75)
+  grain.rect('#fff0ad',x+53,y-40,5,1)
+}
+
+export function chartLayout({w,h,skyInset=0}) {
+  const x=Math.floor(w*.5),y=Math.floor(h*.64)
+  const pane={x:Math.max(9,Math.floor((x-125)/2))+2,y:y-110,width:47,height:78,cols:2,rows:2}
+  const wallTop=Math.max(skyInset+5,y-119-Math.floor((h-284)*.19))
+  const wallScale=Math.max(.5,Math.min(1,(y-54-wallTop)/65))
+  // Keep the cabinet on the floor, beyond the right edge of the tabletop.
+  const shelfScale=Math.min(1,(w-x-99)/70)
+  const shelfX=Math.max(x+96,w-pane.x-59)
+  const rollsX=Math.min(pane.x-2,x-141)
+  return {x,y,pane,wallTop,wallScale,shelfScale,shelfX,rollsX,table:{x,y:y-7,width:158,height:43}}
+}
+
+let cache
+function room(p,w,h,total,{x,y,pane,wallTop,wallScale,shelfX,shelfScale}) {
+  const {rect,line,poly,oval}=p, rand=random(132)
+  const grain=p.fine??p
+  rect(p.gradient(0,h,[[0,'#2d1c28'],[.42,'#874837'],[1,'#291825']]),0,0,w,h)
+  for(let a=0;a<w;a+=14) {
+    rect('#22152288',a,0,2,y)
+    rect('#d786463b',a+2,0,1,y)
+    for(let i=0;i<9;i++) rect('#34132644',a+rand(4,12),rand(0,y),1,rand(6,29))
+    for(let i=0;i<36;i++) {
+      const u=a+rand(2,13),v=rand(0,y-18)
+      grain.line(i%3?'#1e16252b':'#ffce7635',u,v,u+rand(-1,1),v+rand(2,18))
+    }
+    const knot=rand(18,y-16)
+    oval('#33172765',a+7,knot,2,4)
+    oval('#de794839',a+7,knot-1,1,2)
+  }
+  for(let b=y;b<h;b+=11) {
+    rect(ink,0,b,w,2)
+    rect('#bd6337',0,b+2,w,1)
+    for(let a=rand(0,53);a<w;a+=59) {
+      rect(ink,a,b,1,12)
+      rect('#ffffff15',a+2,b+rand(4,9),rand(9,53))
+    }
+  }
+  for(const b of [30,y-37,y-11]) {
+    rect(ink,0,b,w,10)
+    rect(dark,0,b+1,w,7)
+    rect(oak,0,b+1,w,2)
+  }
+  for(const a of [5,w-16,x-75,x+65]) {
+    rect(ink,a,0,11,y)
+    rect(dark,a+1,0,8,y-2)
+    rect(oak,a+1,0,2,y-3)
+    for(const b of [30,y-37]) {
+      rect(ink,a,b-5,11,19)
+      rect('#695047',a+1,b-4,9,16)
+      for(const d of [-2,9]) {
+        oval(dark,a+5,b+d,2)
+        rect(gold,a+5,b+d-1,2)
+      }
+    }
+  }
+  const a=pane.x-2, z=pane.y
+  rect(ink,a-3,z-5,57,90)
+  rect(honey,a,z-2,51,84)
+  p.ctx.clearRect(pane.x,z,pane.width,pane.height)
+  rect('#ffe1a3',a+1,z,1,78)
+  rect('#381f26',a+49,z,2,78)
+  rect(dark,a+24,z,3,78)
+  rect(dark,a,z+36,51,3)
+  rect(ink,a-6,z+78,63,6)
+  rect(honey,a-6,z+78,63,2)
+  p.ctx.save()
+  p.ctx.translate(shelfX,y)
+  p.ctx.scale(shelfScale,shelfScale)
+  oval('#21142196',35,4,35,3)
+  bookcase(p,8,0,total)
+  p.ctx.restore()
+  p.ctx.save()
+  p.ctx.translate(x,wallTop)
+  p.ctx.scale(wallScale,wallScale)
+  for(const b of [0,37]) for(const i of [-1,1]) {
+    rect(dark,34*i-28,b,56,3)
+    for(const d of [-22,22]) oval(gold,34*i+d,b+1,1)
+  }
+  p.ctx.restore()
+}
+
+function furniture(p,x,y,a) {
+  const {rect,oval,line}=p,rand=random(58)
+  oval('#130e2180',a+29,y+45,23,4)
+  for(let i=0;i<6;i++) {
+    const b=y-15+rand(0,19)
+    line('#a46a42',a+15+i*4,b,a+21+i*3,y+28,5)
+    line(light,a+16+i*4,b,a+22+i*3,y+28,3)
+    oval(oak,a+17+i*4,b,2,1)
+  }
+  rect(dark,a+13,y+15,32,31)
+  for(let i=0;i<6;i++) rect(oak,a+14+i*5,y+16,4,27)
+  for(const b of [16,38]) rect(oak,a+13,y+b,32,3)
+  drawingTable(p,x,y+12)
+}
+
+function windowLight(p,{pane,x:desk,y:floor},frame,levels,h) {
+  const {ctx}=p,{sun,moon,flash}=levels
+  const y=pane.y+83, slope=.27+.5*frame.sky.shadowX
+  const rain=Math.min(1,frame.rain*1.6)
+  const direct=Math.min(1,sun+.62*moon+flash)*(1-rain)
+  ctx.save()
+  ctx.globalAlpha=direct
+  if(direct>0) {
+    // Both muntins interrupt the light. The gap widens with distance.
+    const color=p.gradient(y,h,[[0,'#c7e9ff59'],[.46,'#b4ddff38'],[1,'#a5cbff08']])
+    const gap=floor+Math.round((h-floor)*.36)
+    for(const [a,b] of [[y,gap],[gap+5,h]]) for(const offset of [0,25]) {
+      const start=pane.x+offset
+      const left=start+(a-y)*slope, end=start+(b-y)*slope
+      p.poly(color,left,a,left+22,a,end+22,b,end,b)
+    }
+    // Each foot blocks the beam along the same projection as the panes.
+    const foot=floor+60, dx=(h-foot)*slope
+    for(const leg of [desk-80,desk+68]) {
+      const edge=pane.x+(foot-y)*slope
+      if(leg+12<edge || leg>edge+47) continue
+      p.poly('#15172f73',leg,foot,leg+12,foot,leg+dx+14,h,leg+dx-2,h)
+    }
+  }
+  ctx.globalAlpha=.25+.34*levels.twilight+.24*rain
+  p.glow(pane.x+24,y+rain*20,53+rain*21,'#79bced63')
+  ctx.restore()
+}
+
+export function drawChartroom(front,world,c,state,page) {
+  const {w,h,skyInset=0}=world, {ctx}=front
+  const total=state.workshop?.bound.length??0
+  const key=[w,h,!!front.fine,total,skyInset].join()
+  if(cache?.key!==key) {
+    const make=front.fine?weatherSurface:surface,layout=chartLayout(world)
+    const {x,pane,rollsX}=layout
+    const base=make(w,h), desk=make(x+110,128), shade=make(x+110,128)
+    room(base,w,h,total,layout)
+    furniture(desk,x,56,rollsX)
+    // Shade the furniture without dimming the window and floor a second time.
+    shade.ctx.drawImage(desk.canvas,0,0,x+110,128)
+    shade.ctx.globalCompositeOperation='source-in'
+    shade.rect('#101632',0,0,x+110,128)
+    cache={key,base,desk,shade,layout,drops:createGlassRain(pane),winter:createWinterGlass(pane)}
+  }
+  const {base,desk,shade,layout,drops,winter}=cache,levels=surfaceLight(c)
+  const {x,y,pane,wallTop,wallScale}=layout
+  ctx.save()
+  ctx.translate(pane.x,pane.y)
+  ctx.beginPath()
+  ctx.rect(0,0,pane.width,pane.height)
+  ctx.clip()
+  glass(front,pane,c,drops)
+  if(c.fog) fogGlass(front,pane,c,false)
+  winter(front,c)
+  ctx.restore()
+  ctx.drawImage(base.canvas,0,0,w,h)
+  ctx.save()
+  ctx.globalCompositeOperation='source-atop'
+  ctx.globalAlpha=.66*levels.twilight*(1-.65*levels.flash)
+  front.rect('#101632',0,0,w,h)
+  ctx.restore()
+  windowLight(front,layout,c,levels,h)
+  ctx.drawImage(desk.canvas,0,y-56,x+110,128)
+  ctx.save()
+  ctx.globalAlpha=.27*levels.twilight
+  if(levels.twilight) ctx.drawImage(shade.canvas,0,y-56,x+110,128)
+  ctx.globalAlpha=.14+.46*levels.twilight
+  front.glow(x-60,y+47,78,'#101327cd')
+  ctx.globalAlpha=.36+.64*levels.lamp
+  front.glow(x+58,y-38,56+Math.sin(c.time*3)*2,'#ffa32e9c')
+  ctx.translate(x+33,y-6)
+  ctx.scale(1,.38)
+  front.glow(0,0,57,'#ffb434a1')
+  ctx.restore()
+  front.oval('#fffad5',x+58,y-38,2,5)
+  // Four light levels on brass. Keep paper, handwriting and frames clear.
+  ctx.save()
+  ctx.globalAlpha=Math.round(3*Math.min(1,levels.lamp+levels.flash))/3
+  for(const handle of [x-60,x-3,x+54]) {
+    front.rect('#fff1af',handle,y+19,2)
+    if(front.fine) front.fine.rect('#fffceb',handle+1,y+19,1,.5)
+  }
+  front.rect('#fff6c4',x-9,y-13,2)
+  ctx.restore()
+  ctx.save()
+  ctx.translate(x,wallTop)
+  ctx.scale(wallScale,wallScale)
+  sheets(state,page).forEach((img,i)=>{
+    const a=i%2?34:-34,b=Math.floor(i/2)*37
+    front.rect('#170f206b',a-30,b+1,65,30)
+    front.rect(ink,a-32,b-2,64,29)
+    front.rect('#ca8440',a-31,b-1,62,27)
+    front.rect('#ffdfa2',a-29,b+1,58,23)
+    if(img.naturalWidth) front.ctx.drawImage(img,a-28,b+3,56,20)
+    front.rect(light,a-30,b-1,60)
+  })
+  ctx.restore()
+}

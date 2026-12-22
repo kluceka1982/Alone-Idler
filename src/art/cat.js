@@ -88,6 +88,11 @@ function position(place,l,occupied) {
 // Neighbouring supports are within one jump. The desk is a stepping stone.
 const supports=['hearth','rug','chair','desk','sill']
 
+// Keep the apex above the higher support, even for the full leap to the desk.
+export function leapHeight(height,u,outside=false) {
+  return 4*u*(1-u)*(outside?7:12+height*.35)
+}
+
 function chooseBed(current,{rain,sky,date,wind=0,snow=0,frost=0,storm=0,thunderstorm=0},woven,rand) {
   const sun=sky.daylight*(sky.direct??1)*(1-rain)*(1-snow)
   const cold=(1-sky.daylight)+rain+wind*0.5+(date?.season===3?1:0)+snow+frost+storm+thunderstorm
@@ -122,7 +127,7 @@ export function createCat(day=1) {
   let index=supports.indexOf('sill'), goal=index, next=index, since=0, rest=10, travel=0
   let sleep=false, wash=false, gaze=false, dir=-1
   let lastThunder, startled=-Infinity
-  let trip=0, lastTime=0
+  let trip=0, lastTime=0,occupied,shiftSince=-Infinity
   return (frame,layout,woven=false,coast)=>{
     const {time,rain,sky}=frame
     const dt=time-lastTime
@@ -178,13 +183,32 @@ export function createCat(day=1) {
     }
     const elapsed=time-since
     const place=supports[index]
-    const [x,y]=position(place,layout,coast?.occupied)
+    const busy=!!coast?.occupied
+    // The keeper may take the chair during a long nap. Step aside instead
+    // of snapping to the other side of the desk on that frame.
+    if(occupied!==busy) {
+      shiftSince=occupied!==undefined && !travel && frame.motion ? time : -Infinity
+      occupied=busy
+    }
+    const [x,y]=position(place,layout,busy)
+    if(frame.motion===false) {
+      shiftSince=-Infinity
+      return {x,y,dir,place,action:place==='sill'?'watch':sleep?'sleep':'sit'}
+    }
+    if(!travel && time-shiftSince<.85) {
+      const [a,b]=position(place,layout,!busy)
+      const u=(time-shiftSince)/.85
+      if(a!==x || b!==y) return {
+        x:Math.round(a+(x-a)*u),y:Math.round(b+(y-b)*u-(b===y?0:leapHeight(Math.abs(b-y),u))),
+        dir:a<x?1:-1,action:b===y?'walk':'jump',flight:u,behindDesk:true,
+      }
+    }
     if(travel) {
-      const [a,b]=position(supports[next],layout,coast?.occupied)
+      const [a,b]=position(supports[next],layout,busy)
       const t=elapsed/travel
-      const leap=y!==b
-      return {x:Math.round(x+(a-x)*t),y:Math.round(y+(b-y)*t-(leap?16*Math.sin(t*Math.PI):0)),
-        dir:a<x?-1:1,action:leap?'jump':'walk'}
+      const leap=Math.abs(y-b)>18
+      return {x:Math.round(x+(a-x)*t),y:Math.round(y+(b-y)*t-(leap?leapHeight(Math.abs(y-b),t):0)),
+        dir:a<x?-1:1,action:leap?'jump':'walk',flight:leap?t:undefined,behindDesk:y<=layout.desk || b<=layout.desk}
     }
     const pose={x,y,dir,place,action:place==='sill'?'watch':'sit'}
     const reaction=time-startled
@@ -259,7 +283,8 @@ export function drawCoastCat(p,world,cat,time) {
   }
   ctx.translate(world.x+cat.x,world.y+cat.y)
   ctx.scale(cat.dir,1)
-  oval('#08091890',0,0,9,1)
+  if(cat.action!=='jump') oval('#08091890',0,0,9,1)
+  else if(cat.shadowY!=null) oval('#08091860',0,cat.shadowY,7,1)
   if(cat.roll>0) {
     const roll=cat.roll
     const sway=Math.sin(time*4)
@@ -298,10 +323,12 @@ export function drawCoastCat(p,world,cat,time) {
     line(rim,-5,-6,2,-7)
     line(fur,-6,-5,-12,-4+stride,2)
   } else if(walking) {
-    const stride=Math.round(2*Math.sin(time*18))
+    const jumping=cat.action==='jump'
+    const stride=jumping?0:Math.round(2*Math.sin(time*18))
+    const reach=jumping?Math.round(3*Math.sin(Math.PI*(cat.flight??.5))):0
     for(const side of [-1,1]) {
-      line(sheen,side*4,-5,side*(4-stride),0,2)
-      line(fur,side*4,-5,side*(4+stride),0,2)
+      line(sheen,side*4,-5,side*(4-stride+reach),-reach,2)
+      line(fur,side*4,-5,side*(4+stride+reach),-reach,2)
     }
     line(fur,-6,-6,-10,-10+stride,2)
     oval(fur,0,-5,7,3)
@@ -380,7 +407,7 @@ export function drawCat(p,cat,time) {
     line('#ffc685',27,-1,18,-2-cat.fringe,2)
     line('#e4924f',18,-2-cat.fringe,11,0)
   }
-  oval('#08091880',0,0,16,2)
+  if(action!=='jump') oval('#08091880',0,0,16,2)
   const swing=Math.sin(time*1.7)
   const looking=action==='gaze'
   const tail=asleep||looking||startled?0:swing
@@ -431,9 +458,10 @@ export function drawCat(p,cat,time) {
     return
   }
   if(long) {
+    const reach=action==='jump'?Math.sin(Math.PI*(cat.flight??.5)):0
     for(const sign of [-1,1]) for(const side of [-1,1]) {
-      const stride=stretch?sign*5:action==='jump'?sign*6:Math.round(4*Math.sin(time*11)*side*sign)
-      line(side<0?sheen:fur,sign*7,-9,sign*8+stride,-2,3)
+      const stride=stretch?sign*5:action==='jump'?sign*6*reach:Math.round(4*Math.sin(time*11)*side*sign)
+      line(side<0?sheen:fur,sign*7,-9,sign*8+stride,-2-4*reach,3)
     }
     oval(rim,0,-12,13,6)
     oval(fur,0,-11,13,6)
@@ -485,16 +513,17 @@ export function drawCat(p,cat,time) {
   for(const s of [-1,1]) {
     const ear=cat.ears!=null?-10-Math.round(4*cat.ears):alert?-12:-10+(s===1 && time%6<0.24?2:0)
     poly(fur,s*8,0,s*8,ear,s,-4)
-    line(rim,s*8,ear,s*3,-5)
+    const cool=cat.sill && s===1
+    line(cool?'#add5e9':rim,s*8,ear,s*3,-5)
     if(!away) poly('#855348',s*6,-3,s*7,ear+3,s*3,-4)
     if(scale===4) {
-      line('#ffe4a3',s*8,ear,s*5,ear+3,.5)
+      line(cool?'#d5ecfa':'#ffe4a3',s*8,ear,s*5,ear+3,.5)
       for(let j=0;j<4;j++) line(away?sheen:'#db9564',s*(7-j*.5),ear+2+j,s*(6-j*.5),ear+4+j,.5)
       for(let j=0;j<3;j++) line('#494056',s*7,j-1,s*8.75,j+.5,.5)
     }
   }
   oval(fur,0,0,8,6)
-  rect(rim,-3,-6,7)
+  rect(cat.sill?'#90b8cd':rim,-3,-6,7)
   line('#c18041',-8,-2,-7,2)
   if(away) {
     line(sheen,-5,2,-1,4)

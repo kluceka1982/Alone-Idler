@@ -5,6 +5,8 @@ import { capacity, HOUR, oilCapacity, provision } from '../src/game/supplies.js'
 import { barrelFull, buildQuote, projects, reserveBuild, slots, startBuild } from '../src/game/construction.js'
 import { exportProgress, importProgress, newGame } from '../src/game/state.js'
 import { dryTime } from '../src/game/weather.js'
+import { make } from '../checks/workshopFixture.mjs'
+import { atBay } from '../checks/bayFixture.mjs'
 
 const backup = s=>importProgress(exportProgress(s,false),false)
 const stocked = ()=>({...newGame(0),wood:4500,fish:2250,coins:9000,store:2,
@@ -13,18 +15,37 @@ const stocked = ()=>({...newGame(0),wood:4500,fish:2250,coins:9000,store:2,
 test('each site has a prerequisite, charges once and survives a reload before and after completion',()=>{
   for (const [key,item] of Object.entries(projects)) {
     const s=stocked()
+    Object.assign(s,{store:3,plot:1,wood:13500,fish:6750,coins:27000})
+    s.levels.pier=3
+    if(item.duration>8*HOUR) {
+      if(key==='observatory' || key==='chartroom') Object.assign(s,atBay())
+      else s.elapsed=44*HOUR
+      Object.assign(s,{store:5,plot:2,wood:100000,fish:50000,coins:200000})
+      s.levels.pier=4
+      if(key==='boathouse' || key==='rowboat') s.built.landing=12*HOUR
+      if(key==='breakwater') Object.assign(s.built,{landing:12*HOUR,boathouse:44*HOUR,depot:24*HOUR})
+      if(key==='rowboat') {
+        s.built.boathouse=44*HOUR
+        make(s,'bench')
+      }
+    }
+    if (key==='herbs') {
+      s.elapsed=HOUR
+      s.built.barrel=HOUR
+    }
     assert.ok(buildQuote(newGame(0),key).blocked)
     assert.equal(startBuild({...s,wood:0},key),false)
     const before=structuredClone(s)
     assert.ok(startBuild(s,key))
     assert.equal(startBuild(s,key),false)
-    assert.equal(s.jobs[key],item.duration)
+    assert.equal(s.jobs[key],before.elapsed+item.duration)
     for(const [k,n] of Object.entries(item.price)) assert.equal(s[k],before[k]-n)
+    while(item.duration-1-s.savedAt>OFFLINE_LIMIT) advance(s,s.savedAt+OFFLINE_LIMIT)
     advance(s,item.duration-1)
     assert.deepEqual(backup(s),s)
     assert.equal(s.built[key],undefined)
     advance(s,item.duration)
-    assert.equal(s.built[key],item.duration)
+    assert.equal(s.built[key],before.elapsed+item.duration)
     assert.equal(startBuild(s,key),false)
     assert.deepEqual(backup(s),s)
   }

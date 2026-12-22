@@ -1,10 +1,12 @@
-import { capacity, HOUR, limits, services } from './supplies.js'
-import { checkTide, record } from './watch.js'
-import { DAY, recordCatches } from './calendar.js'
-import { buildQuote, startBuild, finishBuilds, occupied, slots, barrelFull } from './construction.js'
+import { capacity, HOUR, limits, services, smokeBatch } from './supplies.js'
+import { checkTide, record, islandNotes } from './watch.js'
+import { DAY, recordCatches, untilHour } from './calendar.js'
+import { buildQuote, startBuild, finishBuilds, slotFree, barrelFull, wateringCan } from './construction.js'
 export { cost, MAX_LEVEL, upgrades } from './construction.js'
 import { tally } from './workshop.js'
 import { dryTime } from './weather.js'
+import { calmAt, depotLimits } from './bay.js'
+import { validCliffNote } from './cliffs.js'
 import { accountTime, restStep, syncRest, wake } from './rest.js'
 export { clock } from './calendar.js'
 
@@ -50,6 +52,10 @@ function collect(state, key, amount) {
 }
 export const OFFLINE_LIMIT = 8 * HOUR
 
+export function lightRemaining(s) {
+  return s.light ? (s.light+100*s.oil)*10000-s.cycle : 0
+}
+
 export function reward(state, key) {
   if (key === 'wood') return 3 + 2 * state.levels.axe
   if (key === 'fish') return 2 + 2 * state.levels.pier
@@ -66,11 +72,26 @@ export function canBuy(state,key) {
 
 export const buy = startBuild
 
-export function selectTask(state, key) {
-  if (isFull(state, key)) return
+export function selectTask(state, key, boat=false) {
+  const stopping=state.task===key && state.boatFishing===boat
+  if (!stopping && (isFull(state,key) || (boat && (key!=='fish' || state.built.rowboat===undefined || !calmAt(state.elapsed))))) return false
   wake(state)
-  state.task = state.task === key ? null : key
+  state.task = stopping ? null : key
+  state.boatFishing=!!state.task && boat
   state.progress = 0
+  return true
+}
+
+export function unloadDepot(state) {
+  if (state.built.depot===undefined) return false
+  let total=0
+  for(const key of Object.keys(depotLimits)) {
+    const added=collect(state,key,state.depot[key])
+    state.depot[key]-=added
+    total+=added
+    if (state.task===key && isFull(state,key)) stopTask(state,key,{})
+  }
+  return total>0
 }
 
 // A can is used at the instant a burning lamp would go out. A dark lamp
@@ -98,9 +119,16 @@ const routes = Object.entries(services)
 export const untilArrival = reserve => reserve % DAY || DAY
 
 function stopTask(state, key, report) {
+  state.boatFishing=false
   state.task = null
   state.progress = 0
-  if (key !== 'light') report.filled = key
+  if (key === 'light') return
+  report.filled = key
+  const other=key==='wood'?'fish':'wood'
+  if (state.alternateWork && !isFull(state,other)) {
+    state.task=other
+    report.switched=other
+  }
 }
 
 // One voyage per island day of burning light. A landing can fill the
@@ -113,7 +141,18 @@ function sail(state, lit, gains, report) {
     state[counter]++
     report[counter]++
     tally(state,report,'ships',1,state.elapsed + lit)
-    gains[cargo] += collect(state, cargo, load)
+    const note=key==='buoys'?'fogCutter':'fogRaft'
+    if(state.journal?.[note]===undefined && validCliffNote(state,note,state.elapsed+lit)) {
+      record(state,note,state.elapsed+lit)
+      report.cliffNote=note
+    }
+    const added=collect(state, cargo, load)
+    gains[cargo] += added
+    if (added<load && state.built.depot!==undefined) {
+      const stored=Math.min(load-added,depotLimits[cargo]-state.depot[cargo])
+      state.depot[cargo]+=stored
+      report.stored[cargo]+=stored
+    }
     if (state.task === cargo && isFull(state, cargo)) stopTask(state, cargo, report)
   }
 }
@@ -131,6 +170,7 @@ function work(state, ms, gains, report) {
   const completed = Math.ceil(added / perRound)
   if (completed) {
     record(state, key, first)
+    if (key==='wood' && state.built.shelter!==undefined) record(state,'glove',first)
     if (key !== 'light') tally(state,report,key,added,first,duration,perRound)
     if (key === 'fish') {
       const discovery = recordCatches(state, first, completed, duration)
@@ -148,9 +188,9 @@ export function advance(state, now, report = {}) {
   state.savedAt = Math.max(now, state.savedAt)
   const gains = { wood: 0, fish: 0, light: 0, coins: 0 }
   Object.assign(report, {
-    completed: [], finished: undefined, started: undefined,
+    completed: [], finished: undefined, started: undefined, netFish:0, smoked:0, stored:{wood:0,fish:0}, moored:false, cliffNote:undefined,
     duration: remaining, capped: away > remaining, idle: 0, slept: 0, alarm: false, dark: 0,
-    used: 0, lostCoins: 0, filled: null, discovery: undefined, cutters: 0, rafts: 0, plan: undefined,
+    used: 0, lostCoins: 0, filled: null, switched:null, discovery: undefined, cutters: 0, rafts: 0, plan: undefined,
   })
 
   syncRest(state, report)
@@ -166,9 +206,16 @@ export function advance(state, now, report = {}) {
     if (state.light) {
       for (const [key] of routes) if (state[key]) step = Math.min(step, untilArrival(state[key]))
     }
+    // Sample the sea on a fixed island clock, including on offline returns.
+    if (state.boatFishing) step=Math.min(step,10000-state.elapsed%10000)
     for (const end of Object.values(state.jobs)) step = Math.min(step,end-state.elapsed)
+    // Both events require a finished site before the clock reaches the hour.
+    const haul = state.built.nets===undefined ? Infinity : untilHour(state.elapsed,22)
+    const water = state.built.herbs===undefined ? Infinity : untilHour(state.elapsed,7)
+    step = Math.min(step,haul,water)
+    if (state.smokeUntil) step = Math.min(step,state.smokeUntil-state.elapsed)
     // A reserved project may become affordable on any payout or work round.
-    if (state.queued && occupied(state)<slots(state)) {
+    if (state.queued && slotFree(state,state.queued)) {
       if (state.light) step = Math.min(step,10000-state.cycle)
       if (key) step = Math.min(step,tasks[key].seconds*1000-state.progress)
     }
@@ -196,9 +243,29 @@ export function advance(state, now, report = {}) {
     if (lit) sail(state, lit, gains, report)
     remaining -= step
     state.elapsed += step
+    if (state.boatFishing && state.elapsed%10000===0 && !calmAt(state.elapsed)) {
+      state.boatFishing=false
+      report.moored=true
+    }
+    if (step===water && state.rainWater>=wateringCan) {
+      state.rainWater-=wateringCan
+      state.watered=state.elapsed
+    }
+    if (step===haul) {
+      const caught = collect(state,'fish',30)
+      gains.fish += caught
+      report.netFish += caught
+      if (state.task==='fish' && isFull(state,'fish')) stopTask(state,'fish',report)
+    }
+    if (state.smokeUntil===state.elapsed) {
+      state.smokeUntil=0
+      state.smoked+=smokeBatch.yield
+      report.smoked=smokeBatch.yield
+    }
     finishBuilds(state,report)
     syncRest(state, report)
   }
   report.tide = checkTide(state)
+  islandNotes(state)
   return gains
 }

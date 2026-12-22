@@ -2,30 +2,73 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { newGame,load,save } from '../src/game/state.js'
 import { advance,selectTask } from '../src/game/rules.js'
-import { observe,highWater,signals,nextClue,restoreJournal } from '../src/game/watch.js'
+import { observe,clueAt,readyClue,highWater,signals,nextClue,restoreJournal } from '../src/game/watch.js'
+import { catAtWindow } from '../src/game/catLife.js'
 import { signalLayout,windowScale } from '../src/art/anchors.js'
 import { roomLayout } from '../src/art/study.js'
 import { viewport } from '../src/sceneFrame.js'
 
-test('the discrepancy needs a saved sketch and the following high tide',()=>{
+const at=(day,hour)=>((day-1)*24+hour-19.5)*60000
+
+test('each of the three duties is required and a missed third evening remains available',()=>{
+  for (const missing of ['wood','fish','light']) {
+    const s=newGame(0)
+    s.journal={wood:5000,fish:8000,light:6000}
+    delete s.journal[missing]
+    advance(s,at(4,8))
+    assert.equal(observe(s,'map',true),false)
+    s.journal[missing]=s.elapsed
+    assert.equal(clueAt(s),at(4,19))
+    advance(s,at(5,12))
+    assert.equal(readyClue(s),'map')
+    assert.ok(observe(s,'map',true))
+    assert.equal(readyClue(s),undefined)
+  }
+})
+
+test('the cat watches the chart for one island hour and the clue remains after she leaves',()=>{
   const s=newGame(0)
-  assert.equal(signals(s,false),0)
-  assert.equal(observe(s,'map',false),false)
-  assert.ok(observe(s,'map',true))
-  advance(s,150000)
+  s.journal={wood:5000,fish:8000,light:6000}
+  advance(s,at(3,19)-1)
+  assert.equal(catAtWindow(s),false)
+  advance(s,at(3,19))
+  assert.equal(catAtWindow(s),true)
+  advance(s,at(3,20))
+  assert.equal(catAtWindow(s),false)
+  assert.equal(readyClue(s),'map')
+})
+
+test('the first week reveals only one observation at a time and the lights change on night six',()=>{
+  const s=newGame(0)
+  s.journal={wood:5000,fish:8000,light:6000}
+  assert.equal(clueAt(s),2850000)
+  for(const [key,day,h] of [['map',3,19],['three',4,19],['tide',5,22],['glass',6,21],
+      ['shore',7,19],['cat',8,7],['return',9,7],['cup',9,13]]) {
+    const time=at(day,h)
+    const inside=!['three','shore'].includes(key)
+    assert.equal(clueAt(s),time)
+    advance(s,time-1)
+    assert.equal(readyClue(s),undefined)
+    assert.equal(observe(s,key,inside),false)
+    if (key==='three') assert.equal(signals(s,false),0)
+    if (key==='glass') assert.equal(signals(s,true),3)
+    advance(s,time)
+    if (key==='tide') {
+      assert.equal(highWater(s.journal.three),time)
+      assert.equal(s.journal.tide,time)
+      assert.equal(signals(s,true),3)
+      continue
+    }
+    assert.equal(readyClue(s),key)
+    if (key==='glass') {
+      assert.equal(signals(s,true),2)
+      assert.equal(signals(s,false),3)
+    }
+    assert.equal(observe(s,key,!inside),false)
+    assert.ok(observe(s,key,inside))
+    assert.equal(readyClue(s),undefined)
+  }
   assert.equal(signals(s,true),3)
-  assert.equal(observe(s,'glass',true),false)
-  assert.equal(observe(s,'three',true),false)
-  assert.ok(observe(s,'three',false))
-  assert.equal(highWater(s.elapsed),1590000)
-  advance(s,1589999)
-  assert.equal(signals(s,true),3)
-  advance(s,1590000)
-  assert.equal(signals(s,true),2)
-  assert.equal(signals(s,false),3)
-  advance(s,1590000+18000000)
-  assert.equal(signals(s,true),2)
-  assert.equal(s.journal.tide,1590000)
 })
 
 test('normal and trial watch remain independent and survive reload at every step',t=>{
@@ -37,9 +80,15 @@ test('normal and trial watch remain independent and survive reload at every step
   t.after(()=>descriptor?Object.defineProperty(globalThis,'localStorage',descriptor):delete globalThis.localStorage)
   let state=newGame(0)
   state.motion=false
+  selectTask(state,'wood')
+  advance(state,5000)
+  selectTask(state,'light')
+  advance(state,11000)
   selectTask(state,'fish')
+  advance(state,19000)
   for(const key of ['map','three','glass','shore','cat','return','cup']) {
-    if(key==='glass') advance(state,500000)
+    if(key==='glass') advance(state,clueAt(state))
+    advance(state,clueAt(state))
     assert.equal(nextClue(state),key)
     const inside=key!=='three' && key!=='shore'
     assert.equal(observe(state,key,!inside),false)
@@ -57,8 +106,8 @@ test('normal and trial watch remain independent and survive reload at every step
       assert.ok(save(trial,true))
     }
   }
-  assert.equal(state.journal.fish,8000)
-  assert.equal(state.journal.tide,150000)
+  assert.equal(state.journal.fish,19000)
+  assert.equal(state.journal.tide,at(5,22))
   assert.equal(nextClue(state),undefined)
   assert.equal(signals(state,true),3)
   assert.equal(nextClue(load(50,true)),'glass')

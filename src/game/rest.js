@@ -29,6 +29,7 @@ export function toggleSleep(state) {
   if (state.sleepSince !== null) wake(state)
   else {
     if (needsLight(state)) return false
+    state.boatFishing=false
     state.task = null
     state.progress = 0
     state.awakeUntil = 0

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { newGame, exportProgress, importProgress } from '../src/game/state.js'
 import { craft, furnish, outdoor, bedroomPieces, furniture } from '../src/game/workshop.js'
-import { breaks, createLeisure, unavailable } from '../src/game/leisure.js'
+import { breaks, builtForBreak, createLeisure, unavailable } from '../src/game/leisure.js'
 import { createCatLife, invitations } from '../src/game/catLife.js'
 import { createTraces } from '../src/art/traces.js'
 import { DAY } from '../src/game/calendar.js'
@@ -10,12 +10,9 @@ import { advance, selectTask } from '../src/game/rules.js'
 
 function house(elapsed=990000) {
   const state={...newGame(0),elapsed,autoSleep:false,plot:2,store:5,wood:120000,fish:60000,coins:240000}
-  assert.ok(craft(state,'bench'))
-  for(const key of [...furniture,...outdoor,...bedroomPieces]) {
-    if(key==='runner') state.coins=60000
-    assert.ok(craft(state,key),key)
-    if(bedroomPieces.includes(key)) assert.ok(furnish(state,key))
-  }
+  // A fully furnished pre-0.36 home keeps its placement and its original dates.
+  const pieces=Object.fromEntries([...furniture,...outdoor,...bedroomPieces].map(key=>[key,{at:0,shown:true}]))
+  state.workshop={built:0,pieces,years:{},bound:[],plans:[],active:null}
   return state
 }
 
@@ -24,7 +21,7 @@ test('the furnished house survives a backup and every optional break needs its o
   assert.deepEqual(importProgress(exportProgress(state,false),false),state)
   assert.equal(craft(state,'hammock'),false)
   const plain=newGame(0)
-  assert.equal(Object.values(breaks).filter(item=>!item.piece).length,23)
+  assert.equal(Object.values(breaks).filter(item=>!item.piece && builtForBreak(plain,item)).length,23)
   const leisure=createLeisure(state)
   const before=structuredClone(state)
   for(const [key,item] of Object.entries(breaks)) {

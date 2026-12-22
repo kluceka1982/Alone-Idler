@@ -1,33 +1,84 @@
-import { door, LAMP_Y } from './anchors.js'
+import { door, LAMP_Y, stairRoute, pierWalkY } from './anchors.js'
+import { buildTime } from '../game/construction.js'
 import { harmonicaPeriod } from '../game/leisure.js'
 
 const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
 const hold=(t,a,b,c,d)=>ease((t-a)/(b-a))-ease((t-c)/(d-c))
 
-// Keep the soles on the same supports while shifting weight or walking.
-export function stance(rise,step=0,jetty=false) {
+// A planted boot travels back relative to the coat. Lift it only on the
+// forward swing and settle both soles at the ends of the route.
+export function gait(u,distance,scale=1) {
+  const cycles=Math.max(1,Math.round(distance/(13*scale)))
+  const phase=u*cycles*2*Math.PI
+  const lift=Math.cos(phase)*ease(Math.min(u,1-u)*cycles*4)
+  return {step:Math.sin(phase),lift}
+}
+
+export function stance(rise,{step=0,lift=0}={},jetty=false) {
   const legs=[1,-1].map(side=>{
     const stride=side*step
-    const knee=-7+3*side+rise*(5-side+2*stride)
+    const swing=Math.max(0,-side*lift)
+    const knee=-7+3*side+rise*(5-side+2*stride-swing)
     const foot=-7+3*side+ease(rise*2)*(5+side+4*stride)
-    const y=(jetty?4*(1-rise):0)-Math.max(0,stride)*2
+    const y=(jetty?4*(1-rise):0)-swing*2
     return {knee,foot,y}
   })
   return {rise,legs}
 }
 
+// A purely visual round trip. Sample the path from the job clock so that
+// pausing, reloading or changing the window size cannot change a deadline.
+export function siteVisit(s,l,breath) {
+  for(const [key,end] of Object.entries(s.jobs)) {
+    const age=(s.elapsed+buildTime(s,key)-end)/1000
+    const t=age%180-18
+    if(t<0 || t>=40 || end-s.elapsed<(40-t)*1000) continue
+    const path=[[l.benchX,19]]
+    const pier={pier:l.end+26,rack:l.lampPost+32,nets:Math.max(-76,l.lampPost+46)+19,landing:l.end+86}[key]
+    if(pier!==undefined) path.push(...stairRoute,[pier,pierWalkY])
+    else if(key==='shelter' || key==='hut') {
+      path.push(stairRoute[0],[28,22])
+      // Inspect the woodshed from the bend, along the same path as a stroll.
+      if(key==='shelter') path.push(forestBend(l.clearing))
+    } else if(['garden','greenhouse','chartroom'].includes(key)) path.push([l.garden.x+14,21])
+    else if(key==='barrel') path.push([l.compact?-46:-52,21])
+    else continue
+    const lengths=path.slice(1).map(([x,y],i)=>Math.hypot(x-path[i][0],y-path[i][1]))
+    const total=lengths.reduce((sum,n)=>sum+n,0)
+    const duration=Math.min(14,Math.max(3,total/22))
+    // Plant the boots before walking and stop before sitting down again.
+    const travel=Math.max(0,Math.min(1,(t-1)/duration,(39-t)/duration))
+    let distance=total*travel,i=0
+    while(i<lengths.length-1 && distance>lengths[i]) distance-=lengths[i++]
+    const [x,y]=path[i], [a,b]=path[i+1], u=distance/lengths[i]
+    const pace=gait(t<20?travel:1-travel,total)
+    const hit=travel===1 && t>duration+2 && t<duration+6 ? Math.sin(Math.PI*t)**2 : 0
+    const right=travel===1?key==='hut'||key==='shelter'||key==='barrel':(a>x)===(t<20)
+    return {task:null,action:'inspect',breath,t,hit,right,...stance(ease(Math.min(t,40-t)),pace),
+      x:Math.round(x+(a-x)*u),y:Math.round(y+(b-y)*u),
+      stairs:pier!==undefined && i>0 && i<4,upperSteps:pier!==undefined && i===1,
+      onPier:pier!==undefined && i===4,forest:key==='shelter' && i>=2,look:travel===1?-2:0,
+      handX:travel===1?-10:-5+Math.round(4*pace.step),handY:-10-Math.round(6*hit)}
+  }
+}
+
 // The upper bend disappears off the right edge in portrait. Turn before
 // reaching that edge, leaving time to listen among the pines at either end.
+function forestBend(clearing) {
+  const distance=Math.min(105,clearing.x-14)
+  return [28+distance,22-Math.round(distance*.255)]
+}
+
 function stroll({clearing},t,motion) {
   const phase=t%104
-  const distance=Math.min(105,clearing.x-14)
+  const distance=forestBend(clearing)[0]-28
   const u=motion?hold(phase,5,16,54,65):.56
   const moving=motion && u>0 && u<1
   const right=phase<43 || phase>=96
-  const step=moving ? Math.sin(distance*u*.53) : motion?0:.65
+  const pace=gait(moving?(right?u:1-u):0,distance,.82)
   const x=28+Math.round(distance*u)
-  const y=22-Math.round((x-28)*.255+Math.abs(step))
-  return {x,y,right,...stance(1,step),handX:-5+Math.round(4*step),handY:-10,
+  const y=22-Math.round((x-28)*.255)
+  return {x,y,right,...stance(1,pace),handX:-5+Math.round(4*pace.step),handY:-10,
     look:moving?0:Math.round(2*Math.sin(t*.23))}
 }
 
@@ -78,6 +129,14 @@ const ink='#101626', brass='#ffbe56', light='#fff1bc'
 export function drawOuting(p,pose,frame) {
   const {action,handX:x,handY:y,t}=pose
   const {line,rect,oval}=p
+  if(action==='inspect') {
+    const a=x-6+pose.hit*4,b=y+1-7*pose.hit
+    line(ink,x+1,y,a,b,2)
+    line(brass,x+1,y,a,b)
+    line(ink,a-2*pose.hit,b-2,a+2*pose.hit,b+2,2)
+    line('#afbdc1',a-2*pose.hit,b-2,a+2*pose.hit,b+2)
+    return
+  }
   if(pose.gallery) {
     // The far sleeve stays on the rail even when the glasses come up.
     line(ink,-6,-16,-15,-16,3)

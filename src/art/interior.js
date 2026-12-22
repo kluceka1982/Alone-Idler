@@ -3,7 +3,7 @@ import { createGlassRain, createWinterGlass, fogGlass } from './glass.js'
 import { study } from './study.js'
 import { drawCat } from './cat.js'
 import { keepsakes } from './discoveries.js'
-import { createCurtains } from './furnishings.js'
+import { createCurtains, workInProgress } from './furnishings.js'
 import { deskLight, reflectedLight, roomLight, roomShadows } from './studyLight.js'
 import { surfaceLight } from './lighting.js'
 import { movingDetail, roomActor, roomArt } from './roomArt.js'
@@ -15,7 +15,7 @@ import { enamel } from './study4.js'
 import { feeder } from './home.js'
 import { looseThread } from './traces.js'
 
-function glass(p,{width,height},frame,drawDrops) {
+export function glass(p,{width,height},frame,drawDrops) {
   const {time,rain,sky,particleStep=1}=frame
   const {ctx,rect,line}=p
   ctx.clearRect(0,0,width,height)
@@ -126,14 +126,14 @@ function fireAndLamp(p,l,time,fine,action) {
   oval('#ffffbe',lamp,y-3,2,5)
   rect('#fff7cb',lamp,y-9,1,5)
   ctx.globalAlpha=0.87+0.06*flicker
-  p.glow(lamp,y-4,89,'#ff9e3449')
+  p.glow(lamp,y-4,62,'#ff9e343b')
   p.glow(lamp,y-4,22,'#ffb42987')
   ctx.save()
   ctx.translate(lamp,desk-4)
   ctx.scale(1,0.18)
   p.glow(-13,0,92,'#ffcf6742')
   ctx.restore()
-  p.glow(l.book,desk-8,43,'#ffbc482e')
+  p.glow(l.book,desk-8,31,'#ffbc4820')
   oval('#fff9b4',lamp,y-4,2,5)
   if(!fine) {
     rect('#ffe7a7',lamp-6,y+9,13)
@@ -175,25 +175,20 @@ export function createInterior(layout,layer,lightLayer) {
   const lighting=weatherBuffer(layer,'room',layout.w,layout.h)
   const light=lightLayer('room',0,layout.floor-130,layout.lamp+44,155)
   const keeper=roomActor(layer,'room',152,180,40,82)
-  // The keeper and the cat acquire their textures on first use, in either
-  // order. Keep the clue at the window in front of tall tabletop objects.
-  const pet=roomActor((name,pixels)=>{
-    const sprite=layer(name,pixels)
-    sprite.zIndex=1
-    return sprite
-  },'room',60,60,30,44)
+  const pet=roomActor(layer,'room',60,60,30,44)
   let hems,hornAt
   return {
     layout,
     showDetail:art.showDetail,
-    draw(frame,cat,second,journal,workshop,scene,horn) {
+    draw(frame,cat,second,journal,workshop,scene,horn,order,stage) {
       const {elapsed}=frame
       const action=scene?.room==='study'?scene.action:null
       if(horn && action==='write') hornAt=elapsed
       const appearance=workshop ? [Object.values(workshop.pieces).map(p=>p.shown),workshop.bound.length,workshop.plans.length,workshop.active].join() : ''
-      const key=[appearance,art.fine && second,art.fine && Object.keys(journal),action].join()
+      const key=[appearance,art.fine && second,art.fine && Object.keys(journal),action,order,stage].join()
       art.paint(key,walls=>{
-        study(layout,workshop,walls,action)
+        study(layout,workshop,walls,action,stage)
+        if(stage) workInProgress(walls,layout.station,order,stage)
         if(art.fine) {
           keepsakes(walls,layout,journal)
           if(second) enamel(walls,layout.second,layout.desk,1)
@@ -266,7 +261,7 @@ export function createInterior(layout,layer,lightLayer) {
       }
       reflectedLight(front,layout,frame,levels)
       fireAndLamp(front,layout,frame.time,art.fine,action)
-      light(art.fine,p=>deskLight(p,layout,frame,fine))
+      light(art.fine,p=>deskLight(p,layout,frame,fine,action))
       if(!art.fine) keepsakes(front,layout,journal)
       if(second && !art.fine) {
         const {second:x,desk:y}=layout
@@ -281,9 +276,13 @@ export function createInterior(layout,layer,lightLayer) {
       if(second) steam(front,layout.second,layout.desk-17,frame.time+0.7,0.82)
       const reflection=keeper(action,art.fine,action==='warm'?layout.stove+16:layout.chair,layout.desk,1,p=>{
         drawStudyKeeper(p,layout,roomPose(scene,elapsed,frame.motion,hornAt),frame,cat)
-      })
+      },2)
       drawGlass(frame,art.fine,reflection)
-      pet(cat,art.fine,cat?.x,cat?.y,1,p=>drawCat(p,{...cat,x:0,y:0},frame.time))
+      const sill=cat && cat.y===layout.pane.bottom && cat.x>=layout.pane.x && cat.x<layout.pane.x+layout.pane.width
+      // The sill is behind the easel. Keep the story clue visible.
+      pet(cat,art.fine,cat?.x,cat?.y,1,p=>{
+        drawCat(p,{...cat,x:0,y:0,sill},frame.time)
+      },cat?.behindDesk || sill && cat.place!=='clue'?1:3)
       warmth.texture.source.update()
     },
   }

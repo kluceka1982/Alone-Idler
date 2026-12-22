@@ -57,6 +57,11 @@ export function specimen(f) {
       '<path fill="none" d="M12 17l15 2m4-6-3 4 2 4M20 14l-4 3 6 1" stroke="#f8d993"/>'+
       '<circle fill="#fff2b7" cx="33" cy="16" r="2"/>'+
       (flat?'<path stroke="#db7337" stroke-width="3" d="M21 11h2m1 11h2m-11-8h2"/>':'<path d="M17 12l2 3m2-5 2 4m2-4 2 4"/>')
+  } else if (f.id==='bee') {
+    picture='<path d="M17 16C-2 2 21 1 21 15C24 0 42 5 25 17" fill="#e1f3ea"/>'+
+      '<ellipse cx="20" cy="19" rx="11" ry="6" fill="#efb547"/>'+
+      '<path stroke-width="3" d="M15 14v10m6-11v12"/><circle cx="30" cy="17" r="5" fill="#483134"/>'+
+      '<circle cx="32" cy="16" r="1" fill="#fff3cd"/><circle cx="12" cy="25" r="4" fill="'+petals[s]+'"/>'
   } else if (f.id==='bloom') {
     picture='<path fill="#688052" d="M20 31l4-16-2 2-2 7-6-6-6-1 4 7 7 2-1 5zm1-6 9-7 4 1-4 5z"/>'
     for(let i=0;i<5+s;i++) picture+='<ellipse cx="22" cy="6" rx="'+(s===2?2:4)+'" ry="5" transform="rotate('+i*360/(5+s)+' 22 12)" fill="'+petals[s]+'"/>'

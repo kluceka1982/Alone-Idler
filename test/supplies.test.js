@@ -17,11 +17,11 @@ test('oil is prepared in affordable batches and refills exactly on the last lit 
   assert.deepEqual([s.light,s.oil,report.dark],[0,0,0])
   s.fish = 50
   assert.ok(provision(s,'oil'))
-  assert.equal(s.oil,3)
+  assert.equal(s.oil,4)
   assert.equal(provision(s,'oil'),false)
   assert.equal(advance(s,2010001,report).coins,0)
   assert.equal(report.dark,10000)
-  assert.equal(s.oil,3)
+  assert.equal(s.oil,4)
   selectTask(s,'light')
   advance(s,2016001)
   assert.equal(s.light,20)
@@ -118,7 +118,7 @@ test('the two projects unlock store levels in order and survive backups mid-buil
 })
 
 test('invalid new data and unknown schemas cannot be imported', () => {
-  for (const invalid of [{store:6},{plot:2},{readyAt:1},{store:2,readyAt:11*HOUR},{oil:4},{schema:3}]) {
+  for (const invalid of [{store:6},{plot:2},{readyAt:1},{store:2,readyAt:11*HOUR},{oil:5},{schema:3}]) {
     assert.equal(importProgress(exportProgress({...newGame(0),...invalid},false),false),null)
   }
 })

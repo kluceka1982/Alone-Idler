@@ -1,0 +1,236 @@
+import { boards, outbuilding, phase, post, storeCrates, surveySite } from './construction.js'
+import { DAY } from '../game/calendar.js'
+
+const ink='#191b28', wood='#96512f', sun='#e9aa5a', cream='#ffe09a'
+const flowers=['#ffdc62','#ff8790','#bb9cf5','#f1f8ff']
+
+function platform(p,x,y,w) {
+  p.rect(ink,x,y,w,4)
+  p.rect(wood,x+1,y+1,w-2,2)
+  p.rect(sun,x,y,w,1)
+  if(p.fine) for(let i=2;i<w;i+=5) {
+    p.fine.rect('#522e29',x+i,y,.5,2)
+    p.fine.rect(cream,x+i+1,y+1,.5,.5)
+  }
+}
+
+function arbor(p,x,y,n,snow) {
+  platform(p,x-19,y,40)
+  if(n===1) return surveySite(p,x,y,11)
+  for(const a of [x-17,x+18]) post(p,a,y,n===2?12:26)
+  if(n<3) return
+  p.rect(ink,x-19,y-27,40,3)
+  p.rect(sun,x-18,y-26,38,1)
+  for(const a of [-1,1]) {
+    p.line(ink,x+a*17,y-18,x+a*10,y-25,2)
+    p.line(wood,x+a*17,y-19,x+a*11,y-25)
+  }
+  if(n===3) return boards(p,x-8,y,14)
+  p.rect('#111426ce',x-17,y-34,34,2)
+  p.rect('#161b27ac',x-15,y-24,31,3)
+  p.poly(ink,x-21,y-25,x-16,y-32,x+16,y-32,x+23,y-25)
+  for(let i=0;i<3;i++) {
+    const a=x-15-2*i,b=y-31+i*2
+    p.rect(snow?'#b0c9d4':'#415448',a,b,31+4*i,2)
+    p.rect(snow?'#f4fcff':'#8c9d5a',a,b,30+4*i,1)
+    if(p.fine) for(let j=2;j<30+4*i;j+=4) p.fine.rect('#1b2826',a+j-i,b,.5,2)
+  }
+  if(n===5) {
+    for(const a of [x-12,x+13]) post(p,a,y,15)
+    for(const b of [y-15,y-12,y-8]) {
+      p.rect(ink,x-15,b,32,3)
+      p.rect(wood,x-14,b,30,2)
+      p.rect(sun,x-14,b,30,1)
+      if(p.fine) for(const a of [x-12,x+13]) p.fine.oval(ink,a,b+.8,.5)
+    }
+  }
+}
+
+function hive(p,x,y,n,snow) {
+  if(n===1) return boards(p,x-6,y,10)
+  for(const a of [x-5,x+5]) post(p,a,y,5)
+  for(let i=0;i<Math.min(3,n-1);i++) {
+    const b=y-6-i*4
+    p.rect(ink,x-7,b,15,5)
+    p.rect(i===1?'#e89e3f':'#eec576',x-6,b+1,13,3)
+    p.rect(cream,x-6,b+1,10,1)
+    p.rect('#a15a31',x+4,b+1,3,3)
+    if(p.fine) p.fine.rect('#9e5125',x-2,b+2,4,.75)
+  }
+  if(n<4) return
+  p.poly(ink,x-10,y-14,x,y-21,x+11,y-14)
+  p.poly(snow?'#edfaff':'#557379',x-7,y-15,x,y-20,x+8,y-15)
+  p.line('#c1d9cf',x-8,y-15,x,y-20)
+  if(n===5) {
+    p.rect(ink,x-4,y-5,6,2)
+    p.rect(cream,x-8,y-3,11,1)
+  }
+}
+
+function plants(p,x,y,n,season,sway=0,watered=true) {
+  if(n===1) return boards(p,x-9,y,13)
+  p.rect(ink,x-12,y-4,25,5)
+  p.rect(wood,x-11,y-3,23,3)
+  p.rect(sun,x-11,y-3,23,1)
+  if(n>=3) for(const a of [x-10,x+10]) post(p,a,y,6)
+  if(n<4) return
+  for(let i=-8;i<=8;i+=4) {
+    const b=y-(n===4?6:9+Math.abs(i)%3),tip=x+i+sway
+    p.line('#324630',x+i,y-4,tip,b)
+    for(const d of [-1,1]) {
+      p.line('#213b2d',x+i,y-5,tip+d*3,b+1,2)
+      p.line(i<0?'#62a482':'#9da948',x+i,y-6,tip+d*3,b+1)
+      if(p.fine) p.fine.line('#def28d',x+i,y-5,tip+d*2,b+1,.5)
+    }
+    if(n===5 && (watered || i%8===0)) p.oval(season===3?'#e6f4ff':i<0?'#cdacf8':'#fff3b7',tip,b,1)
+  }
+}
+
+function wall(p,x,y,n,season,width) {
+  const count=Math.ceil(width*n/5)
+  for(let j=0;j<(n<3?1:2);j++) {
+    for(let i=0;i<count;i+=8) {
+      const a=x+i+3*j,b=y-4*j
+      p.rect(ink,a,b,8,5)
+      p.rect(['#655c56','#626e73','#726959'][(i/8+j)%3],a+1,b,7,4)
+      p.rect(season===3 && j?'#e1eff0':'#b0a797',a+1,b,6,1)
+      if(p.fine) {
+        p.fine.rect('#403f44',a+1,b+3,6,.75)
+        p.fine.rect('#e3d2a3',a+1,b,3,.5)
+        p.fine.rect('#949286',a+4,b+1.5,2,.75)
+      }
+      if(n===5 && j && i%16===0) {
+        for(const d of [-1,1]) {
+          p.line('#395538',a+4,b+1,a+4+d*3,b-3,2)
+          p.rect('#9fb655',a+3+d*3,b-2,2,1)
+          p.oval(flowers[season],a+4+d*2,b-4,1)
+          p.rect(cream,a+4+d*2,b-4,1,1)
+        }
+      }
+    }
+  }
+}
+
+function smokehouse(p,x,y,n,c,burning) {
+  if(n>=3) {
+    p.rect(ink,x-10,y-29,6,15)
+    for(let i=0;i<5;i++) p.rect(i%2?'#755047':'#88553c',x-9,y-28+3*i,4,2)
+    p.rect(ink,x-11,y-30,8,3)
+    p.rect('#cea57b',x-10,y-30,6,1)
+  }
+  outbuilding(p,x,y,16,n,c.snowCover>.12)
+  if(n!==5) return
+  p.rect(ink,x+1,y-11,13,12)
+  for(let j=0;j<4;j++) {
+    p.rect('#817871',x+2,y-10+j*3,11,2)
+    p.rect('#453d43',x+4+j%2*4,y-10+j*3,1,2)
+  }
+  p.oval(ink,x+7,y-4,4,4)
+  if(!burning) return
+  p.rect('#d44d20',x+4,y-4,7,3)
+  p.rect('#ffd066',x+6,y-4,3,2)
+  p.glow(x+7,y-3,8,'#ff912a88')
+  for(let i=0;i<7;i++) {
+    const u=((c.time+i*.58)%7)/5
+    if(u>1) continue
+    p.ctx.globalAlpha=.38*(1-u)
+    p.oval('#ede6cf',x-7+u*c.wind*17+Math.sin(7*u),y-31-u*16,1+Math.round(2*u),1)
+  }
+  p.ctx.globalAlpha=1
+}
+
+export function netShed(p,x,y,n,c) {
+  outbuilding(p,x,y,15,n,c.snowCover>.12,0)
+  if(n<4) return
+  const sway=n===5?Math.round(3*c.wind*Math.sin(c.time*2)):0
+  for(let i=-8;i<=8;i+=4) {
+    const b=y-3-Math.round(i*i*.04)
+    const a=x+i+sway
+    p.line('#789999',x+i,y-13,a,b,p.fine?.5:1)
+    if(i===8) break
+    const end=b+(i<0?1:-1)
+    for(let j=0;j<3;j++) {
+      const t=j/3
+      for(const d of [0,4]) {
+        p.line(d?'#73928d':'#b4d2bf',x+i+d+t*sway,y-13+(b-y+13)*t,
+          x+i+4-d+(t+1/3)*sway,y-13+(end-y+13)*(t+1/3),p.fine?.5:1)
+      }
+    }
+    if(n===5) p.oval('#e89346',a,b,1)
+  }
+  if(n===5) {
+    p.rect(ink,x+5,y-6,9,7)
+    for(let i=0;i<3;i++) {
+      p.rect(sun,x+6,y-i*2,7,1)
+      if(p.fine) for(let j=0;j<3;j++) p.fine.line(cream,x+6+j*2,y-i*2+.75,x+7+j*2,y-i*2,.5)
+    }
+    p.oval('#583127',x+9,y-6,4,1)
+  }
+}
+
+function bees(p,x,y,garden,c) {
+  if(c.rain || c.date.season>1 || c.date.hours<7 || c.date.hours>=19) return
+  for(let i=0;i<(c.date.season?4:2);i++) {
+    const t=c.time*(.64+i*.07)+i*1.6
+    const u=.5-.5*Math.cos(t)
+    const a=x-7+(garden.x+5*i-x+7)*u
+    const b=y-4+(9-y)*u-6*Math.sin(Math.PI*u)+2*Math.sin(t*5)
+    p.rect(ink,a,b,3,2)
+    p.rect('#ffb526',a+1,b,1,2)
+    p.oval('#fff4ce',a+1,b-1,1,Math.abs(Math.sin(c.time*19+i)))
+    if(p.fine) p.fine.rect('#ffe273',a+.5,b,.5,1.5)
+  }
+}
+
+const still={wind:0,time:0}
+export const terraceIcons={
+  hive:p=>{p.ctx.scale(1.35,1.35);hive(p,11,22,5,false)},
+  herbs:p=>plants(p,16,23,5,1),
+  wall:p=>wall(p,2,19,5,2,24),
+  arbor:p=>{p.ctx.scale(.72,.8);arbor(p,21,32,5,false)},
+  nets:p=>netShed(p,15,28,5,still),
+  smokehouse:p=>smokehouse(p,15,30,5,still,true),
+}
+
+export function drawTerrace(p,s,layout,c) {
+  const seat=layout.arbor, box=seat.x+32
+  const stage=key=>phase(s,key)
+  p.ctx.save()
+  p.ctx.translate(c.x,c.y)
+  if(stage('arbor')) arbor(p,seat.x,seat.y,stage('arbor'),c.snowCover>.12)
+  if(stage('hive') || stage('herbs')) {
+    const left=stage('hive')?box-9:box+9
+    const width=(stage('herbs')?box+36:box+10)-left
+    p.rect('#262a27',left,40,width,4)
+    p.rect(c.snowCover>.12?'#c3d6e5':'#859153',left,40,width)
+    p.rect('#564636',left,42,width)
+  }
+  if(stage('hive')) hive(p,box,41,stage('hive'),c.snowCover>.12)
+  if(stage('herbs')) {
+    const sway=stage('wall')===5 ? 0 : Math.round(3*c.wind*Math.sin(c.time*2))
+    plants(p,box+22,41,stage('herbs'),c.date.season,sway,s.watered && s.elapsed-s.watered<DAY)
+  }
+  if(stage('wall')) wall(p,box-9,45,stage('wall'),c.date.season,layout.compact?40:48)
+  if(stage('smokehouse')) {
+    p.ctx.save()
+    if(layout.compact) p.ctx.scale(.82,1)
+    smokehouse(p,-21,48,stage('smokehouse'),c,s.smokeUntil)
+    p.ctx.restore()
+  }
+  storeCrates(p,s.store)
+  if(stage('nets')) {
+    const x=Math.max(-76,layout.lampPost+46)
+    platform(p,x-14,78,29)
+    netShed(p,x,78,stage('nets'),c)
+  }
+  if(stage('hive')===5) bees(p,box,41,layout.garden,c)
+  if(stage('shelter')===5 && c.snowCover>.1) {
+    const {x,y}=layout.clearing
+    for(let i=0;i<6;i++) {
+      const a=x-9+i*4,b=y+3+i%2*2
+      p.oval('#546478',a,b,1)
+      if(p.fine) for(const d of [-1,1]) p.fine.oval('#526079',a+d,b+1.5,.5)
+    }
+  }
+  p.ctx.restore()
+}

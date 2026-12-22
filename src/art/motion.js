@@ -225,7 +225,7 @@ export function animate(p, world, shore, frame) {
   // Sample one native texel per scanline, keeping the wave period in world units.
   const scale=p.fine?4:1
   let ripple
-  for (let row=0; row<Math.min(h-y-reflectionRow,102); row+=1/scale) {
+  for (let row=0; shore && row<Math.min(h-y-reflectionRow,102); row+=1/scale) {
     if(Number.isInteger(row)) ripple=rand(-row,row)*.12
     const shift = Math.round((Math.sin(row*1.6+t*2)*(2+wind)+ripple)*scale)/scale
     ctx.globalAlpha = 0.62 * (1-row/103)
@@ -275,6 +275,7 @@ export function animate(p, world, shore, frame) {
     }
   }
   ctx.globalAlpha = 1
+  if(!shore) return
 
   for (let i=0; i<8; i++) {
     const age = (i*0.625+t*0.66)%5

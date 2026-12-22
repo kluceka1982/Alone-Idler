@@ -1,5 +1,5 @@
 import { door } from './anchors.js'
-import { stance } from './outings.js'
+import { gait, stance } from './outings.js'
 import { windPulse } from './weather.js'
 
 const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
@@ -65,12 +65,13 @@ function firstSnow(keeper,t) {
   if(!rise) return
   const u=ease((t-1.3)/3)-ease((t-11.7)/3)
   const reach=ease(t-4)-ease(t-9)
-  const distance=(door.x-12-keeper.x)*u
-  const step=u>0 && u<1?Math.sin(distance*.5):0
-  Object.assign(keeper,stance(rise,step),{
-    x:keeper.x+Math.round(distance),y:19+Math.round(u*2-Math.abs(step)),
+  const length=door.x-12-keeper.x
+  const distance=length*u
+  const pace=gait(t<10?u:1-u,length)
+  Object.assign(keeper,stance(rise,pace),{
+    x:keeper.x+Math.round(distance),y:19+Math.round(u*2),
     right:t>1 && t<11.5, look:-Math.round(2*reach),
-    handX:-9+Math.round(4*rise+step*4-12*reach),handY:-9-Math.round(4*reach),
+    handX:-9+Math.round(4*rise+pace.step*4-12*reach),handY:-9-Math.round(4*reach),
   })
 }
 

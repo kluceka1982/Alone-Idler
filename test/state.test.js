@@ -1,10 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { load, save, newGame, replacement, exportProgress, importProgress } from '../src/game/state.js'
-import { selectTask, advance } from '../src/game/rules.js'
+import { selectTask, advance, OFFLINE_LIMIT } from '../src/game/rules.js'
+import { prepareTime } from '../src/game/time.js'
 import { readingState } from '../src/game/reading.js'
 
-test('reset and import retain preferences and start timing at confirmation', () => {
+test('reset and import retain preferences, but only reset starts a new clock', () => {
   const preferences = {sound:true, motion:false, lightning:false, nightMode:true, volumes:{music:0.25}}
   const state = {...newGame(0), ...preferences, elapsed:3000, journal:{map:10,inside:true}, wood:68}
   const backup = exportProgress(state,false)
@@ -12,10 +13,52 @@ test('reset and import retain preferences and start timing at confirmation', () 
   assert.ok(!('nightMode' in JSON.parse(backup).progress))
   assert.deepEqual(replacement(state,5000,false), {...newGame(5000), ...preferences})
   const imported = importProgress(backup,false)
-  const current = {...state,sound:false}
-  assert.deepEqual(replacement(current,9000,false,imported), {...current,savedAt:9000})
+  const current = {...state,sound:false,savedAt:8000}
+  assert.deepEqual(replacement(current,9000,false,imported), {...state,sound:false})
   assert.equal(importProgress(backup,true),null)
   assert.equal(replacement(state,5000,true).journal.tide,150000)
+})
+
+test('import credits time since export once, including partial rounds and the offline cap', t => {
+  storage(t)
+  const state = newGame(1000)
+  selectTask(state,'fish')
+  advance(state,8900)
+  const backup = exportProgress(state,false)
+  for (const gap of [60000, 12 * 3600000]) {
+    const now = state.savedAt + gap
+    const imported = importProgress(backup,false)
+    assert.ok(save(replacement({...newGame(now),sharedTime:true},now,false,imported)))
+    const restored = load(now)
+    prepareTime(restored,now,true)
+    const report = {}
+    advance(restored,now,report)
+    assert.equal(report.duration,Math.min(gap,OFFLINE_LIMIT))
+    assert.equal(report.capped,gap > OFFLINE_LIMIT)
+    assert.equal(restored.elapsed,state.elapsed + report.duration)
+    if (gap === 60000) {
+      assert.equal(restored.fish,state.fish + 16)
+      assert.equal(restored.progress,3900)
+    }
+    assert.ok(save(restored))
+    const reloaded = load(now)
+    advance(reloaded,now)
+    assert.deepEqual(reloaded,restored)
+  }
+})
+
+test('import excludes shared time, manual pauses and timestamps ahead of the device clock', () => {
+  const now = 60000
+  for (const options of [{sharedTime:true}, {paused:true}, {savedAt:now + 1000}]) {
+    const state = {...newGame(0),...options}
+    const imported = importProgress(exportProgress(state,false),false)
+    const restored = replacement(newGame(now),now,false,imported)
+    prepareTime(restored,now,true)
+    assert.equal(restored.savedAt,now)
+    assert.equal(restored.paused,state.paused)
+    if (!restored.paused) advance(restored,now + 100)
+    assert.equal(restored.elapsed,state.paused ? 0 : 100)
+  }
 })
 
 test('broken timers, tasks and diary entries cannot replace progress', () => {
@@ -41,7 +84,7 @@ test('reading positions and shared read marks travel with the watch, but not a r
 })
 
 test('invalid reading preferences leave the watch playable', t => {
-  const reading={page:'unknown',read:1,season:-1,slot:8,positions:{archive:{top:'300'}},
+  const reading={page:'unknown',read:1,season:-1,slot:9,positions:{archive:{top:'300'}},
     filters:{condition:[],query:42,unreadOnly:'false',bookmarkedOnly:1}}
   const state={...newGame(0),reading}
   storage(t,JSON.stringify(state))

@@ -1,7 +1,9 @@
-import { breaks, places, unavailable } from './game/leisure.js'
+import { breaks, places, unavailable, builtForBreak } from './game/leisure.js'
 import { invitations, catRestriction } from './game/catLife.js'
 import { calendar } from './game/calendar.js'
 import { weatherAt } from './game/weather.js'
+import { calm } from './game/bay.js'
+import { cliffsOpen } from './game/cliffs.js'
 import { isFull, tasks } from './game/rules.js'
 import { icon } from './art/icons.js'
 import { furnishingIcon } from './art/furnishings.js'
@@ -9,7 +11,7 @@ import { placed } from './game/workshop.js'
 
 export function pastimeIcon({action,place,piece}) {
   if(piece) return furnishingIcon(piece)
-  return icon(action==='sit' ? (place==='bank'?'seat':'pier') : action)
+  return icon(action==='sit' ? (place==='steg'?'pier':'seat') : action)
 }
 
 export function taskTabs(active) {
@@ -20,8 +22,8 @@ export function taskTabs(active) {
 
 export function leisureMenu(cards,state,actions,invite) {
   const { leisure,view } = actions
-  let place, last
-  const visible=item=>!item.piece || placed(state,item.piece)
+  let place, last, projects
+  const visible=item=>(!item.piece || placed(state,item.piece)) && builtForBreak(state,item)
   function cats() {
     const buttons=Object.entries(invitations).filter(([key,item])=>visible(item) &&
       (!place || item.near===place || (key==='door' && place==='haustuer')))
@@ -31,15 +33,23 @@ export function leisureMenu(cards,state,actions,invite) {
       '<p>Einmal locken genügt. Sie kommt gleich, später oder bleibt liegen. Deine Arbeit läuft weiter.</p></div>'
   }
   function group(id) {
+    if (!visible(places[id])) return ''
     const options = Object.entries(breaks).filter(([,item])=>item.place===id && visible(item))
     if(!options.length) return ''
     return '<div class="pastimes" role="group" aria-label="'+places[id].name+'"><h3 data-place="'+id+'">'+places[id].name+'</h3>'+
       (place==='steg'?'<button data-jetty></button>':'')+
+      (id==='steg' && state.built.landing!==undefined?'<button data-bay>'+icon('landing')+'Zur kleinen Bucht</button>':'')+
+      (id==='waldweg' && cliffsOpen(state)?'<button data-cliffs>'+icon('observatory')+'Zu den oberen Klippen</button>':'')+
+      (id==='bucht' && state.built.rowboat!==undefined?'<button data-boat-fish></button>':'')+
       (place==='tisch'?'<button data-diary>Tagebuch öffnen</button>':'')+
       options.map(([key,item])=>'<button data-break="'+key+'" aria-describedby="pause-note">'+pastimeIcon(item)+
-        '<span>'+item.name+'<small></small></span></button>').join('')+'</div>'
+        '<span>'+item.name+'<small></small></span></button>').join('')+
+      (id==='bucht' && state.built.rowboat!==undefined?'<p>Bei Hochwasser oder Vollmond lohnt sich ein zweiter Blick ins Treibgut.</p>':'')+
+      (id==='bucht' && state.built.breakwater!==undefined?'<p>Bei Niedrigwasser und Hochwasser lohnt sich ein Blick zwischen die Steine am Wellenbrecher.</p>':'')+
+      (id==='hoehe' && state.built.observatory!==undefined?'<p>Vor Mitternacht, ab Mitternacht und ab drei Uhr steht jeweils ein anderes Sternbild im Fernrohr.</p>':'')+'</div>'
   }
   function render(tab) {
+    projects=Object.keys(state.built).length
     const delay=state.diorama?.delay??3
     place = tab === 'leisure' ? null : tab
     last = null
@@ -67,6 +77,12 @@ export function leisureMenu(cards,state,actions,invite) {
     cards.scrollTop=0
   }
   function refresh() {
+    if(projects!==Object.keys(state.built).length) {
+      const top=cards.scrollTop
+      render(place??'leisure')
+      cards.scrollTop=top
+      return
+    }
     const weather=weatherAt(state.elapsed)
     const reasons=Object.fromEntries(Object.keys(breaks).map(key=>[key,unavailable(state,key,weather)]))
     const active=leisure.current?.key
@@ -75,7 +91,7 @@ export function leisureMenu(cards,state,actions,invite) {
     const date=calendar(state.elapsed)
     const snow=date.season===3
     const limits=Object.fromEntries(Object.keys(invitations).map(k=>[k,catRestriction(k,date,weather,state)]))
-    const stamp=[state.task,active,full,view.room,bedside,snow,...Object.values(limits),...Object.values(reasons)].join()
+    const stamp=[state.task,state.boatFishing,active,full,view.room,bedside,snow,...Object.values(limits),...Object.values(reasons)].join()
     if (last===stamp) return
     last=stamp
     const note=cards.querySelector('#pause-note')
@@ -93,7 +109,13 @@ export function leisureMenu(cards,state,actions,invite) {
     const fishing=cards.querySelector('[data-jetty]')
     if (fishing) {
       fishing.disabled=full
-      fishing.innerHTML=icon('catch')+(full?'Fischen · Lager voll':state.task==='fish'?'Fischen beenden':'Fischen')
+      fishing.innerHTML=icon('catch')+(full?'Fischen · Lager voll':state.task==='fish'&&!state.boatFishing?'Fischen beenden':'Fischen')
+    }
+    const boat=cards.querySelector('[data-boat-fish]')
+    if (boat) {
+      boat.disabled=!state.boatFishing && (full || !calm(weather))
+      boat.innerHTML=icon('catch')+(state.boatFishing?'Angeln beenden':full?'Angeln · Lager voll':
+        calm(weather)?'Vom Boot aus angeln':'Angeln · Bei ruhiger See')
     }
     for (const button of cards.querySelectorAll('[data-break]')) {
       const key=button.dataset.break
@@ -116,7 +138,10 @@ export function leisureMenu(cards,state,actions,invite) {
       return true
     }
     if (data.break) return actions.relax(data.break)
-    if ('jetty' in data) actions.select('fish')
+    if ('bay' in data) view.showBay()
+    else if ('cliffs' in data) view.showCliffs()
+    else if ('boatFish' in data) actions.select('fish',true)
+    else if ('jetty' in data) actions.select('fish')
     else if ('stop' in data) {
       leisure.stop()
       actions.save()

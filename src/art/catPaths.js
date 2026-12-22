@@ -1,5 +1,6 @@
-import { createCat } from './cat.js'
-import { pierWalkY, stairRoute } from './anchors.js'
+import { createCat, leapHeight } from './cat.js'
+import { arborRoute, pierWalkY, stairRoute } from './anchors.js'
+import { bayLayout } from './bay.js'
 import { birdX } from './home.js'
 import { roomPose } from './roomKeeper.js'
 import { atWindow, doorstep } from './companions.js'
@@ -10,7 +11,7 @@ const point=(room,x,y,action='sit',dir=1)=>({room,x,y,action,dir})
 
 // A path is described by supports, from the entrance to the chosen spot.
 // Reversing the old path gives the walk back, even after a resize.
-function path(place,world,local) {
+function path(place,world,local,quiltX) {
   const {layout:l,roomLayout:s,bedLayout:b}=world
   const coast=(...args)=>point('coast',...args)
   const study=(...args)=>point('study',...args)
@@ -21,31 +22,45 @@ function path(place,world,local) {
   turn.stairTurn=true
   firstLanding.stairLanding=true
   const {seat,chair,scale:k}=b
-  const landing=bed(b.w+22,seat+8*k)
-  const carpet=bed(chair+42*k,seat+8*k)
+  // Pass in front of the rocker and basket, then turn in towards the chair.
+  const landing=bed(b.w+22,seat+32*k)
+  const carpet=bed(chair+42*k,seat+32*k)
+  const beside=bed(chair+42*k,seat+8*k)
   const foot=bed(chair-38*k,seat+6*k)
   const floor=study(s.w+22,s.floor+11)
   const table=study(s.book+22,s.desk-1,'sit',-1)
-  const toDesk=[floor,study(table.x,s.floor+11),table]
+  const toDesk=[floor,study(table.x+32,s.floor+11),table]
   const window=study(s.pane.x+Math.round(s.pane.width*.72),s.pane.bottom,'watch',-1)
   switch(place) {
     case 'basket': return [landing,bed(b.basketX,b.basketY-6*k)]
-    case 'runner': return [landing,bed(b.bed+123*k,b.floor+32*k)]
+    case 'runner': return [landing,bed(b.runnerX,b.floor+32*k)]
     case 'rug': return [floor,study(s.narrow?s.w*.58:s.w*.77-15,s.floor+(s.narrow?3:12))]
     case 'curtains': return [...toDesk,window,study(s.pane.x+s.pane.width-4,s.pane.bottom,'tail',-1)]
-    case 'drapes': return [landing,carpet,bed(chair,seat-66*k),bed(b.pane.x+5*k,b.pane.bottom,'tail')]
+    case 'drapes': return [landing,carpet,foot,bed(chair-59*k,seat+6*k),bed(b.pane.x+5*k,b.pane.bottom,'tail')]
     case 'feeder': return [...toDesk,window]
     case 'sails': return s.narrow
       ? [floor,study(s.station.x,s.floor+8),study(s.station.x,s.station.y-2,'gaze',-1)]
       : [...toDesk,study(s.book+34,s.desk-1,'gaze',-1)]
-    case 'nap': case 'sleep': return [landing,carpet,bed(chair,seat-35*k,'curl')]
-    case 'quilt': return [landing,bed(b.bed+123*k,b.floor+8*k),bed(b.bed+118*k,b.floor-36*k,'curl')]
+    case 'nap': case 'sleep': return [landing,carpet,beside,bed(chair,seat-35*k,'curl')]
+    case 'quilt': return [landing,bed(b.bed+54*k,seat+32*k),
+      {...bed(b.bed+quiltX*k,b.floor-(38+3*smooth((49-quiltX)/25))*k,'curl'),onBed:true}]
     case 'knee': return [landing,carpet,foot]
     case 'yarn': return [landing,carpet,foot,bed(b.woolX-20*k,b.woolY+4*k)]
     case 'door': return [doorstep]
-    case 'bench': return [doorstep,coast(l.benchX+27,21),coast(l.benchX+12,12,'sit',-1)]
+    case 'arbor': return [...arborRoute.map(([x,y])=>coast(x,y)),coast(l.arbor.x+22,l.arbor.y),
+      {...coast(l.arbor.x+12,l.arbor.y-8,'sit',-1),perch:true}]
+    case 'bees': return [doorstep,coast(l.benchX+16,21,'gaze',-1)]
+    case 'bench': return [doorstep,coast(l.benchX+27,21),{...coast(l.benchX+12,12,'sit',-1),perch:true}]
+    case 'dock': {
+      const {x,y}=bayLayout(world)
+      return [point('bay',world.w+14,y+2),point('bay',x+33,y+2,'sleep',-1)]
+    }
     case 'pier': return [...steps,{...coast(l.pierCatX,pierWalkY,'sit',-1),onPier:true}]
-    case 'meadow': return [doorstep,firstLanding,coast(l.compact?42:57,54)]
+    case 'meadow': {
+      // Follow the verge beyond the last post, even at the portrait edge.
+      const x=Math.min(68,world.w-l.centre-20)
+      return [doorstep,firstLanding,coast(x,Math.round(64-.17*x))]
+    }
     case 'camp': return [doorstep,firstLanding,coast(l.camp.x-16,l.camp.y+5),coast(l.camp.x+15,l.camp.y+9,'sleep',-1)]
     case 'chair': return [floor,study(s.chair+25,s.floor+11),study(s.chair+6,s.desk+43)]
     case 'paper': return [...toDesk,study(s.book+5,s.desk-2,'sleep',-1)]
@@ -59,29 +74,45 @@ function path(place,world,local) {
   }
 }
 
-function travel(from,to,t) {
+function travel(origin,destination,t,world,redirect=false) {
+  let from=origin,to=destination
   const a=from.length-1,b=to.length-1
   if(from[0].room===to[0].room) {
     let common=0
     while(common<a && common<b && from[common+1].x===to[common+1].x && from[common+1].y===to[common+1].y) common++
-    from=from.slice(common)
+    // The indoor entrance sits beyond the screen. Cross the floor between
+    // the two furniture legs without leaving and re-entering the room.
+    const indoor=from[0].room==='study' || from[0].room==='bedroom'
+    from=from.slice(indoor && !common && a && b ? 1 : common)
     to=to.slice(common+1)
   }
-  const route=from.reverse().concat(to)
+  const route=from.slice().reverse().concat(to)
   for(let i=1;i<route.length;i++) {
     const start=route[i-1],end=route[i]
     const cross=start.room!==end.room
-    const outside=start.room==='coast'
+    const outside=start.room==='coast' || start.room==='bay'
     const dx=end.x-start.x,dy=end.y-start.y
-    const jump=!cross && (outside?Math.abs(dy)===9:Math.abs(dy)>18)
-    const duration=cross ? .3 : jump ? .78 : Math.hypot(dx,dy)/(outside?54:108)
+    const height=Math.abs(dy)
+    const jump=!cross && (outside ? start.perch || end.perch : height>30 || start.room==='study' && height>18)
+    const duration=cross ? .3 : jump ? Math.max(.52,.48+height/135) : Math.hypot(dx,dy)/(outside?54:132)
     if(t<duration) {
-      if(cross) return {pose:{...start,action:'sit'}}
+      if(cross) return {pose:{...start,action:'sit'},path:[start]}
       const u=t/duration
-      const pose=point(start.room,Math.round(start.x+dx*u),Math.round(start.y+dy*u-(jump?Math.sin(Math.PI*u)*(outside?6:15):0)),jump?'jump':'walk',dx<0?-1:1)
+      const lift=jump?leapHeight(height,u,outside):0
+      const pose=point(start.room,Math.round(start.x+dx*u),Math.round(start.y+dy*u-lift),jump?'jump':'walk',dx<0?-1:1)
+      if(jump) pose.flight=u
+      if(start.onBed || end.onBed) pose.onBed=true
+      if(start.room==='study' && (jump || Math.min(start.y,end.y)<=world.roomLayout.desk)) pose.behindDesk=true
       if(start.stairTurn || end.stairTurn) pose.stairs=true
       if(start.stairLanding || end.stairLanding) pose.upperSteps=true
       if(start.onPier || end.onPier) pose.onPier=true
+      if(redirect) {
+        // A shower can turn her back halfway down the steps. Keep the
+        // supports between the entrance and her actual position.
+        const path=i<from.length ? origin.slice(0,origin.length-i) :
+          destination.slice(0,destination.length-(route.length-i))
+        return {path:[...path,pose]}
+      }
       return {pose}
     }
     t-=duration
@@ -141,7 +172,8 @@ function play(cat,t,world,keeper,frame) {
       const up=clamp((u-10)/.85)-clamp((u-28)/.85)
       cat.x-=b.scale*9*up
       cat.y-=b.scale*(8*up+Math.sin(Math.PI*up)*17)
-      cat.action=up===1?(u<14?'wash':'sit'):'jump'
+      cat.action=up===1?(u<14?'wash':'sit'):up===0?'sit':'jump'
+      if(cat.action==='jump') cat.flight=u<28?up:1-up
       cat.basket=up===1
     } else if(u>=31) {
       const reach=smooth((u-31)/2)-smooth((u-36)/2)
@@ -156,29 +188,41 @@ function play(cat,t,world,keeper,frame) {
     cat.paw=still || Math.sin(t*5)>0
   }
   if(place==='meadow') {
-    const u=still?2:cycle
-    if(frame.sky.daylight*frame.sky.direct>.5 && !frame.wet) cat.stone={x:cat.x+16,y:cat.y}
+    const u=still?1:cycle
+    const edge=world.w-l.centre
+    const reach=Math.min(16,edge-12-cat.x)
+    const climb=cat.y-Math.round(64-.17*(cat.x+reach))
+    if(frame.sky.daylight*frame.sky.direct>.5 && !frame.wet) cat.stone={x:cat.x+reach,y:cat.y-climb}
     const hop=Math.sin(Math.PI*clamp((u-1.6)/.9))
-    const offset=14*(smooth((u-1.6)/.9)-smooth((u-12)/2))
-    cat.x+=Math.round(offset)
-    cat.y-=Math.round(hop*12)
+    const offset=smooth((u-1.6)/.9)-smooth((u-12)/2)
+    cat.x+=Math.round(reach*offset)
+    cat.y-=Math.round(hop*12+(climb+(cat.stone?2:0))*offset)
     cat.dir=u>8 && u<18?-1:1
     cat.action=hop>.01?'jump':u>12 && u<14?'walk':u>18?'sleep':'sit'
+    if(cat.action==='jump') {
+      cat.flight=(u-1.6)/.9
+      cat.shadowY=Math.round(hop*12)
+    }
     cat.paw=hop>.25
     const hover=1-smooth((u-2.5)/2)
-    cat.butterfly={x:Math.min(l.camp.x+21,cat.x+Math.round(9+(1-hover)*15*Math.sin(u*.87))),
+    cat.butterfly={x:Math.min(edge-7,cat.x+Math.round(9+(1-hover)*15*Math.sin(u*.87))),
       y:Math.round(30+7*Math.cos(u*1.35)+9*hover),wing:Math.sin(u*11)}
     if(cat.stone && u>14 && u<36) {
       const step=smooth((u-14)/3)-smooth((u-33)/3)
-      cat.x+=Math.round(16*step)
+      cat.x+=Math.round(reach*step)
       cat.dir=u>32?-1:1
       cat.action=step<1?'walk':'sleep'
       cat.roll=smooth((u-19)/2)-smooth((u-26)/2)
-      cat.y-=Math.round(2*step)
+      cat.y-=Math.round((climb+2)*step)
       delete cat.butterfly
     }
   }
   if(place==='door') doorstep(cat,keeper,frame,age,cycle)
+  if(place==='arbor') {
+    cat.paw=age<6 && Math.sin(age*5)>0
+    if(age>15) cat.action='sleep'
+  }
+  if(place==='bees') cat.focus=.45+.4*Math.sin(age*1.6)
   if(place==='camp') cat.rest=age
   if(place==='pier') {
     cat.paw=keeper.task==='fish' && keeper.reel>0 && keeper.reel<1
@@ -213,9 +257,17 @@ function play(cat,t,world,keeper,frame) {
 
 export function createIslandCat(day) {
   const localCat=createCat(day)
-  let last,source,local,journey=0
+  let last,source,local,journey=0,diversion
+  let quiltX=49,shift
   return (frame,world,keeper,visit,journal,woven,feeder)=>{
+    const route=(place,spot)=>path(place,world,spot,quiltX)
     if(last!==visit) {
+      if(journey===null && visit.from===last.place && visit.since>=last.since) {
+        const from=diversion??route(last.from,source??local)
+        const elapsed=(visit.since-last.since)/1000
+        diversion=travel(from,route(last.place,local),elapsed,world,true).path
+      } else diversion=undefined
+      shift=undefined
       source=local
       last=visit
       journey=!visit.from || visit.from===visit.place || !frame.motion?0:null
@@ -224,17 +276,28 @@ export function createIslandCat(day) {
     if(!local || place==='study') {
       local=localCat(frame,world.roomLayout,woven,{occupied:keeper.indoor?.room==='study',quiet:true})
     }
-    const dest=path(place,world,local)
+    if(place==='quilt') {
+      // Leave space for the reader's elbows and the moving back of the rocker.
+      const reader=keeper.indoor
+      const target=!reader?.bedside?49:reader.key==='lamplight'?66:24
+      if(!shift || !frame.motion) shift={from:target,target,since:frame.elapsed}
+      if(shift.target!==target) shift={from:quiltX,target,since:frame.elapsed}
+      quiltX=shift.from+(target-shift.from)*smooth((frame.elapsed-shift.since)/950)
+    }
+    const dest=route(place,local)
     const t=(frame.elapsed-visit.since)/1000
     if(!frame.motion) journey=0
     if(journey===null) {
-      const segment=travel(path(visit.from,world,source??local),dest,t)
+      const segment=travel(diversion??route(visit.from,source??local),dest,t,world)
       if(segment.pose) return segment.pose
       journey=t-segment.t
     }
     const cat=dest.at(-1)
+    if(shift && Math.abs(shift.target-quiltX)>.1)
+      return {...cat,place,action:'walk',dir:shift.target>quiltX?1:-1}
     if(place==='clue') {
-      if(journal.shore!==undefined) Object.assign(cat,{action:'sit',dir:1})
+      if(journal.map===undefined) Object.assign(cat,{action:'gaze',dir:1,focus:1})
+      else if(journal.shore!==undefined) Object.assign(cat,{action:'sit',dir:1})
       return {...cat,place}
     }
     const pose=place==='study'?cat:play({...cat,place,from:visit.from},t-journey,world,keeper,frame)

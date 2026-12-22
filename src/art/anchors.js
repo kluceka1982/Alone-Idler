@@ -8,6 +8,8 @@ export const pierLamp = [-19,83]
 export const pierWalkY = 86
 // Cross the planks in front of the foot lamp before turning up the steps.
 export const stairRoute = [...stairway.slice(0,-1),[pierLamp[0]+4,pierWalkY]]
+// The path to the arbor runs along the foot of the herb terrace.
+export const arborRoute = [stairRoute[0],[-26,21],[-42,47]]
 export const chimney = { x: -57, y: -59 }
 export const towerDepth = 42
 export const moonFraction = 0.215
@@ -32,8 +34,10 @@ export function coastLayout(w,h,horizon,pier) {
   const gardenScale=w<360?.78:1
   return {
     centre, clearing, camp, compact:w<360, originX, originY, width: originX+w-centre+16, height: originY+h-horizon+10,
-    hammock:w-centre<96?{x:54,y:-45,width:32}:{x:66,y:-37,width:50},
+    sign:{x:clearingX+(w-centre<96?6:0),y:clearing.y-46},
+    hammock:w-centre<96?{x:37,y:-49,width:30}:w-centre<130?{x:54,y:-49,width:28}:{x:66,y:-37,width:50},
     garden:{x:Math.round(-127*gardenScale),width:Math.round(52*gardenScale)},
+    arbor:{x:w<360?-96:-108,y:48},
     benchX:Math.round(-71*(w<360 ? .78 : 1)), end, lampPost, pierCatX, coilX, waterline: 102,
     inlet:h-horizon<136?Math.min(88,w-centre-22):null,
   }

@@ -1,29 +1,8 @@
 import { yearEnd, yearOf } from './calendar.js'
 import { HOUR, MAX_STORE } from './supplies.js'
-
-export const recipes = {
-  bench: { name: 'Werkbank', price: { wood: 32000, coins: 48000 } },
-  curtains: { name: 'Leinenvorhänge', price: { fish: 8000, coins: 24000 } },
-  rug: { name: 'Blauer Webteppich', price: { fish: 16000, coins: 36000 } },
-  ship: { name: 'Modellschoner', price: { wood: 28000, coins: 42000 } },
-  flowers: { name: 'Blumenkasten', price: { wood: 12000, coins: 18000 } },
-  gramophone: { name: 'Grammophon', price: { wood: 9000, coins: 24000 } },
-  easel: { name: 'Staffelei', price: { wood: 6000, coins: 8000 } },
-  feeder: { name: 'Vogelhäuschen', price: { wood: 2400, coins: 3600 } },
-  hammock: { name: 'Hängematte', price: { fish: 6000, coins: 8000 } },
-  runner: { name: 'Sternenteppich', price: { fish: 4500, coins: 7200 } },
-  drapes: { name: 'Nachtvorhang', price: { fish: 3000, coins: 5400 } },
-  lamp: { name: 'Messinglampe', price: { wood: 1200, coins: 6400 } },
-  picture: { name: 'Küstenbild', price: { wood: 1600, coins: 3200 } },
-  nightstand: { name: 'Nachttisch', price: { wood: 5200, coins: 4500 } },
-  rocker: { name: 'Schaukelstuhl', price: { wood: 8500, coins: 9600 } },
-  basket: { name: 'Katzenkorb', price: { wood: 2200, fish: 1500, coins: 3200 } },
-  binding: { name: 'Jahrgang binden', price: { wood: 4000, fish: 2000, coins: 12000 } },
-}
-export const furniture = ['curtains','rug','ship','flowers','gramophone','easel','feeder']
-export const outdoor = ['hammock']
-export const bedroomPieces = ['runner','drapes','lamp','picture','nightstand','rocker','basket']
-const pieces = [...furniture,...outdoor,...bedroomPieces]
+import { recipes, pieces } from './recipes.js'
+import { buildQuote, startBuild } from './construction.js'
+export { recipes, furniture, outdoor, bedroomPieces } from './recipes.js'
 export const placed = (state,key) => !!state.workshop?.pieces[key]?.shown
 export const goals = {
   wood: { label: 'Holz sammeln', unit: 'Holz', min: 10000 },
@@ -51,22 +30,16 @@ export function volumeYears(state) {
 
 export function canCraft(state, key, year) {
   const w = state.workshop
-  if (key === 'bench') {
-    if (w || state.plot < 2) return false
-  } else if (!w) return false
-  else if (key === 'binding') {
-    if (w.bound.includes(year) || !volumeYears(state).includes(year)) return false
-  } else if (!pieces.includes(key) || Object.hasOwn(w.pieces,key)) return false
+  if (key !== 'binding') return (key==='bench' || pieces.includes(key)) && buildQuote(state,key).available
+  if (!w || w.bound.includes(year) || !volumeYears(state).includes(year)) return false
   return Object.entries(recipes[key].price).every(([k,n]) => state[k] >= n)
 }
 
 export function craft(state, key, year) {
   if (!canCraft(state,key,year)) return false
+  if (key!=='binding') return startBuild(state,key)
   for (const [k,n] of Object.entries(recipes[key].price)) state[k] -= n
-  if (key === 'bench') {
-    state.workshop = { built: state.elapsed, pieces: {}, years: {}, bound: [], plans: [], active: null }
-  } else if (key === 'binding') state.workshop.bound.push(year)
-  else state.workshop.pieces[key] = { at: state.elapsed, shown: !bedroomPieces.includes(key) }
+  state.workshop.bound.push(year)
   return true
 }
 

@@ -3,13 +3,19 @@ import { wouldSleep } from './rest.js'
 import { createCatLife } from './catLife.js'
 import { calendar, daylightAt } from './calendar.js'
 import { placed } from './workshop.js'
+import { bayObservation, calm, stayDuration, sunset } from './bay.js'
+import { investigate, nextStep } from './chapters.js'
+import { cliffsOpen, nightSky, starAt } from './cliffs.js'
 
 export const places = {
   bank: { room:'coast', name:'Bank vor dem Haus' },
+  laube: { room:'coast', name:'Überdachte Sitzbank', project:'arbor' },
   steg: { room:'coast', name:'Am Steg' },
+  bucht: { room:'bay', name:'Die kleine Bucht', project:'landing' },
   galerie: { room:'coast', name:'Turmgalerie' },
   klippen: { room:'coast', name:'Auf den Klippen' },
   waldweg: { room:'coast', name:'Waldweg' },
+  hoehe: { room:'cliffs', name:'Obere Klippen' },
   garten: { room:'coast', name:'Garten' },
   haustuer: { room:'coast', name:'Unter dem Vordach' },
   kiefern: { room:'coast', name:'Zwischen den Kiefern', piece:'hammock' },
@@ -24,12 +30,27 @@ export const breaks = {
   bench: { place:'bank', action:'sit', name:'Hinsetzen', status:'Auf der Bank' },
   benchPipe: { place:'bank', action:'pipe', name:'Pfeife rauchen', status:'Pfeife · Bank' },
   tea: { place:'bank', action:'tea', name:'Tee trinken', status:'Trinkt Tee' },
+  mint: { place:'bank', action:'tea', name:'Minztee trinken', status:'Trinkt Minztee', project:'herbs', cup:'#619e65' },
+  balm: { place:'tisch', action:'tea', name:'Melissentee trinken', status:'Trinkt Melissentee', project:'herbs' },
+  covered: { place:'laube', action:'sit', name:'Unter dem Dach ausruhen', status:'Unter dem Dach' },
+  coveredRead: { place:'laube', action:'read', name:'Im Trockenen lesen', status:'Liest unter dem Dach' },
+  coveredTea: { place:'laube', action:'tea', name:'Melissentee trinken', status:'Trinkt Melissentee', project:'herbs', cup:'#d2aa4c' },
   read: { place:'bank', action:'read', name:'Draußen lesen', status:'Liest draußen' },
   jetty: { place:'steg', action:'sit', name:'Beine baumeln lassen', status:'Am Steg' },
   jettyPipe: { place:'steg', action:'pipe', name:'Pfeife rauchen', status:'Pfeife · Steg' },
+  breakwaterWatch: { place:'bucht', project:'breakwater', action:'breakwater', name:'Am Wellenbrecher beobachten', status:'Am Wellenbrecher' },
+  quay: { place:'bucht', action:'landing', name:'Am Anleger sitzen', status:'Am Anleger' },
+  boatshed: { place:'bucht', project:'boathouse', action:'boathouse', name:'Im Bootshaus verweilen', status:'Im Bootshaus' },
+  drift: { place:'bucht', project:'rowboat', action:'rowboat', name:'Treiben lassen', status:'Treibend vor der Küste' },
+  salvage: { place:'bucht', project:'rowboat', action:'rowboat', name:'Treibgut bergen', status:'Sucht Treibgut' },
+  lookBack: { place:'bucht', project:'rowboat', action:'rowboat', name:'Zur Insel schauen', status:'Blick zum Turm' },
+  sunsetRow: { place:'bucht', project:'rowboat', action:'rowboat', name:'Im Abendrot rudern', status:'Rudert im Abendrot' },
   lookout: { place:'galerie', action:'lookout', name:'Ausschau halten', status:'Auf der Galerie' },
   binoculars: { place:'galerie', action:'binoculars', name:'Ein Schiff durchs Fernglas verfolgen', status:'Am Fernglas' },
   stars: { place:'klippen', action:'stars', name:'Sterne betrachten', status:'Schaut zu den Sternen' },
+  vista: { place:'hoehe', action:'lookout', name:'Über die Insel schauen', status:'Auf den oberen Klippen' },
+  listenBell: { place:'hoehe', project:'fogBell', action:'fogBell', name:'Die Nebenglocke läuten', status:'Am Glockenstuhl' },
+  telescope: { place:'hoehe', project:'observatory', action:'observatory', name:'Die Kuppel öffnen und Sterne suchen', status:'Am Fernrohr' },
   harmonica: { place:'klippen', action:'harmonica', name:'Mundharmonika spielen', status:'Spielt Mundharmonika' },
   walk: { place:'waldweg', action:'walk', name:'Spazieren gehen', status:'Auf dem Waldweg' },
   carve: { place:'waldweg', action:'carve', name:'Auf dem Baumstumpf schnitzen', status:'Schnitzt am Waldweg' },
@@ -61,14 +82,33 @@ function exposed({rain,storm,thunderstorm}) {
   return rain > .4 ? 'Nach dem Regen' : ''
 }
 
+export function builtForBreak(state,item) {
+  if((item.place==='hoehe' || item.room==='cliffs') && !cliffsOpen(state)) return false
+  const ready=key=>!key || state.built?.[key]!==undefined
+  return ready(item.project) && ready(places[item.place]?.project)
+}
+
 export function unavailable(state, key, weather = weatherAt(state.elapsed)) {
   if (state.sleepSince != null || wouldSleep(state)) return 'Schlafenszeit'
   const { action, place, piece } = breaks[key]
+  if (!builtForBreak(state,breaks[key])) return 'Erst bauen'
   if (piece && !placed(state,piece)) return 'Erst aufstellen'
   if (key==='lamplight' && calendar(state.elapsed).hours<17) return 'Ab 17 Uhr'
+  if (place==='hoehe') {
+    if(key==='telescope') return nightSky(calendar(state.elapsed),weather)?'':'In klaren Nächten · 21–5 Uhr'
+    return weather.storm>.5 || weather.thunderstorm>.5?'Nach dem Sturm':''
+  }
+  if (place==='bucht') {
+    if (key==='boatshed') return ''
+    if (key==='quay' || key==='breakwaterWatch') return exposed(weather)
+    if (!calm(weather)) return 'Bei ruhiger See'
+    if (key==='sunsetRow' && !sunset(calendar(state.elapsed))) return 'Bei Sonnenuntergang'
+    return ''
+  }
   if (places[place].room !== 'coast') return ''
   const { rain, snow, fog, clouds } = weather
   if (key==='blossoms' && !state.plot) return 'Erst ein Gartenbeet anlegen'
+  if (place==='laube') return weather.storm>.5 || weather.thunderstorm>.5 ? 'Nach dem Sturm' : ''
   if (key==='shower') {
     if (weather.storm>.5 || weather.thunderstorm>.5) return 'Nach dem Sturm'
     return rain>.1 ? '' : 'Bei Regen'
@@ -117,10 +157,11 @@ export function createLeisure(state, random = Math.random) {
       if (shelter.clearSince!=null && now-shelter.clearSince>=60000) shelter=null
     }
   }
-  function start(key, manual = true, saved, badWeather) {
-    if (state.task || (unavailable(state,key) && badWeather==null)) return false
+  function start(key, manual = true, saved, badWeather, restoring=false) {
+    if (state.task || (badWeather==null ? unavailable(state,key) : !builtForBreak(state,breaks[key]))) return false
     const room=places[breaks[key].place].room
     const sit=saved ? saved.sit===true : current?.place!==breaks[key].place
+    const launched=current?.launched
     cat.step(current)
     const bedside=saved ? saved.bedside===true : key==='lamplight' || (breaks[key].place==='sessel' &&
       (current?.place==='sessel' && current.key!=='lamplight' ? current.bedside : cat.chairTaken))
@@ -142,6 +183,11 @@ export function createLeisure(state, random = Math.random) {
     recent.length = Math.min(2,recent.length)
     current = { key, ...breaks[key], room, bedside, manual, sit, tempo:state.diorama?.tempo, badWeather,
       since:state.elapsed, until:state.elapsed+Math.round(minutes*60000) }
+    if(current.action==='rowboat') current.launched=launched ?? current.since
+    if (manual && !restoring && current.action==='rowboat') {
+      const step=nextStep(state)
+      if(step?.activity===key) investigate(state,step.key,false,true,key)
+    }
     if (bedside && key!=='lamplight') current.status=({book:'Liest',doze:'Döst',sky:'Sitzt'})[key]+' am Bettrand'
     cat.step(current)
     return true
@@ -184,6 +230,23 @@ export function createLeisure(state, random = Math.random) {
         return
       }
       current.badWeather = undefined
+      if(current.key==='telescope' && now-current.since>=12000) {
+        const key=starAt(calendar(now))
+        state.journal??={}
+        if(state.journal[key]===undefined) {
+          state.journal[key]=now
+          report.cliffNote=key
+        }
+      }
+      if (current.room==='bay') {
+        if (current.key==='boatshed' && now-current.since>=stayDuration &&
+            state.journal?.boatMark===undefined && investigate(state,'boatMark',false,true,'boatshed'))
+          report.bayNote='boatMark'
+        if (!current.found) {
+          current.found=bayObservation(state,current)
+          if(current.found) report.bayNote=current.found
+        }
+      }
       if (current.action==='pipe' && now-current.since>=pipeDuration) {
         const key=current.place==='bank'?'bench':'jetty'
         Object.assign(current,breaks[key],{key})
@@ -200,8 +263,8 @@ export function createLeisure(state, random = Math.random) {
       if (!current?.manual) clear()
       return
     }
-    const choices = Object.keys(breaks).filter(k => !recent.includes(k) &&
-      !(shelter && places[breaks[k].place].room==='coast' && k!=='shower') && !unavailable(state,k,weather))
+    const choices = Object.keys(breaks).filter(k => !recent.includes(k) && k!=='listenBell' &&
+      !(shelter && places[breaks[k].place].room==='coast' && k!=='shower' && breaks[k].place!=='laube') && !unavailable(state,k,weather))
     if (!choices.length) {
       ready = now+60000
       return
@@ -214,6 +277,7 @@ export function createLeisure(state, random = Math.random) {
   }
   function snapshot() {
     const activity=current && {key:current.key, since:current.since, until:current.until, bedside:current.bedside, sit:current.sit}
+    if(current?.action==='rowboat') Object.assign(activity,{launched:current.launched,found:current.found})
     return {activity,cat:cat.snapshot(),lastInput,ready,badWeather:current?.badWeather,shelter}
   }
   function restore(report) {
@@ -229,8 +293,12 @@ export function createLeisure(state, random = Math.random) {
       state.elapsed-saved.badWeather<retreatDelay && places[breaks[key]?.place]?.room==='coast' &&
       !state.task && state.sleepSince==null && (!breaks[key].piece || placed(state,breaks[key].piece))
     if (!report.slept && typeof key==='string' && Object.hasOwn(breaks,key) &&
-        start(key,manual,activity,retreat?saved.badWeather:undefined) && frozen) {
+        start(key,manual,activity,retreat?saved.badWeather:undefined,true) && frozen) {
       current.since=activity.since
+      if(current.action==='rowboat') {
+        current.launched=valid(activity.launched)?Math.min(activity.launched,current.since):current.since
+        if(state.journal?.[activity.found]>=current.since) current.found=activity.found
+      }
       if (!manual && Number.isFinite(activity.until)) current.until=activity.until
     }
     if (saved) {

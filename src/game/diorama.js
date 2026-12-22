@@ -1,5 +1,4 @@
 const minute=60000
-const rooms=['coast','study','bedroom']
 
 // Local preferences only. A reload always shows the controls.
 export function dioramaOptions(value) {
@@ -14,13 +13,13 @@ export function dioramaOptions(value) {
 
 export function keeperRoom(state,scene) {
   if(state.sleepSince!=null) return 'bedroom'
-  if(state.task) return 'coast'
+  if(state.task) return state.boatFishing?'bay':'coast'
   return scene?.room ?? 'coast'
 }
 
 // Only consider the current destination. A long step cannot queue cuts,
 // and moving the camera by hand restarts the full minimum viewing time.
-export function watchCamera(mode,initial,now,keeper) {
+export function watchCamera(mode,initial,now,keeper,hasBay=()=>false,hasCliffs=()=>false,hasChartroom=()=>false) {
   let room=initial, since=now, destination=keeper, arrived=now
   function move(next,time) {
     room=next
@@ -28,6 +27,9 @@ export function watchCamera(mode,initial,now,keeper) {
     return room
   }
   function manual(direction,time) {
+    const rooms=hasBay()?['coast','bay','study','bedroom']:['coast','study','bedroom']
+    if(hasCliffs()) rooms.push('cliffs')
+    if(hasChartroom()) rooms.push('chartroom')
     return move(rooms[(rooms.indexOf(room)+direction+rooms.length)%rooms.length],time)
   }
   function step(time,target) {

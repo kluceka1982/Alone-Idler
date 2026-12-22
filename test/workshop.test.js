@@ -1,3 +1,4 @@
+import { make } from '../checks/workshopFixture.mjs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { yearEnd, yearOf, DAY } from '../src/game/calendar.js'
@@ -13,7 +14,8 @@ const stocked = () => ({
 })
 function ready() {
   const s = stocked()
-  assert.ok(craft(s,'bench'))
+  s.elapsed-=HOUR
+  make(s,'bench')
   assert.ok(craft(s,'binding',1))
   return s
 }
@@ -31,7 +33,7 @@ test('greenhouse unlocks the bench and each piece is paid for just once', () => 
       assert.equal(craft(short,key),false)
       assert.deepEqual(short,{...before,[k]:n-1})
     }
-    assert.ok(craft(s,key))
+    make(s,key)
     for (const [k,n] of Object.entries(recipes[key].price)) assert.equal(s[k],before[k]-n)
     const paid = structuredClone(s)
     assert.equal(craft(s,key),false)
@@ -50,7 +52,7 @@ test('old notes can be bound retroactively and only closed years can be bound on
   delete s.workshop
   const restored = backup(s)
   assert.deepEqual(restored,{...s,workshop:null})
-  assert.ok(craft(restored,'bench'))
+  make(restored,'bench')
   assert.equal(startPlan(restored,'fish',5000,'Heringe'),false)
   assert.deepEqual(volumeYears(restored),[9,1])
   const before = structuredClone(restored)

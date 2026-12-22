@@ -10,7 +10,7 @@ export function timeline(chapters, journal) {
     const date=current ? 'Zur aktuellen Spur' : stamp(finished)
     rows.push('<li><button type="button" id="jump-'+index+'" data-chapter="'+index+'"'+(current?' aria-current="step"':'')+'>'+
       '<span class="milestone" aria-hidden="true">'+(current?'◆':'✓')+'</span>'+
-      '<span class="vignette" aria-hidden="true" style="background-position:0 '+index*20+'%"></span>'+
+      '<span class="vignette" aria-hidden="true" style="background-position:0 '+(index*100/9)+'%"></span>'+
       '<span class="chapter-label"><span>'+status+'</span><b>'+title+'</b><small>'+date+'</small></span>'+
       '</button></li>')
     if (current) break

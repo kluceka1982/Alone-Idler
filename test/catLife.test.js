@@ -13,6 +13,7 @@ import { createTracks } from '../src/art/snowfall.js'
 import { mothAt } from '../src/art/seasons.js'
 import { roomLayout } from '../src/art/study.js'
 import { bedroomLayout } from '../src/art/bedroom.js'
+import { bayLayout } from '../src/art/bay.js'
 
 const noon=()=>({...newGame(0),elapsed:990000,autoSleep:false,autoLeisure:false,motion:true})
 const dry={storm:0,rain:0,snow:0,thunderstorm:0}
@@ -88,6 +89,99 @@ function island(w,h,pier=0) {
   const view=viewport(w,h,pier)
   return {...view,roomLayout:roomLayout(view.w,view.h),bedLayout:bedroomLayout(view.w,view.h)}
 }
+
+test('a change of destination turns the cat around where she actually is',()=>{
+  const world=island(390,758),s=noon(),frame=createSceneFrame()
+  for(const ms of [220,820,1700,2900]) {
+    const draw=createIslandCat(1)
+    const sample=visit=>draw(frame.step(0,world,s),world,{},visit,{})
+    const pier={from:'door',place:'pier',since:s.elapsed}
+    sample(pier)
+    s.elapsed+=ms
+    const before=sample(pier)
+    const door={from:'pier',place:'door',since:s.elapsed}
+    const turn=sample(door)
+    assert.deepEqual([turn.x,turn.y],[before.x,before.y])
+    s.elapsed+=ms+100
+    assert.equal(sample(door).place,'door')
+  }
+})
+
+test('indoor jumps avoid the reader and pass behind the easel without a detour outdoors',()=>{
+  for(const world of [island(320,482),island(844,294),island(1280,748)]) {
+    const {chair,scale}=world.bedLayout
+    for(const [from,place,room] of [['chair','window','study'],['knee','drapes','bedroom']]) {
+      const s=noon(),frame=createSceneFrame(),draw=createIslandCat(1)
+      const visit={from,place,since:s.elapsed}
+      let jumped=false
+      for(let ms=0;ms<=6000;ms+=40) {
+        s.elapsed=visit.since+ms
+        const cat=draw(frame.step(40,world,s),world,{indoor:{room}},visit,{})
+        assert.ok(cat.x>0 && cat.x<world.w)
+        if(cat.action==='jump') {
+          jumped=true
+          if(room==='bedroom') assert.ok(cat.x<chair-44*scale)
+          else assert.equal(cat.behindDesk,true)
+        }
+        if(ms===6000) assert.equal(cat.place,place)
+      }
+      assert.ok(jumped)
+    }
+  }
+})
+
+test('the quilt cat walks aside for a reader and stays clear of the rocker',()=>{
+  const world=island(390,758),s=noon(),frame=createSceneFrame(),draw=createIslandCat(1)
+  const {bed,scale,rockX}=world.bedLayout
+  const visit={place:'quilt',since:s.elapsed}
+  const sample=indoor=>draw(frame.step(0,world,s),world,{indoor},visit,{})
+  const start=sample()
+  for(const [key,x] of [['book',72],['lamplight',21]]) {
+    const reader={room:'bedroom',bedside:true,key}
+    const step=sample(reader)
+    if(key==='book') assert.equal(step.x,start.x)
+    assert.equal(step.action,'walk')
+    s.elapsed+=1000
+    const cat=sample(reader)
+    assert.ok(cat.onBed && cat.x<rockX-36*scale)
+    assert.ok(Math.abs(cat.x-(bed+x*scale))>40*scale)
+  }
+})
+
+test('the dock has one continuous path on the boards',()=>{
+  const world=island(390,758),s=noon(),frame=createSceneFrame(),draw=createIslandCat(1)
+  const {x,y}=bayLayout(world)
+  const visit={from:'door',place:'dock',since:s.elapsed}
+  const sample=visit=>draw(frame.step(0,world,s),world,{},visit,{})
+  let prior=Infinity
+  for(let ms=350;ms<=4000;ms+=50) {
+    s.elapsed=visit.since+ms
+    const cat=sample(visit)
+    assert.equal(cat.room,'bay')
+    assert.equal(cat.y,y+2)
+    assert.ok(cat.x<=prior && cat.x>=x+33)
+    if(ms===350) assert.ok(cat.x>world.w)
+    prior=cat.x
+  }
+  assert.equal(sample(visit).action,'sleep')
+})
+
+test('the meadow jump clears the rail, stays in view and leaves the shadow on the ground',()=>{
+  for(const world of [island(320,482),island(1280,748)]) {
+    const s=noon(),frame=createSceneFrame(),draw=createIslandCat(1)
+    const visit={place:'meadow',since:s.elapsed}
+    for(let ms=0;ms<5000;ms+=40) {
+      s.elapsed=visit.since+ms
+      const cat=draw(frame.step(40,world,s),world,{},visit,{})
+      assert.ok(cat.x>52 && world.layout.centre+cat.x+10<world.w)
+      if(cat.action==='jump') assert.ok(cat.y+cat.shadowY>=47)
+    }
+    s.motion=false
+    const still=draw(frame.step(0,world,s),world,{},visit,{})
+    assert.equal(still.y,Math.round(64-.17*still.x))
+    assert.notEqual(still.action,'jump')
+  }
+})
 
 test('the keeper and cat pass behind the ropes and in front of gear on short and long piers',()=>{
   for(const [w,h] of [[320,568],[1440,900]]) for(const pier of [0,1]) {

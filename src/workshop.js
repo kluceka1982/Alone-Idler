@@ -1,6 +1,7 @@
 import { DAYS_PER_YEAR, yearOf } from './game/calendar.js'
 import { HOUR, MAX_STORE } from './game/supplies.js'
 import { recipes, furniture, outdoor, bedroomPieces, canCraft, craft, furnish, volumeYears, goals, startPlan, selectPlan, target } from './game/workshop.js'
+import { buildQuote, buildings, crafting, reserveBuild } from './game/construction.js'
 import { stamp } from './almanac.js'
 import { glyph, icon } from './art/icons.js'
 import { furnishingIcon } from './art/furnishings.js'
@@ -13,15 +14,31 @@ export function yearLabel(year) {
   return 'Jahr ' + year + ' · Tag ' + ((year-1)*DAYS_PER_YEAR+1) + '–' + year*DAYS_PER_YEAR
 }
 
+const headings=['Holz gesammelt','Fisch geangelt','Leuchtfeuer','Ankünfte']
+function yearFigures(w,year) {
+  if(year<yearOf(w.built)) return
+  const {wood,fish,lit,ships}=w.years[year] ?? { lit:0, fish:0, wood:0, ships:0 }
+  const hours=Math.floor(lit/HOUR)+' h '+Math.floor(lit/60000)%60+' min'
+  return [number(wood),number(fish),hours,number(ships)]
+}
+
 export function yearSummary(w,year) {
-  if (year < yearOf(w.built)) return '<p>Damals habe ich noch keine Bilanz geführt. Meine Aufzeichnungen aus diesem Jahr sind hier gesammelt.</p>'
-  const totals = w.years[year] ?? { lit:0, fish:0, wood:0, ships:0 }
-  const since = year === yearOf(w.built) ? ' ab ' + stamp(w.built) : ''
-  const hours = Math.floor(totals.lit/HOUR) + ' h ' + Math.floor(totals.lit/60000)%60 + ' min'
-  return '<h3>Meine Bilanz' + since + '</h3><dl class="forecast">' +
-    '<dt>Holz gesammelt</dt><dd>' + number(totals.wood) + '</dd>' +
-    '<dt>Fisch geangelt</dt><dd>' + number(totals.fish) + '</dd>' +
-    '<dt>Leuchtfeuer</dt><dd>' + hours + '</dd><dt>Ankünfte</dt><dd>' + number(totals.ships) + '</dd></dl>'
+  const values=yearFigures(w,year)
+  if(!values) return '<p>Damals habe ich noch keine Bilanz geführt. Meine Aufzeichnungen aus diesem Jahr sind hier gesammelt.</p>'
+  const since=year===yearOf(w.built)?' ab '+stamp(w.built):''
+  return '<h3>Meine Bilanz'+since+'</h3><dl class="forecast">'+
+    headings.map((name,i)=>'<dt>'+name+'</dt><dd>'+values[i]+'</dd>').join('')+'</dl>'
+}
+
+export function yearTable(w,years) {
+  const values=years.map(n=>yearFigures(w,n))
+  const rows=headings.map((label,i)=>'<tr><th scope="row">'+label+'</th>'+
+    values.map(v=>'<td>'+(v?.[i]??'–')+'</td>').join('')+'</tr>')
+  const note=values.some(v=>!v)?'<p>Für die Jahre vor der Werkbank habe ich noch keine Bilanz geführt.</p>':''
+  const since=years.includes(yearOf(w.built))?'<p>Die erste Bilanz beginnt am '+stamp(w.built)+'.</p>':''
+  return '<table class="year-table"><thead><tr><th>Bilanz</th>'+
+    years.map(n=>'<th scope="col">Jahr '+n+'</th>').join('')+'</tr></thead><tbody>'+
+    rows.join('')+'</tbody></table>'+note+since
 }
 
 function planName(plan) {
@@ -41,7 +58,7 @@ export function planEntry(p,index) {
     '</h3><p>' + number(p.amount) + ' ' + goals[p.kind].unit + '</p></article>'
 }
 
-export function createWorkshop(state,actions,prices,readVolume) {
+export function createWorkshop(state,actions,prices,readVolume,timerText) {
   const dialog = $('workshop'), body = $('crafts')
   let page, year, last
   $('workshop-title').insertAdjacentHTML('afterbegin',glyph('hammer'))
@@ -50,7 +67,9 @@ export function createWorkshop(state,actions,prices,readVolume) {
 
   function purchase(key,label) {
     const name = key==='bench' || key==='binding' ? label : recipes[key].name + ' herstellen'
-    return '<div class="offer"><span class="details"></span><button aria-label="' + name + '" data-buy="' + key + '">' + label + '</button></div>'
+    const time=recipes[key].duration
+    return (time?'<small>'+timerText(time,true)+'</small>':'')+
+      '<div class="offer"><span class="details"></span><button data-label="'+label+'" data-name="'+name+'" data-buy="'+key+'">'+label+'</button></div>'
   }
 
   function room(w) {
@@ -175,15 +194,22 @@ export function createWorkshop(state,actions,prices,readVolume) {
         return
       }
       if (actions.view.bedroom) $('to-study').click()
+      if (actions.view.chartroom) $('from-chartroom').click()
       $('bench').focus()
     } else if (read !== undefined) {
       dialog.close()
       readVolume(year)
-    } else if (buy && actions.workshop(craft,buy,year)) {
-      render(page,buy === 'binding' ? 'Jahr ' + year + ' ist gebunden.' : recipes[buy].name + ' · fertig')
-      const selector = buy === 'bench' ? '[data-shop='+page+']' : buy === 'binding' ? '[data-read]' :
-        bedroomPieces.includes(buy) ? '[data-place="' + buy + '"]' : '[data-piece="' + buy + '"]'
-      dialog.querySelector(selector).focus()
+    } else if (buy) {
+      const reserve=button.dataset.reserve==='yes'
+      if(!actions.workshop(reserve?reserveBuild:craft,buy,year)) return
+      if(buy==='binding') {
+        render(page,'Jahr '+year+' ist gebunden.')
+        body.querySelector('[data-read]').focus()
+      } else {
+        $('shop-result').textContent=''
+        refresh()
+        if(button.disabled) $('craft-status').focus()
+      }
     } else if (piece && actions.workshop(furnish,piece)) {
       render(page)
       body.querySelector('[data-piece="' + piece + '"]').focus()
@@ -198,6 +224,23 @@ export function createWorkshop(state,actions,prices,readVolume) {
     if ($('bench').hidden !== !w) $('bench').hidden = !w
     if (!dialog.open) return
     const current = yearOf(state.elapsed)
+    const order=crafting(state) ?? (state.jobs.bench!==undefined?'bench':undefined)
+    const status=$('craft-status')
+    const lines=[]
+    if(order) lines.push(recipes[order].name+' · noch '+timerText(state.jobs[order]-state.elapsed))
+    else if(w) lines.push('Fertigungsplatz frei')
+    if(state.queued) lines.push('Vorgemerkt · '+buildings[state.queued].name)
+    const text=lines.join(' · ')
+    status.hidden=!text
+    if(status.textContent!==text) status.textContent=text
+    if(last?.order && !state.jobs[last.order] && (page==='room' || page==='bedroom')) {
+      const focused=document.activeElement===status
+      const done=last.order
+      render(page,recipes[done].name+' · fertig')
+      if(focused) (body.querySelector('[data-place="'+done+'"],[data-piece="'+done+'"]') ??
+        dialog.querySelector('[data-shop="'+page+'"]')).focus({preventScroll:true})
+      return
+    }
     if (last && page === 'years' && last.year !== current) return render(page)
     if (last && !w && last.plot !== state.plot) return render(page)
     if (last && page === 'plans' && last.active !== w.active) {
@@ -213,14 +256,20 @@ export function createWorkshop(state,actions,prices,readVolume) {
       }
       return
     }
-    const inventory = [state.wood,state.fish,state.coins,state.plot].join()
+    const inventory = [state.wood,state.fish,state.coins,state.plot,state.queued,...Object.keys(state.jobs)].join()
     if (last?.inventory !== inventory) {
       $('shop-stock').innerHTML = ['wood','fish','coins'].map(k =>
         '<span>' + icon(k) + number(state[k]) + '</span>').join('')
       for (const b of body.querySelectorAll('[data-buy]')) {
         const key = b.dataset.buy
-        b.disabled = !canCraft(state,key,year)
-        b.previousElementSibling.innerHTML = prices(Object.entries(recipes[key].price),bedroomPieces.includes(key))
+        const offer=key==='binding'?null:buildQuote(state,key)
+        const reserve=offer?.queued || offer?.canQueue
+        b.dataset.reserve=reserve?'yes':'no'
+        b.disabled=!reserve && !canCraft(state,key,year)
+        b.textContent=offer?.queued?'Vormerkung aufheben':offer?.canQueue?'Vormerken':
+          offer?.building?'In Arbeit':offer?.full?'Belegt':b.dataset.label
+        b.setAttribute('aria-label',b.textContent===b.dataset.label?b.dataset.name:recipes[key].name+' · '+b.textContent)
+        b.previousElementSibling.innerHTML=offer?.building?'Bezahlt':prices(Object.entries(recipes[key].price),bedroomPieces.includes(key))
       }
     }
     if (!last || last.second !== Math.floor(state.elapsed/1000)) {
@@ -230,7 +279,7 @@ export function createWorkshop(state,actions,prices,readVolume) {
         el.nextElementSibling.value = p.progress
       }
     }
-    last = { inventory, active: w?.active, year: current, plot: state.plot, second: Math.floor(state.elapsed/1000) }
+    last = { inventory, order, active: w?.active, year: current, plot: state.plot, second: Math.floor(state.elapsed/1000) }
   }
   return { open, refresh }
 }

@@ -3,6 +3,7 @@ import { LAMP_Y } from './anchors.js'
 import { drawFeeding } from './gulls.js'
 import { keeper4, chop4, tackle4 } from './keeper4.js'
 import { leisurePose, drawPastime } from './leisure.js'
+import { siteVisit, stance } from './outings.js'
 import { winterCoat } from './snowfall.js'
 
 const ink='#101626'
@@ -12,6 +13,7 @@ const rim='#ffd481'
 
 export function keeperPose(state,layout,time,feeding,atFire = false,leisure) {
   if(state.sleepSince != null) return {task:'sleep'}
+  if(state.boatFishing || leisure?.room==='bay') return {task:null,indoor:{room:'bay'}}
   const task=state.task
   const phase=task && state.motion ? state.progress/(1000*tasks[task].seconds) : 0.45
   const breath=Math.round(Math.sin(time*2.35)*0.65)
@@ -19,7 +21,7 @@ export function keeperPose(state,layout,time,feeding,atFire = false,leisure) {
     const windup=ease(feeding.time/0.32)
     const toss=ease((feeding.time-0.32)/0.28)
     const rest=ease((feeding.time-0.68)/0.45)
-    return { task:'feed',feeding,breath,onPier:true,x:layout.end+18,y:85,
+    return { task:'feed',feeding,breath,onPier:true,x:layout.end+18,y:85,...stance(1),
       handX:Math.round(-10+5*windup-13*toss+8*rest),
       handY:Math.round(-10+4*windup-10*toss+8*rest) }
   }
@@ -41,6 +43,10 @@ export function keeperPose(state,layout,time,feeding,atFire = false,leisure) {
   if(leisure?.room && leisure.room!=='coast') return {task:null,indoor:leisure}
   if(leisure) return leisurePose(state,layout,leisure,breath)
   if(atFire) return {task,phase,breath,atFire,x:layout.camp.x+25,y:layout.camp.y}
+  if(state.motion && state.autoLeisure!==false && state.jobs) {
+    const visit=siteVisit(state,layout,breath)
+    if(visit) return visit
+  }
   return { task,phase,breath,x:layout.benchX,y:19 }
 }
 
@@ -52,7 +58,9 @@ function fishing(p,pose,{time,wind,swell,date}) {
   const tipX=Math.round(-28-11*reach+14*Math.sin(Math.PI*cast))
   const tipY=Math.round(-44+19*reach+pose.breath)
   const floatX=Math.round(-28-23*reach+2*wind)
-  const floatY=Math.round(-24+(45+date.drop)*reach-24*Math.sin(Math.PI*cast)-swell*2)
+  // The boat already rises with the tide. Only a fixed pier needs the drop.
+  const water=pose.waterY??(21+date.drop)
+  const floatY=Math.round(-24+(24+water)*reach-24*Math.sin(Math.PI*cast)-swell*2)
   const midX=Math.round((tipX+hand)/2), midY=Math.round((tipY+grip)/2)-3
   if(p.fine) return tackle4(p.fine,{tipX,tipY,midX,midY,floatX,floatY,grip,cast,reel,time,wind})
   line(ink,hand+3,grip+3,midX,midY,2)

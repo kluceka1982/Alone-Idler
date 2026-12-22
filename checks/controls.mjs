@@ -6,6 +6,7 @@ import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 import { newGame } from '../src/game/state.js'
 import { SERVICE_SHIFT } from '../src/game/supplies.js'
+import { finishAtBench } from './workshopFixture.mjs'
 import { furniture } from '../src/game/workshop.js'
 
 const server=await createServer({server:{host:'127.0.0.1',port:0}})
@@ -87,7 +88,7 @@ try {
     await checkMenu('#cards',2)
     assert.equal(await page.locator('#cards .card').count(),4)
     await press('[data-key=oil]')
-    assert.match(await page.textContent('[data-key=oil] small'),/1 \/ 3/)
+    assert.match(await page.textContent('[data-key=oil] small'),/1 \/ 4/)
     await press('[data-section=coast]')
     await checkMenu('#cards',2)
     assert.ok(await page.isDisabled('[data-key=buoys]'))
@@ -157,7 +158,7 @@ try {
     assert.match(await page.textContent('#last-save'),/\d\d:\d\d:\d\d Uhr/)
     assert.equal(await page.textContent('#island-day'),'1')
     assert.deepEqual(await page.locator('#game-stats dd').allTextContents().then(values=>values.slice(2)),
-      [...Array(4).fill('Stufe 0 / 5'), '1 / 3', 'Unbebaut'])
+      [...Array(4).fill('Stufe 0 / 5'), '1 / 4', 'Unbebaut'])
     if(width===900) {
       await page.evaluate(()=>{
         window.restoreStorage = Storage.prototype.setItem
@@ -363,8 +364,8 @@ try {
       const key='licht-ueber-der-see:v1'
       if (!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify(seed))
       window.currentSave=()=>JSON.parse(localStorage.getItem(key))
-      const now=Number(sessionStorage.getItem('now')??0)
-      Date.now=()=>now
+      window.now=Number(sessionStorage.getItem('now')??0)
+      Date.now=()=>window.now
     },{...newGame(0), elapsed:10*SERVICE_SHIFT, motion:false, plot:2, store:5,
       wood:120000, fish:60000, coins:240000, oil:29, light:100, levels:{axe:5,lens:5,pier:5},
       journal:{map:0,inside:false,greenhouse:9*SERVICE_SHIFT}})
@@ -380,14 +381,28 @@ try {
     await fits()
     await press('[data-section=workshop]')
     await press('[data-buy=bench]')
+    await finishAtBench(page,'bench')
     await fits()
     await shot('werkbank')
-    for (const key of furniture) await press('[data-buy='+key+']')
+    await press('[data-buy=curtains]')
+    await press('[data-buy=rug]')
+    assert.equal(await page.evaluate(()=>currentSave().queued),'rug')
+    await finishAtBench(page,'curtains')
+    assert.equal(await page.evaluate(()=>currentSave().queued),null)
+    await finishAtBench(page,'rug')
+    for (const key of furniture.filter(key=>!['curtains','rug'].includes(key))) {
+      await press('[data-buy='+key+']')
+      await finishAtBench(page,key)
+    }
     await press('[data-piece=rug]')
     assert.equal(await page.evaluate(()=>currentSave().workshop.pieces.rug.shown),false)
     await press('[data-piece=rug]')
     await press('.visit')
     await page.waitForFunction(()=>document.querySelector('#bench').style.left)
+    await press('#upgrades')
+    await press('[data-section=supplies]')
+    await press('[data-key=oil]')
+    await press('#upgrades')
     await press('#bench')
     await press('[data-shop=years]')
     await page.selectOption('#year','1')
@@ -408,7 +423,7 @@ try {
     await press('#active-plan')
     await fits()
     await shot('vorhaben')
-    await page.evaluate(t=>sessionStorage.setItem('now',String(t)),SERVICE_SHIFT)
+    await page.evaluate(t=>sessionStorage.setItem('now',String(window.now+t)),SERVICE_SHIFT)
     await page.reload()
     await page.waitForFunction(()=>document.querySelector('#bench').style.left)
     assert.match(await page.textContent('#toast'),/Vorhaben erfüllt/)

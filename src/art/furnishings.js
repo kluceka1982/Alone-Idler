@@ -8,6 +8,47 @@ const ink='#100f19', edge='#e3a65c', brass='#a45b25', cream='#ffe59b'
 const blue='#244565', sea='#4978a0', sky='#9abdd1'
 const colours={ wood:'#b85939', fish:'#457e98', ships:'#866496', lit:'#d79637' }
 
+export function workInProgress(p,{x,y},order,stage) {
+  const {rect,line,oval}=p
+  if(order==='bench') {
+    if(stage>=2) for(const a of [-26,19]) {
+      rect(ink,x+a,y+4,8,32)
+      rect(brass,x+a+1,y+5,5,30)
+    }
+    if(stage>=3) {
+      rect(ink,x-26,y+20,51,7)
+      rect(brass,x-25,y+21,49,5)
+      line(edge,x-22,y+6,x+22,y+20,2)
+    }
+    if(stage>=4) {
+      rect(ink,x-31,y-2,63,9)
+      rect(brass,x-30,y,61,5)
+      rect(edge,x-30,y-1,61)
+    }
+    for(let i=0;i<5-stage;i++) {
+      const a=x-24+i%2*4,b=y+32-i*4
+      rect(ink,a,b,40,5)
+      rect(brass,a+1,b+1,38,3)
+      rect(edge,a+1,b+1,38)
+    }
+    return
+  }
+  const cloth=['curtains','rug','hammock','drapes','runner'].includes(order)
+  const colour=cloth?sea:brass, trim=cloth?sky:edge
+  rect(ink,x-9,y-6,32,5)
+  rect(colour,x-8,y-5,30,3)
+  for(let i=0;i<stage;i++) {
+    const b=y-6-i*3
+    rect(ink,x-5+i,b-3,23,4)
+    rect(colour,x-4+i,b-2,21,3)
+    rect(trim,x-4+i,b-2,21)
+    if(cloth) oval(cream,x-3+i,b-1,1)
+  }
+  line(ink,x-12,y-3,x+3,y-13,2)
+  line(cream,x-12,y-3,x+3,y-13)
+  for(let i=0;i<stage*3;i++) rect(trim,x-20+i*3,y+32+i%3,2)
+}
+
 function bench(p,x,y) {
   const {rect,line,oval}=p
   for (const a of [-26,19]) {

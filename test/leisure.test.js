@@ -269,6 +269,7 @@ test('coastal poses align with their seats at both pier lengths and freeze in st
       if(places[item.place].room!=='coast') continue
       const state={...morning(),motion:false}, leisure=createLeisure(state)
       state.elapsed=key==='shower'?75000:key==='stars'?0:990000
+      state.built={arbor:0,herbs:0,barrel:0}
       state.plot=2
       if(item.piece) {
         state.workshop={pieces:{[item.piece]:{shown:true}}}
@@ -277,7 +278,7 @@ test('coastal poses align with their seats at both pier lengths and freeze in st
       assert.ok(leisure.start(key))
       const pose=()=>keeperPose(state,layout,0,null,false,leisure.current)
       const first=pose()
-      const positions={kiefern:layout.hammock.x,bank:layout.benchX,steg:layout.end+19,
+      const positions={kiefern:layout.hammock.x,bank:layout.benchX,laube:layout.arbor.x,steg:layout.end+19,
         galerie:-13,klippen:layout.camp.x+25,haustuer:-8,
         garten:layout.garden.x+Math.round(layout.garden.width*.49),
         waldweg:key==='carve'?layout.clearing.x+14:28+Math.round(Math.min(105,layout.clearing.x-14)*.56)}
@@ -347,6 +348,11 @@ test('the walk pauses at the bend, the mouth organ rests and the ship moves with
     return keeperPose(state,layout,0,null,false,leisure.scene)
   }
   leisure.start('walk')
+  for(let ms=0;ms<70000;ms+=50) {
+    const p=sample(ms/1000)
+    assert.equal(p.y,22-Math.round((p.x-28)*.255))
+    assert.ok(p.legs.some(leg=>leg.y===0))
+  }
   assert.ok(sample(10).x<sample(20).x)
   assert.equal(sample(20).x,sample(50).x)
   assert.ok(sample(60).x>sample(70).x)
@@ -368,7 +374,8 @@ test('indoor poses survive storms and leave no duplicate on the coast',()=>{
   const state=morning(), leisure=createLeisure(state)
   for(const [key,item] of Object.entries(breaks)) {
     const room=places[item.place].room
-    if(room==='coast') continue
+    if(!['study','bedroom'].includes(room)) continue
+    state.built={herbs:0,barrel:0}
     if(item.piece) {
       state.workshop={pieces:{[item.piece]:{shown:true}}}
       state.elapsed=1440000

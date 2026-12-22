@@ -7,10 +7,11 @@ import { DAY, calendar, nextWindow, yearOf, yearEnd } from '../src/game/calendar
 import { nextStep, investigate, traceKey } from '../src/game/chapters.js'
 import { album, albumStatus, collectFind, completePage, finds, firstTrace } from '../src/game/collections.js'
 import { surveyChoices, surveySubject, sketchCoast } from '../src/game/surveys.js'
+import { make } from '../checks/workshopFixture.mjs'
 import { craft, volumeYears } from '../src/game/workshop.js'
 import { panorama, specimen } from '../src/art/album.js'
 
-const backup=s=>importProgress(exportProgress(s,false),false)
+const backup=s=>importProgress(exportProgress(s,!!s.trial),!!s.trial)
 const at=(day,hour)=>(day-1)*DAY+(hour-19.5)*60000
 
 function mapped() {
@@ -151,7 +152,7 @@ test('annual views remain distinct and bindable after 2500 hours with no active 
   }
   assert.equal(drawings.size,313)
   Object.assign(s,{wood:100000,coins:100000,fish:50000})
-  assert.ok(craft(s,'bench'))
+  make(s,'bench')
   assert.ok(volumeYears(s).includes(300))
   assert.ok(craft(s,'binding',300))
   assert.deepEqual(backup(s),s)

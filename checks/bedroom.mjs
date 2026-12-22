@@ -1,3 +1,4 @@
+import { finishAtBench } from './workshopFixture.mjs'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
@@ -124,7 +125,7 @@ try {
       window.AudioContext=class extends AudioContext {
         constructor() {super(); window.contexts++}
       }
-    },{...newGame(0),sound:true,plot:2,store:5,wood:90000,fish:45000,coins:140000,motion:false})
+    },{...newGame(0),sound:true,plot:2,store:5,oil:29,wood:90000,fish:45000,coins:140000,motion:false})
     const click=selector=>mobile?page.tap(selector):page.click(selector)
     const saved=()=>page.evaluate(()=>readSave())
     const shot=async label=>{
@@ -144,11 +145,14 @@ try {
     await click('#decorate')
     await click('#bed-bench')
     await click('[data-buy=bench]')
+    await finishAtBench(page,'bench')
     await shot('shop')
     for (const key of bedroomPieces) {
       await click('[data-buy='+key+']')
+      await finishAtBench(page,key)
       assert.equal((await saved()).workshop.pieces[key].shown,false)
     }
+    const afterCraft=await saved()
     await click('[data-place=lamp]')
     await shot('choices')
     for (const key of bedroomPieces) {
@@ -161,7 +165,7 @@ try {
     await click('#decorate')
     await click('#sleep')
     await page.waitForFunction(()=>document.documentElement.classList.contains('asleep'))
-    assert.equal((await saved()).sleepSince,0)
+    assert.equal((await saved()).sleepSince,afterCraft.elapsed)
     assert.equal(await page.getAttribute('#night-mode','aria-pressed'),'false')
     const beforeDim=await saved()
     await click('#night-mode')
@@ -174,9 +178,9 @@ try {
     await click('#tasks')
     await click('#sleep')
     assert.equal((await saved()).sleepSince,null)
-    await page.evaluate(()=>window.now=90000)
+    await page.evaluate(t=>window.now=t+90000,afterCraft.savedAt)
     await page.waitForFunction(()=>document.documentElement.matches('.night.asleep') && notes.some(n=>Math.abs(n-98)<0.1))
-    await page.evaluate(()=>window.now=110000)
+    await page.evaluate(t=>window.now=t+110000,afterCraft.savedAt)
     await page.waitForFunction(()=>document.querySelector('#bed-status').textContent.includes('0:20'))
     await click('#settings')
     for (const key of ['music','environment']) {
@@ -184,13 +188,13 @@ try {
       assert.ok((await saved()).volumes[key+'Muted'])
     }
     await page.keyboard.press('Escape')
-    await page.evaluate(()=>sessionStorage.setItem('now','135000'))
+    await page.evaluate(t=>sessionStorage.setItem('now',String(t+135000)),afterCraft.savedAt)
     await page.reload()
     await page.waitForFunction(()=>document.querySelector('#scene').width!==300 && document.documentElement.matches('.night.asleep'))
     assert.equal(await page.evaluate(()=>contexts),0)
     const state=await saved()
-    assert.equal(state.slept,45000)
-    assert.equal(state.energy,846000)
+    assert.equal(state.slept-afterCraft.slept,45000)
+    assert.equal(state.energy,960000)
     assert.equal(state.bedroom,true)
     assert.ok(bedroomPieces.every(k=>state.workshop.pieces[k].shown))
     assert.ok(state.volumes.musicMuted && state.volumes.environmentMuted)

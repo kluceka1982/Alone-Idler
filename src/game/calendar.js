@@ -4,9 +4,10 @@ const hour = 60000
 const start = 19.5 * hour
 const nightfall = 21 * hour, dawn = 5 * hour
 const timeOfDay = elapsed => (elapsed + start) % DAY
+export const untilHour = (elapsed,h) => (h*hour-timeOfDay(elapsed)+DAY)%DAY || DAY
 export const isNight = elapsed => timeOfDay(elapsed) >= nightfall || timeOfDay(elapsed) < dawn
-export const nextDawn = elapsed => elapsed + ((dawn - timeOfDay(elapsed) + DAY) % DAY || DAY)
-export const nextNight = elapsed => elapsed + ((nightfall - timeOfDay(elapsed) + DAY) % DAY || DAY)
+export const nextDawn = elapsed => elapsed + untilHour(elapsed,5)
+export const nextNight = elapsed => elapsed + untilHour(elapsed,21)
 export const DAYS_PER_SEASON = 5
 export const DAYS_PER_YEAR = 4 * DAYS_PER_SEASON
 export const yearOf = elapsed => Math.floor((elapsed + start) / (DAYS_PER_YEAR * DAY)) + 1

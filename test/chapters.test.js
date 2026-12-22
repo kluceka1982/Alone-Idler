@@ -5,11 +5,11 @@ import { available, chapters, investigate, nextStep, observationTime } from '../
 import { advance, buy, OFFLINE_LIMIT, releaseFish, selectTask, takeFish } from '../src/game/rules.js'
 import { HOUR, provision } from '../src/game/supplies.js'
 import { newGame, exportProgress, importProgress } from '../src/game/state.js'
-import { observe, restoreJournal, trialWatch } from '../src/game/watch.js'
+import { observe, readyClue, restoreJournal, trialWatch } from '../src/game/watch.js'
 import { createSceneFrame, viewport } from '../src/sceneFrame.js'
 
 const at = (day, hour) => (day - 1) * DAY + (hour - 19.5) * 60000
-const backup = s => importProgress(exportProgress(s,false),false)
+const backup = s => importProgress(exportProgress(s,!!s.trial),!!s.trial)
 
 test('calendar, clock and future windows agree across midnight, seasons and years', () => {
   for (const [day,h,tide] of [[1,22,0],[2,1,1],[2,7,2],[2,13,3],[2,19,0]]) {
@@ -140,7 +140,9 @@ test('chapters require the watch, construction, two catch seasons and the right 
   assert.equal(investigate(s,'coast',true),false)
 })
 
-for (const [index,chapter] of chapters.entries()) {
+// Chapter VII uses the boat and a real stay instead of diary actions alone.
+const shoreChapters=chapters.slice(0,5)
+for (const [index,chapter] of shoreChapters.entries()) {
   test(chapter.title + ' – each observation survives backup and opens only the next action', () => {
     let s=afterWatch()
     Object.assign(s,{plot:2,store:5,task:'fish'})
@@ -164,7 +166,7 @@ for (const [index,chapter] of chapters.entries()) {
       assert.deepEqual(restored,s)
       s=restored
     }
-    assert.equal(nextStep(s)?.key,chapters[index+1]?.steps[0].key)
+    assert.equal(nextStep(s)?.key,shoreChapters[index+1]?.steps[0].key)
   })
 }
 
@@ -255,9 +257,7 @@ test('a missed tide survives multiple capped returns without completing the next
 for (const interval of [HOUR,8*HOUR]) {
   test('one-minute visits every '+interval/HOUR+' h reach the second coast from a new watch', t => {
     let s=newGame(0)
-    observe(s,'map',true)
-    observe(s,'three',false)
-    for (let visit=0;visit<=2500*HOUR && s.journal.coast===undefined;visit+=interval) {
+    for (let visit=0;visit<=2500*HOUR && s.journal?.coast===undefined;visit+=interval) {
       advance(s,visit)
       if (!s.light) {
         selectTask(s,'light')
@@ -271,9 +271,8 @@ for (const interval of [HOUR,8*HOUR]) {
       provision(s,'greenhouse')
       const task=s.wood<2*s.fish?'wood':'fish'
       if (task!==s.task) selectTask(s,task)
-      if (s.journal.tide!==undefined && s.journal.cup===undefined) {
-        for (const key of ['glass','shore','cat','return','cup']) assert.ok(observe(s,key,key!=='shore'))
-      }
+      const clue=readyClue(s)
+      if (clue) assert.ok(observe(s,clue,clue!=='three' && clue!=='shore'))
       while (available(s,nextStep(s))) {
         const step=nextStep(s)
         assert.ok(investigate(s,step.key,step.inside))

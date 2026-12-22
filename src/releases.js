@@ -1,6 +1,83 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.37.4',
+    title: 'Leise Pfoten auf den Planken',
+    story: 'Auf dem Heimweg von der Laube hörte ich hinter mir vier leise Pfoten auf den Planken. Später strich die Katze an meinen Stiefeln vorbei und sprang zum Fenster hinauf. Ich las noch eine Seite, während hinter dem Vorhang die Schwanzspitze wippte.',
+  },
+  {
+    version: '0.37.3',
+    title: 'Eine Hand am Glockenseil',
+    story: 'Mit beiden Stiefeln fest auf dem Boden habe ich heute am Seil der Nebelglocke gezogen. Später legte ich das Buch auf das weiche Fell im Sessel und räumte den Tisch für meine Staffelei frei.',
+  },
+  {
+    version: '0.37.2',
+    title: 'Der flache Stein',
+    story: 'Ich habe mich neben der Laterne auf den flachen Stein gesetzt und die Stiefel auf den schmalen Absatz gestellt. Draußen am Horizont war das Segel nur noch ein kleiner heller Fleck.',
+  },
+  {
+    version: '0.37.1',
+    title: 'Die Uhrzeit am Rand',
+    story: 'Als ich die letzte Seite meines Logbuchs ins neue Heft übertrug, schrieb ich auch die Uhrzeit an den Rand. Daran konnte ich ablesen, wie lange die Angel schon im Wasser lag.',
+  },
+  {
+    version: '0.37.0',
+    title: 'Die Angel neben der Axt',
+    recommendReset: true,
+    story: 'Heute habe ich die Angel gleich mit zum Holzplatz genommen. Als der letzte Scheit unter dem Dach lag, bin ich zum Steg hinuntergegangen. Oben im Lager stehen jetzt genug Ölkannen für die lange Nacht.',
+  },
+  {
+    version: '0.36.3',
+    title: 'Eine Handbreit Wasser',
+    story: 'Heute bin ich bei Ebbe dicht an der Laterne vorbeigerudert. Zwischen dem Blatt meines Riemens und den Steinen blieb noch eine Handbreit Wasser. Auf dem Rückweg sah ich an den hellen Salzrändern der Pfähle, wie weit die Flut schon wieder gestiegen war.',
+  },
+  {
+    version: '0.36.2',
+    title: 'Regen auf vier Scheiben',
+    story: 'Mit der Seekarte unter dem Arm bin ich aus der Stube hinüber zum Zeichentisch gegangen. Derselbe Schauer strich dort über die vier kleinen Scheiben. Im Schein der Öllampe warfen die Spitzen meines Zirkels zwei kurze Schatten aufs Papier.',
+  },
+  {
+    version: '0.36.1',
+    title: 'Sechs Blätter im Lampenschein',
+    story: 'Heute Abend habe ich sechs Zeichnungen auf dem Kartentisch ausgebreitet. Auf dem Blatt mit den Klippen habe ich mit Bleistift die Stelle markiert, an der mir ein Stück vom Anker zwischen den Sternen fehlte.',
+  },
+  {
+    version: '0.36.0',
+    title: 'Späne auf der Werkbank',
+    recommendReset: true,
+    story: 'Heute Morgen habe ich die Lehne für den Schaukelstuhl zwischen die Backen der Werkbank gespannt. Als ich abends vom Steg heraufkam, roch die ganze Stube nach frischem Holz.',
+  },
+  {
+    version: '0.35.0',
+    title: 'Die vergangenen Jahre',
+    recommendReset: true,
+    story: 'Heute habe ich in der Kartenstube die erste Zeichnung vom Steg neben die jüngste gehängt. Am Abend nahm ich zwei alte Jahrgänge aus dem Regal und rückte die Lampe zwischen die aufgeschlagenen Seiten.',
+  },
+  {
+    version: '0.34.0',
+    title: 'Über den Klippen',
+    recommendReset: true,
+    story: 'Heute bin ich über den Waldweg zur neuen Glocke hinaufgestiegen. Im Nebel konnte ich meine eigene Haustür kaum erkennen, aber von weit draußen hörte ich einen zweiten Schlag. Später, als es aufklarte, schob ich das Kupferdach der Sternwarte auf.',
+  },
+  {
+    version: '0.33.0',
+    title: 'Die kleine Bucht',
+    recommendReset: true,
+    story: 'Heute bin ich zum ersten Mal aus der kleinen Bucht gerudert. Als ich die Riemen auf die Bordwand legte, sah ich meinen Turm zwischen den Tannen stehen. So also sehen ihn die Fischer auf dem Heimweg.',
+  },
+  {
+    version: '0.32.0',
+    title: 'Ein Stück Zuhause',
+    recommendReset: true,
+    story: 'Heute habe ich mir ein paar Blätter Minze aus dem Beet geholt und den Tee auf der neuen Bank getrunken. Als der Regen aufs Dach zu trommeln begann, rückte ich ein Stück zur Seite. Die Katze hatte schon eine Pfote auf dem Brett.',
+  },
+  {
+    version: '0.31.1',
+    title: 'Zeit für die Insel',
+    recommendReset: true,
+    story: 'Die ersten beiden Tage hatte ich noch Harz an den Händen und Ruß am Ärmel. Erst am dritten Abend fiel mir auf, wie lange die Katze schon vor der alten Seekarte saß. Seitdem lasse ich im Tagebuch immer ein wenig Platz für das, was sich erst bei der nächsten Flut zeigt.',
+  },
+  {
     version: '0.31.0',
     title: 'Ein Strich neben dem Wal',
     story: 'Neben die Zeichnung vom Wal habe ich einen kleinen Strich gesetzt. Als die See wieder glatt vor mir lag, sah ich draußen am Bogen seine Fontäne. Den Strich habe ich wegradiert.',

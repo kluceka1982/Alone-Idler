@@ -101,10 +101,10 @@ function mooring(p,x,y,bottom) {
   drift4(p.snow,x-.5,y-.5,6)
 }
 
-function rope({rect},x,y,span) {
+function rope({rect},x,y,span,sag) {
   for(let i=0;i<=span*4;i++) {
     const a=x+i/4,t=i/(span*4)
-    const b=y+16*t*(1-t)
+    const b=y+4*sag*t*(1-t)
     rect(ink,a,b-1,.25,2.25)
     rect(i%6<3?'#946139':'#c38347',a,b-.5,.25,1.25)
     rect(i%6<4?'#f4c77c':'#bc8345',a,b-.5,.25,.5)
@@ -203,9 +203,7 @@ function planks(p,{end,waterline}) {
 }
 
 export function moorings4(p,{end}) {
-  for(let x=end;x<-34;x+=28) {
-    if(x+28<-34) rope(p,x+3,77,28)
-  }
+  for(let x=end+28;x+28<-34;x+=28) rope(p,x+3,77,28,4)
   for(let x=end;x<-34;x+=28) mooring(p,x,73,101)
 }
 

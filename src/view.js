@@ -2,24 +2,55 @@ import { archX, windowScale } from './art/anchors.js'
 import { door, LAMP_Y } from './art/anchors.js'
 import { glyph } from './art/icons.js'
 import { feedingAt } from './art/gulls.js'
+import { cliffsOpen } from './game/cliffs.js'
 
 export function clampPan(value,size,zoom) {
   const limit = size*(zoom-1)/2
   return Math.max(-limit,Math.min(limit,value))
 }
 
-export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>performance.now()) {
+export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>performance.now(),state) {
   const $ = id => document.getElementById(id)
   const world = $('world'), canvas = $('scene'), view = $('view')
   const preview = $('art-preview')
   let zoom=1, x=0, y=0, drag, onChange
   let feedingStart = 0, fish = 0
   function showCoast(amount = 0) {
+    if (!$('bay-controls').hidden || !$('cliff-controls').hidden) setOutside('coast')
     if (!$('entry').hidden) $('exit').click()
     if (zoom !== 1) $('zoom').click()
     fish = amount
     feedingStart = now()
   }
+  let shipSince
+  function setOutside(room,remember=true) {
+    const bay=room==='bay', cliffs=room==='cliffs'
+    if (bay && state?.built.landing===undefined || cliffs && !cliffsOpen(state)) return
+    $('bay-controls').hidden=!bay
+    $('cliff-controls').hidden=!cliffs
+    world.inert=bay || cliffs || !$('entry').hidden
+    for (const id of ['plus','minus','zoom']) $(id).hidden=world.inert
+    canvas.setAttribute('aria-label',bay?'Die kleine Bucht':cliffs?'Obere Klippen':'Küste – bei Zoom mit Pfeiltasten oder Ziehen verschieben')
+    if (remember && state && (state.bay!==bay || state.cliffs!==cliffs)) {
+      state.bay=bay
+      state.cliffs=cliffs
+      onChange?.(false)
+    }
+  }
+  function showBay() {
+    if (!$('entry').hidden) $('exit').click()
+    setOutside('bay')
+    $('bucht').focus({preventScroll:true})
+  }
+  $('to-bay').onclick=showBay
+  function showCliffs() {
+    if (!$('entry').hidden) $('exit').click()
+    setOutside('cliffs')
+    $('hoehe').focus({preventScroll:true})
+  }
+  $('to-cliffs').onclick=showCliffs
+  $('from-cliffs').onclick=()=>{showCoast();$('waldweg').focus({preventScroll:true})}
+  $('from-bay').onclick=()=>{showCoast();$('to-bay').focus({preventScroll:true})}
   function apply() {
     x=clampPan(x,view.clientWidth,zoom)
     y=clampPan(y,view.clientHeight,zoom)
@@ -53,6 +84,29 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
     apply()
   }
   new ResizeObserver(apply).observe(view)
+  // Measure only on layout changes, never during the animation loop.
+  const clock=$('clock'), wallet=document.querySelector('.wallet')
+  let skyInset=0, inventoryInset=0, viewHeight=view.clientHeight
+  const measure=new ResizeObserver(()=>{
+    const top=view.getBoundingClientRect().top
+    const height=Math.max(1,view.clientHeight)
+    viewHeight=height
+    inventoryInset=Math.max(0,wallet.getBoundingClientRect().bottom-top)/height
+    skyInset=Math.max(inventoryInset,(clock.getBoundingClientRect().bottom-top)/height)
+  })
+  for(const node of [clock,wallet,view]) measure.observe(node)
+  // The return of the night-mode button and longer activity names can
+  // change the row count even if the device has not rotated.
+  const header=document.querySelector('header'), tools=$('bed-tools')
+  const rails=new ResizeObserver(entries=>{
+    for(const {target} of entries) {
+      if(!target.offsetHeight) continue
+      const property=target===header?'--header-height':'--bed-height'
+      view.parentElement.style.setProperty(property,target.offsetHeight+'px')
+    }
+  })
+  rails.observe(header)
+  rails.observe(tools)
   $('desk').onclick=()=>$('journal').click()
   $('scope').onclick=()=>{
     zoom=1.5
@@ -61,7 +115,38 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
     apply()
     $('exit').click()
   }
+  let wallPage=Math.max(0,Math.floor(((state?.wall?.length??0)-1)/4))
+  function updateWall(page=wallPage) {
+    const pages=Math.max(1,Math.ceil(state.wall.length/4))
+    wallPage=page%pages
+    $('wall-next').hidden=pages===1
+    $('wall-next').textContent='Wand '+(wallPage+1)+' / '+pages+' →'
+    $('wall-books').hidden=!state.workshop?.bound.length
+  }
+  $('wall-next').onclick=()=>updateWall(wallPage+1)
+  function showChartroom(open,remember=true) {
+    if(open && state?.built.chartroom===undefined) return
+    if(open) {
+      showBedroom(false,remember)
+      updateWall()
+    }
+    $('chartroom').hidden=!open
+    if(remember && state && state.chartroom!==open) {
+      state.chartroom=open
+      onChange?.(true)
+    }
+  }
+  $('to-chartroom').onclick=()=>{
+    if($('entry').hidden) $('enter').click()
+    showChartroom(true)
+    $('wall-papers').focus({preventScroll:true})
+  }
+  $('from-chartroom').onclick=()=>{
+    showChartroom(false)
+    $('to-chartroom').focus({preventScroll:true})
+  }
   function showBedroom(open,remember=true) {
+    if(open) showChartroom(false,remember)
     $('bedroom').hidden=!open
     $('decor').hidden=true
     $('decorate').setAttribute('aria-expanded',false)
@@ -80,7 +165,11 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
     $('to-bedroom').focus({preventScroll:true})
   }
   function changeView(inside,remember=true) {
-    if (!inside) showBedroom(false,remember)
+    if (!$('bay-controls').hidden || !$('cliff-controls').hidden || (remember && (state?.bay || state?.cliffs))) setOutside('coast',remember)
+    if (!inside) {
+      showBedroom(false,remember)
+      showChartroom(false,remember)
+    }
     $('entry').hidden=!inside
     world.inert=inside
     $('door').hidden=inside
@@ -95,14 +184,21 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
     $($('entry').hidden?'enter':'exit').focus({preventScroll:true})
   }
   document.addEventListener('keydown',e=>{
+    if(e.key==='Escape' && !$('cliff-controls').hidden && $('cards').hidden && !document.querySelector('dialog[open]') &&
+        !document.querySelector('.watching')) return $('from-cliffs').click()
+    if(e.key==='Escape' && !$('bay-controls').hidden && $('cards').hidden && !document.querySelector('dialog[open]') &&
+        !document.querySelector('.watching')) return $('from-bay').click()
     if(e.key==='Escape' && !$('entry').hidden && $('cards').hidden && !document.querySelector('dialog[open]')) {
       if (!$('decor').hidden) $('decorate').click()
+      else if (!$('chartroom').hidden) $('from-chartroom').click()
       else if (!$('bedroom').hidden) $('to-study').click()
       else $('exit').click()
     }
   },true)
-  changeView(startInside || startBedroom)
+  changeView(startInside || startBedroom,false)
+  if((state?.bay || state?.cliffs) && !startInside && !startBedroom) setOutside(state.cliffs?'cliffs':'bay',false)
   showBedroom(startBedroom)
+  if(state?.chartroom) showChartroom(true,false)
   apply()
   function positionDoor({x,y},{w,h,horizon,layout}) {
     function spot(id,dx,dy,width,height) {
@@ -113,18 +209,25 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
       style.height=height/h*100+'%'
     }
     spot('bank',layout.benchX,10,layout.compact?25:32,21)
+    spot('laube',layout.arbor.x,layout.arbor.y-11,39,23)
     spot('kiefern',layout.hammock.x,layout.hammock.y,layout.hammock.width,26)
     spot('steg',layout.end+20,81,43,25)
+    spot('to-bay',layout.end+69,103,40,17)
     spot('galerie',0,LAMP_Y+8,54,24)
     spot('klippen',layout.camp.x+11,layout.camp.y-4,51,29)
     spot('waldweg',layout.clearing.x+6,layout.clearing.y+3,34,21)
+    spot('to-cliffs',layout.sign.x,layout.sign.y,29,25)
     spot('garten',layout.garden.x,6,layout.garden.width,27)
-    spot('haustuer',door.x+7,door.y+25,31,20)
+    // Let the two touch targets grow away from the threshold they share.
+    const minTap=Math.max(24,Math.min(34,viewHeight*.1))*h/Math.max(1,viewHeight)
+    const entrance=Math.max(29,minTap), porch=Math.max(20,minTap)
+    const threshold=door.y+14.5
+    spot('haustuer',door.x+7,threshold+porch/2,31,porch)
     $('arch').style.left=archX(w)/w*100+'%'
     $('arch').style.top=(horizon-16)/h*100+'%'
     $('arch').style.width=32/w*100+'%'
     $('arch').style.height=36/h*100+'%'
-    spot('door',door.x,door.y,21,29)
+    spot('door',door.x,threshold-entrance/2,21,entrance)
   }
   function positionWool({w,h,scale,woolX,woolY},cat) {
     const style=$('wool').style
@@ -132,7 +235,8 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
     style.top=(woolY-(cat?.lift??0)*scale)/h*100+'%'
   }
   function arrange(layout,world,bearings) {
-    const {w,h,scope,pane,desk,book,chart,second,station,chair,seat,scale,woolX,woolY,rockX,floor}=layout
+    const {w,h}=world
+    const {scope,pane,desk,book,chart,second,station,chair,seat,scale,woolX,woolY,rockX,floor,table}=layout
     function place(id,x,y,width,height) {
       const style=$(id).style
       style.left=x/w*100+'%'
@@ -140,6 +244,7 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
       style.width=width/w*100+'%'
       style.height=height/h*100+'%'
     }
+    if (table) return place('chart-table',table.x,table.y,table.width,table.height)
     if (seat!=null) {
       place('wool',woolX,woolY,26*scale,25*scale)
       place('schaukelstuhl',rockX,seat-13*scale,69*scale,89*scale)
@@ -169,18 +274,34 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
     return [Math.round(left),Math.round(top),Math.round(w/zoom),Math.round(h/zoom)]
   }
   return {
-    positionDoor,positionWool,arrange,visibleArea,showCoast,
+    positionDoor,positionWool,arrange,visibleArea,showCoast,showBay,showCliffs,
+    showShip(){ showCliffs(); shipSince=state.elapsed },
+    get shipSince(){return shipSince},
+    get skyInset(){
+      if(view.parentElement.classList.contains('watching')) return 0
+      return this.bay?inventoryInset:skyInset
+    },
     // A passing camera must not open the door in the story, clear the
     // second cup, move keyboard focus or save an automatic bedroom visit.
     frameRoom(room) {
-      changeView(room!=='coast',false)
-      if(room!=='coast') showBedroom(room==='bedroom',false)
+      const inside=room==='study' || room==='bedroom' || room==='chartroom'
+      changeView(inside,false)
+      if(inside) {
+        showBedroom(room==='bedroom',false)
+        showChartroom(room==='chartroom',false)
+      }
+      if(room==='bay' || room==='cliffs') setOutside(room,false)
     },
     get feeding(){ return feedingAt((now()-feedingStart)/1000,fish) },
     onChange(fn){onChange=fn},
     get inside(){ return !$('entry').hidden },
+    updateWall,
+    get wallPage(){ return wallPage },
+    get chartroom(){return !$('chartroom').hidden},
     get bedroom(){ return !$('bedroom').hidden },
-    get room(){ return this.bedroom ? 'bedroom' : this.inside ? 'study' : 'coast' },
+    get bay(){return !$('bay-controls').hidden},
+    get cliffs(){return !$('cliff-controls').hidden},
+    get room(){ return this.chartroom ? 'chartroom' : this.bedroom ? 'bedroom' : this.inside ? 'study' : this.bay?'bay':this.cliffs?'cliffs':'coast' },
     get detailScale(){ return preview.value==='1'?1:4 },
   }
 }

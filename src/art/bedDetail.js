@@ -114,6 +114,7 @@ export function bedDetail({bed,floor,scale,w,h},sleeping) {
       if(b>=Y(-20)) color=wool[0]
       if(b===Y(-19) || b===Y(-17)) color=gold[2]
       rect(color,a,b)
+      if(v<2 && fold>.7) rect('#c5edff77',a,b)
       if((a+b)%5===0) rect('#fff6bf26',a,b)
       if((a-b)%7===0) rect('#10172e35',a,b)
     }

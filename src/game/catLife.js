@@ -1,10 +1,19 @@
 import { calendar } from './calendar.js'
 import { weatherAt } from './weather.js'
-import { signals } from './watch.js'
+import { clueAt, readyClue, signals, record } from './watch.js'
 import { random } from '../random.js'
 import { placed } from './workshop.js'
 
-export const catAtWindow = state => signals(state,true)===2 && state.journal.cat===undefined
+export function catAtWindow(state) {
+  // Give the cat her usual routes back between the actual observations.
+  if (state.journal?.map===undefined) {
+    const age=state.elapsed-clueAt(state,'map')
+    return age>=0 && age<60000
+  }
+  if (signals(state,true)!==2 || state.journal.cat!==undefined) return false
+  const clue=readyClue(state)
+  return clue==='glass' || clue==='cat' || state.trial===true
+}
 export const invitations = {
   meadow: {name:'Grashalm bewegen',where:'Wiese',near:'bank'},
   bench: {name:'Auf die Bank klopfen',where:'Bank',near:'bank'},
@@ -27,6 +36,10 @@ export function catRestriction(place,date,weather,state) {
   if(piece && !placed(state,piece)) return 'Erst aufstellen'
   if(place==='feeder' && date.season!==3) return 'Im Winter'
   const {rain,snow,storm,thunderstorm}=weather
+  if(place==='dock' && (state?.built?.boathouse===undefined || date.night || date.season===3 ||
+    storm || thunderstorm || rain || snow)) return 'Auf warmen Brettern'
+  if (place==='arbor' && (state?.built?.arbor===undefined || storm>.5 || thunderstorm>.5)) return 'Bei ruhigem Wetter'
+  if (place==='bees' && (state?.built?.hive===undefined || date.season!==1 || date.hours<7 || date.hours>=19 || rain)) return 'Im Sommer'
   if(place==='meadow' && (date.season>1 || date.night)) return 'Tagsüber im Frühling und Sommer'
   if(['bench','pier','meadow'].includes(place)) {
     if(storm || thunderstorm || rain>.15 || snow>.2) return 'Bei ruhigem Wetter'
@@ -35,9 +48,9 @@ export function catRestriction(place,date,weather,state) {
   return ''
 }
 
-const coast=new Set(['meadow','bench','pier','door','camp'])
+const coast=new Set(['meadow','bench','pier','door','camp','arbor','bees'])
 const bedroom=new Set(['nap','sleep','yarn','knee','quilt','basket','runner','drapes'])
-export const catRoom = place => coast.has(place)?'coast':bedroom.has(place)?'bedroom':'study'
+export const catRoom = place => place==='dock'?'bay':coast.has(place)?'coast':bedroom.has(place)?'bedroom':'study'
 
 // Only island time, never a camera change, can advance the itinerary.
 // A frozen watch can save the current visit and an outstanding invitation.
@@ -70,11 +83,14 @@ export function createCatLife(state,roll) {
     if(date.night || weather.rain || weather.snow) options.push('study','nap')
     if(date.season>=2 || weather.rain) options.push('door')
     options.push('bench','pier','meadow','meadow')
-    const friends={bank:'bench',steg:'pier',haustuer:'door',sessel:scene?.bedside?'quilt':'knee',fenster:'window',
+    if (state.built?.arbor!==undefined) options.push('arbor')
+    if (state.built?.hive!==undefined) options.push('bees')
+    if (state.built?.boathouse!==undefined) options.push('dock')
+    const friends={bank:'bench',laube:'arbor',steg:'pier',bucht:'dock',haustuer:'door',sessel:scene?.bedside?'quilt':'knee',fenster:'window',
       tisch:['write','chart','letters'].includes(scene?.action)?'paper':'window'}
-    const together=state.task==='fish'?'pier':friends[scene?.place]
+    const together=state.boatFishing?'dock':state.task==='fish'?'pier':friends[scene?.place]
     if(together && state.elapsed>=nextMeeting) {
-      if(!catRestriction(together,date,weather) && visit.place!==together && roll()<.75) {
+      if(!catRestriction(together,date,weather,state) && visit.place!==together && roll()<.75) {
         nextMeeting=state.elapsed+(15+roll()*15)*60000
         return together
       }
@@ -106,7 +122,9 @@ export function createCatLife(state,roll) {
     else if(visit.place==='knee' && !chairBusy(scene)) settle('quilt',scene)
     else if(visit.place==='camp' && !fire) settle(weather.rain?'door':'study',scene)
     else if(visit.place==='chair' && scene?.room==='study') settle('window',scene)
-    else if(visit.room==='coast' && catRestriction(visit.place,date,weather)) settle('door',scene)
+    else if(!pending && !visit.invited && visit.place!=='arbor' && weather.rain>.1 &&
+      state.journal?.drySeat===undefined && !restricted('arbor')) settle('arbor',scene)
+    else if(['coast','bay'].includes(visit.room) && restricted(visit.place)) settle('door',scene)
     else if(visit.place==='door' && ['bench','pier'].includes(visit.from) &&
       scene?.key==='shelter' && now-scene.since>=1800 && !pending) settle('window',scene)
     else if(now>=visit.until && visit.place!=='camp') settle(choose(scene,date,weather),scene)
@@ -116,12 +134,15 @@ export function createCatLife(state,roll) {
     if(visit.place==='yarn' && now-visit.since>41000 && chairBusy(scene) && scene.action==='read') settle('knee',scene)
     if(visit.place==='paper' && now-visit.since>48000) settle('window',scene)
     if(fire && !visit.invited && !pending && visit.place!=='camp') settle('camp',scene)
+    if(visit.place==='arbor' && weather.rain>.1 && now-visit.since>=5000 && state.journal?.drySeat===undefined &&
+        weatherAt(now).rain>.1) record(state,'drySeat')
     return visit
   }
   function invite(place,scene) {
     if(!Object.hasOwn(invitations,place)) return
     step(scene)
-    if(visit.place==='clue') return 'Die Katze hat etwas am Stubenfenster entdeckt.'
+    if(visit.place==='clue') return state.journal?.map===undefined ?
+      'Die Katze schaut zur alten Seekarte.' : 'Die Katze hat etwas am Stubenfenster entdeckt.'
     if(visit.place==='sleep') return 'Die Katze schläft im Sessel.'
     if(pending || state.elapsed<nextCall) return 'Einmal locken genügt. Die Katze entscheidet selbst.'
     const reason=catRestriction(place,calendar(state.elapsed),weatherAt(state.elapsed),state)
@@ -137,7 +158,7 @@ export function createCatLife(state,roll) {
   }
   function restore(saved, scene) {
     const known = key => typeof key === 'string' && (Object.hasOwn(invitations,key) ||
-      ['study','nap','quilt','paper','sails','camp','knee','sleep','clue'].includes(key))
+      ['study','nap','quilt','paper','sails','camp','knee','sleep','clue','arbor','bees','dock'].includes(key))
     const v = saved?.visit
     if (!known(v?.place) || !Number.isSafeInteger(v.since) || v.since < 0 ||
         v.since > state.elapsed || !Number.isFinite(v.until)) return

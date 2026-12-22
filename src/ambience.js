@@ -190,6 +190,23 @@ function posts(context) {
   return buffer
 }
 
+// A close bronze strike and a softer, lower reply from beyond the arch.
+export function fogSignal(context,reply) {
+  const {buffer,add}=sample(context,reply?10:5)
+  function strike(start,pitch,volume) {
+    for(const [ratio,weight,decay] of [[.5,.4,.9],[1,1,1.1],[1.19,.4,1.8],[1.51,.3,1.6],[2.04,.42,2],[3.14,.24,3]]) {
+      add(start,5,(t,u)=>volume*weight*(1-Math.exp(-180*t))*Math.exp(-t*decay)*(1-u)*
+        Math.sin(tau*pitch*ratio*t)*(.93+.07*Math.cos(6*t)))
+    }
+  }
+  strike(0,294,.082)
+  if(reply) {
+    strike(4,233,.046)
+    strike(4.32,233,.012)
+  }
+  return buffer
+}
+
 function foghorn(context) {
   const {buffer,add}=sample(context,4)
   add(0,4,(t,u)=>0.049*Math.sin(Math.PI*u)**2*
@@ -238,6 +255,7 @@ export function islandSounds(context) {
     thunder:thunder(context), whistle:whistle(context), rope:creak(context,276,1.5),
     shutter:shutter(context), spatter:drops(context,325,1240,0.065),
     posts:posts(context), horn:foghorn(context), paper:paper(context), footsteps:footsteps(context),
+    fogBell:fogSignal(context,false), answer:fogSignal(context,true),
     roof:drops(context,380,310,0.09), wood:drops(context,138,590,0.11),
     water:drops(context,640,1850,0.04), eaves:drops(context,14,820,0.19),
   }

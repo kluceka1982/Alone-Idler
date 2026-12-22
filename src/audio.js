@@ -289,9 +289,10 @@ export function createAudio() {
       playSample(sounds.shutter,room)
       nextShutter=now+14+Math.random()*21
     }
-    const horn=fog>0.9 && now>=nextHorn
+    const horn=fog>=(frame.fogBell ? .65 : .9) && now>=nextHorn
     if(horn) {
-      playSample(sounds.horn,outside)
+      if(frame.fogBell) playSample(sounds[frame.fogBell],outside).playbackRate.value=1
+      else playSample(sounds.horn,outside)
       nextHorn=now+72+Math.random()*74
     }
     // Audio time keeps running with reduced motion. Changing views doesn't
@@ -424,6 +425,12 @@ export function createAudio() {
   function effect(kind) {
     // Automatic task rewards can arrive in the middle of the quiet spell.
     if (!loop || held || (kind==='collect' && (calm>0 || sleeping)) || (sleeping && kind==='bell')) return false
+    if(kind==='fogBell' || kind==='answer') {
+      if(sleeping) return false
+      playSample(sounds[kind],outside).playbackRate.value=1
+      nextHorn=context.currentTime+72
+      return true
+    }
     if(kind==='gull') {
       playSample(sounds.gull,buses.feedback)
       nextGull=context.currentTime+18+Math.random()*34

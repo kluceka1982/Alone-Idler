@@ -19,13 +19,24 @@
           <button id="arch" class="spot clue" title="Felsbogen" aria-label="Felsbogen untersuchen" hidden></button>
           <button id="door" title="Turm betreten" aria-label="Turm betreten"></button>
           <button id="bank" class="spot respite" title="Bank" aria-label="Bank vor dem Haus" aria-controls="cards"></button>
+          <button id="laube" hidden class="spot respite" title="Überdachte Sitzbank" aria-label="Überdachte Sitzbank" aria-controls="cards"></button>
           <button id="kiefern" hidden class="spot respite" title="Hängematte" aria-label="Hängematte" aria-controls="cards"></button>
           <button id="steg" class="spot respite" title="Steg" aria-label="Am Steg" aria-controls="cards"></button>
+          <button id="to-bay" hidden class="spot" title="Die kleine Bucht" aria-label="Zur kleinen Bucht"></button>
           <button id="galerie" class="spot respite" title="Turmgalerie" aria-label="Freizeit auf der Turmgalerie" aria-controls="cards"></button>
           <button id="klippen" class="spot respite" title="Klippen" aria-label="Freizeit auf den Klippen" aria-controls="cards"></button>
           <button id="waldweg" class="spot respite" title="Waldweg" aria-label="Freizeit am Waldweg" aria-controls="cards"></button>
+          <button id="to-cliffs" hidden class="spot" title="Obere Klippen" aria-label="Zu den oberen Klippen"></button>
           <button id="garten" hidden class="spot respite" title="Garten" aria-label="Blüten im Garten" aria-controls="cards"></button>
           <button id="haustuer" class="spot respite" title="Vordach" aria-label="Dem Regen unter dem Vordach lauschen" aria-controls="cards"></button>
+        </div>
+        <div id="bay-controls" hidden>
+          <button id="bucht" class="frame respite" aria-controls="cards">Am Anleger</button>
+          <button id="from-bay" class="frame">Zurück zum Steg</button>
+        </div>
+        <div id="cliff-controls" hidden>
+          <button id="hoehe" class="frame respite" aria-controls="cards">Aussicht</button>
+          <button id="from-cliffs" class="frame">Zum Waldweg</button>
         </div>
         <div id="entry" role="group" aria-label="Wärterstube" hidden>
           <button id="tisch" class="spot respite" title="Schreibtisch" aria-label="Freizeit am Schreibtisch" aria-controls="cards"></button>
@@ -39,15 +50,27 @@
           <button id="lichtkreis" data-habit="lamplight" hidden class="spot respite" title="Messinglampe" aria-label="Im Lampenschein lesen" aria-controls="cards"></button>
           <button id="katzenkorb" hidden class="spot" title="Katze einladen" aria-label="Katze zum Korb locken"></button>
           <button id="wool" class="spot" title="Am Wollfaden ziehen" aria-label="Katze mit dem Wollknäuel einladen"></button>
-          <button id="map" class="spot clue" title="Alte Seekarte" aria-label="Alte Seekarte untersuchen"></button>
+          <button id="map" hidden class="spot clue" title="Alte Seekarte" aria-label="Alte Seekarte untersuchen"></button>
           <button id="glass" class="spot clue" title="Fensterglas" aria-label="Lichter im Fensterglas untersuchen" hidden></button>
           <button id="cat-clue" class="spot clue" title="Katze" aria-label="Der Katze folgen" hidden></button>
           <button id="cup" class="spot clue" title="Teetasse" aria-label="Teetasse untersuchen" hidden></button>
           <button id="scope" class="spot" aria-label="Fernrohr – zum Felsbogen" title="Zum Felsbogen"></button>
           <button id="desk" class="spot" aria-label="Schreibtisch – Tagebuch öffnen" title="Tagebuch" aria-haspopup="dialog"></button>
           <button id="bench" class="spot" aria-label="Werkbank öffnen" title="Werkbank" aria-haspopup="dialog" hidden></button>
-          <button id="to-bedroom" class="frame">Schlafzimmer</button>
-          <button id="exit" class="frame">Zurück zum Steg</button>
+          <div class="room-links">
+            <button id="to-chartroom" class="frame" hidden><span>Kartenstube</span><span>Karten</span></button>
+            <button id="to-bedroom" class="frame" title="Ins Schlafzimmer gehen"><span>Schlafzimmer</span><span>Schlafen</span></button>
+            <button id="exit" class="frame"><span>Zurück zum Steg</span><span>Steg</span></button>
+          </div>
+          <section id="chartroom" aria-label="Kartenstube" hidden>
+            <button class="spot" id="chart-table" title="Seekarten" aria-label="Seekarten auf dem Zeichentisch" aria-haspopup="dialog"></button>
+            <div class="wall-links">
+              <button class="frame" id="wall-papers">Küstenskizzen</button>
+              <button class="frame" id="wall-books">Jahrgänge</button>
+              <button class="frame" id="wall-next" hidden></button>
+              <button class="frame" id="from-chartroom">Zur Wärterstube</button>
+            </div>
+          </section>
           <section id="bedroom" aria-label="Schlafzimmer" hidden>
             <div id="bed-tools" class="frame">
               <div id="bed-status"><strong></strong><span></span></div>
@@ -279,15 +302,26 @@
             </details>
             <details><summary>Aufgaben und Ausbau</summary>
               <p>Wähle eine Aufgabe. Sie wiederholt sich, bis der Vorrat voll ist oder die Lampe ihre volle Leuchtkraft erreicht. Wähle dieselbe Aufgabe erneut, um sie zu stoppen. Beim Anhalten oder Wechseln geht der Fortschritt der laufenden Runde verloren.</p>
+              <p>Unter „Aufgaben“ kannst du den Wechsel zwischen Holz und Fisch einschalten. Ist ein Vorrat voll, beginnt der Wärter mit der anderen Arbeit, solange dort Platz ist. Das gilt auch bei Abwesenheit. Sind beide Lager voll, ruht er sich aus. Die Lampe wartest du weiterhin selbst.</p>
               <p>Unter „Aufgaben“ kannst du die Möwen füttern. Wähle, wie viele Fische du abgeben möchtest. Die Vorschau zeigt, für wie viele Angelrunden danach Platz im Korb ist. Bei vollem Korb findest du die Auswahl auch im Fangbuch.</p>
               <p>Beim Lagerfeuer auf den rechten Klippen kannst du Holz nachlegen. Jedes Stück brennt 30 Sekunden. Solange du keine Aufgabe hast, sitzt du am Feuer. Bei Regen erlischt es und brennt nach dem Schauer von selbst weiter.</p>
               <p>Unter „Ausbau“ verbesserst du mit Holz, Fisch und Münzen deine Ausrüstung und vergrößerst das Lager. Ab Lagerstufe 2 kannst du ein Gartenbeet anlegen, ab Stufe 4 ein Gewächshaus bauen. Währenddessen läuft deine Aufgabe weiter.</p>
-              <p>Unter „Bauprojekte“ findest du sechs kleine Vorhaben. Sammle zunächst Holz für den Unterstand am Waldweg. Der Bau beginnt mit dem Bezahlen. Bis zur Fertigstellung kannst du den bisherigen Steg, das Lager und die Linse weiter nutzen.</p>
-              <p>Ab Lagerstufe 2 kannst du an zwei Orten gleichzeitig bauen. Sind alle Plätze belegt, kannst du einen Auftrag vormerken. Sobald Platz und Vorräte reichen, beginnt er von selbst. Wähle die vorgemerkte Karte erneut, um die Vormerkung aufzuheben.</p>
-              <p>Die Windfahne zeigt dir unter „Bauprojekte“ den Wind und das Wetter in zwei Minuten. Das Fass fängt bis zu drei Minuten Regen auf. Sein Wasser bleibt für die spätere Gartenpflege im Fass.</p>
+              <p>Unter „Bauprojekte“ findest du zwanzig Vorhaben. Sammle zunächst Holz für den Unterstand am Waldweg. Der Bau beginnt mit dem Bezahlen. Bis zur Fertigstellung kannst du den bisherigen Steg, das Lager und die Linse weiter nutzen.</p>
+              <p>Ab Fischersteg Stufe 4 kannst du den Bootsanleger bauen. Er führt dich vom Steg in die kleine Bucht. Mit Gewächshaus und Anleger kannst du dort ein Bootshaus errichten. Für das Ruderboot brauchst du außerdem die Werkbank.</p>
+              <p>Bei ruhiger See kannst du hinausfahren, angeln und Treibgut bergen. Mit dem Abendrot wird eine weitere Ausfahrt möglich. Frischt der Wind auf, angelst du am Steg weiter. Nach dem sechsten Kapitel lohnt sich ab der 150. Spielstunde ein längerer Aufenthalt im Bootshaus.</p>
+              <p>Sobald du das Fernrohr in Kapitel V ausgerichtet oder Lagerstufe 5 erreicht hast, führt der Waldweg zu den oberen Klippen. Folge dem Wegweiser über dem Waldweg oder wähle den Aufstieg unter „Freizeit“.</p>
+              <p>Nach Kapitel VI kannst du die Kartenstube bauen. Betritt sie über die Wärterstube und hänge unter „Küstenskizzen“ deine Zeichnungen auf. Für den alten Wellenbrecher brauchst du Bootshaus und Küstenlager. Schau bei Hoch- und Niedrigwasser zwischen den Steinen nach.</p>
+              <p>Für Kapitel IX brauchst du nach Kapitel VIII die Sternwarte und zwei an der Werkbank gebundene Jahrgänge. Danach kannst du im Logbuch zwei Inseljahre vergleichen. Kapitel X führt dich in die fertige Kartenstube.</p>
+              <p>Für die Sternwarte brauchst du das Gewächshaus und das ausgerichtete Fernrohr. In klaren Nächten kannst du unter „Aussicht“ die Kuppel öffnen. Bleibe kurz am Fernrohr. Zwischen 21 und 24 Uhr, 0 und 3 Uhr sowie 3 und 5 Uhr findest du jeweils ein anderes Sternbild. Deine Zeichnungen liegen im Archiv.</p>
+              <p>Die Nebenglocke ab Lagerstufe 5 bringt besondere Ankünfte bei dichtem Nebel ins Logbuch. Nach Kapitel VII und frühestens nach 210 Spielstunden kann eine zweite Glocke antworten. Alle Hinweise stehen auch bei ausgeschaltetem Ton im Tagebuch. Verpasste Nebelbänke hinterlassen eine Spur.</p>
+              <p>Ab Lagerstufe 2 kannst du an zwei Orten gleichzeitig bauen. Wenn Platz oder Vorräte fehlen, kannst du einen Auftrag vormerken. Sobald beides reicht, beginnt er von selbst. Wähle die vorgemerkte Karte erneut, um die Vormerkung aufzuheben.</p>
+              <p>Die Windfahne zeigt dir unter „Bauprojekte“ den Wind und das Wetter in zwei Minuten. Das Fass fängt bis zu drei Minuten Regen auf.</p>
+              <p>Mit dem Gartenbeet kannst du einen Bienenstock und eine überdachte Bank bauen. Dort kannst du auch bei Regen lesen. Bei Sturm geht der Wärter ins Haus.</p>
+              <p>Mit Gartenbeet und Regenfass kannst du ein Kräuterbeet anlegen. Unter „Freizeit“ gibt es dann Minztee auf der Hausbank und Melissentee am Schreibtisch oder auf der überdachten Bank. Um 7 Uhr wird mit einem Sechstel des vollen Fasses gegossen, sofern genug Wasser da ist. Dann blühen mehr Kräuter. Die kleine Steinmauer schützt sie vor Wind und trägt zu jeder Jahreszeit andere Blüten.</p>
             </details>
             <details><summary>Die Zeit auf der Insel</summary>
               <p>Unter „Spielstand“ wählst du, was während deiner Abwesenheit geschieht. Bei „Die Insel lebt weiter“ zählen bis zu acht Stunden pro Abwesenheit.</p>
+              <p>Vor einer längeren Pause lohnt es sich, die Lampe zu warten und Öl nachzufüllen. Die Ölkarte zeigt, wie lange das Licht noch reicht. Anfangs ist Platz für vier Kannen, mit dem ersten Lager für sieben. Schon vor dem Weggehen kannst du das Lager vormerken und unter „Aufgaben“ den Wechsel zwischen Holz und Fisch einschalten.</p>
               <p>Bei „Gemeinsame Zeit“ bleibt die Insel stehen, sobald du den Tab wechselst, das Fenster minimierst oder das Spiel schließt. Auch auf einem zweiten Bildschirm läuft die sichtbare Insel ohne Eingaben weiter. Mit „Bei Rückkehr auf mich warten“ bestimmst du selbst, wann es weitergeht.</p>
               <p>Mit der Pausentaste neben dem Spielmenü oder mit P hältst du in beiden Spielweisen die Zeit an. P funktioniert auch im Diorama. Deine laufende Aufgabe bleibt erhalten, selbst wenn du das Spiel schließt.</p>
             </details>
@@ -299,12 +333,15 @@
               <p>Wenn du selbst aufwachst oder eine Aufgabe beginnst, bleibst du für den Rest dieser Nacht wach. Um 5 Uhr stehst du auf. Auch bei 10 % Leuchtkraft ohne Ölreserve wachst du auf. Wähle dann „Lampe warten“.</p>
             </details>
             <details><summary>Küstendienst</summary>
+              <p>Ein Netzschuppen am Fischersteg ab Stufe 3 bringt bei Hochwasser um 22 Uhr bis zu 30 Fisch. Was nicht in den Korb passt, bleibt im Meer. Der Fang gelingt auch bei erloschenem Leuchtfeuer.</p>
+              <p>Ab Lagerstufe 3 kannst du eine Räucherhütte bauen. Unter „Ausbau“ → „Küste“ räucherst du auf Wunsch 1.000 Fisch in 24 Minuten. Jeder fertige Räuchergang ersetzt beim nächsten Kauf von Flößerproviant 2.000 Fisch. Bis zu zehn Räuchergänge lassen sich auf Vorrat halten. Der Münzpreis bleibt gleich.</p>
               <p>Ab Lagerstufe 5 findest du unter „Ausbau“ → „Küste“ zwei Dienste. Setze Leuchttonnen für die Kutter, die Fisch bringen. Mit Proviant versorgst du die Flößer, die Holz liefern. Beide Dienste laufen neben deiner Aufgabe, solange die Inselzeit vergeht.</p>
               <p>Ein Kauf reicht für acht Stunden mit brennendem Leuchtfeuer. Pro Dienst kannst du bis zu 16 Stunden im Voraus bezahlen. Alle 24 Minuten legt ein Schiff des jeweiligen Dienstes an. Erlischt das Licht, pausieren die Fahrten, bis es wieder brennt.</p>
-              <p>Was nicht ins Lager passt, bleibt an Bord. Im Logbuch zählt jede Ankunft, auch bei vollem Lager. Ins Fangbuch kommen nur Fische, die du selbst geangelt hast.</p>
+              <p>Ab Lagerstufe 5 kannst du das Küstenlager bauen. Es nimmt bis zu 6.000 Holz und 3.000 Fisch auf, wenn eine Lieferung das Hauptlager überfüllen würde. Hole die Vorräte unter „Ausbau“ → „Küste“ ab, sobald wieder Platz ist. Der Rest bleibt an Bord. Im Logbuch zählt jede Ankunft. Ins Fangbuch kommen nur Fische, die du selbst geangelt hast.</p>
             </details>
             <details><summary>Werkbank und eigene Vorhaben</summary>
-              <p>Sobald das Gewächshaus steht, kannst du unter „Ausbau“ → „Werkbank“ deinen Arbeitsplatz einrichten. Jedes Stück für die Stube stellst du einmal her. Danach kannst du es beliebig oft wegräumen und wieder aufstellen.</p>
+              <p>Sobald das Gewächshaus steht, kannst du unter „Ausbau“ → „Werkbank“ deinen Arbeitsplatz einrichten. Der Bau der Werkbank belegt eine Stunde lang einen Bauplatz. Danach hat sie einen eigenen Fertigungsplatz. Möbel brauchen 5 Minuten bis 2 Stunden. Du kannst einen Auftrag für die Werkbank oder eine Baustelle vormerken. Jahrgänge lassen sich jederzeit binden.</p>
+              <p>Jedes Stück für die Stube stellst du einmal her. Danach kannst du es beliebig oft wegräumen und wieder aufstellen.</p>
               <p>Ein Inseljahr dauert 20 Inseltage. Nach dem Winter kannst du an der Werkbank abgeschlossene Jahrgänge binden. Die Bände findest du im Logbuch.</p>
               <p>Nach dem ersten Band kannst du dir eigene Ziele setzen. Nur dein aktives Vorhaben zählt weiter, auch wenn du fort bist. Deine jüngsten Erfolge erkennst du an den Wimpeln am Fenster.</p>
             </details>
@@ -312,8 +349,9 @@
               <p>Mit + und − änderst du die Vergrößerung. Ziehe das Bild oder nutze die Pfeiltasten, um dich umzusehen. Mit der Prozentzahl kehrst du zur Ausgangsansicht zurück. Das Türsymbol wechselt zwischen Steg und Wärterstube.</p>
             </details>
             <details><summary>Wärterstube und Tagebuch</summary>
-              <p>Sieh dir zuerst die alte Seekarte rechts vom Fenster an. Messingfarbene Rauten weisen auf Spuren hin. Mit dem Fernrohr schaust du zum Felsbogen. „Zurück zum Steg“ bringt dich zu deinem letzten Bildausschnitt.</p>
-              <p>Öffne das Tagebuch über die Leiste oder das Buch auf dem Schreibtisch. Unter „Story“ findest du die nächste Spur und kannst die bisherigen Kapitel nachlesen. Im Logbuch stehen deine Arbeiten und Ausbauten.</p>
+              <p>Nimm dir die ersten beiden Tage Zeit zum Ankommen. Sammle Holz, fange einen Fisch und warte die Lampe. Frühestens am dritten Abend ab 19 Uhr gibt es eine erste Beobachtung im Tagebuch. Messingfarbene Rauten weisen auf Spuren hin. Mit dem Fernrohr schaust du zum Felsbogen. „Zurück zum Steg“ bringt dich zu deinem letzten Bildausschnitt.</p>
+              <p>Öffne das Tagebuch über die Leiste oder das Buch auf dem Schreibtisch. Unter „Story“ findest du Notizen aus dem Alltag und später die nächste Spur. Zwischen zwei Beobachtungen steht dort, wann es weitergeht. Verpasste Gezeiten und Nächte kannst du nachholen. Erst wenn du eine Spur untersuchst, beginnt die Wartezeit für die nächste. Im Logbuch stehen deine Arbeiten und Ausbauten.</p>
+              <p>Bei manchen späten Entdeckungen in Kapitel I und III erscheint „Noch in dieser Wache“. Dann kannst du die nächste Beobachtung schon nach einer Minute selbst machen.</p>
               <p>Jedes Buch merkt sich deine letzte Lesestelle. Eine kleine goldene Feder zeigt ungelesene Einträge an. Sie verschwindet, sobald der Text einen Moment lang zu sehen war.</p>
               <p>Wähle unter „Kapitelübersicht“ ein Bild, um zu den Notizen eines Kapitels oder zur aktuellen Spur zu springen. Auf schmalen Bildschirmen heißt die Übersicht „Kapitel“.</p>
               <p>Mit dem Leseband neben einem Eintrag oder Hinweis setzt du ein Lesezeichen. Unter „Lesezeichen“ findest du alle markierten Seiten. Tippe erneut auf das rote Band, um die Markierung zu entfernen.</p>
@@ -323,7 +361,8 @@
             </details>
             <details><summary>Fangbuch, Sammelbuch und Küstenskizzen</summary>
               <p>Fangbuch und Sammelbuch haben eigene Reiter im Tagebuch. Im Fangbuch siehst du die Fangzeiten und kannst deine Notizen zum ersten Fang jeder Art nachlesen. Welche Art du angelst, entscheidet sich beim Einholen der Leine.</p>
-              <p>Wähle im Sammelbuch eine Jahreszeit und einen der acht Plätze. Dort steht, wann und wo du suchen kannst. Außer bei Fischen bleibt eine Spur erhalten, sobald alle Bedingungen zum ersten Mal erfüllt sind. Eine Raute zeigt an, dass du ihr nachgehen kannst.</p>
+              <p>Wähle im Sammelbuch eine Jahreszeit und einen Platz. Dort steht, wann und wo du suchen kannst. Außer bei Fischen bleibt eine Spur erhalten, sobald alle Bedingungen zum ersten Mal erfüllt sind. Eine Raute zeigt an, dass du ihr nachgehen kannst.</p>
+              <p>Mit dem Bienenstock kommt pro Jahreszeit ein neunter Platz hinzu. Sieh zwischen 7 und 19 Uhr nach den Bienen oder hole die Beobachtung später nach. Für die Glasperle an der Seekarte genügen weiterhin die ersten acht Plätze.</p>
               <p>Vergleiche am Ofen die Löcher in der Flaschenpost mit den Sternbildern. Für jede vollständige Seite hängt eine Glasperle an der Seekarte.</p>
               <p>Hast du die zweite Küste entdeckt, kannst du sie einmal pro Inseljahr zeichnen. Wähle dafür den Blick vom Steg oder aus dem Fenster.</p>
             </details>
@@ -374,6 +413,7 @@
           <button data-shop="years">Jahrgänge</button>
           <button data-shop="plans">Vorhaben</button>
         </div>
+        <div id="craft-status" tabindex="-1" hidden></div>
         <section id="crafts"></section>
         <p id="shop-result" role="status"></p>
         <button class="done">Zurück zur Insel</button>

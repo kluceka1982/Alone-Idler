@@ -159,6 +159,8 @@ function openBook({rect,line,poly}) {
   poly('#9c261d',0,48,8,48,9,56,4,52,0,56)
 }
 
+export const clearsDesk=action=>['paint','record','rigging'].includes(action)
+
 export function writingTable(p,span,metal,action) {
   const {rect,oval,line}=p
   const rand=random(651)
@@ -169,8 +171,9 @@ export function writingTable(p,span,metal,action) {
     line('#572728',a+17,y-3,a+32,y-1)
   }
   oilLamp(p,span*4,metal)
+  if(clearsDesk(action)) return
   openBook(p)
-  if(['write','paint','record','rigging'].includes(action)) return
+  if(action==='write') return
   rect(ink,110,-35,46,35)
   rect('#343341',114,-33,38,29)
   rect('#0f1524',124,-30,19,25)

@@ -1,5 +1,17 @@
 import { calendar, nextWindow, yearEnd, yearOf } from './calendar.js'
 
+// Numbered annual sheets keep their original indices. Named plates come
+// from completed journal entries and do not consume the year's blank page.
+export const plates={
+  three:'Der Bogen vom Steg', glass:'Zwei im Glas', shore:'Gegenprobe bei Flut',
+  ruins:'Das Westtor', coast:'Die zweite Küste', homecoming:'Die Insel vom Boot',
+  mistShip:'Das Schiff im Nebel',
+}
+export const hasSheet=(s,id)=>typeof id==='string'
+  ? Object.hasOwn(plates,id) && s.journal?.[id]!==undefined
+  : Number.isInteger(id) && id>=0 && id<s.surveys.length
+export const sheetId=value=>Object.hasOwn(plates,value)?value:Number(value)
+
 // One sheet per island year. The pair changes only when the keeper uses
 // the sheet, so returning late never replaces an unexamined view.
 const subjects = [

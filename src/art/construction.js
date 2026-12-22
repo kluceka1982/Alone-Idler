@@ -1,26 +1,28 @@
 import { barrelFull, buildTime } from '../game/construction.js'
 import { capacity } from '../game/supplies.js'
+import { cliffsOpen } from '../game/cliffs.js'
 import { windBearing } from '../game/weather.js'
 import { weatherBuffer } from './weatherLayer.js'
 
 const ink='#191b28', timber='#89462b', edge='#e6a959', dark='#492a28'
 const brass='#e49739', slate='#384352', gleam='#ffe49d'
 
-function phase(s,key) {
+export function phase(s,key) {
   if (s.built[key] !== undefined) return 5
   if (!s.jobs[key]) return 0
-  const f=1-(s.jobs[key]-s.elapsed)/buildTime(s,key)
+  const duration=buildTime(s,key)
+  const f=(duration-(s.jobs[key]-s.elapsed))/duration
   return f<.2?1:f<.45?2:f<.75?3:4
 }
 
-function post(p,x,y,h) {
+export function post(p,x,y,h) {
   p.rect(ink,x-1,y-h,3,h+1)
   p.rect(timber,x,y-h+1,1,h-1)
   p.line(edge,x-1,y-h+1,x+1,y-h+1)
   if (p.fine) p.fine.rect('#f3c079',x-.5,y-h+2,.5,h-3)
 }
 
-function boards(p,x,y,w) {
+export function boards(p,x,y,w) {
   for (let i=0;i<3;i++) {
     const a=x+i%2*2,b=y-i*2
     p.rect(ink,a-1,b-2,w+2,3)
@@ -30,11 +32,22 @@ function boards(p,x,y,w) {
   }
 }
 
-function outbuilding(p,x,y,h,stage,snow,logs) {
+export function surveySite(p,x,y,w) {
+  for(const a of [x-w,x+w]) post(p,a,y,9)
+  p.line(gleam,x-w,y-7,x,y-5)
+  p.line(gleam,x,y-5,x+w,y-7)
+  boards(p,x-w+2,y,2*w-6)
+  p.line(ink,x+1,y-4,x+5,y-12,2)
+  p.line(edge,x+1,y-4,x+5,y-12)
+  p.line(ink,x+3,y-13,x+9,y-10,3)
+  p.line('#adb5ba',x+3,y-13,x+9,y-10)
+}
+
+export function outbuilding(p,x,y,h,stage,snow,logs) {
   if (!stage) return
   const {rect,poly,line,oval}=p
   oval('#15121b91',x,y,15,2)
-  if (stage===1) return boards(p,x-9,y,15)
+  if (stage===1) return surveySite(p,x,y,11)
   const roof=y-h
   for (const a of [x-11,x+10]) post(p,a,y,h)
   line(ink,x-11,roof,x+10,roof,2)
@@ -111,26 +124,56 @@ function outbuilding(p,x,y,h,stage,snow,logs) {
       f.glow(x+6,y-10,6,'#ffb32f55')
     }
   }
+  if (stage===3) {
+    post(p,x+13,y,h+4)
+    line(ink,x+4,roof+6,x+14,roof+6,3)
+    line(edge,x+4,roof+6,x+14,roof+6)
+    line(timber,x+6,roof+8,x+13,y-1,2)
+  }
   if (stage!==5) boards(p,x-6,y,13)
 }
 
-// The woodcutter swings in front of this roof. Keep it on his plane,
-// immediately behind his sprite, and leave the chopping block exposed.
-export function woodShelter(layer,{clearing}) {
-  const select=weatherBuffer(layer,'woodcutter',34,32)
+function trailSign(p,x,y) {
+  post(p,x,y,50)
+  p.poly(ink,x-11,y-40,x-11,y-48,x-1,y-48,x-1,y-52,x+12,y-44,x-1,y-36,x-1,y-40)
+  p.poly('#e6a650',x-10,y-41,x-10,y-47,x,y-47,x,y-50,x+10,y-44,x,y-38,x,y-41)
+  p.poly('#412630',x-9,y-42,x-5,y-46,x-3,y-44,x,y-47,x+4,y-42)
+  p.line('#fcdf96',x-11,y-48,x-2,y-48)
+}
+
+// Keep the sign and hammock supports behind the shelter and the moving axe.
+export function woodShelter(layer,{clearing,sign,hammock}) {
+  const left=hammock.x-hammock.width/2-3,top=clearing.y-54
+  const w=sign.x+15-left,h=5-top
+  const select=weatherBuffer(layer,'woodcutter',w,h)
   return (s,c,fine)=>{
     const {pixels:p,sprite}=select(fine)
     const stage=phase(s,'shelter')
-    sprite.visible=!!stage
-    if (!stage) return
-    sprite.position.set(c.x+clearing.x-24,c.y+clearing.y-28)
-    const logs=Math.ceil(12*s.wood/capacity(s,'wood'))
+    const arrow=cliffsOpen(s),sling=!!s.workshop?.pieces?.hammock?.shown
+    sprite.visible=!!stage || arrow || sling
+    if(!sprite.visible) return
+    sprite.position.set(c.x+left,c.y+top)
+    const logs=stage?Math.ceil(12*s.wood/capacity(s,'wood')):0
     const snowy=c.snowCover>.12
-    const id=[stage,logs,snowy].join()
+    const id=[stage,logs,snowy,arrow,sling].join()
     if (p.last===id) return
     p.last=id
-    p.ctx.clearRect(0,0,34,32)
-    outbuilding(p,17,29,17,stage,snowy,Math.min(12,logs))
+    p.ctx.clearRect(0,0,w,h)
+    p.ctx.save()
+    p.ctx.translate(-left,-top)
+    if(arrow) trailSign(p,sign.x,clearing.y)
+    if(sling) for(const side of [-1,1]) {
+      const x=hammock.x+side*hammock.width/2
+      // In portrait the near ring is fastened directly to the tower.
+      if(x<25) continue
+      const foot=Math.abs(x-clearing.x)<=21?clearing.y:0
+      const ring=hammock.y-Math.round(12*Math.min(1,hammock.width/40))
+      p.oval('#14172388',x,foot,4,1)
+      post(p,x,foot,foot-ring+4)
+      p.rect(brass,x-2,ring-1,5,2)
+    }
+    outbuilding(p,clearing.x-7,clearing.y+1,17,stage,snowy,Math.min(12,logs))
+    p.ctx.restore()
     sprite.texture.source.update()
   }
 }
@@ -246,28 +289,70 @@ function lamps(p,stage,night) {
   }
 }
 
+// Two staggered courses tie the sill into the rock beneath it.
+function stoneFooting(p,x,y,width,snow) {
+  p.rect(ink,x,y,width,8)
+  for(let row=0;row<2;row++) {
+    const b=y+4*row
+    for(let i=-4*row;i<width;i+=9) {
+      const start=Math.max(i,0),a=x+start,w=Math.min(i+9,width)-start-1
+      if(w<1) continue
+      p.rect(row?'#494750':'#625c5a',a+1,b,w,3)
+      p.rect(row?'#736e68':'#998976',a+1,b,w-1)
+      if(p.fine) p.fine.rect('#36323b',a+1,b+2.5,w,.5)
+    }
+  }
+  p.rect('#120f20a8',x+1,y,width-2,2)
+  for(const a of [x+1,x+width-6]) {
+    p.rect('#283638',a,y+5,5,3)
+    p.rect(snow?'#ccdbe1':'#818349',a+1,y+5,3)
+    p.rect('#505930',a+2,y+6,2,3)
+  }
+}
+
 export function drawSites(p,s,layout,c) {
   const {compact,lampPost,end}=layout
   p.ctx.save()
   p.ctx.translate(c.x,c.y)
-  outbuilding(p,43,11,19,phase(s,'hut'),c.snowCover>.12)
-  rainBarrel(p,compact?-33:-39,phase(s,'barrel'),s,c)
-  weatherVane(p,compact?-66:-86,phase(s,'vane'),s.elapsed)
-  dryingRack(p,lampPost+18,phase(s,'rack'))
-  lamps(p,phase(s,'lamps'),c.date.night)
-  // Extra crates, brass collars and mooring bands mark permanent levels.
-  for(let i=0;i<s.store;i++) {
-    const x=-57+i%3*8,y=65-Math.floor(i/3)*7
-    p.rect(ink,x,y-7,9,8)
-    p.rect(timber,x+1,y-6,7,6)
-    p.line(edge,x+1,y-1,x+6,y-6)
-    p.rect('#da9d60',x+1,y-6,7,1)
-    if (p.fine) {
-      for(let j=1;j<6;j+=2) p.fine.rect(dark,x+1,y-j,7,.5)
-      p.fine.line('#efbd7c',x+1,y-1,x+6,y-6,.5)
-      p.fine.rect('#b67542',x+.5,y-6,.5,6)
+  const hut=phase(s,'hut'),snow=c.snowCover>.12
+  if(hut) {
+    stoneFooting(p,30,11,26,snow)
+    outbuilding(p,43,11,19,hut,snow)
+    if(hut>=3) for(let i=0;i<2;i++) {
+      const a=34-i,b=11+3*i
+      p.rect(ink,a,b,12+2*i,4)
+      p.rect('#675f58',a+1,b,10+2*i,3)
+      p.rect(snow?'#e1eff0':'#b09a7d',a+1,b,10+2*i)
     }
   }
+  const addition=phase(s,'chartroom')
+  if(addition) {
+    // Fit the annex between the glasshouse and the bench.
+    p.ctx.save()
+    p.ctx.translate(compact?-72:-93,20)
+    const scale=compact?.62:.78
+    p.ctx.scale(scale,scale)
+    outbuilding(p,0,0,16,addition,snow)
+    if(addition===5) {
+      p.rect(ink,-7,-12,15,9)
+      for(const a of [-6,-2,2]) p.rect(gleam,a,-11,3,6)
+    }
+    p.ctx.restore()
+  }
+  rainBarrel(p,compact?-33:-39,phase(s,'barrel'),s,c)
+  weatherVane(p,compact?-66:-86,phase(s,'vane'),s.elapsed)
+  // The rock shelf behind the drying rack carries the arbor and joins
+  // the garden wall. Its boards and posts are drawn with the terrace.
+  if(phase(s,'arbor')) {
+    const {x,y}=layout.arbor
+    p.poly(ink,x-18,y+4,x+26,y,x+30,y+14,x+11,y+19,x-8,y+16,x-18,y+12)
+    p.poly('#364052',x-16,y+8,x+26,y+4,x+27,y+13,x+9,y+19,x-2,y+15,x-12,y+15)
+    p.poly('#505864',x-14,y+10,x+6,y+9,x-3,y+14,x-15,y+13)
+    p.poly('#242939',x+8,y+10,x+20,y+8,x+13,y+16,x+4,y+18)
+    stoneFooting(p,x-19,y+3,43,snow)
+  }
+  dryingRack(p,lampPost+18,phase(s,'rack'))
+  lamps(p,phase(s,'lamps'),c.date.night)
   for(let i=0;i<s.levels.pier;i++) p.rect(edge,end+28*i,75,5,1)
   for(let i=0;i<s.levels.lens;i++) p.rect(gleam,-10+4*i,-99,3,1)
   for(const [key,x,y] of [['pier',end+10,81],['store',-58,65-Math.ceil(s.store/3)*7],['lens',-14,-98],
@@ -280,4 +365,20 @@ export function drawSites(p,s,layout,c) {
     if (n===4) p.line(edge,x,y-13,x+14,y-13)
   }
   p.ctx.restore()
+}
+
+// Draw on the retaining wall, in front of the seasonal verge.
+export function storeCrates(p,count) {
+  for(let i=0;i<count;i++) {
+    const x=-57+i%3*8,y=65-Math.floor(i/3)*7
+    p.rect(ink,x,y-7,9,8)
+    p.rect(timber,x+1,y-6,7,6)
+    p.line(edge,x+1,y-1,x+6,y-6)
+    p.rect('#da9d60',x+1,y-6,7,1)
+    if (p.fine) {
+      for(let j=1;j<6;j+=2) p.fine.rect(dark,x+1,y-j,7,.5)
+      p.fine.line('#efbd7c',x+1,y-1,x+6,y-6,.5)
+      p.fine.rect('#b67542',x+.5,y-6,.5,6)
+    }
+  }
 }

@@ -56,9 +56,9 @@ export function raft({rect, line, oval, poly, fine}, x, y) {
   }
 }
 
-function fishingBoat({rect, poly, line, glow, fine,ctx}, x, y, lit, fog) {
+export function fishingBoat({rect, poly, line, glow, fine,ctx}, x, y, lit, fog) {
   ctx.globalAlpha=1-fog**3
-  line(ink,x-1,y-6,x-1,y-21)
+  line(ink,x-1,y-5,x-1,y-21)
   poly('#c08058',x-2,y-20,x-2,y-7,x-10,y-7)
   poly('#ffd99c',x-3,y-18,x-3,y-9,x-9,y-8)
   poly('#ede2c6',x,y-18,x+8,y-7,x,y-8)
@@ -74,7 +74,8 @@ function fishingBoat({rect, poly, line, glow, fine,ctx}, x, y, lit, fog) {
       fine.line('#fff5d5',x+.5,y-16+i*3,x+3+i*2,y-9,.5)
     }
   }
-  ctx.globalAlpha=Math.max(0,1-fog*1.65)
+  // The hull fades first, but stays visible while the sail is in sight.
+  ctx.globalAlpha=1-fog**2
   poly(ink,x-11,y-5,x+12,y-5,x+7,y+1,x-8,y+1)
   rect('#c45f39',x-8,y-3,16,2)
   rect('#ffce80',x-10,y-5,20)
@@ -85,7 +86,6 @@ function fishingBoat({rect, poly, line, glow, fine,ctx}, x, y, lit, fog) {
     for(let i=-6;i<7;i+=3) fine.oval('#ffca76',x+i,y-2,.5)
   }
   if (lit) {
-    ctx.globalAlpha=1-fog**2
     glow(x+6,y-6,5,'#ffb95588')
     rect('#fff0ae',x+5,y-7,2,2)
   }

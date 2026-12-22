@@ -9,7 +9,7 @@ export function roomGrid(w,h) {
 // Keep a small, transparent actor texture in the same grid as the furniture.
 export function roomActor(layer,name,w,h,cx,cy,before) {
   const buffers=new Map()
-  return (visible,fine,x,y,scale,draw)=>{
+  return (visible,fine,x,y,scale,draw,zIndex)=>{
     for (const {sprite} of buffers.values()) sprite.visible=false
     if (!visible) return
     if (!buffers.has(fine)) {
@@ -19,6 +19,7 @@ export function roomActor(layer,name,w,h,cx,cy,before) {
       buffers.set(fine,{pixels,sprite})
     }
     const {pixels,sprite}=buffers.get(fine)
+    if(zIndex!==undefined) sprite.zIndex=zIndex
     const n=pixels.density??1
     sprite.visible=true
     sprite.scale.set(scale/n)
