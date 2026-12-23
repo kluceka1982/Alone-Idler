@@ -159,7 +159,7 @@ function waves(p, world, frame) {
     // Include the tip of the storm spray above each crest.
     if(windowBounds && top>windowBounds.bottom+6) continue
     const shine = reflectedLight(light,offset,row)*light.exposure
-    const moon = Math.abs(x+offset-w*moonFraction)<12+row*0.13
+    const moon = Math.abs(x+offset-(world.moonPath ?? w*moonFraction))<12+row*0.13
     const sun = Math.abs(x+offset-reflection)<12+row*0.13
     const warm = (moon && moonlight>crest.phase) || (sun && sunlight>crest.phase) || Math.abs(offset-world.layout.end)<8
     const width = Math.max(1, Math.round(crest.size * Math.min(3,waveScale(row)) * (1+shine+wind*0.55)))
@@ -249,7 +249,7 @@ export function animate(p, world, shore, frame) {
   // The moon path narrows towards the horizon. Let its amber light break
   // across the moving wave faces, even when the beam is pointing inland.
   const disc=(sky.sunAlpha || sky.moonlight)*sky.direct
-  const axis=w*(sky.sunAlpha?sky.sunX:moonFraction)
+  const axis=sky.sunAlpha ? w*sky.sunX : world.moonPath ?? w*moonFraction
   const shine=random(496)
   for(let row=4;disc && row<h-horizon;row++) {
     const pulse=Math.sin(t*2.6+row*0.64+shine(0,40)*0.1)

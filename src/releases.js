@@ -1,6 +1,11 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.38.17',
+    title: 'Der erste Blick zurück',
+    story: 'Als ich die Insel wiedersah, lag der Schnee meiner letzten Wache noch auf dem Dach. Einen Augenblick lang sah ich zu, wie das Licht des Turms über die Wellen strich.',
+  },
+  {
     version: '0.38.16',
     title: 'Ein Platz auf der Bank',
     story: 'Als die Katze heute zum Sprung ansetzte, bin ich auf der Bank ein Stück zur Seite gerückt. Bald lag sie neben mir in der Sonne, die Pfoten und die Schwanzspitze auf dem warmen Holz.',

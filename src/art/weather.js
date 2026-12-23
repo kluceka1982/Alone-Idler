@@ -50,7 +50,7 @@ function cloudField(width,height,bank) {
   }
 }
 
-function clouds(width,height,bank) {
+export function clouds(width,height,bank) {
   const dusk=surface(width*2,height), day=surface(width*2,height)
   const shape=cloudField(width,height,bank)
   const above=new Float32Array(width*5)

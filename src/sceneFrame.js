@@ -17,9 +17,9 @@ export function viewport(width, height, pier = 0) {
   }
 }
 
-export function createSceneFrame() {
+export function createSceneFrame(initialTime = 0) {
   const camera = createCamera()
-  let time = 0, driftTime = 0
+  let time = initialTime, driftTime = 0
 
   function step(deltaMS, view, state) {
     // Movement pauses independently of the clock driving daylight and showers.

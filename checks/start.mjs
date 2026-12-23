@@ -25,6 +25,17 @@ try {
     await page.goto(server.resolvedUrls.local[0])
     await page.waitForSelector('#new-game:enabled')
     const coastSize = () => page.locator('#start-coast').evaluate(el => [el.width,el.height])
+    const moving = () => page.locator('#start-coast').evaluate(async coast => {
+      const sample = document.createElement('canvas')
+      const ctx = sample.getContext('2d')
+      function picture() {
+        ctx.drawImage(coast,0,0,sample.width,sample.height)
+        return sample.toDataURL()
+      }
+      const before = picture()
+      await new Promise(resolve => setTimeout(resolve,250))
+      return before !== picture()
+    })
     await page.waitForFunction(() => document.querySelector('#start-coast').width > 300)
     const detailed = await coastSize()
     assert.equal(await page.inputValue('#art-preview'),'4')
@@ -40,6 +51,8 @@ try {
     await press('#logbook .done')
     assert.equal(await saved(),null)
     assert.ok(await page.isDisabled('#continue-game'))
+    assert.ok(await page.isHidden('#continue-game'))
+    assert.ok(await moving())
     assert.ok(await page.isHidden('#scene'))
     assert.ok(await page.locator('.start-actions button').evaluateAll(buttons => buttons.length === 3 &&
       buttons.every(button => {
@@ -57,6 +70,7 @@ try {
     }
     await press('#motion')
     assert.ok(await page.isDisabled('#lightning'))
+    assert.equal(await moving(),false)
     await page.fill('[data-volume=music]', '35')
     await page.selectOption('#art-preview','1')
     const original = await coastSize()
@@ -111,6 +125,27 @@ try {
     assert.equal(working.task,'fish')
     assert.equal(working.progress,3500)
     assert.ok(await page.isEnabled('#continue-game'))
+    assert.equal(await page.textContent('#watch-summary'),'Frühling · Tag 1 · 19:33')
+    assert.equal(await page.locator('.start-actions button:visible').first().getAttribute('id'),'continue-game')
+    assert.equal(await moving(),false)
+    if (!mobile) {
+      // Another tab saves a winter watch and lets the beacon go out.
+      const update = data => page.evaluate(data => {
+        localStorage.setItem(slot,JSON.stringify(data))
+        window.dispatchEvent(new StorageEvent('storage',{key:slot}))
+      },data)
+      const winter = {...working,elapsed:23800000,levels:{...working.levels,pier:2}}
+      const picture = () => page.locator('#start-coast').evaluate(el => el.toDataURL())
+      const spring = await picture()
+      await update(winter)
+      assert.equal(await page.textContent('#watch-summary'),'Winter · Tag 18 · 08:10')
+      const lit = await picture()
+      assert.ok(lit !== spring)
+      await update({...winter,light:0})
+      assert.ok(await picture() !== lit)
+      await update(working)
+      assert.ok(await picture() === spring)
+    }
     await press('#start-version')
     await page.keyboard.press('Escape')
     assert.deepEqual(await saved(),working)
@@ -119,6 +154,7 @@ try {
     await press('#start-options')
     await press('#motion')
     await page.keyboard.press('Escape')
+    assert.ok(await moving())
     assert.deepEqual(await saved(),working)
     await page.evaluate(() => { window.now = 90000 })
     await press('#continue-game')
@@ -129,6 +165,8 @@ try {
     await press('#pause')
     await page.reload()
     assert.ok(await page.isHidden('#pause-dialog'))
+    await page.waitForSelector('#continue-game:enabled')
+    assert.equal(await page.textContent('#watch-summary'),'Frühling · Tag 1 · 20:00 · Pausiert')
     await press('#continue-game')
     assert.ok(await page.isVisible('#pause-dialog'))
     assert.equal((await saved()).elapsed,30000)

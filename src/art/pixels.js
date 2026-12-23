@@ -21,8 +21,7 @@ export function quarterGrid(p) {
 }
 
 // All edges land on the pixel grid, including sloping roofs and cliffs.
-export function surface(w, h) {
-  const canvas = document.createElement('canvas')
+export function surface(w, h, canvas = document.createElement('canvas')) {
   canvas.width = w
   canvas.height = h
   const ctx = canvas.getContext('2d')

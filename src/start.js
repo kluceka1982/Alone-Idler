@@ -1,11 +1,58 @@
 import './start.css'
 import { glyph } from './art/icons.js'
-import { paintStartCoast } from './art/startCoast.js'
-import { calendar, seasons } from './game/calendar.js'
+import { startCoast } from './art/startCoast.js'
+import { clock, seasons } from './game/calendar.js'
 import { newGame, readSlot, replacement, save } from './game/state.js'
 import { confirmReplacement, setupPreferences } from './menu.js'
+import { createSceneFrame } from './sceneFrame.js'
 
 const $ = selector => document.querySelector(selector)
+
+function coastPreview() {
+  const canvas = $('#start-coast'), preview = $('#art-preview'), motion = $('#motion')
+  // Begin with the beam pointing out to sea. Keep its bearing on resize.
+  const scene = createSceneFrame(12)
+  let state, draw, request, last
+  function tick(now) {
+    if (now-last >= 1000/24) {
+      draw(Math.min(100,now-last))
+      last = now
+    }
+    request = requestAnimationFrame(tick)
+  }
+  function play() {
+    cancelAnimationFrame(request)
+    if (draw && motion.checked && !document.hidden) {
+      last = performance.now()
+      request = requestAnimationFrame(tick)
+    }
+  }
+  function repaint() {
+    draw = startCoast(canvas,Number(preview.value),state,scene)
+    draw?.(0)
+    play()
+  }
+  const resize = new ResizeObserver(repaint)
+  resize.observe(canvas)
+  preview.addEventListener('change',repaint)
+  motion.addEventListener('change',play)
+  document.addEventListener('visibilitychange',play)
+  return {
+    show(watch) {
+      state = watch
+      // The first ResizeObserver notification supplies the initial dimensions.
+      if (draw) repaint()
+    },
+    stop() {
+      cancelAnimationFrame(request)
+      draw = null
+      resize.disconnect()
+      preview.removeEventListener('change',repaint)
+      motion.removeEventListener('change',play)
+      document.removeEventListener('visibilitychange',play)
+    },
+  }
+}
 
 export function startScreen(audio) {
   const start = $('#new-game'), resume = $('#continue-game'), options = $('#start-options')
@@ -43,31 +90,28 @@ export function startScreen(audio) {
   resume.insertAdjacentHTML('afterbegin', glyph('play'))
   options.insertAdjacentHTML('afterbegin', glyph('settings'))
   start.disabled = options.disabled = false
+  const coast = coastPreview()
   function showSlot({ state, occupied }) {
-    resume.disabled = !state
+    resume.hidden = resume.disabled = !state
     start.classList.toggle('primary', !state)
     resume.classList.toggle('primary', !!state)
     if (state) {
-      const { day, season } = calendar(state.elapsed)
-      summary.textContent = 'Letzte Wache · Tag ' + day + ' · ' + seasons[season] + (state.paused ? ' · Pausiert' : '')
+      const { day, season, time } = clock(state)
+      summary.innerHTML = glyph(['sprout','sun','leaf','snowflake'][season])
+      summary.append(seasons[season] + ' · Tag ' + day + ' · ' + time + (state.paused ? ' · Pausiert' : ''))
     } else {
-      summary.textContent = occupied ? 'Spielstand nicht lesbar' : 'Noch kein Spielstand'
+      summary.textContent = occupied ? 'Spielstand nicht lesbar' : ''
     }
+    coast.show(state ?? newGame(Date.now()))
   }
   showSlot(initial)
   const refresh = () => showSlot(readSlot())
   window.addEventListener('storage', refresh)
-  const preview = $('#art-preview')
-  const paint = () => paintStartCoast($('#start-coast'), Number(preview.value))
-  const resize = new ResizeObserver(paint)
-  resize.observe($('#start-screen'))
-  preview.addEventListener('change', paint)
 
   return new Promise(resolve => {
     function enter(state, fresh = false) {
       window.removeEventListener('storage', refresh)
-      resize.disconnect()
-      preview.removeEventListener('change', paint)
+      coast.stop()
       tabs.hidden = false
       $('#dialog-title').textContent = 'Spielmenü'
       $('#close-guide').textContent = 'Zurück zur Insel'

@@ -15,12 +15,21 @@
     <main class="starting">
       <section id="start-screen" aria-labelledby="start-title">
         <canvas id="start-coast" aria-hidden="true"></canvas>
-        <h1 id="start-title">Alone</h1>
+        <div class="start-heading">
+          <h1 id="start-title">Alone</h1>
+          <div class="start-divider" aria-hidden="true">
+            <svg viewBox="0 0 64 32" fill="currentColor">
+              <path d="M30 1h4v8h2v3h3v2h7v4h-7v2h-3v3h-2v8h-4v-8h-2v-3h-3v-2h-7v-4h7v-2h3V9h2z"/>
+              <path d="M5 11h3v3h3v4H8v3H5v-3H2v-4h3zm51 0h3v3h3v4h-3v3h-3v-3h-3v-4h3z"/>
+              <path fill="#a66443" d="M30 13h4v6h-4z"/>
+            </svg>
+          </div>
+        </div>
         <div class="start-actions">
-          <button id="new-game" disabled>Neues Spiel</button>
-          <button id="continue-game" aria-describedby="watch-summary" disabled>Weiterspielen</button>
-          <button id="start-options" aria-haspopup="dialog" disabled>Optionen</button>
           <p id="watch-summary" role="status"></p>
+          <button id="continue-game" aria-describedby="watch-summary" disabled hidden>Weiterspielen</button>
+          <button id="new-game" disabled>Neues Spiel</button>
+          <button id="start-options" aria-haspopup="dialog" disabled>Optionen</button>
         </div>
         <button id="start-version" aria-haspopup="dialog" aria-controls="logbook" title="Insellogbuch öffnen"></button>
       </section>

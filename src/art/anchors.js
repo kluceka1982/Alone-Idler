@@ -15,8 +15,7 @@ export const towerDepth = 42
 export const moonFraction = 0.215
 
 // Coordinates relative to the foot of the tower at the horizon.
-export function coastLayout(w,h,horizon,pier) {
-  const centre = Math.round(w*0.67+Math.max(0,320-w)*0.32)
+export function coastLayout(w,h,horizon,pier,centre = Math.round(w*0.67+Math.max(0,320-w)*0.32)) {
   // Keep the entire chopping block on the wooded slope, even in portrait.
   const clearingX = Math.min(110,w-centre-27)
   const clearing = { x: clearingX, y: Math.min(-27, 6-Math.round(clearingX*0.34)) }
