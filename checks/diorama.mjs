@@ -23,7 +23,7 @@ let browser
 async function compareWatches(browser) {
   const runs=[]
   for(const autoLeisure of [true,false]) {
-    const page=await browser.newPage()
+    const page=await browser.newPage({locale:'de-DE'})
     await page.addInitScript(enterGameOnLoad)
     const errors=[]
     page.on('pageerror',error=>errors.push(error.message))
@@ -63,7 +63,7 @@ async function compareWatches(browser) {
 }
 
 async function checkStorm(browser) {
-  const page=await browser.newPage()
+  const page=await browser.newPage({locale:'de-DE'})
   await page.addInitScript(enterGameOnLoad)
   const errors=[]
   page.on('pageerror',error=>errors.push(error.message))
@@ -105,7 +105,7 @@ try {
   await checkStorm(browser)
   for(const [width,height] of [[1280,800],[320,568],[844,390]]) {
     const mobile=width<1000
-    const page=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile})
+    const page=await browser.newPage({locale:'de-DE',viewport:{width,height},isMobile:mobile,hasTouch:mobile})
     await page.addInitScript(enterGameOnLoad)
     page.setDefaultTimeout(7500)
     const errors=[]

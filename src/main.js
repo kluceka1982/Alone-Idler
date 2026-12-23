@@ -1,5 +1,7 @@
 import './style.css'
 import './interface4.css'
+import messages from 'virtual:alone-html'
+import { setupLanguage, translatePage } from './language.js'
 import { startScreen } from './start.js'
 import { setupView } from './view.js'
 import { setupDiorama } from './diorama.js'
@@ -27,6 +29,7 @@ const restart=trial && query.has('start')
 const audio = createAudio()
 // Imports, resets and updates already follow an explicit choice in the game.
 const direct = trial || history.state?.resumeWatch || query.has('update')
+if (history.state?.artPreview) document.getElementById('art-preview').value = history.state.artPreview
 if (history.state?.resumeWatch) history.replaceState(null, '')
 if(restart) history.replaceState(null,'','?wache=flut')
 if (query.has('update')) {
@@ -34,6 +37,7 @@ if (query.has('update')) {
   url.searchParams.delete('update')
   history.replaceState(history.state, '', url)
 }
+translatePage(messages)
 setupSharedDialogs()
 const { state, fresh } = direct ? { state:load(Date.now(),trial,restart) } : await startScreen(audio)
 document.querySelector('#start-screen').remove()
@@ -118,6 +122,11 @@ function tick() {
   if (!offline && report.plan) ui.showMessage('Vorhaben erfüllt · Ein neuer Wimpel am Fenster',5000)
   if (gains.light || gains.fish || gains.wood) audio.effect('collect')
 }
+
+setupLanguage(() => {
+  tick()
+  return save(state) && { resumeWatch:true }
+})
 
 const view=setupView(state.journal?.inside===true,state.bedroom,open=>{
   state.bedroom=open

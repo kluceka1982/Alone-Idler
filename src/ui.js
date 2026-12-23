@@ -1,3 +1,4 @@
+import { english, locale } from './language.js'
 import { createJournal } from './journal.js'
 import { setupCalendar } from './islandCalendar.js'
 import { createWorkshop, planProgress } from './workshop.js'
@@ -18,11 +19,11 @@ import { DAY, isNight } from './game/calendar.js'
 import { depotLimits } from './game/bay.js'
 import { cliffsOpen, cliffNotes } from './game/cliffs.js'
 import { activity, energyPercent, needsLight } from './game/rest.js'
-import { bedroomPieces, furnish, placed, recipes } from './game/workshop.js'
+import { bedroomPieces, furnish, placed, planTitle, recipes } from './game/workshop.js'
 import { furnishingIcon } from './art/furnishings.js'
 
 const labels = { wood: 'Holz', fish: 'Fisch', coins: 'Münzen' }
-const format = new Intl.NumberFormat('de-DE', { notation: 'compact', maximumFractionDigits: 1 })
+const format = new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 })
 const count = n => n < 10000 ? n : format.format(n)
 const $ = selector => document.querySelector(selector)
 const version = 'v' + releases[0].version
@@ -133,7 +134,7 @@ export function createUI(state, actions) {
   const amountInput = $('#feed-amount')
   const presets = feeding.querySelectorAll('.book-tabs button')
   let stockKey, previewRain, lastFire
-  const stockCount = n => n.toLocaleString('de-DE') + (stockKey === 'wood' ? ' Holz' : n === 1 ? ' Fisch' : ' Fische')
+  const stockCount = n => n.toLocaleString(locale) + (stockKey === 'wood' ? ' Holz' : n === 1 ? ' Fisch' : ' Fische')
 
   function timerText(ms,withUnits = false,round = Math.ceil) {
     const seconds = round(ms/1000)
@@ -173,22 +174,23 @@ export function createUI(state, actions) {
     }
     $('#feed-confirm').disabled = !valid
     const verb = wood ? 'auflegen' : 'verfüttern'
-    $('#feed-confirm').textContent = valid ? stockCount(amount) + ' ' + verb : 'Menge wählen'
-    const stock = (wood ? 'Im Lager · ' : 'Im Korb · ') + available.toLocaleString('de-DE')
+    $('#feed-confirm').textContent = !valid ? 'Menge wählen' :
+      english ? verb + ' ' + stockCount(amount) : stockCount(amount) + ' ' + verb
+    const stock = (wood ? 'Im Lager · ' : 'Im Korb · ') + available.toLocaleString(locale)
     if (!valid) {
       $('#feed-stock').textContent = stock
-      $('#feed-rounds').textContent = 'Gib eine ganze Zahl von 1 bis ' + available + ' ein.'
+      $('#feed-rounds').textContent = 'Gib eine ganze Zahl von 1 bis ' + available + (english ? '.' : ' ein.')
       return
     }
     const left = available - amount
-    $('#feed-stock').textContent = stock + ' → ' + left.toLocaleString('de-DE')
+    $('#feed-stock').textContent = stock + ' → ' + left.toLocaleString(locale)
     if (wood) {
       $('#feed-rounds').textContent = 'Brennzeit +' + timerText(amount * FIREWOOD_MS,true) +
         (previewRain ? ' · Regenpause' : '')
       return
     }
     const rounds = Math.max(0,Math.ceil((capacity(state,'fish')-left)/reward(state,'fish')))
-    $('#feed-rounds').textContent = 'Platz für ' + rounds.toLocaleString('de-DE') +
+    $('#feed-rounds').textContent = 'Platz für ' + rounds.toLocaleString(locale) +
       (rounds === 1 ? ' Angelrunde' : ' Angelrunden')
   }
 
@@ -229,8 +231,9 @@ export function createUI(state, actions) {
       if (report.moored) notes.push('Unruhige See · Zurück am Steg')
       if (report.cliffNote) notes.push('Logbuch · '+cliffNotes[report.cliffNote][0])
       if (report.smoked) notes.push('Räucherhütte · Proviant fertig')
-      if (report.cutters || report.rafts) notes.push('Küstendienst · ' + report.cutters + ' Kutter, ' +
-        report.rafts + (report.rafts === 1 ? ' Floß' : ' Flöße'))
+      if (report.cutters || report.rafts) notes.push('Küstendienst · ' + (english
+        ? 'Kutter' + ' × ' + report.cutters + ' · ' + 'Floß' + ' × ' + report.rafts
+        : report.cutters + ' Kutter, ' + report.rafts + (report.rafts === 1 ? ' Floß' : ' Flöße')))
       if (report.dark) notes.push(duration(report.dark)+' ohne Licht')
       if (!state.light) notes.push('Licht aus · Lampe warten')
       if (report.finished) notes.push(...report.completed.map(item=>item.name+' fertig'))
@@ -365,7 +368,7 @@ export function createUI(state, actions) {
 
   function prices(costs,named=false) {
     return costs.map(([k,n]) =>
-        `<span class="${state[k]<n?'missing':''}" aria-label="${n} ${labels[k]}">${icon(k)} ${named ? n.toLocaleString('de-DE')+' '+labels[k] : n}</span>`).join('')
+        `<span class="${state[k]<n?'missing':''}" aria-label="${n} ${labels[k]}">${icon(k)} ${named ? n.toLocaleString(locale)+' '+labels[k] : n}</span>`).join('')
   }
 
   function constructionStatus() {
@@ -435,7 +438,7 @@ export function createUI(state, actions) {
     if (!smoke.hidden) {
       const {available,blocked}=quote(state,'smoke')
       const button=smoke.querySelector('button')
-      const n=value=>value.toLocaleString('de-DE')
+      const n=value=>value.toLocaleString(locale)
       smoke.querySelector('p').textContent='Proviant · '+n(state.smoked)+' / '+n(smokeLimit)+
         ' Fisch. Pro Räuchergang brauchst du beim nächsten Kauf für die Flößer '+n(smokeBatch.yield)+' Fisch weniger. Der Münzpreis bleibt gleich.'
       button.disabled=!available
@@ -537,7 +540,7 @@ export function createUI(state, actions) {
         const id = Math.floor(state.elapsed/1000) + '/' + w.active
         if (link.dataset.status !== id) {
           link.dataset.status = id
-          link.firstChild.textContent = plan ? 'Vorhaben · ' + plan.title : 'Vorhaben erfüllt'
+          link.firstChild.textContent = plan ? 'Vorhaben · ' + planTitle(plan) : 'Vorhaben erfüllt'
           link.lastChild.textContent = plan ? planProgress(plan) : 'Zur Werkbank'
         }
       }

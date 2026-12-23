@@ -22,7 +22,7 @@ try {
   const keys=chapters.flatMap(c=>c.steps.map(s=>s.key))
   for(const [width,height] of [[320,568],[568,320],[844,390],[1440,900]]) {
     const mobile=width<1000
-    const page=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile})
+    const page=await browser.newPage({locale:'de-DE',viewport:{width,height},isMobile:mobile,hasTouch:mobile})
     page.setDefaultTimeout(6000)
     const errors=[]
     page.on('pageerror',e=>errors.push(e.message))

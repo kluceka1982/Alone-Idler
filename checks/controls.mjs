@@ -17,7 +17,7 @@ try {
   browser=await chromium.launch({channel:'chrome'})
   for(const [width,height] of [[320,568],[390,844],[844,390],[900,600],[1440,900],[2560,1080]]) {
     const mobile=width<=844
-    const page=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile})
+    const page=await browser.newPage({locale:'de-DE',viewport:{width,height},isMobile:mobile,hasTouch:mobile})
     await page.addInitScript(enterGameOnLoad)
     const errors=[]
     page.on('pageerror',error=>errors.push(error.message))
@@ -314,7 +314,7 @@ try {
   }
   for (const [width,height] of [[320,568],[1440,900]]) {
     const mobile=width===320
-    const page=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile})
+    const page=await browser.newPage({locale:'de-DE',viewport:{width,height},isMobile:mobile,hasTouch:mobile})
     await page.addInitScript(enterGameOnLoad)
     const errors=[]
     page.on('pageerror',error=>errors.push(error.message))
@@ -359,7 +359,7 @@ try {
   }
   for (const [width,height] of [[320,568],[844,390],[1440,900]]) {
     const mobile=width<=844
-    const page=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile})
+    const page=await browser.newPage({locale:'de-DE',viewport:{width,height},isMobile:mobile,hasTouch:mobile})
     await page.addInitScript(enterGameOnLoad)
     const errors=[]
     page.on('pageerror',error=>errors.push(error.message))

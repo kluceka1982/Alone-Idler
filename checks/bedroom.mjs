@@ -105,7 +105,7 @@ try {
   browser = await chromium.launch({channel:'chrome'})
   for (const [width,height] of [[1280,800],[320,568],[844,390]]) {
     const mobile = width < 900
-    const page = await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile})
+    const page = await browser.newPage({locale:'de-DE',viewport:{width,height},isMobile:mobile,hasTouch:mobile})
     await page.addInitScript(enterGameOnLoad)
     page.setDefaultTimeout(5000)
     const errors = []
@@ -248,7 +248,7 @@ try {
     console.log('OK',width,height,'bedroom, crafting, sleep, audio, reload, console')
     await page.close()
   }
-  const silent=await browser.newPage()
+  const silent=await browser.newPage({locale:'de-DE'})
   await silent.addInitScript(enterGameOnLoad)
   const errors=[]
   silent.on('pageerror',e=>errors.push(e.message))

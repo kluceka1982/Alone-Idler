@@ -11,7 +11,9 @@
 
 ## Deine erste Wache
 
-Wähle auf dem Startbildschirm **Neues Spiel** oder kehre mit **Weiterspielen** zu deiner letzten Wache zurück. Gibt es schon einen Spielstand, fragt Alone vor dem Ersetzen nach. Unter **Optionen** stellst du Ton, Animationen und Grafik ein.
+Wähle auf dem Startbildschirm **Neues Spiel** oder kehre mit **Weiterspielen** zu deiner letzten Wache zurück. Gibt es schon einen Spielstand, fragt Alone vor dem Ersetzen nach. Unter **Optionen** stellst du Sprache, Ton, Animationen und Grafik ein.
+
+Bei deutscher Browsersprache startet Alone auf Deutsch, sonst auf Englisch. Unter **Optionen → Sprache** oder **Spielmenü → Einstellungen → Sprache** kannst du Deutsch, English oder die automatische Auswahl wählen. Die Wahl bleibt in diesem Browser gespeichert und ist unabhängig vom Spielstand.
 
 Wähle **Holz sammeln** oder **Fischen**. Der Wärter wiederholt die Aufgabe, bis du ihn stoppst, die Arbeit wechselst oder das Lager voll ist. Solange das Leuchtfeuer brennt, verdienst du Münzen. Mit **Lampe warten** bringst du es wieder auf volle Leuchtkraft.
 
@@ -81,11 +83,17 @@ npm run dev
 
 Öffne die von Vite angezeigte Adresse im Browser. Mit `npm test` startest du die Tests. Für eine lokale Vorschau der fertigen Website führe zuerst `npm run build` und dann `npm run preview` aus.
 
+## Übersetzungen
+
+Schreibe Spieltexte weiterhin auf Deutsch. Beim Entwickeln und Bauen erkennt das [Vite-Plugin](translation/plugin.js) Texte in `index.html` und in JavaScript unter `src/`. Für neue Texte verwendet es lokal Bergamot mit Mozillas Deutsch-Englisch-Modell. Das Modell bleibt auf dem Build-Rechner. Für Korrekturen trägst du den deutschen Wortlaut und die englische Übersetzung in [en.json](translation/en.json) ein.
+
+Verwende für technische Schlüssel englische Bezeichner in Kleinbuchstaben oder camelCase. Schreibe neue Beschriftungen mit großem Anfangsbuchstaben und möglichst ganze Sätze. Prüfe bei zusammengesetzten Texten auch die englische Wortstellung mit `npm run check:language` und im Spiel.
+
 ## Versionshistorie
 
 | Versionen | Meilensteine |
 | --- | --- |
-| 0.30–0.38 | Startbildschirm, zwanzig Bauprojekte, parallele Fertigung, Aufgabenwechsel, Naturwunder, Bucht und Klippen, Kartenstube, Jahrgangsvergleich und zehn Kapitel |
+| 0.30–0.39 | Deutsch und Englisch mit automatischer Sprachwahl, Startbildschirm, zwanzig Bauprojekte, parallele Fertigung, Aufgabenwechsel, Naturwunder, Bucht und Klippen, Kartenstube, Jahrgangsvergleich und zehn Kapitel |
 | 0.26–0.29 | Gemeinsame Geschichten, sechs neue Freizeitorte, Diorama mit Kamerawahl, einstellbarer Inselalltag, gemeinsame Zeit und manuelle Pause |
 | 0.21–0.25 | Freie Stunden, Möbel, Gewohnheiten und Spuren von Wärter und Katze, Nebelbänke und Winterfronten |
 | 0.12–0.20 | Küstenstürme, Schnee, Jahreszeiten, Inselwunder, Lagerfeuer, Schlafzimmer mit Nachtmodus und Inselkalender |

@@ -211,6 +211,14 @@
             <button type="button" role="tab" id="help-tab" aria-controls="help" aria-selected="false" tabindex="-1">Spielhilfe</button>
           </div>
           <section id="preferences" role="tabpanel" aria-labelledby="preferences-tab">
+            <label class="art-choice">Sprache
+              <select id="language" autocomplete="off">
+                <option value="auto">Automatisch</option>
+                <option value="de" lang="de" translate="no">Deutsch</option>
+                <option value="en" lang="en" translate="no">English</option>
+              </select>
+            </label>
+            <p id="language-error" hidden role="alert">Speichern fehlgeschlagen. Die Sprache bleibt unverändert.</p>
             <label><input id="audio" type="checkbox"> Musik und Geräusche</label>
             <div class="volumes">
               <p id="muted-hint">Schalte „Musik und Geräusche“ ein, um die Lautstärke beim Einstellen zu hören.</p>

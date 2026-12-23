@@ -1,4 +1,5 @@
 .starting > :not(#start-screen, dialog) { display: none }
+.start-actions:has(#new-game:disabled) { visibility: hidden }
 #start-screen {
   position: relative;
   isolation: isolate;

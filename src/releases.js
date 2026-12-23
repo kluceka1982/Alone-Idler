@@ -1,6 +1,21 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.39.2',
+    title: 'Ein Zettel an der Werkbank',
+    story: 'Auf dem Zettel an der Werkbank steht nun auch auf Englisch, was ich mir für morgen vorgenommen habe. Beim Blättern im Archiv habe ich unter „Coastal sketches“ meine alten Zeichnungen von der Küste wiedergefunden.',
+  },
+  {
+    version: '0.39.1',
+    title: 'Eine Zeile am Fenster',
+    story: 'Heute Abend habe ich mir am Fenster die englischen Seiten meines Logbuchs leise vorgelesen. An einer Zeile über den Steg bin ich hängen geblieben. Ich habe sie noch einmal geschrieben, so wie ich es einem Gast am Tisch erzählen würde.',
+  },
+  {
+    version: '0.39.0',
+    title: 'Zwei Worte für das Meer',
+    story: 'Am Rand der alten Seekarte habe ich heute neben „Meer“ das englische Wort „sea“ entdeckt. Nun kann ich meine ganze Wache auch auf Englisch erzählen.',
+  },
+  {
     version: '0.38.17',
     title: 'Der erste Blick zurück',
     story: 'Als ich die Insel wiedersah, lag der Schnee meiner letzten Wache noch auf dem Dach. Einen Augenblick lang sah ich zu, wie das Licht des Turms über die Wellen strich.',

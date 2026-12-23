@@ -22,7 +22,7 @@ let browser
 try {
   browser=await chromium.launch({channel:'chrome'})
   for(const [width,height] of [[1440,900],[320,568]]) {
-    const page=await browser.newPage({viewport:{width,height},isMobile:width<500,hasTouch:width<500})
+    const page=await browser.newPage({locale:'de-DE',viewport:{width,height},isMobile:width<500,hasTouch:width<500})
     page.setDefaultTimeout(7000)
     await page.addInitScript(enterGameOnLoad)
     await page.addInitScript(s=>{

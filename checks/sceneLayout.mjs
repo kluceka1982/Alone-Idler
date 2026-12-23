@@ -46,7 +46,7 @@ try {
   browser=await chromium.launch({channel:'chrome'})
   for(const [width,height] of [[480,320],[360,480],[412,480],[568,320],[320,568],[844,390],[390,844],[1280,800]]) {
     const mobile=width<1000
-    const page=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile})
+    const page=await browser.newPage({locale:'de-DE',viewport:{width,height},isMobile:mobile,hasTouch:mobile})
     await page.addInitScript(enterGameOnLoad)
     page.setDefaultTimeout(10000)
     const errors=[]

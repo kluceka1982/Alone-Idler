@@ -66,7 +66,7 @@ await server.listen()
 let browser
 
 async function open(width,height,mobile) {
-  const context = await browser.newContext({ viewport: {width,height}, isMobile: mobile, hasTouch: mobile,
+  const context = await browser.newContext({locale:'de-DE', viewport: {width,height}, isMobile: mobile, hasTouch: mobile,
     deviceScaleFactor: mobile ? 3 : 1 })
   const page = await context.newPage()
   const errors = []

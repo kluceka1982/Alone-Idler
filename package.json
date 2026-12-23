@@ -2,13 +2,14 @@
   "name": "alone",
   "private": true,
   "type": "module",
-  "version": "0.38.17",
+  "version": "0.39.2",
   "scripts": {
     "dev": "vite",
     "build": "vite build --base=./",
     "preview": "vite preview",
     "test": "node --test",
     "check:start": "node checks/start.mjs",
+    "check:language": "node checks/language.mjs",
     "check:construction": "node checks/construction.mjs",
     "check:bay": "node checks/bay.mjs",
     "check:years": "node checks/years.mjs",
@@ -40,7 +41,11 @@
     "pixi.js": "^8.23.0"
   },
   "devDependencies": {
+    "@anylang/bergamot-wasm": "0.0.3",
+    "@langle/mt-de-en": "2026.1125.0",
+    "parse5": "8.1.1",
     "playwright-core": "^1.66.0",
+    "rollup": "4.71.1",
     "vite": "^7.3.8"
   }
 }

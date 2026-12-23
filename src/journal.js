@@ -17,16 +17,16 @@ import { archiveMatcher } from './archive.js'
 import { bayNotes } from './game/bay.js'
 import { cliffNotes } from './game/cliffs.js'
 
-const firstCatches={
-  Hering:'Im Wasser sah ich zunächst nur einen silbernen Streifen. Erst als ich den Hering über die Bohlen hob, konnte ich den dunklen Rücken und die feinen Schuppen an den Seiten unterscheiden.',
-  Flunder:'Ich meinte schon, der Haken säße am Grund fest. Dann gab die Leine nach, und eine Flunder kam breit und flach durch das Wasser nach oben.',
-  Makrele:'Die dunklen Streifen auf dem Rücken meiner ersten Makrele hätte ich gern abgezeichnet. Bei jeder Wendung schimmerte die Haut dazwischen in einem anderen Blau.',
-  Hornhecht:'Den langen, schmalen Schnabel des Hornhechts sah ich zuerst aus dem Wasser ragen. Ich musste mich weit über die Kante des Stegs beugen, um die Leine kurz genug zu fassen.',
-  Dorsch:'Als ich den Haken löste, strich mir der kleine Bartfaden am Kinn des Dorsches über den Finger. Das hat so gekitzelt, dass mir der Fisch beinahe wieder entglitten wäre.',
-  Scholle:'Auf dem braunen Rücken der Scholle sitzen lauter kleine rötliche Flecken. Im Wasser hatte ich sie kaum ausmachen können. Auf den grauen Bohlen fielen sie mir sofort ins Auge.',
-  Wittling:'Der Wittling hat die Leine mit lauter kurzen Rucken in Bewegung gehalten. Eine ganze Weile tanzte der Korken auf der Stelle, ehe er endlich unterging.',
-  Steinbutt:'Als der Steinbutt flach vor mir lag, habe ich mit der Hand nachgemessen. Er war beinahe so breit wie lang. Über die raue Haut bin ich nur ganz vorsichtig gestrichen.',
-}
+const firstCatches=[
+  'Im Wasser sah ich zunächst nur einen silbernen Streifen. Erst als ich den Hering über die Bohlen hob, konnte ich den dunklen Rücken und die feinen Schuppen an den Seiten unterscheiden.',
+  'Ich meinte schon, der Haken säße am Grund fest. Dann gab die Leine nach, und eine Flunder kam breit und flach durch das Wasser nach oben.',
+  'Die dunklen Streifen auf dem Rücken meiner ersten Makrele hätte ich gern abgezeichnet. Bei jeder Wendung schimmerte die Haut dazwischen in einem anderen Blau.',
+  'Den langen, schmalen Schnabel des Hornhechts sah ich zuerst aus dem Wasser ragen. Ich musste mich weit über die Kante des Stegs beugen, um die Leine kurz genug zu fassen.',
+  'Als ich den Haken löste, strich mir der kleine Bartfaden am Kinn des Dorsches über den Finger. Das hat so gekitzelt, dass mir der Fisch beinahe wieder entglitten wäre.',
+  'Auf dem braunen Rücken der Scholle sitzen lauter kleine rötliche Flecken. Im Wasser hatte ich sie kaum ausmachen können. Auf den grauen Bohlen fielen sie mir sofort ins Auge.',
+  'Der Wittling hat die Leine mit lauter kurzen Rucken in Bewegung gehalten. Eine ganze Weile tanzte der Korken auf der Stelle, ehe er endlich unterging.',
+  'Als der Steinbutt flach vor mir lag, habe ich mit der Hand nachgemessen. Er war beinahe so breit wie lang. Über die raue Haut bin ich nur ganz vorsichtig gestrichen.',
+]
 
 const entries={
   chartroom:['Die erste Rolle','Ich habe die Karte an den vier Ecken mit Messinggewichten beschwert. Jetzt reicht das Fensterlicht von einer Küste bis zur anderen.'],
@@ -53,7 +53,7 @@ const entries={
   lamp:['Ein warmer Schimmer','Den Fuß der kleinen Lampe habe ich so lange poliert, bis sich die Flamme der Kerze im Messing spiegelte.'],
   picture:['Der schmale Rahmen','Auf meinem Küstenbild ziehen zwei Möwen ihre Kreise. Eine davon wäre beinahe unter dem Rahmen verschwunden. Ich habe ihn noch einmal schmaler gehobelt.'],
   nightstand:['Zwei Schubladen','Der Nachttisch ist fertig. Mit einem Rest Kerzenwachs habe ich die Leisten eingerieben, und nun gleiten beide Schubladen fast lautlos auf.'],
-  ...Object.fromEntries(species.map((name,i)=>[fishKey(i),[name,firstCatches[name],'Fische','Fischersteg',name]])),
+  ...Object.fromEntries(species.map((name,i)=>[fishKey(i),[name,firstCatches[i],'Fische','Fischersteg',name]])),
   shelter:['Unter dem Dach','Vorhin habe ich die letzten Scheite unter das neue Dach am Waldweg geschoben. Eines war zu lang. Jetzt liegt es quer vor den anderen und hält sie an ihrem Platz.'],
   rack:['Silberne Reihe','Die Fische hängen zum Trocknen am Steg. Wenn der Wind vom Land her weht, drehen sie mir alle auf einmal ihre silberne Seite zu.'],
   barrel:['Unter der Traufe','Ich habe das Fass so lange hin und her gerückt, bis die Rinne genau über der Öffnung endete. Jetzt fehlt mir nur noch ein ordentlicher Schauer.'],

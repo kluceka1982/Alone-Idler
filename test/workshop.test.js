@@ -5,7 +5,7 @@ import { yearEnd, yearOf, DAY } from '../src/game/calendar.js'
 import { newGame, exportProgress, importProgress } from '../src/game/state.js'
 import { advance, OFFLINE_LIMIT, selectTask } from '../src/game/rules.js'
 import { HOUR, provision } from '../src/game/supplies.js'
-import { craft, furniture, furnish, recipes, selectPlan, startPlan, volumeYears } from '../src/game/workshop.js'
+import { craft, furniture, furnish, planTitle, recipes, selectPlan, startPlan, volumeYears } from '../src/game/workshop.js'
 
 const backup = s => importProgress(exportProgress(s,false),false)
 const stocked = () => ({
@@ -147,6 +147,18 @@ test('darkness and a full store halt the corresponding goals', () => {
   assert.equal(s.workshop.plans[1].progress,1)
 })
 
+test('default goals follow the game language while explicit names survive a backup', () => {
+  const s = ready()
+  assert.ok(startPlan(s,'wood',10000))
+  assert.ok(startPlan(s,'fish',5000,'Fishing'))
+  const [wood,fish] = backup(s).workshop.plans
+  assert.equal(wood.defaultTitle,true)
+  assert.equal(planTitle({...wood,title:'Gather wood'}),'Holz sammeln')
+  assert.equal(planTitle(fish),'Fishing')
+  assert.equal(planTitle({kind:'fish',title:'Fishing'}),'Fischen')
+  assert.equal(planTitle({kind:'lit',title:'Fishing'}),'Fishing')
+})
+
 test('broken workshop backups and invalid goals are rejected', () => {
   const s = ready()
   for (const args of [['wood',0,'Test'],['fish',Infinity,'Test'],['lit',8,' '],['ships',20,'x'.repeat(49)],['toString',8,'Test']]) {
@@ -157,7 +169,8 @@ test('broken workshop backups and invalid goals are rejected', () => {
   const w = s.workshop
   for (const patch of [{pieces:{rug:1}}, {pieces:{fake:true}}, {bound:[1,1]}, {bound:[11]}, {bound:[]},
     {years:{11:{lit:10001,wood:0,fish:0,ships:0}}}, {active:1}, {plans:[null]},
-    {plans:[{...w.plans[0],progress:1}]}, {plans:[{...w.plans[0],title:1}]}]) {
+    {plans:[{...w.plans[0],progress:1}]}, {plans:[{...w.plans[0],title:1}]},
+    {plans:[{...w.plans[0],defaultTitle:'no'}]}]) {
     assert.equal(backup({...s,workshop:{...w,...patch}}),null)
   }
 })

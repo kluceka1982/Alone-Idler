@@ -816,7 +816,7 @@ try {
   const hashes={}
   for(const [name,width,height] of sizes) {
     const mobile=name!=='desktop'
-    const page=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:mobile?3:1})
+    const page=await browser.newPage({locale:'de-DE',viewport:{width,height},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:mobile?3:1})
     await page.addInitScript(enterGameOnLoad)
     const errors=[]
     page.on('pageerror',err=>errors.push(err.message))

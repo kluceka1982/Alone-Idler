@@ -1,4 +1,5 @@
 import { archX, windowScale } from './art/anchors.js'
+import { actionLabel } from './language.js'
 import { door, LAMP_Y } from './art/anchors.js'
 import { glyph } from './art/icons.js'
 import { feedingAt } from './art/gulls.js'
@@ -217,14 +218,14 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
         button.className='spot'
         button.dataset.discovery=key
         button.title=title
-        button.setAttribute('aria-label',title+' untersuchen')
+        button.setAttribute('aria-label',actionLabel(title,'untersuchen'))
         discoveries.set(key,button)
         const parent=room==='coast'?world:room==='study'?$('entry'):room==='chartroom'?$('chartroom'):view
         if(room!=='coast') {
           button.dataset.storyRoom=room
           button.setAttribute('aria-controls','logbook')
           button.setAttribute('aria-haspopup','dialog')
-          button.setAttribute('aria-label',title+' im Tagebuch untersuchen')
+          button.setAttribute('aria-label',actionLabel(title,'im Tagebuch untersuchen'))
         }
         parent.append(button)
       }

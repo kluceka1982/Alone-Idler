@@ -24,7 +24,7 @@ await server.listen()
 let browser
 const errors=[]
 async function open(width,height) {
-  const page=await browser.newPage({viewport:{width,height},isMobile:width<500,hasTouch:width<500})
+  const page=await browser.newPage({locale:'de-DE',viewport:{width,height},isMobile:width<500,hasTouch:width<500})
   await page.addInitScript(enterGameOnLoad)
   page.on('pageerror',err=>{errors.push(err.message); console.error(err)})
   await page.addInitScript(({game,hour})=>{

@@ -58,7 +58,7 @@ try {
   const results = { chrome: browser.version() }
   for (const [name,width,height] of [['desktop',1440,900],['mobile',390,844]]) {
     const mobile = name === 'mobile'
-    const page = await browser.newPage({ viewport: {width,height}, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: mobile ? 3 : 1 })
+    const page = await browser.newPage({locale:'de-DE', viewport: {width,height}, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: mobile ? 3 : 1 })
     await page.addInitScript(enterGameOnLoad)
     page.on('pageerror', console.error)
     await page.addInitScript(data => {

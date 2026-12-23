@@ -11,6 +11,20 @@ export const goals = {
   ships: { label: 'Schiffe empfangen', unit: 'Ankünfte', min: 20 },
 }
 
+// Older saves only stored the displayed title. Match historical defaults
+// by activity, keeping all other names exactly as the player wrote them.
+const legacyGoalKinds = {
+  'Holz sammeln':'wood', 'Gather wood':'wood',
+  'Fischen':'fish', 'Fishing':'fish',
+  'Leuchtfeuer hüten':'lit', 'Tend the beacon':'lit',
+  'Schiffe empfangen':'ships', 'Welcome ships':'ships',
+}
+
+export function planTitle(plan) {
+  const useDefault = plan.defaultTitle ?? (legacyGoalKinds[plan.title] === plan.kind)
+  return useDefault ? goals[plan.kind].label : plan.title
+}
+
 // Earlier watches have dated notes, but no production records. Keep those
 // years available without inventing totals for the time before the bench.
 export function volumeYears(state) {
@@ -60,10 +74,12 @@ function validGoal(state, kind, amount, title) {
 
 export function startPlan(state, kind, amount, title) {
   const w = state.workshop
+  const defaultTitle = title === undefined
+  if (defaultTitle) title = goals[kind]?.label
   if (!w?.bound.length || !validGoal(state,kind,amount,title) ||
       w.plans.some(p => p.kind === kind && p.finished === null)) return false
   w.active = w.plans.length
-  w.plans.push({ kind, amount, title: title.trim(), progress: 0, started: state.elapsed, finished: null })
+  w.plans.push({ kind, amount, title: title.trim(), defaultTitle, progress: 0, started: state.elapsed, finished: null })
   return true
 }
 
@@ -127,6 +143,7 @@ export function validWorkshop(state) {
   const open = new Set()
   for (const p of w.plans) {
     if (!object(p) || !validGoal(state,p.kind,p.amount,p.title) || !date(p.started) ||
+        (p.defaultTitle !== undefined && typeof p.defaultTitle !== 'boolean') ||
         p.started < yearEnd(w.bound[0]) || !count(p.progress) || open.has(p.kind)) return false
     if (p.finished === null) {
       if (p.progress >= target(p)) return false

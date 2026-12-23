@@ -13,7 +13,7 @@ let browser
 try {
   browser=await chromium.launch({channel:'chrome'})
   for(const [width,height] of [[1280,800],[320,568]]) {
-    const page=await browser.newPage({viewport:{width,height},isMobile:width<500,hasTouch:width<500})
+    const page=await browser.newPage({locale:'de-DE',viewport:{width,height},isMobile:width<500,hasTouch:width<500})
     await page.addInitScript(enterGameOnLoad)
     const errors=[]
     page.on('pageerror',e=>{errors.push(e.message); if(errors.length<3) console.error(e.message)})

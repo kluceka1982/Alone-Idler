@@ -1,3 +1,4 @@
+import { english, locale } from './language.js'
 import { buildingPlot } from './game/construction.js'
 import { MAX_STORE, oilCapacity, plots, supplies } from './game/supplies.js'
 import { exportProgress, importProgress } from './game/state.js'
@@ -29,7 +30,7 @@ export function setupMenu(state, actions) {
   }
   showTime()
   const tabs = [...document.querySelectorAll('#guide [role=tab]')]
-  const timeFormat = new Intl.DateTimeFormat('de-DE', { timeStyle:'medium' })
+  const timeFormat = new Intl.DateTimeFormat(locale, { timeStyle:'medium' })
   const levels = Object.entries(upgrades).map(([key, upgrade]) => {
     const label = document.createElement('dt')
     label.textContent = upgrade.name
@@ -46,7 +47,8 @@ export function setupMenu(state, actions) {
       state.plot ? supplies[plots[state.plot-1]].name : 'Unbebaut'
     const { lastSuccess, failed } = actions.storage
     const age = Math.max(0, Math.floor((Date.now() - lastSuccess) / 1000))
-    const relative = age === 0 ? 'gerade eben' : age < 60 ? 'vor ' + age + ' s' : 'vor ' + Math.floor(age / 60) + ' min'
+    const elapsed = age < 60 ? age + ' s' : Math.floor(age / 60) + ' min'
+    const relative = age === 0 ? 'gerade eben' : english ? elapsed + ' ago' : 'vor ' + elapsed
     $('#last-save').textContent = lastSuccess === null ? 'Seit dem Öffnen noch nicht gespeichert' :
       timeFormat.format(lastSuccess) + ' Uhr · ' + relative
     $('#storage').classList.toggle('failed', failed)
@@ -129,7 +131,7 @@ export function setupMenu(state, actions) {
 export function confirmReplacement(trial, replace, imported) {
   const confirm = $('#confirm-save')
   const slot = trial ? 'Probewache' : 'Wache'
-  $('#confirm-title').textContent = imported ? 'Sicherung laden?' : 'Neue ' + slot + ' beginnen?'
+  $('#confirm-title').textContent = imported ? 'Sicherung laden?' : 'Neue ' + slot + (english ? '?' : ' beginnen?')
   $('#confirm-text').textContent = imported ?
     'Wenn du die Sicherung lädst, ersetzt sie den gesamten Spielstand deiner aktuellen ' + slot + '.' :
     'Alle Vorräte, Ausbauten, Entdeckungen und Tagebucheinträge deiner aktuellen ' + slot + ' gehen dauerhaft verloren.'

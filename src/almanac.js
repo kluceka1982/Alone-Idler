@@ -1,4 +1,5 @@
 import { sketch } from './art/charts.js'
+import { actionLabel } from './language.js'
 import { calendar, clock, fishKey, moons, nextWindow, seasons, species, tides } from './game/calendar.js'
 import { nextStep, available, observationTime, firstWindow, stepStart, patterns, plants, bayOpening, followUpDelay } from './game/chapters.js'
 import { capacity } from './game/supplies.js'
@@ -132,7 +133,7 @@ export function catchBook(state, firstCatches) {
       ' · <span class="hours">' + (i%2 ? '01–13 Uhr' : '13–01 Uhr') + '</span><small>' + when + '</small>'
     const style = ' class="species' + (i === c.fish ? ' biting' : '') + '"'
     html += found === undefined ? '<div' + style + '>' + row + '</div>' :
-      '<details data-entry="' + fishKey(i) + '" id="first-' + i + '"' + style + '><summary>' + row + '</summary><p>' + firstCatches[name] + '</p></details>'
+      '<details data-entry="' + fishKey(i) + '" id="first-' + i + '"' + style + '><summary>' + row + '</summary><p>' + firstCatches[i] + '</p></details>'
   }
   return html
 }
@@ -250,7 +251,7 @@ export function chapterHint(state, inside, bay=false, cliffs=false, room) {
         stars('ladder') + 'Kiel' + stars('keel') + '</details>'
       if (step.key==='boatChart') html+=drawing('boatPrint')+'<details id="compare-boat"><summary>Die alte Küstenzeichnung danebenlegen</summary>'+drawing('ruins')+'</details>'
       if (step.other) html += button('retry',step.other[0])
-      html += button(step.key, step.key === 'herb' ? plants[calendar(state.elapsed).season] + ' pressen' : step.label)
+      html += button(step.key, step.key === 'herb' ? actionLabel(plants[calendar(state.elapsed).season], 'pressen') : step.label)
       if (step.other?.[1]) html += button('retry',step.other[1])
       if (step.other) html += '<p id="attempt" role="status"></p>'
     }

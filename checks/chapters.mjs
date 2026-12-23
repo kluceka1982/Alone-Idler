@@ -87,7 +87,7 @@ try {
   browser=await chromium.launch({channel:'chrome'})
   for (const [width,height] of [[1440,900],[320,568]]) {
     const mobile=width<500
-    const options={viewport:{width,height},isMobile:mobile,hasTouch:mobile}
+    const options={locale:'de-DE',viewport:{width,height},isMobile:mobile,hasTouch:mobile}
     await checkDiscoveries(browser,options)
     const page=await browser.newPage(options)
     page.setDefaultTimeout(12000)

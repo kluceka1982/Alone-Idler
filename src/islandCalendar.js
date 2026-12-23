@@ -1,4 +1,5 @@
 import { glyph } from './art/icons.js'
+import { english } from './language.js'
 import { calendar, clock, DAY, DAYS_PER_SEASON, moons, nextWindow, seasons, yearEnd, yearOf } from './game/calendar.js'
 
 const seasonIcons = ['sprout', 'sun', 'leaf', 'snowflake']
@@ -56,7 +57,7 @@ export function setupCalendar(state) {
     const season = seasons[time.season]
     button.innerHTML = `<span>${glyph(time.sun ? 'sun' : 'moon')}Tag ${time.day} <i></i> ${time.time}</span> ` +
       `<span>${glyph('calendar')}${season}</span>`
-    button.setAttribute('aria-label', `Tag ${time.day}, ${time.time} Uhr, ${season} – Inselkalender öffnen`)
+    button.setAttribute('aria-label', `Tag ${time.day}, ${time.time}${english ? ',' : ' Uhr,'} ${season} – Inselkalender öffnen`)
     if (dayChanged && dialog.open) render(viewedYear)
   }
 }

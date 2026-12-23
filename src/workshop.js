@@ -1,17 +1,18 @@
+import { actionLabel, english, locale } from './language.js'
 import { DAYS_PER_YEAR, yearOf } from './game/calendar.js'
 import { HOUR, MAX_STORE } from './game/supplies.js'
-import { recipes, furniture, outdoor, bedroomPieces, canCraft, craft, furnish, volumeYears, goals, startPlan, selectPlan, target } from './game/workshop.js'
+import { recipes, furniture, outdoor, bedroomPieces, canCraft, craft, furnish, volumeYears, goals, planTitle, startPlan, selectPlan, target } from './game/workshop.js'
 import { buildQuote, buildings, crafting, reserveBuild } from './game/construction.js'
 import { stamp } from './almanac.js'
 import { glyph, icon } from './art/icons.js'
 import { furnishingIcon } from './art/furnishings.js'
 
-const number = n => n.toLocaleString('de-DE')
+const number = n => n.toLocaleString(locale)
 const $ = id => document.getElementById(id)
 const tabs = ['room','bedroom','years','plans']
 
 export function yearLabel(year) {
-  return 'Jahr ' + year + ' · Tag ' + ((year-1)*DAYS_PER_YEAR+1) + '–' + year*DAYS_PER_YEAR
+  return 'Jahr ' + year + (english ? ' · Tage ' : ' · Tag ') + ((year-1)*DAYS_PER_YEAR+1) + '–' + year*DAYS_PER_YEAR
 }
 
 const headings=['Holz gesammelt','Fisch geangelt','Leuchtfeuer','Ankünfte']
@@ -43,7 +44,7 @@ export function yearTable(w,years) {
 
 function planName(plan) {
   const name = document.createElement('span')
-  name.textContent = plan.title
+  name.textContent = planTitle(plan)
   return name.innerHTML
 }
 
@@ -66,7 +67,7 @@ export function createWorkshop(state,actions,prices,readVolume,timerText) {
   $('bench').onclick = () => open()
 
   function purchase(key,label) {
-    const name = key==='bench' || key==='binding' ? label : recipes[key].name + ' herstellen'
+    const name = key==='bench' || key==='binding' ? label : actionLabel(recipes[key].name, 'herstellen')
     const time=recipes[key].duration
     return (time?'<small>'+timerText(time,true)+'</small>':'')+
       '<div class="offer"><span class="details"></span><button data-label="'+label+'" data-name="'+name+'" data-buy="'+key+'">'+label+'</button></div>'
@@ -82,7 +83,7 @@ export function createWorkshop(state,actions,prices,readVolume,timerText) {
         const shown = w.pieces[key]?.shown
         return '<article>' + furnishingIcon(key) + '<h3>' + recipes[key].name + '</h3>' +
           (shown === undefined ? purchase(key,'Herstellen') :
-            '<button data-piece="' + key + '" aria-label="' + recipes[key].name + (shown ? ' wegräumen' : ' aufstellen') +
+            '<button data-piece="' + key + '" aria-label="' + actionLabel(recipes[key].name, shown ? 'wegräumen' : 'aufstellen') +
             '">' + (shown ? 'Wegräumen' : 'Aufstellen') + '</button>') + '</article>'
       }).join('') + '<button class="visit">Zur Wärterstube</button>'
   }
@@ -158,7 +159,7 @@ export function createWorkshop(state,actions,prices,readVolume,timerText) {
       $('plan').onsubmit = e => {
         e.preventDefault()
         const kind = $('kind').value
-        if (actions.workshop(startPlan,kind,$('amount').valueAsNumber,$('title').value.trim() || goals[kind].label)) {
+        if (actions.workshop(startPlan,kind,$('amount').valueAsNumber,$('title').value.trim() || undefined)) {
           render('plans','Vorhaben begonnen.')
           body.querySelector('[data-plan="' + w.active + '"]').focus()
         }

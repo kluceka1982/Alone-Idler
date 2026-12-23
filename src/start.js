@@ -1,4 +1,5 @@
 import './start.css'
+import { setupLanguage } from './language.js'
 import { glyph } from './art/icons.js'
 import { startCoast } from './art/startCoast.js'
 import { clock, seasons } from './game/calendar.js'
@@ -61,7 +62,10 @@ export function startScreen(audio) {
   const initial = readSlot()
   const settings = initial.state ?? newGame(Date.now())
   settings.motion ??= !matchMedia('(prefers-reduced-motion: reduce)').matches
-  const changes = {}
+  const changes = history.state?.startPreferences ?? {}
+  if (history.state?.startPreferences) history.replaceState(null, '')
+  Object.assign(settings, changes)
+  setupLanguage(() => ({ startPreferences:changes }))
   // Only carry settings across. Re-read progress at the time of the click
   // in case another tab has saved a more recent watch.
   const restoreAudio = setupPreferences(settings, {
