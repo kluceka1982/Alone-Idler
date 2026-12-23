@@ -19,7 +19,7 @@ export function viewport(width, height, pier = 0) {
 
 export function createSceneFrame(initialTime = 0) {
   const camera = createCamera()
-  let time = initialTime, driftTime = 0
+  let time = initialTime, driftTime = 0, sleepTime = 0
 
   function step(deltaMS, view, state) {
     // Movement pauses independently of the clock driving daylight and showers.
@@ -28,8 +28,13 @@ export function createSceneFrame(initialTime = 0) {
     const motion = state.motion && !sleeping
     const weather = coastalWeather(state.elapsed,motion,state.lightning,date)
     const { clouds,fog,rain,snow,wind } = weather
+    // Breathing keeps real time while the rest of the night scene slows down.
+    if (!sleeping) sleepTime = 0
     if (state.motion) {
-      if (sleeping) deltaMS *= 0.22
+      if (sleeping) {
+        sleepTime += deltaMS / 1000
+        deltaMS *= 0.22
+      }
       time += deltaMS / 1000
       driftTime += deltaMS / 1000 * (0.32+2.2*wind)
     }
@@ -53,7 +58,7 @@ export function createSceneFrame(initialTime = 0) {
     return {
       fogBell:state.built?.fogBell===undefined?null:state.journal?.mistShip===undefined?'fogBell':'answer',
       seasonal, elapsed:state.elapsed, wonder:wonderAt(state.elapsed,state.wonderReplay), lightning:!sleeping && state.lightning!==false,
-      ...weather, lowFog, fire:state.campfire>0 && !rain, motion, sleeping, time, driftTime, hour, date, sky, light, shift, x, y,
+      ...weather, lowFog, fire:state.campfire>0 && !rain, motion, sleeping, sleepTime, time, driftTime, hour, date, sky, light, shift, x, y,
       tintAlpha: night + (0.65-night)*(0.12*clouds+rain*0.52+snow*0.17),
       landX: x-view.layout.originX, landY: y-view.layout.originY,
       lampX: x+LAMP_X, lampY: y+LAMP_Y,

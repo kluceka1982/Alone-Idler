@@ -122,7 +122,9 @@ async function checkStories() {
         cover:story.frame.snowCover,heat:story.frame.seasonal.heat,crickets:story.frame.seasonal.crickets}))
     }
     const pipe=await sample('pipe',{start:990,cat:'bench',key:'benchPipe',ms:116000})
-    assert.ok(pipe.pose.ember<1 && pipe.cat.action==='sleep' && pipe.cat.makeRoom===3)
+    assert.ok(pipe.pose.ember<1)
+    assert.equal(pipe.cat.action,'sleep')
+    assert.equal(pipe.cat.makeRoom,8)
     assert.equal((await sample(null,{ms:4000})).key,'bench')
     const camp=await sample('camp',{start:990,cat:'camp',fire:true,ms:4100})
     assert.ok(camp.pose.stretch===1 && camp.cat.action==='sleep')

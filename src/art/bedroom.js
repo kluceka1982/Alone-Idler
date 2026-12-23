@@ -7,7 +7,7 @@ import { bedroomWall, candle } from './bedroomWall.js'
 import { hearth, firelight, yarnBall } from './hearth.js'
 import { bedroomPieces } from '../game/workshop.js'
 import { bedDetail } from './bedDetail.js'
-import { inset, roomActor, roomArt } from './roomArt.js'
+import { inset, roomActor, roomArt, roomGrid } from './roomArt.js'
 import { roomPose } from './roomKeeper.js'
 import { mothAt, drawMoth } from './seasons.js'
 import { drawBedroomKeeper, openBook } from './bedroomKeeper.js'
@@ -39,10 +39,8 @@ export function bedroomLayout(w,h) {
     rockX:bed+107*scale,basketX:bed+24*scale,basketY:seat+21*scale,runnerX:chair+53*scale}
 }
 
-function cot(p,x,y,sleeping) {
-  const {rect,poly,oval,line,ctx}=p
-  ctx.save()
-  ctx.translate(x*(p.density??1),y*(p.density??1))
+function cot(p,sleeping) {
+  const {rect,poly,oval,line}=p
   oval('#0d0e1aa6',77,0,85,9)
   // Turned posts, pine rails and a down pillow.
   for(const a of [0,143]) {
@@ -109,7 +107,6 @@ function cot(p,x,y,sleeping) {
     oval('#f3b179',56,top+5,5,3)
     rect('#ffd69a',54,top+3,4)
   }
-  ctx.restore()
 }
 
 function runner({rect,line,poly,density},x,y,radius) {
@@ -261,7 +258,7 @@ function furniture(p,l,shown,sleeping) {
     oval('#110d1f99',-23,1,23,4)
     nightstand(p,-24,1)
   }
-  cot(p,0,0,sleeping)
+  if(!sleeping) cot(p,false)
   if(shown.lamp) {
     const base=shown.nightstand ? -30 : 0
     bedsideLamp(p,-24,base)
@@ -272,27 +269,93 @@ function furniture(p,l,shown,sleeping) {
       ctx.globalCompositeOperation='source-over'
     }
   }
-  if(sleeping) {
-    for(const [a,b] of [[135,1],[146,5]]) {
-      oval('#0a0c1b9c',a-5,b,13,3)
-      rect(ink,a-6,b-18,12,18)
-      oval(ink,a-6,b-4,9,4)
-      rect('#593124',a-5,b-16,9,12)
-      rect('#945332',a-6,b-16,11,3)
-      rect('#d48644',a-6,b-16,10)
-      oval('#653426',a-7,b-5,7,3)
-      rect('#b66535',a-12,b-7,4)
-      rect('#33202b',a-14,b-3,18)
-      if(p.density===4) {
-        rect('#f6a857',a-5.5,b-15.5,10,.5)
-        rect('#3d2429',a+2.75,b-13,.75,9)
-        for(let i=0;i<5;i++) rect('#eab174',a-11+2*i,b-3.75,1,.5)
-        p.line('#a9693e',a-6,b-8,a,b-5,.75)
-      }
-    }
-  }
   ctx.restore()
   hearth(p,l)
+}
+
+function boots(p) {
+  const {rect,oval}=p
+  for(const [a,b] of [[135,1],[146,5]]) {
+    oval('#0a0c1b9c',a-5,b,13,3)
+    rect(ink,a-6,b-18,12,18)
+    oval(ink,a-6,b-4,9,4)
+    rect('#593124',a-5,b-16,9,12)
+    rect('#945332',a-6,b-16,11,3)
+    rect('#d48644',a-6,b-16,10)
+    oval('#653426',a-7,b-5,7,3)
+    rect('#b66535',a-12,b-7,4)
+    rect('#33202b',a-14,b-3,18)
+    if(p.density===4) {
+      rect('#f6a857',a-5.5,b-15.5,10,.5)
+      rect('#3d2429',a+2.75,b-13,.75,9)
+      for(let i=0;i<5;i++) rect('#eab174',a-11+2*i,b-3.75,1,.5)
+      p.line('#a9693e',a-6,b-8,a,b-5,.75)
+    }
+  }
+}
+
+// A shorter intake of breath, then a slow release into the pillow.
+export function sleepBreath(seconds) {
+  const t=seconds%4.8
+  const phase=t<2?t/2:(4.8-t)/2.8
+  return .5-.5*Math.cos(Math.PI*phase)
+}
+
+function sleepingBed(layer,layout,local,sx,sy) {
+  const x=layout.bed-10,y=layout.floor-Math.ceil(71*sy)
+  const w=Math.ceil(164*sx)+12,h=layout.floor-y+Math.ceil(11*sy)
+  const select=weatherLayer(layer,surface(174,82),()=>surface(4*w,4*h))
+  return (sleeping,fine,seconds)=>{
+    const {pixels,sprite}=select(fine)
+    sprite.visible=sleeping
+    if(!sleeping) return
+    // At 1× keep the same unscaled pixel grid as the other furniture.
+    const dx=fine?4*sx:1,dy=fine?4*sy:1
+    const left=fine?4*(local.bed*sx-x):10,base=fine?4*(local.floor*sy-y):71
+    const lift=Math.round(2.4*dy*sleepBreath(seconds))
+    if(lift===pixels.lift) return
+    const {ctx}=pixels
+    if(!pixels.rest) {
+      const p=fine?roomGrid(w,h):surface(pixels.canvas.width,pixels.canvas.height)
+      p.ctx.save()
+      p.ctx.translate(left,base)
+      if(fine) p.ctx.scale(sx,sy)
+      cot(p,true)
+      boots(p)
+      p.ctx.restore()
+      if(fine) {
+        sprite.position.set(x,y)
+        p.ctx.translate(-4*x,-4*y)
+        inset(p,bedDetail(layout,true))
+      } else {
+        sprite.position.set((local.bed-left)*sx,(local.floor-base)*sy)
+        sprite.scale.set(sx,sy)
+      }
+      pixels.rest=p.canvas
+      ctx.drawImage(p.canvas,0,0)
+    }
+    // Keep the hem on the mattress. Move the hand with the top fold and
+    // let the rise taper off towards the beard and the foot of the bed.
+    const X=a=>Math.round(left+a*dx)
+    const Y=b=>Math.round(base+b*dy)
+    const top=Y(-65),fold=Y(-37),hem=Y(-21)
+    const start=X(31),end=X(101)
+    ctx.clearRect(start,top,end-start,hem-top)
+    let from=start,rise=0
+    for(let i=start;i<=end;i++) {
+      const a=(i-left)/dx
+      const u=Math.min(1,(a-31)/27,(101-a)/37)
+      const next=Math.round(lift*u*u*(3-2*u))
+      if(next===rise && i<end) continue
+      const width=i-from
+      ctx.drawImage(pixels.rest,from,top,width,fold-top,from,top-rise,width,fold-top)
+      ctx.drawImage(pixels.rest,from,fold,width,hem-fold,from,fold-rise,width,hem-fold+rise)
+      from=i
+      rise=next
+    }
+    pixels.lift=lift
+    sprite.texture.source.update()
+  }
 }
 
 export function createBedroom({w,h},layer,lightLayer) {
@@ -308,6 +371,7 @@ export function createBedroom({w,h},layer,lightLayer) {
   local.pane={x:pane.x/scale,width:pane.width/scale,cols:pane.cols}
   const sx=w/front.canvas.width,sy=h/front.canvas.height
   const place=p=>layer('bedroom',p)
+  const sleeper=sleepingBed(place,layout,local,sx,sy)
   // Only the little fire and its reflection move on this layer at 4×.
   const left=local.stove-48,top=local.floor-72
   const lighting=weatherLayer(place,front,()=>weatherSurface(96,92))
@@ -368,7 +432,7 @@ export function createBedroom({w,h},layer,lightLayer) {
           room.ctx.scale(sx,sy)
           furniture(room,local,shown,sleeping)
           room.ctx.restore()
-          inset(room,bedDetail(layout,sleeping))
+          if(!sleeping) inset(room,bedDetail(layout,false))
         } else {
           front.ctx.clearRect(0,0,front.canvas.width,front.canvas.height)
           furniture(front,local,shown,sleeping)
@@ -376,6 +440,7 @@ export function createBedroom({w,h},layer,lightLayer) {
         }
         lastTime=undefined
       })
+      sleeper(sleeping,art.fine,frame.sleepTime)
       const {travel=0,lift=0}=cat??{}
       if(travel!==lastTravel || lift!==lastLift || lastFine!==art.fine) {
         wool(true,art.fine,layout.woolX+travel*scale,layout.woolY-lift*scale,scale,p=>yarnBall(p,travel,lift))

@@ -8,12 +8,35 @@ import { advance, selectTask, OFFLINE_LIMIT } from '../src/game/rules.js'
 import { DAY } from '../src/game/calendar.js'
 import { createSceneFrame, viewport } from '../src/sceneFrame.js'
 import { keeperPose } from '../src/art/keeper.js'
-import { bedroomLayout } from '../src/art/bedroom.js'
+import { bedroomLayout, sleepBreath } from '../src/art/bedroom.js'
 import { createCat } from '../src/art/cat.js'
 import { roomLayout } from '../src/art/study.js'
 import { playPhrase, songFor } from '../src/music.js'
 
 const restore = s => importProgress(exportProgress(s,false),false)
+
+test('a sleeping breath follows real time, holds still without motion and resets on waking',()=>{
+  const state={...newGame(0),motion:true}
+  const view=viewport(1280,748)
+  const scene=createSceneFrame()
+  const breath=ms=>sleepBreath(scene.step(ms,view,state).sleepTime)
+  toggleSleep(state)
+  assert.equal(breath(0),0)
+  const half=breath(1000)
+  assert.ok(Math.abs(half-.5)<1e-10)
+  assert.equal(breath(1000),1)
+  state.motion=false
+  assert.equal(breath(12000),1)
+  state.motion=true
+  assert.ok(Math.abs(breath(1400)-half)<1e-10)
+  assert.equal(breath(1400),0)
+  assert.equal(breath(2000),1)
+  toggleSleep(state)
+  assert.equal(breath(100),0)
+  toggleSleep(state)
+  state.motion=false
+  assert.equal(breath(2000),0)
+})
 
 test('sleep keeps the cat out of the study and off the coast until the keeper wakes',()=>{
   const view=viewport(1280,748)

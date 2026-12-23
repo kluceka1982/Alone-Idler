@@ -89,7 +89,7 @@ export function baskingSeal(p,world,frame) {
   const u=(hour-18)*60
   const alpha=Math.min(1,u/8,(180-u)/8,(seasonal.crickets-.12)*4)
   const lift=motion?Math.max(0,Math.sin(time*.23))**4:.8
-  const {ctx,poly,oval,line,rect}=p
+  const {ctx,poly,oval,line}=p
   ctx.save()
   ctx.globalAlpha=alpha
   ctx.translate(Math.round(world.w*.065+frame.shift.x*.6),world.horizon+58+Math.round(frame.shift.y*.6))
@@ -97,22 +97,119 @@ export function baskingSeal(p,world,frame) {
   poly('#172235',-15,0,-9,-5,6,-6,15,0)
   poly('#626174',-14,0,-9,-5,6,-6,0,-3)
   line('#c79463',-9,-5,6,-6)
-  line('#ffcf95',-17,1,-9,1)
-  line('#9bbcd5',5,2,16,2)
-  oval('#222639',0,-8,8,3)
-  oval('#80797a',1,-8,7,2)
-  poly('#38384a',6,-8,12,-10,10,-7,13,-6,6,-6)
-  line('#dfae86',-3,-10,4,-10)
-  line('#353349',0,-7,-3,-5,2)
-  ctx.translate(-6,-9-2*lift)
-  oval('#414457',0,0,3,3)
-  oval('#b3a19a',-2,1,2,1)
-  line('#fad49e',-2,-2,0,-2)
-  rect('#151a2a',-4,0)
-  rect('#111626',-1,-1)
-  if(p.fine) for(const d of [-1,1]) p.fine.line('#ffe1ab',-2,1,-5,1+d,.25)
+  const blink=motion && Math.abs(time%5.5-4.4)<.09
+  if(p.fine) {
+    const q=p.fine
+    q.poly('#40455b',-13,0,-8,-3.5,-5,-3.75,-8,-1.5,-5,-1)
+    q.poly('#31364c',-4,-1.5,2,-4.75,6,-5.5,9,-3.5,5,-4,2,-2)
+    q.line('#eab480',-10,-4,-8.5,-5,.5)
+    q.oval('#141e33',-1,-5.25,8,.75)
+    for(const [x,y,w] of [[-17,1,7],[-12,1.75,5],[5,2,9],[12,1,4],[-3,3,6]]) {
+      q.rect('#6691a9',x,y,w,.5)
+      q.rect(x < -5?'#ffcf95':'#afd0df',x+1,y,w*.55)
+    }
+    seal4(q,lift,blink)
+  } else {
+    line('#ffcf95',-17,1,-9,1)
+    line('#9bbcd5',5,2,16,2)
+    seal(p,Math.round(2*lift),blink)
+  }
   ctx.restore()
   return true
+}
+
+const ink='#1c2539', slate='#49536a', coat='#78869a', silver='#adb6bd', cream='#e9d8bd', sun='#ffcf91'
+
+function seal({oval,poly,line,rect},lift,blink) {
+  const y=-9-lift
+  poly(ink,5,-8,12,-11,11,-8,13,-7,6,-6)
+  line(slate,7,-8,11,-9)
+  oval(ink,0,-9,8,3)
+  oval(coat,0,-9,7,2)
+  line(sun,-3,-12,2,-12)
+  line(silver,-6,-8,4,-8)
+  for(const x of [-2,1,4]) rect(slate,x,-10)
+  oval(ink,-7,y,4,3)
+  poly(coat,-6,y-2,-3,-11,-3,-8,-6,-7)
+  oval(silver,-7,y,3,3)
+  oval(cream,-9,y+1,2,1)
+  poly(cream,-9,y+2,-7,y+1,-4,-7,-5,-6,-7,-6)
+  rect(sun,-9,y-3,4)
+  rect('#10192d',-11,y)
+  rect('#10192d',-8,y,2)
+  if(!blink) {
+    rect('#10192d',-7,y-1)
+    rect('#fff4d8',-8,y-1)
+  }
+  line(ink,-4,-8,-1,-5,2)
+  line(slate,-4,-8,0,-5)
+}
+
+function seal4({poly,line,oval,rect},lift,blink) {
+  // The rear flippers fan out just beyond the rock.
+  poly(ink,5,-8.5,9,-8.75,12,-11,12.75,-11,12.5,-9.5,11,-7.75,
+    13.75,-7,13.25,-6.25,11,-5.75,6,-6)
+  poly(slate,8,-8,12.25,-10.75,11.75,-9.5,10,-7.75,13,-6.75,11,-6.5,8,-6.75)
+  line(silver,9,-8.5,12,-10.75)
+  line(coat,10,-7.5,12.75,-6.75)
+  line(ink,10,-7.25,11.5,-6.5)
+  line(coat,10.75,-8.5,12,-10)
+
+  // The throat stretches as the seal looks up. Its weight stays on the rock.
+  const y=-9.25-Math.round(10*lift)/4
+  oval(ink,-7,y,3.75,3.5)
+  poly(ink,-9,y+1,-5,y-2.75,-3,-12,0,-12.5,3,-12.25,5.5,-11.5,9.5,-8.5,
+    10,-6.25,5,-5.5,-4,-5,-6.5,-5.25,-8,-6.5)
+  poly(slate,-8.5,y+1,-6,y-2,-3,-11.5,0,-12,3,-11.75,5.5,-11,9.5,-8,
+    9,-6.75,4,-6,-5.5,-5.5,-7.5,-6.75)
+  poly(coat,-7,y,-5,y-2.5,-3,-11.5,1,-12,4,-11.5,6,-10.5,9,-8,
+    5,-7.25,-5,-6.25)
+  poly(silver,-8,y+1,-4,-9,1,-8,5,-7.75,8,-8,5,-6.75,1,-6.25,-5.5,-5.75,-7.5,-6.75)
+  line('#c4c6c4',1.25,-7.5,3.75,-7.25,.5)
+  line('#9ba8b5',4.5,-8,6,-8.25)
+  line('#d9b393',-3,-11.5,-1,-12,.5)
+  line(sun,-1,-12,2,-12,.5)
+  line('#dcac87',2,-12,5,-11.25,.5)
+  for(const [x,b,r] of [[-3,-10,.5],[-1.5,-10.75,.25],[-1,-9.25,.5],[.5,-10,.75],
+    [2,-11,.25],[2.5,-9,.5],[4,-10,.5],[5.5,-8.75,.25],[1,-8.25,.25]]) {
+    oval('#566279',x,b,r,r*.65)
+  }
+
+  oval(coat,-7,y,3.5,3.25)
+  oval(silver,-7.75,y,2.75,3)
+  poly(silver,-7,y+1,-5.5,y,-4.75,y+1.25,-3,-8,-5,-6.5,-7,-7)
+  poly(cream,-9,y+1,-6.5,y+1,-4,-7.75,1,-6.75,-4,-6,-6.5,-6.25,-7.5,-7)
+
+  // Near foreflipper, folded over the lip of the rock.
+  poly(ink,-4.75,-8.25,-3,-8.75,-1.25,-8,.75,-5.5,1.5,-3.75,.5,-3.25,-1.75,-4,-4,-6)
+  poly(slate,-4.5,-8.25,-3,-8.75,-1.5,-7.75,1,-4,-1.25,-4.5,-3.75,-6.5)
+  line('#a2acb8',-4.25,-8.5,-2.75,-8.75)
+  line(coat,-2.75,-8.75,-1.5,-7.75,.5)
+  for(let i=0;i<3;i++) line('#30394f',-2+i*.5,-5.75-i*.25,-1+i*.75,-4.5)
+
+  line(sun,-9,y-2.75,-7.75,y-3.25,.5)
+  line('#ffdca9',-7.75,y-3.25,-6.25,y-3.25,.5)
+  oval('#827e80',-9.25,y+1.25,2.25,1.75)
+  oval(cream,-9.25,y+1,2.25,1.75)
+  oval('#fff0d2',-10,y+.75,1.5,1)
+  oval('#131d30',-11,y-.25,1,.75)
+  rect('#758294',-11.25,y-.25,.75)
+  line(ink,-11,y+.25,-10.5,y+1.25)
+  line(ink,-10.5,y+1.25,-9.75,y+1.25)
+  rect(ink,-9.5,y+1,.5)
+  if(blink) {
+    line(ink,-8.5,y,-7,y,.5)
+    rect(ink,-7,y-.25,.5)
+  }
+  else {
+    oval('#51586a',-7.75,y-.5,1,1)
+    oval('#10192b',-7.75,y-.5,.75,.75)
+    rect('#fff8e4',-8.25,y-1,.5,.5)
+  }
+  for(const d of [-1,0,1]) {
+    line('#ffebc5',-9.75,y+1.25+d*.5,-13.75,y+1.5+d*1.5)
+    rect('#7e6a63',-9.25+d*.25,y+1.25+d*.5,.5)
+  }
 }
 
 export function mothAt({hour,seasonal,motion,elapsed}) {

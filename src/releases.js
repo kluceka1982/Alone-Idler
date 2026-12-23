@@ -1,6 +1,21 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.39.5',
+    title: 'Mit jedem Atemzug',
+    story: 'Kurz vor dem Einschlafen spürte ich noch, wie sich meine Hand auf der Steppdecke mit jedem Atemzug hob und senkte. Unten am Steg schlug das Wasser leise gegen die Pfähle.',
+  },
+  {
+    version: '0.39.4',
+    title: 'Eine Handbreit Platz',
+    story: 'Als die Glut in meiner Pfeife verlosch, sah ich noch einmal nach der Katze. Zwischen meinem Mantel und ihren Pfoten war auf der Bank eine Handbreit Platz.',
+  },
+  {
+    version: '0.39.3',
+    title: 'Die Robbe auf dem Felsen',
+    story: 'Vom Steg aus konnte ich heute die dunklen Flecken auf dem Rücken der Robbe zählen. Als sie den Kopf hob, fing sich das letzte Licht in ihren Barthaaren.',
+  },
+  {
     version: '0.39.2',
     title: 'Ein Zettel an der Werkbank',
     story: 'Auf dem Zettel an der Werkbank steht nun auch auf Englisch, was ich mir für morgen vorgenommen habe. Beim Blättern im Archiv habe ich unter „Coastal sketches“ meine alten Zeichnungen von der Küste wiedergefunden.',
