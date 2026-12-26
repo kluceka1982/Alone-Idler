@@ -56,10 +56,12 @@ export function roomArt(name,layout,layer) {
     },
     get fine() { return active===fine },
     paint(key,draw) {
-      if(active.key===key) return
-      draw(active.pixels)
-      active.sprite.texture.source.update()
-      active.key=key
+      if(active.key!==key) {
+        draw(active.pixels)
+        active.sprite.texture.source.update()
+        active.key=key
+      }
+      return active.pixels
     },
   }
 }

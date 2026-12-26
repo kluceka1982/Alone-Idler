@@ -1,7 +1,7 @@
 import { calendar, fishKey, moons, seasons, species, tides, yearOf } from './game/calendar.js'
 import { album, albumStatus, collectFind, findEntries, pendingFinds, stoveDream } from './game/collections.js'
 import { sketch } from './art/charts.js'
-import { sheetId, sketchCoast, surveyChoices, surveySubject } from './game/surveys.js'
+import { plates, sheetId, sketchCoast, surveyChoices, surveySubject } from './game/surveys.js'
 import { albumDrawing, collectionPage, sheetEntry, surveyCard, surveyPage, surveySheets, surveyShelf, wonderPage } from './album.js'
 import { toggleWonder, wonders } from './game/wonders.js'
 import { completedPlans, planEntry, yearLabel, yearSummary, yearTable } from './workshop.js'
@@ -9,11 +9,10 @@ import { isFull, releaseFish } from './game/rules.js'
 import { chapters, chapterStep, readyStep, nextStep, stepStart, investigate, plants, traceKey } from './game/chapters.js'
 import { button, catchBook, chapterHint, chapterReady, chapterWait, conditions, discoveries, drawing, stamp } from './almanac.js'
 import { everyday, clueAt, readyClue, nextClue, observe, signals, shortFollowUp } from './game/watch.js'
-import { weatherLabel } from './game/weather.js'
 import { books, readingState } from './game/reading.js'
 import { createReader } from './reader.js'
 import { addRibbons, setRibbon, timeline } from './notebook.js'
-import { archiveMatcher } from './archive.js'
+import { archiveMatcher, entryWeather } from './archive.js'
 import { bayNotes } from './game/bay.js'
 import { lanternEntries, sightings, observeWindow, pinWindow, enterNote, lanternOpen } from './game/lantern.js'
 import { horizonPage } from './horizon.js'
@@ -33,15 +32,15 @@ const firstCatches=[
 
 const entries={
   ...lanternEntries,
-  chartroom:['Die erste Rolle','Ich habe die Karte an den vier Ecken mit Messinggewichten beschwert. Jetzt reicht das Fensterlicht von einer Küste bis zur anderen.'],
-  breakwater:['Hinter den Steinen','Die letzte Reihe Steine liegt fest. Heute konnte ich vom Anleger aus die Muscheln am Grund zählen.'],
+  chartroom:['Die erste Rolle','Ich habe die Karte an den vier Ecken mit Messinggewichten beschwert. Eines stand genau auf meinem Turm. Ich habe es ein Stück aufs offene Wasser geschoben.'],
+  breakwater:['Hinter den Steinen','Die letzte Reihe Steine liegt fest. Auf dem Rückweg zum Anleger habe ich in den Fugen schon die ersten Muscheln gefunden.'],
   ...cliffNotes,
-  fogBell:['Der Glockenstuhl','Als ich den letzten Keil eingeschlagen hatte, strich der Wind durch die Balken. Ich zog am Seil und hörte unten im Wald die Tauben auffliegen.'],
+  fogBell:['Der Glockenstuhl','Als ich den letzten Keil eingeschlagen hatte, legte ich die Hand an den Balken und zog am Seil. Noch lange nach dem Schlag spürte ich den Ton in den Fingerspitzen.'],
   observatory:['Unter der Kupferkuppel','Ich schob die beiden Hälften des Dachs auseinander. Ein Streifen Himmel lag genau über dem Fernrohr. Zum ersten Mal konnte ich meine Blätter einfach bis zur nächsten Nacht liegen lassen.'],
   ...bayNotes,
   plank:['Die lose Planke','Heute steht das Bootshaus ein ganzes Jahr am Wasser. Eine Bohle wippte, wenn ich darauf trat. Ich habe sie noch einmal festgenagelt. Jetzt fehlt mir auf dem Heimweg der kleine Ton.'],
   landing:['Eine Stufe tiefer','Am Ende der neuen Bohlen habe ich einen Ring fürs Tau eingelassen. Von hier unten kann ich über die ganze kleine Bucht sehen.'],
-  boathouse:['Die beiden Tore','Beim ersten Öffnen der Tore fiel ein langer Streifen Licht bis an die Rückwand. Die Katze hat sich gleich auf die warmen Bretter vor der Tür gelegt.'],
+  boathouse:['Die beiden Tore','Als ich zum ersten Mal beide Tore öffnete, strich die Katze an meinen Stiefeln vorbei. Sie hat sich auf die Schwelle gelegt. Zum Schließen musste ich sie ein Stück zur Seite schieben.'],
   rowboat:['Zwei Riemen','Die Riemen habe ich auf der Werkbank glatt geschliffen. Als ich das Boot ins Wasser schob, drehte es sich ganz langsam mit der Nase zur offenen See.'],
   depot:['Hinter dem Steg','Die Flößer haben mir gezeigt, wie ich mit der Winde einen ganzen Stapel Stämme an Land holen kann. Im Schuppen bleibt alles trocken, bis ich oben wieder Platz habe.'],
   ...discoveries,
@@ -60,23 +59,23 @@ const entries={
   ...Object.fromEntries(species.map((name,i)=>[fishKey(i),[name,firstCatches[i],'Fische','Fischersteg',name]])),
   shelter:['Unter dem Dach','Vorhin habe ich die letzten Scheite unter das neue Dach am Waldweg geschoben. Eines war zu lang. Jetzt liegt es quer vor den anderen und hält sie an ihrem Platz.'],
   rack:['Silberne Reihe','Die Fische hängen zum Trocknen am Steg. Wenn der Wind vom Land her weht, drehen sie mir alle auf einmal ihre silberne Seite zu.'],
-  barrel:['Unter der Traufe','Ich habe das Fass so lange hin und her gerückt, bis die Rinne genau über der Öffnung endete. Jetzt fehlt mir nur noch ein ordentlicher Schauer.'],
+  barrel:['Unter der Traufe','Ich habe das Fass so lange hin und her gerückt, bis die Rinne genau über der Öffnung endete. Jeden Tropfen, der hier vom Dach läuft, kann ich jetzt auffangen.'],
   vane:['Über dem First','Vom Steg aus kann ich den Pfeil auf dem Dach gut erkennen. Heute habe ich auf dem Heimweg dreimal nach oben geschaut.'],
   lamps:['Die letzte Stufe','Von der Tür aus sehe ich die kleinen Laternen an der Treppe. Die unterste steht genau an der Stufe, auf der ich im Dunkeln immer mit der Stiefelspitze hängen blieb.'],
   hut:['Drei freie Plätze','In der kleinen Hütte am Weg habe ich das untere Brett ein Stück versetzt. Nun passen drei Kannen Öl nebeneinander darauf.'],
   arbor:['Ein Dach für zwei','Ich habe die Bank unter dem neuen Dach ein Brett breiter gemacht. Neben mir ist noch Platz für ein Buch und eine zusammengerollte Katze.'],
-  hive:['Das Flugbrett','Den hellen Kasten habe ich mit dem Flugloch zum Garten gestellt. Kaum hatte ich den Hammer weggelegt, landete die erste Biene auf dem Brett.'],
+  hive:['Das Flugbrett','Den hellen Kasten habe ich mit dem Flugloch zum Garten gestellt. Über das kleine Brett davor bin ich noch einmal mit dem Daumen gefahren. Kein Splitter mehr, an dem eine Biene hängen bleiben könnte.'],
   herbs:['Zwei Reihen Grün','In die eine Reihe habe ich Minze gesetzt, in die andere Zitronenmelisse. Ich brauche nur ein Blatt zwischen den Fingern zu reiben, um auch im Dunkeln zu wissen, welche Reihe ich vor mir habe.'],
-  wall:['Zwischen den Steinen','Die flachen Steine habe ich so aufeinandergesetzt, dass hier und da eine Handvoll Erde dazwischenpasst. Über der Mauer pfeift der Wind. Dicht an den Steinen stehen die Blüten ganz still.'],
+  wall:['Zwischen den Steinen','Die flachen Steine habe ich so aufeinandergesetzt, dass hier und da eine Handvoll Erde dazwischenpasst. In den kleinen Mulden finden die Blüten Schutz vor dem Wind.'],
   nets:['Die erste Masche','Im Schuppen am Steg hängen die Netze jetzt auf zwei langen Stangen. Beim höchsten Wasserstand um zehn am Abend hole ich den Fang herein.'],
   smokehouse:['Buchenrauch','Ich habe den kleinen Ofen am Hang zum ersten Mal angeheizt. An der Innenseite der Tür duftet das Holz schon nach dem Rauch, den ich von den Proviantkörben der Flößer kenne.'],
-  honey:['Der erste Honig','Am Ende des Sommers habe ich einen Löffel Honig aus der ersten Wabe gestrichen. Ein goldener Faden reichte vom Löffel bis in meine Tasse.'],
-  pawprints:['Spuren im Schnee','Im Schnee führten vier kleine Pfoten geradewegs zum Holzunterstand. Auf den Scheiten war eine runde Stelle frei geblieben. Ich nahm mein Holz von der anderen Seite.'],
+  honey:['Der erste Honig','An der Schwelle zum Herbst habe ich einen Löffel Honig aus der ersten Wabe gestrichen. Ein goldener Faden reichte vom Löffel bis in meine Tasse.'],
+  pawprints:['Winterspuren','Auf dem Weg zum Holzunterstand fand ich kleine Pfotenabdrücke. Zwischen den Scheiten hatte sich die Katze für den Winter ein Nest aus Kiefernnadeln zurechtgemacht. Ich nahm mein Holz von der anderen Seite.'],
   drySeat:['Ein Platz im Trockenen','Mitten im Schauer kam die Katze unter das Dach der Bank geschlüpft. Sie schüttelte eine Pfote nach der anderen aus und setzte sich auf das trockenste Brett.'],
   glove:['Der alte Handschuh','Zwischen den Scheiten fand ich heute meinen alten Handschuh. Im Daumen steckte noch die Nuss, die ich damals auf dem Waldweg aufgehoben hatte.'],
-  birthday:['Ein stiller Geburtstag','Heute vor zehn Jahren habe ich zum ersten Mal die Laterne angezündet. Ich bin eine Weile länger oben geblieben und habe zugesehen, wie mein Licht über die Wellen strich.'],
+  birthday:['Ein stiller Geburtstag','Heute vor zehn Jahren habe ich zum ersten Mal die Laterne angezündet. Ich bin eine Weile länger oben geblieben. Den Weg über die schmale Treppe kenne ich inzwischen so gut, dass ich die Stufen im Dunkeln zählen kann.'],
   garden:['Die erste Furche','Im Windschatten der Hütte ließ sich die erste Furche gut ziehen. Die Erde ist dort so schwarz, dass mir die beiden grünen Spitzen gleich aufgefallen sind. Als ich mich hinkniete, um sie genauer anzusehen, musste ich sie zwischen den Erdkrümeln erst wieder suchen.'],
-  greenhouse:['Hinter Glas','Die letzte Scheibe im Dach hat mich einige Mühe gekostet. Als sie endlich saß, bin ich eine Weile im Gewächshaus geblieben. Durch das Glas konnte ich sehen, wie sich das Gras im Wind flach auf die Erde legte. Hier drinnen rührte sich kein Blatt.'],
+  greenhouse:['Hinter Glas','Die letzte Scheibe im Dach hat mich einige Mühe gekostet. Als sie endlich saß, bin ich eine Weile im Gewächshaus geblieben. In der feuchten Erde unter der Leiter standen noch die Abdrücke meiner Stiefel.'],
   arrival:['Die erste Nacht',`Die Kisten stehen noch im Gang. Eigentlich wollte ich heute Abend wenigstens so viel auspacken, dass ich morgen früh alles zur Hand habe, was ich für die Arbeit brauche. Stattdessen bin ich eine gute Weile draußen auf dem Steg geblieben.
 
 Die Katze hat sich die kleinste Kiste ausgesucht. Von ihrem Schwanz hängt ein Stück über den Rand. Ich habe meine Jacke daneben an den Haken gehängt und die Stiefel zum Trocknen an den Ofen gestellt.`],
@@ -110,7 +109,7 @@ Ich gehe noch einmal zum Steg hinunter und zähle nach.`,'Skizzen','Fensterglas'
 
 Zweimal bin ich die Stufen hinauf und wieder hinuntergegangen. Oben am Fenster habe ich zwei Lichter gezählt, unten am Steg jedes Mal drei. Beim letzten Mal habe ich eigens in der Mitte angefangen.
 
-Mit meiner Zeichnung hat es also seine Richtigkeit. Ich hätte nie gedacht, dass ich mir einmal wünschen würde, mich beim Zählen geirrt zu haben.`,'Skizzen','Fischersteg','Gegenprobe bei Flut'],
+Mit meiner Zeichnung hat es also seine Richtigkeit. Ich hätte nie gedacht, dass ich mir einmal wünschen würde, mich beim Zählen geirrt zu haben.`,'Skizzen','Fischersteg',plates.shore],
   cat:['Gespitzte Ohren',`Die Katze saß mit gespitzten Ohren am Fenster. Eine Weile sahen wir beide zum Bogen hinaus. Dann drehte sie den Kopf und schaute zum Schreibtisch hinüber, genau auf den freien Platz rechts neben meiner Öllampe.
 
 Ich habe den Stuhl herangezogen. Gewöhnlich genügt mir ein Blick, um zu sehen, was ihr Interesse geweckt hat. Diesmal kann ich beim besten Willen nichts entdecken.
@@ -171,7 +170,8 @@ const inArchive=(key,filters)=>entries[key][2] && (filters.includeBooks || !from
 function article(key,at,archive,trace,folded=false) {
   const [title,text,kind,place,item]=entries[key]
   const seen=trace??at
-  const detail=archive?(folded?'':kind+' · '+place+' · ')+weatherLabel(seen)+'<br>'+conditions(seen)+'<br>':''
+  const firstSighting=kind==='Naturwunder'?'Erste Sichtung · ':''
+  const detail=archive?(folded?'':kind+' · '+place+' · ')+entryWeather(key,seen).join(' · ')+'<br>'+firstSighting+conditions(seen)+'<br>':''
   const date=trace===undefined?stamp(at):'Spur · '+stamp(trace)+'<br>Nachgeholt · '+stamp(at)
   let image=archive?sightSketch(key)||drawing(key)||albumDrawing(key):''
   if(archive && kind==='Karten') image=sketch(key)

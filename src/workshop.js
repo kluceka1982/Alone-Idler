@@ -80,7 +80,7 @@ export function createWorkshop(state,actions,prices,readVolume,timerText) {
       '<h3>Ein Platz zum Arbeiten</h3><p>An der Werkbank kann ich Stücke für die Stube und das Schlafzimmer anfertigen und nach jedem Winter meine Aufzeichnungen binden. Sobald der erste Band im Regal steht, will ich mir eigene Ziele setzen.</p></div>' +
       (state.plot < 2 ? '<p>Stelle zuerst unter „Insel &amp; Vorräte“ das Gewächshaus fertig.</p>' : '') +
       purchase('bench','Werkbank bauen')
-    return (tower?'<p>Die schlichte Einrichtung bleibt im Turm. Die neuen Stücke kannst du jederzeit kostenlos aufstellen und wegräumen.</p>':'<p>Die Hängematte kommt zwischen die Kiefern, das Vogelhäuschen vors Stubenfenster. Im Winter kommen die Vögel von selbst. Alle Stücke kannst du kostenlos wegräumen und wieder aufstellen.</p>') +
+    return (tower?'<p>Die schlichte Einrichtung bleibt im Turm. Die neuen Stücke kannst du jederzeit kostenlos aufstellen und wegräumen.</p>':'<p>In der Hängematte zwischen den Kiefern kannst du im Frühling und Sommer von 10 bis 18 Uhr dösen, wenn der Boden trocken ist und weder Regen noch Nebel aufziehen. Das Vogelhäuschen kommt vors Stubenfenster. Im Winter kommen die Vögel von selbst. Alle Stücke kannst du kostenlos wegräumen und wieder aufstellen.</p>') +
       (tower?lanternPieces:[...furniture,...outdoor]).map(key => {
         const shown = w.pieces[key]?.shown
         return '<article>' + furnishingIcon(key) + '<h3>' + recipes[key].name + '</h3>' +
@@ -92,7 +92,7 @@ export function createWorkshop(state,actions,prices,readVolume,timerText) {
 
   function bedroom(w) {
     if (!w) return room(w)
-    return '<p>Im Schlafzimmer kannst du die fertigen Stücke unter „Einrichten“ kostenlos aufstellen und wegräumen. Die Messinglampe lädt abends zum Lesen ein.</p>' +
+    return '<p>Im Schlafzimmer kannst du die fertigen Stücke unter „Einrichten“ kostenlos aufstellen oder wegräumen. Im Schein der Messinglampe kannst du von 17 bis 24 Uhr lesen.</p>' +
       bedroomPieces.map(key => '<article>' + furnishingIcon(key) + '<h3>' + recipes[key].name + '</h3>' +
         (w.pieces[key] ? '<button data-place="' + key + '">' + (w.pieces[key].shown ? 'Im Zimmer ansehen' : 'Zum Einrichten') + '</button>' :
           purchase(key,'Herstellen')) + '</article>').join('') + '<button class="visit">Zum Schlafzimmer</button>'

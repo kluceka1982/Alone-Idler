@@ -42,7 +42,7 @@ export function catRestriction(place,date,weather,state) {
     storm || thunderstorm || rain || snow)) return 'Auf warmen Brettern'
   if (place==='arbor' && (state?.built?.arbor===undefined || storm>.5 || thunderstorm>.5)) return 'Bei ruhigem Wetter'
   if (place==='bees' && (state?.built?.hive===undefined || date.season!==1 || date.hours<7 || date.hours>=19 || rain)) return 'Im Sommer'
-  if(place==='meadow' && (date.season>1 || date.night)) return 'Tagsüber im Frühling und Sommer'
+  if(place==='meadow' && (date.season>1 || date.night)) return 'Frühling und Sommer · 05–21 Uhr · Trocken und ruhig'
   if(['bench','pier','meadow'].includes(place)) {
     if(storm || thunderstorm || rain>.15 || snow>.2) return 'Bei ruhigem Wetter'
     if(place==='meadow' && rain) return 'Bei trockenem Wetter'

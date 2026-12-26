@@ -68,6 +68,10 @@ export function star(p,x,y,color,bright) {
   }
 }
 
+export const nightSkyColours=[
+  [0,'#0e1b2b'],[0.35,'#1c2e41'],[0.7,'#41576b'],[0.91,'#7c7e85'],[1,'#e3a673'],
+]
+
 export function landscape(width, height, horizon, day = false, fine=false, seaSeed, target) {
   const p = target??(fine?weatherSurface(width,height):surface(width,height))
   p.seaSeed=seaSeed
@@ -75,9 +79,7 @@ export function landscape(width, height, horizon, day = false, fine=false, seaSe
   let rand = random(2356)
   const sky = day ? [
     [0,'#1b406c'],[0.4,'#5089bc'],[0.7,'#89c7de'],[1,'#ffe1ac'],
-  ] : [
-    [0,'#0e1b2b'],[0.35,'#1c2e41'],[0.7,'#41576b'],[0.91,'#7c7e85'],[1,'#e3a673'],
-  ]
+  ] : nightSkyColours
   rect(p.gradient(0,horizon,sky), 0, 0, width, horizon)
   for (let i = 0; i < width * horizon / 430; i++) {
     const x = rand(0, width), y = rand(0, horizon * 0.7)

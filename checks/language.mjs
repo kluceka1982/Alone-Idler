@@ -69,6 +69,9 @@ try {
     await page.click('[data-action=wonders]')
     assert.match(await page.textContent('#records .album-status strong'), /\d+ seen$/)
     assert.doesNotMatch(await page.textContent('#records'), /gesehen|\bWunder\b/)
+    const hints = await page.locator('.wonder-hints small').allTextContents()
+    assert.equal(hints.filter(h => h.startsWith('All year round · ')).length, 4)
+    assert.ok(hints.includes('Spring, autumn and winter · On mornings with little wind and no rain or snow'))
     await page.keyboard.press('Escape')
     await page.click('#settings')
     await switchTo(german ? 'auto' : 'de','de')
@@ -86,6 +89,7 @@ try {
 
   // A watch saved in German before automatic and handwritten titles were distinguished.
   const seed = afterMist()
+  seed.journal.rainbow = 46760000 // First seen in autumn, day 34.
   seed.workshop.plans = [
     { kind:'wood', amount:10000, title:'Holz sammeln', progress:0, started:seed.elapsed, finished:null },
     { kind:'fish', amount:5000, title:'Am Steg', progress:0, started:seed.elapsed, finished:null },
@@ -99,11 +103,20 @@ try {
   await page.goto(server.resolvedUrls.local[0])
   await page.click('#continue-game')
   await page.click('#tasks')
+  await page.click('[data-duty=leisure]')
+  assert.match(await page.textContent('[data-break=sunsetRow]'),/Row at sunset.*17:30–19:30/)
+  assert.match(await page.textContent('[data-invite=meadow]'),/Spring and summer · 05:00–21:00 · Dry, calm weather/)
+  await page.click('[data-duty=tasks]')
   assert.equal(await page.textContent('#active-plan strong'),'Goal · Gather wood')
   await page.click('#active-plan')
   assert.deepEqual(await page.locator('#crafts article h3').allTextContents(),['Gather wood','Am Steg'])
   await page.keyboard.press('Escape')
   await page.click('#journal')
+  await page.click('[data-page=album]')
+  await page.click('[data-action=wonders]')
+  await page.click('#record-rainbow summary')
+  assert.match(await page.innerText('#record-rainbow small'), /First sighting · Autumn.*\nDay 34 · 06:50/)
+  assert.match(await page.innerText('.wonder-note:has(#record-rainbow) .wonder-choice'), /Spring to autumn/)
   await page.click('[data-page=archive]')
   await page.click('#archive-filters summary')
   await page.selectOption('#category','Sketches')

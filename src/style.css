@@ -1172,6 +1172,8 @@ dialog :is(button,input,summary,select):focus-visible, #cards button:focus-visib
 #records article { margin: 18px 0; padding: 16px 0 0; border-top: 1px solid #42576a }
 #records article h3, #records .lead h3, #records > h3:first-child { margin-top: 0 }
 #records small { display: block; color: var(--muted); margin-bottom: 3px }
+#records .find-conditions { margin-top: 12px; padding-top: 9px; border-top: 1px solid #42576a }
+#records .find-conditions strong { color: var(--gold) }
 #records p { color: #f2e8d8; line-height: 1.6 }
 #records .empty { margin: 30px 0; text-align: center }
 #records .book-action { display: inline-flex; margin: 13px 6px 0 0; padding: 7px 13px; background: #5b3924; border: 1px solid #bc854b; font: 400 24px var(--display); min-height: 44px; border-radius: 3px }
@@ -1192,6 +1194,7 @@ dialog :is(button,input,summary,select):focus-visible, #cards button:focus-visib
 .wonder-hints li { padding: 10px 14px; background: #192f42; border-left: 3px solid #506e82 }
 .wonder-hints b { color: #ffe4ad }
 #records .wonder-hints small { margin: 4px 0 0 }
+#records .horizon-list small + small { margin-top: 8px; padding-top: 8px; border-top: 1px solid #354d60 }
 .archive-search { display: grid; grid-template-columns: minmax(0,1fr) auto auto; gap: 6px }
 .archive-search label { margin: 0; position: relative; min-width: 0; cursor: text }
 .archive-search svg { position: absolute; left: 12px; color: var(--muted); pointer-events: none }

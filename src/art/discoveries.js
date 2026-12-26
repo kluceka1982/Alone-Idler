@@ -61,29 +61,38 @@ export function discoveryGlints(p,spots,{time,motion}) {
 }
 
 // Draw in the shared sky/water plane so the same discoveries reach the window.
-export function west(p, {w,horizon}, {date}, state, spots) {
+export function west(p, {w,horizon}, {date,sky}, state, spots) {
   const j = state.journal ?? {}
   const {rect, line, oval, poly, glow} = p
   const x = archX(w)
   if(j.scope!==undefined) {
+    const visibility=sky?.stars??(date.night?1:0)
+    const known=date.phase===1?'ladder':date.phase===3?'keel':'sky'+date.season
     // Keep each pattern in its own place when another is recorded.
     function group(key,stars,title) {
       const i=key==='ladder'?0:key==='keel'?1:2+Number(key.at(-1))
       const left=x-23+(i%3)*46, top=horizon-83-Math.floor(i/3)*36
       if(j[key]!==undefined) {
+        if(!visibility) return
+        if(p.ctx) p.ctx.globalAlpha=visibility
         for(const [dx,dy] of stars) oval('#e6d9bb',left+dx,top+dy,p.fine?1.25:1)
+        if(p.ctx) p.ctx.globalAlpha=1
         return
       }
       spots?.set(key,{title,x:left+15,y:top+9,width:38,height:25,
         glintX:left+stars[0][0],glintY:top+stars[0][1]})
-      drawStars(p,stars,left,top,date.night)
+      // Outside its own clear night the glint still marks the same target.
+      if(date.night && date.phase && key===known && visibility) {
+        if(p.ctx) p.ctx.globalAlpha=visibility
+        drawStars(p,stars,left,top)
+        if(p.ctx) p.ctx.globalAlpha=1
+      }
     }
     for(const key of ['ladder','keel']) {
       if(readyStep(state,key)) group(key,patterns[key],key==='ladder'?'Himmelstreppe':'Kiel')
     }
     for(const f of pendingFinds(state,'sky')) group(f.key,constellations[f.season],f.name)
     // Recorded stars return on their own nights without a discovery glint.
-    const known=date.phase===1?'ladder':date.phase===3?'keel':'sky'+date.season
     if(date.night && date.phase && j[known]!==undefined) {
       group(known,date.phase===2?constellations[date.season]:patterns[known])
     }
@@ -132,11 +141,10 @@ export function west(p, {w,horizon}, {date}, state, spots) {
   }
 }
 
-function drawStars(p,stars,x,y,night) {
+function drawStars(p,stars,x,y) {
   const {rect,glow,oval}=p
   for (const [dx,dy] of stars) {
     const left = x + dx, top = y + dy
-    if(!night) oval('#26345799',left,top,2.5)
     glow(left,top,6,'#ffe7ac99')
     if(p.fine) {
       oval('#ffcc7b',left,top,1)

@@ -67,8 +67,9 @@ export function leisurePose(state,layout,scene,breath) {
     pose.handY=-9-Math.round(5*lift)+breath
     pose.look=0
   } else if (action==='read') {
-    pose.handX=-11+Math.round(4*lift)
-    pose.handY=-9-Math.round(3*lift)
+    pose.turn=ease((age-2)/2)
+    pose.handX=-10-Math.round(2*lift)
+    pose.handY=-8-Math.round(3*lift)
     pose.look=-1
   } else {
     pose.handY-=Math.round(2*lift)
@@ -129,9 +130,37 @@ function smoke(p,x,y,age,wind) {
   }
 }
 
+// In profile the spine slopes down towards the knees. The leaf turns
+// behind the near cover, leaving only the page edges facing the keeper.
+function readingBook(p,{handX,handY,turn}) {
+  const {poly,oval}=p
+  poly('#804826',-16,-8,-9,-10,-9,-6,-16,-6)
+  oval('#976248',-16,-8,2)
+  oval('#e3a167',-17,-8,1)
+  poly('#111322',-21,-13,-18,-18,-14,-13,-13,-13,-8,-6,-15,-6)
+  poly('#67232a',-20,-13,-18,-17,-12,-10,-15,-8)
+  poly('#ffe0a2',-20,-13,-17,-16,-12,-10,-15,-8)
+  if(turn>0 && turn<1) {
+    const arc=Math.sin(Math.PI*turn)
+    const x=-17+3*turn+arc,y=-16+3*turn-2*arc
+    poly('#fff3cf',-20,-13,x,y,x+4,y+5,-15,-8)
+  }
+  poly('#fff1bd',-20,-13,-14,-13,-10,-8,-15,-8)
+  poly('#591f26',-20,-13,-13,-12,-9,-7,-15,-7)
+  poly('#ab4030',-18,-12,-13,-12,-10,-7,-14,-8)
+  if(p.fine) {
+    p.fine.line('#d29b60',-19,-13.25,-16.75,-15.25,.5)
+    p.fine.line('#ffe7a7',-18,-8.5,-17,-7.5,.75)
+    p.fine.line('#e78b48',-19,-13,-13.5,-12.25,.5)
+    p.fine.line('#76252a',-18.5,-12.5,-14.5,-7.75,.75)
+    for(const y of [-12,-9]) p.fine.line('#efad55',-19+(y+12)*.75,y,-18+(y+12)*.75,y,.5)
+  }
+  oval('#eab06b',handX,handY,1)
+}
+
 export function drawPastime(p,pose,frame) {
   const { action, breath, look, handX, handY, age, lift }=pose
-  const { rect, oval, poly, line, glow }=p
+  const { rect, oval, line, glow }=p
   const ink='#111322', paper='#ffe0a2'
   if (action==='pipe') {
     const lower=pose.lower??0, ember=pose.ember??1
@@ -165,15 +194,6 @@ export function drawPastime(p,pose,frame) {
     }
     if (frame.motion && lift<.2) smoke(p.fine??p,x+2,y,age%12,frame.wind*.55)
   } else if (action==='read') {
-    poly(ink,-18,-14,-12,-12,-6,-13,-7,-8,-12,-7,-17,-9)
-    poly(paper,-17,-13,-12,-11,-7,-12,-8,-9,-12,-8,-16,-10)
-    line('#863828',-17,-10,-12,-8)
-    line('#933e27',-12,-8,-7,-9)
-    if (lift>.1) poly('#fff3cf',-12,-9,-12,-11,-8-8*lift,-12-3*lift)
-    if (p.fine) {
-      p.fine.line('#975c35',-12,-11,-12,-8,.5)
-      for (const y of [-12,-11]) p.fine.line('#ba8e64',-16,y,-13,y+1)
-    }
-    oval('#eab06b',handX,handY,1,1)
+    readingBook(p,pose)
   } else if(action!=='sit') drawOuting(p,pose,frame)
 }

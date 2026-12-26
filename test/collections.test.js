@@ -6,7 +6,8 @@ import { advance, OFFLINE_LIMIT, selectTask } from '../src/game/rules.js'
 import { DAY, calendar, nextWindow, yearOf, yearEnd } from '../src/game/calendar.js'
 import { nextStep, investigate, traceKey } from '../src/game/chapters.js'
 import { album, albumStatus, collectFind, completePage, finds, firstTrace, stoveDream } from '../src/game/collections.js'
-import { surveyChoices, surveySubject, sketchCoast } from '../src/game/surveys.js'
+import { plates, surveyChoices, surveySubject, sketchCoast } from '../src/game/surveys.js'
+import { collectionPage, surveyCard, surveyShelf } from '../src/album.js'
 import { make } from '../checks/workshopFixture.mjs'
 import { craft, volumeYears } from '../src/game/workshop.js'
 import { panorama, specimen } from '../src/art/album.js'
@@ -28,6 +29,44 @@ function mapped() {
   }
   return s
 }
+
+test('all seasonal hints distinguish the first flower and remain available after collection',()=>{
+  const state={...newGame(0),built:{hive:0},journal:{}}
+  const page=(season,slot)=>collectionPage(state,false,season,slot,()=>'<article></article>')
+  assert.match(page(0,4),/Kapitel III.*jeder Tageszeit.*jeder Gezeit/)
+  assert.match(page(0,4),/Weitere Blüten · Flut · 13–19 Uhr/)
+  state.journal.herb=at(2,3)
+  for(let season=0;season<4;season++) {
+    for(const [slot,f] of album(state.journal,season,state.built).entries()) {
+      if(f.key!=='herb') {
+        assert.ok(page(season,slot).includes(f.when+' · Jedes Wetter'),f.key)
+        state.journal[f.key]=nextWindow(0,f.matches)
+      }
+      const html=page(season,slot)
+      assert.ok(html.includes('Fundbedingungen') && html.includes(f.when+' · Jedes Wetter'),f.key)
+      if(f.key==='herb') {
+        assert.match(html,/Erste Blüte aus Kapitel III · Tag und Nacht · Alle Gezeiten/)
+        assert.doesNotMatch(html,/Flut · 13–19 Uhr/)
+      }
+    }
+  }
+})
+
+test('coastal sketches separate the original opportunity from the date of a late drawing',()=>{
+  const s={elapsed:at(5,16),journal:{coast:0,shore:at(2,7)},surveys:[]}
+  for(const choice of surveyChoices(s)) {
+    const copy=structuredClone(s)
+    assert.ok(sketchCoast(copy,choice.side,!!choice.side))
+    const html=surveyCard(copy,0)
+    assert.ok(html.includes(choice.when))
+    assert.match(html,/Spur · Tag .*Nachgeholt · Tag 5 · 16:00/)
+    assert.match(html,/Ganzjährig .*Jedes Wetter/)
+  }
+  const check=surveyShelf(s,['shore'],'shore',()=>plates.shore)
+  assert.match(check,/Gegenprobe am Steg/)
+  assert.match(check,/Alle Gezeiten/)
+  assert.doesNotMatch(check,/bei Flut/)
+})
 
 test('existing flowers and catches fill the right slots without duplicating them',()=>{
   const s=mapped()

@@ -1,5 +1,18 @@
 import { calendar, moons, seasons, tides } from './game/calendar.js'
-import { weatherLabel } from './game/weather.js'
+import { weatherAt, weatherLabel } from './game/weather.js'
+
+// Keep the fog that made the ship visible in the record and in each filter,
+// even when frost or snowfall takes precedence in the usual weather label.
+export function entryWeather(key,at) {
+  if(key!=='mistShip') return [weatherLabel(at)]
+  const {fog,snow,rain,frost}=weatherAt(at)
+  const labels=[]
+  if(fog>=.5) labels.push('Nebel')
+  if(snow) labels.push('Schneefall')
+  if(rain) labels.push('Regen')
+  if(frost>=.5) labels.push('Frost')
+  return labels.length ? labels : ['Trocken']
+}
 
 // Accept both "Küste" and "Kueste", also on keyboards without umlauts.
 function normalize(text) {
@@ -18,7 +31,7 @@ export function archiveMatcher({filters,read,bookmarks},open=new Set()) {
     if(unreadOnly && seen.has(key) && !open.has(key)) return false
     if(condition) {
       const c=calendar(at)
-      if(![seasons[c.season],tides[c.tide],moons[c.phase],weatherLabel(at)].includes(condition)) return false
+      if(![seasons[c.season],tides[c.tide],moons[c.phase],...entryWeather(key,at)].includes(condition)) return false
     }
     if(!words.length) return true
     const haystack=normalize([kind,location,...text].join(' '))

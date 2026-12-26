@@ -5,6 +5,17 @@ export function detailSurface(x,y,width,height,scale) {
   return { ...surface(width*scale,height*scale), x, y }
 }
 
+// Terrain sheets use native texels, weather brushes use world coordinates.
+export function clearBehind({ctx,fine},mask,scale) {
+  const unit=fine?1:scale
+  const {canvas,x,y}=mask
+  ctx.save()
+  ctx.globalAlpha=1
+  ctx.globalCompositeOperation='destination-out'
+  ctx.drawImage(canvas,x*unit,y*unit,canvas.width*unit/scale,canvas.height*unit/scale)
+  ctx.restore()
+}
+
 // Keep terrain coordinates on the original logical grid. A single
 // stroke defaults to one texel, and all edges snap to quarter pixels.
 export function quarterGrid(p) {

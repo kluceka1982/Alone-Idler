@@ -32,8 +32,8 @@ export const constellations={
 export const starAt=date=>date.hours>=21?'tern':date.hours<3?'anchor':'skiff'
 export const cliffNotes={
   tern:['Die Seeschwalbe','Gerade als die letzte Schwalbe im Dunkeln verschwand, fand ich ihre ausgebreiteten Flügel im Fernrohr wieder. Einen Stern an der Spitze musste ich zweimal einzeichnen.','Sternbilder','Sternwarte','Die Seeschwalbe'],
-  anchor:['Der Anker','Um Mitternacht stand ein kleiner Anker über dem Dach. Ich habe ihn auf dem Papier am Ring aufgehängt, damit ich morgen noch weiß, wo oben war.','Sternbilder','Sternwarte','Der Anker'],
-  skiff:['Die Jolle','Eine Handbreit über der See lag eine Jolle mit einem einzigen Segel. Zuerst verschwand der Kiel im Morgenlicht. Den Maststern konnte ich noch sehen, als ich schon die Kuppel schloss.','Sternbilder','Sternwarte','Die Jolle'],
+  anchor:['Der Anker','Nach Mitternacht stand ein kleiner Anker über dem Dach. Ich habe ihn auf dem Papier am Ring aufgehängt, damit ich morgen noch weiß, wo oben war.','Sternbilder','Sternwarte','Der Anker'],
+  skiff:['Die Jolle','Eine Handbreit über der See lag eine Jolle mit einem einzigen Segel. Als ich die Kuppel zuschob, verschwand zuerst der Kiel. Durch den letzten Spalt sah ich noch den Stern an der Mastspitze.','Sternbilder','Sternwarte','Die Jolle'],
   fogCutter:['Drei kurze Schläge','Noch bevor ich den Kutter sah, klopfte der Fischer dreimal gegen den Mast. Ich zog am Seil der Nebenglocke. Beim Anlegen rief er mir zu, dass er das Ufer erst am letzten Pfahl erkannt hatte.'],
   fogRaft:['Die Leine im Weiß','Auf den Schlag meiner Glocke kam ein Pfiff aus dem Weiß. Ich warf die Leine weit hinaus. Als ich wieder anzog, kam das Floß langsam mit ihr ans Ufer.'],
 }

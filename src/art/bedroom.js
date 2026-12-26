@@ -490,8 +490,8 @@ export function createBedroom({w,h},layer,lightLayer) {
         rocker(p,false)
         if(rocking) drawBedroomKeeper(p,pose,frame,Math.max(0,1-u*6))
         rocker(p,true)
-      },2)
-      const nested=cat?.place==='basket'
+      },3)
+      const nested=pieces?.basket?.shown && cat?.inBasket
       cushion(pieces?.basket?.shown,art.fine,layout.basketX,layout.basketY,scale,p=>{
         basket(p,false)
         if(nested) drawCat(p,{...cat,x:(cat.x-layout.basketX)/scale,y:(cat.y-layout.basketY)/scale},time)
@@ -510,9 +510,12 @@ export function createBedroom({w,h},layer,lightLayer) {
         else drawCat(p,{...cat,x:0,y:0},time)
         if(cat.basket) {
           const n=p.density??1
-          p.ctx.clearRect(-30*n,-6*n,60*n,22*n)
+          // The knitting basket stays put while the paws rise and fall.
+          const rim=(layout.seat+9*scale-cat.y)/scale
+          const left=(layout.woolX-cat.x)/scale-29-20
+          p.ctx.clearRect(Math.round(left*n),Math.round(rim*n),41*n,18*n)
         }
-      },cat?.onBed?1:3)
+      },cat?.onBed?1:4)
     },
   }
 }

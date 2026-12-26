@@ -1,7 +1,7 @@
 import { sketch } from './art/charts.js'
 import { actionLabel } from './language.js'
 import { calendar, clock, fishKey, moons, nextWindow, seasons, species, tides } from './game/calendar.js'
-import { nextStep, available, observationTime, firstWindow, stepStart, patterns, plants, bayOpening, followUpDelay } from './game/chapters.js'
+import { nextStep, available, observationTime, firstWindow, stepStart, patterns, plants, bayOpening, followUpDelay, traceKey } from './game/chapters.js'
 import { capacity } from './game/supplies.js'
 import { nextCalm } from './game/bay.js'
 import { cliffWeather, constellations } from './game/cliffs.js'
@@ -19,11 +19,11 @@ export const discoveries = {
   twoCups:['Der Platz am Fenster','Ich habe heute zwei Tassen auf den Tisch gestellt.\n\nErst als ich mich gesetzt hatte, fiel mir auf, dass ich gar nicht darüber nachgedacht hatte.'],
   reply:['Der zweite Ton','Ich habe die Glocke einmal angeschlagen und das Seil um den Pfosten gelegt. Dann kam aus dem Nebel ein zweiter Ton, tiefer und ein wenig rau. Unter meiner Hand war die Bronze schon ganz still.'],
   soundings:['Vier Schläge der Uhr','Vom Felsen kommt der Klang zurück, ehe der Zeiger einen Strich weitergerückt ist. Bei der fremden Glocke hatte ich vier Schläge der Uhr gezählt. Sie muss weit draußen sein.'],
-  bearing:['Die Kerbe im Geländer','Heute hörte ich den zweiten Ton am deutlichsten, als ich genau über die linke Kante des Felsbogens sah. Ich habe mit dem Taschenmesser eine kleine Kerbe ins Geländer geschnitten.'],
+  bearing:['Die Kerbe im Geländer','Mit geschlossenen Augen drehte ich den Kopf, bis ich den zweiten Ton ganz deutlich hörte. Ich legte den Daumen in dieser Richtung auf das Geländer und schnitt mit dem Taschenmesser eine kleine Kerbe ins Holz.'],
   course:['Der Strich nach Westen','Ich habe das Lineal an die Kerbe auf meiner Skizze gelegt. Der Strich geht westlich des Bogens genau durch die Stelle, an der der alte Kartenzeichner ein Stück Papier aufgeklebt hat.'],
   mistShip:['Das geflickte Segel','Für einen Augenblick riss der Nebel auf. Unter einer gelben Laterne schob sich ein Segel vorbei, mit einem roten Flicken in Form einer Schwalbe. Ich kenne jede Naht. Als Kind durfte ich den Stoff halten, während mein Vater ihn auf das Segel nähte.\n\nIch hatte die Hand schon zum Gruß gehoben, da war das Wasser wieder weiß.','Schiffe','Obere Klippen','Das Schiff im Nebel'],
   boatMark:['Unter der Sitzbank','Ich hatte mich im Bootshaus auf den Boden gesetzt, um das Ende der Leine zu verspleißen. Von da unten konnte ich unter die Sitzbank sehen. Jemand hat dort ein paar Zeichen eingeritzt. Am Bug habe ich nach einem Namen gesucht. Da ist keiner.'],
-  notches:['Gegen das Licht','Das Licht fiel heute genau unter die Bank. Zwei lange Striche stehen dort beinahe parallel. Dazwischen windet sich eine feine Linie, kaum breiter als ein Haar. Ich habe sie zuerst für einen Riss im Holz gehalten.','Fundstücke','Bootshaus','Kerben im Holz'],
+  notches:['Eine feine Linie','Ich bin mit dem Zeigefinger über das Holz unter der Bank gefahren. Zwei lange Striche laufen fast parallel. Dazwischen windet sich eine feine Linie, kaum breiter als ein Haar. Ich habe sie zuerst für einen Riss im Holz gehalten.','Fundstücke','Bootshaus','Kerben im Holz'],
   boatPrint:['Kohle auf den Fingern','Ich habe das Papier mit dem Handballen festgehalten und die Kohle flach darübergezogen. Die Kerben sind weiß geblieben. Die schmale Linie dazwischen macht unten einen Haken nach links.','Fundstücke','Bootshaus','Abdruck der Sitzbank'],
   boatChart:['Zwei Pfeiler','Auf meiner Zeichnung vom Westtor stehen die Pfeiler genau so weit auseinander wie die beiden Striche auf dem Abdruck. Ich habe die Blätter ans Fenster gehalten. Zwischen den Pfeilern läuft der feine Strich geradewegs auf meinen Turm zu.'],
   depart:['Eine Bootslänge','Ich habe die Leine losgeworfen und mich mit dem Riemen vom Pfahl abgestoßen. Die See lag so still, dass ich das Knarren der losen Dolle noch von der Felswand zurückhören konnte.'],
@@ -71,12 +71,12 @@ Auf dem dunklen Papier blieben sechs weiße Punkte frei, immer zwei auf gleicher
 Zum Trocknen habe ich das beschlagene Glas ins Gewächshaus gebracht. Beim Ausrichten des Rings halfen mir die Wasserstände, die ich über die Jahreszeiten hinweg im Fangbuch vermerkt hatte.
 
 Jetzt liegt die Kerbe wieder genau auf der Linie des Horizonts, bei hohem wie bei tiefem Wasser.`,'Fundstücke','Fensterbrett','Messingring am Fernrohr'],
-  ladder: ['Die Himmelstreppe',`In der Neumondnacht habe ich den Abdruck vom Steg mit hinausgenommen. Über dem Felsbogen fand ich zwei Sterne, die auf gleicher Höhe standen. Ein Stück weiter rechts und etwas höher stand das nächste Paar.
+  ladder: ['Die Himmelstreppe',`In der Neumondnacht habe ich den Abdruck vom Steg auf meinen Knien ausgebreitet. Die beiden Sterne über dem Felsbogen kannte ich gut. Sie stehen auf gleicher Höhe, das nächste Paar ein Stück weiter rechts und etwas höher.
 
-Beim dritten Paar wusste ich schon, wo ich suchen musste.
+Für das dritte Paar brauchte ich nur mit dem Finger eine Stufe höher zu gehen.
 
 Ich habe die sechs Sterne in die weißen Stellen auf dem Papier gezeichnet. Von links unten nach rechts oben führen sie in denselben Stufen über den Himmel wie die Mulden über den Stein. Unter die Zeichnung habe ich „Himmelstreppe“ geschrieben.`,'Sternbilder','Fischersteg','Himmelstreppe'],
-  keel: ['Ein Boot aus Licht',`Bei Vollmond konnte ich unterhalb der Himmelstreppe vier helle Sterne gut ausmachen. Zwei davon stehen so tief, dass ich beim Verbinden der Punkte unwillkürlich an ein Boot denken musste, wie man es von der Seite sieht.
+  keel: ['Ein Boot aus Licht',`In der Vollmondnacht habe ich unter der Himmelstreppe die vier Sterne eingezeichnet, die ich mir bei meinen Wachen gemerkt hatte. Zwei davon stehen so tief, dass ich beim Verbinden der Punkte unwillkürlich an ein Boot denken musste, wie man es von der Seite sieht.
 
 Mit dem Bleistift bin ich der Linie des Kiels über den Rand meiner Zeichnung hinaus gefolgt. Dann habe ich vom Steg aus in dieselbe Richtung gepeilt.
 
@@ -90,12 +90,12 @@ Dann hörte ich einen langen, hohen Ton. So klingt es, wenn sich ein schweres To
 
 Ich folgte mit dem Finger den sechs Sternen der Himmelstreppe, von einer Mulde zur nächsten. Dann sah ich durch den schmalen Spalt zwischen den Pfeilern nach Westen.
 
-Draußen vor mir lag die Spitze einer Landzunge. Durch das Tor hindurch konnte ich den Kiel anpeilen.`,'Fundstücke','Watt','Ruinen des Westtors'],
+Ich nahm die Zeichnung des Kiels aus der Tasche. Seine Spitze wies genau durch den Spalt. Für diese zweite Peilung machte ich einen kleinen Strich am Blattrand.`,'Fundstücke','Watt','Ruinen des Westtors'],
   coast: ['Die zweite Küste',`Beim Ausbreiten der alten Seekarte auf dem Tisch fiel mein Blick auf die kleine Bleistiftnotiz am Rand. „Hochwasser um zehn.“ Damals hatte ich auf diesem Blatt vergeblich nach dem Felsbogen gesucht. Jetzt habe ich meine beiden Peilungen darauf übertragen. Beide Linien führen zu der weißen Stelle im Westen.
 
-Mit der Spitze des Bleistifts bin ich dem Umriss der Landzunge gefolgt. Immer wieder musste ich zum Fenster gehen und nachsehen, wie die Küste hinter dem nächsten Vorsprung weiterlief. Schließlich war ich am Rand des Blattes angelangt.
+Mit der Spitze des Bleistifts bin ich dem Umriss der Landzunge gefolgt. Für die kleinen Vorsprünge nahm ich meine alten Skizzen zu Hilfe. Schließlich war ich am Rand des Blattes angelangt.
 
-Jetzt hängt die Karte wieder an der Wand. Am Horizont erkenne ich jeden einzelnen Vorsprung der zweiten Küste wieder. Ich stehe vor demselben Fenster, von dem aus ich damals die Lichter gezählt habe.`,'Karten','Wärterstube','Die zweite Küste'],
+Jetzt hängt die Karte wieder an der Wand. Die zweite Küste reicht fast bis an den Fensterrahmen. Genau hier habe ich damals die Lichter gezählt.`,'Karten','Wärterstube','Die zweite Küste'],
 }
 
 export function stamp(elapsed) {
@@ -214,7 +214,7 @@ export function chapterHint(state, inside, bay=false, cliffs=false, room) {
     const reason=voyageBlock(state,step)
     const forecast=reason==='Bei ruhiger See'?nextCalm(state.elapsed):undefined
     const note=step.key==='boatMark'?'Eine Minute im Bootshaus genügt.':
-      forecast?'Ruhige See ab '+stamp(forecast)+'. Die Spur bleibt erhalten.':'Für die Ausfahrt brauche ich ruhige See.'
+      forecast?'Ruhige See ab '+stamp(forecast)+'. Erst dann kann ich hinausfahren.':'Für die Ausfahrt brauche ich ruhige See.'
     return html+'<p class="when">'+note+'</p>'+(reason?'<p>'+reason+'</p>':button('voyage',step.label))+'</div>'
   }
   if (step.condition) {
@@ -240,7 +240,10 @@ export function chapterHint(state, inside, bay=false, cliffs=false, room) {
       if(step.key==='oldBooks') html+='<p>Jahr '+state.workshop.bound.slice(0,2).join(' und Jahr ')+'</p>'
       if(step.key==='springInk') html+='<p>'+plants[calendar(state.journal.herb).season]+' · '+stamp(state.journal.herb)+'</p>'
       if(step.key==='autumnInk') {
-        for(const key of ['ladder','keel']) html+='<p>'+discoveries[key][0]+' · '+stamp(state.journal[key])+'</p>'+stars(key)
+        for(const key of ['ladder','keel']) {
+          const seen=state.journal[traceKey(key)] ?? state.journal[key]
+          html+='<p>'+discoveries[key][0]+' · '+stamp(seen)+'</p>'+stars(key)
+        }
       }
       if(step.key==='starChart') {
         const notes=Object.keys(constellations).filter(k=>state.journal[k]!==undefined)

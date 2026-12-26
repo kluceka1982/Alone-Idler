@@ -130,6 +130,41 @@ test('indoor jumps avoid the reader and pass behind the easel without a detour o
   }
 })
 
+test('the cat crosses both basket rims in midair and walks on top of the letter',()=>{
+  for(const world of [island(320,482),island(1440,900)]) {
+    function trip(from,place,duration=6000) {
+      const s=noon(),frame=createSceneFrame(),draw=createIslandCat(1)
+      const visit={from,place,since:s.elapsed},poses=[]
+      for(let ms=0;ms<=duration;ms+=40) {
+        s.elapsed=visit.since+ms
+        poses.push(draw(frame.step(40,world,s),world,{indoor:{action:'write'}},visit,{},true))
+      }
+      return poses
+    }
+    for(const entering of [true,false]) {
+      const path=entering?trip('runner','basket'):trip('basket','runner')
+      const leap=path.filter(cat=>cat.action==='jump')
+      assert.ok(leap.length>8)
+      for(const cat of leap) assert.equal(!!cat.inBasket,entering?cat.flight>=.5:cat.flight<.5)
+      assert.equal(!!path.at(-1).inBasket,entering)
+    }
+    const wool=trip('knee','yarn',32000)
+    const wash=wool.findIndex(c=>c.action==='wash')
+    assert.ok(wool[wash].basket)
+    for(const entering of [true,false]) {
+      const segment=entering?wool.slice(0,wash):wool.slice(wash)
+      const leap=segment.filter(c=>c.place==='yarn' && c.action==='jump')
+      assert.ok(leap.length>15)
+      for(const cat of leap) assert.equal(cat.basket,entering?cat.flight>=.5:cat.flight<=.5)
+    }
+    for(const [from,place] of [['rug','paper'],['paper','rug'],['window','paper'],['paper','window']]) {
+      const steps=trip(from,place).filter(c=>c.action==='walk' && c.y<=world.roomLayout.desk)
+      assert.ok(steps.length)
+      for(const cat of steps) assert.ok(cat.onPaper && !cat.behindDesk)
+    }
+  }
+})
+
 test('the quilt cat walks aside for a reader and stays clear of the rocker',()=>{
   const world=island(390,758),s=noon(),frame=createSceneFrame(),draw=createIslandCat(1)
   const {bed,scale,rockX}=world.bedLayout

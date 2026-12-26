@@ -403,7 +403,7 @@ export function createUI(state, actions) {
     } else if (Object.hasOwn(upgrades,key)) badge = 'St. '+state.levels[key]
     else if (state.built[key] !== undefined) {
       badge = '✓'
-      if (key === 'vane') benefit = 'Wind aus '+windDirection(state.elapsed)+' · In 2 min '+weatherLabel(state.elapsed+120000)
+      if (key === 'vane') benefit = 'Jetzt Wind aus '+windDirection(state.elapsed)+' · In 2 min '+weatherLabel(state.elapsed+120000)
       if (key === 'barrel') benefit = 'Regenwasser · '+Math.floor(100*state.rainWater/barrelFull)+' %'
       if (key === 'smokehouse') benefit = 'Unter „Küste“ Fisch räuchern'
       if (key === 'herbs') benefit = state.watered && state.elapsed-state.watered<DAY ?
@@ -558,8 +558,8 @@ export function createUI(state, actions) {
       needsLight(state) ? 'Lampe warten' : task ? 'Arbeit beenden und schlafen' : 'Schlafen'
     const hint = needsLight(state) ? 'Ohne Ölreserve weckt dich die Lampe bei 10 %.' :
       sleeping ? 'Bis 5 Uhr oder bis die Lampe dich braucht.' :
-      state.awakeUntil > state.elapsed ? 'Diese Nacht bleibst du wach.' :
-      state.campfire ? 'Am Lagerfeuer bleibst du wach.' : 'Schlaf erholt viermal schneller als eine Pause.'
+      state.awakeUntil > state.elapsed ? 'Bis 5 Uhr schläfst du nur auf eigenen Wunsch.' :
+      state.campfire ? 'Solange noch Holz am Feuer liegt, schläfst du nur auf eigenen Wunsch.' : 'Schlaf erholt viermal schneller als eine Pause.'
     function write(selector,value) {
       const node = $(selector)
       if (node.textContent !== value) node.textContent = value

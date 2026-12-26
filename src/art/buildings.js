@@ -1,6 +1,7 @@
 import { chimney, door, LAMP_Y } from './anchors.js'
 import { random, surface } from './pixels.js'
 import { pool } from './lighting.js'
+import { snowyGallery, snowyRoof } from './winter.js'
 
 const ink = '#111724'
 const brass = '#e39b53'
@@ -8,6 +9,31 @@ const stone = ['#e3c9a5','#c1af9b','#ac9d8b','#90857d','#6d7077','#4c5362']
 const paint = ['#9e4c3b','#873931','#723233','#592b30','#482531','#34202a']
 const towerWindows=[[-12,-82],[7,-52],[14,-23]]
 const cottageWindows=[-120,-91,-62]
+
+// The bay and the cliffs see the same roofs from opposite sides.
+// Keep the chimney cut-outs on a separate sheet, clear of the masonry.
+let roofSnow
+export function distantLighthouse(p,lit,cover) {
+  const {ctx}=p
+  cottage(p)
+  tower(p)
+  gallery(p,lit)
+  ctx.save()
+  ctx.translate(0,LAMP_Y)
+  galleryRail(p)
+  ctx.restore()
+  if(!cover) return
+  if(!roofSnow) {
+    roofSnow=surface(180,160)
+    roofSnow.ctx.translate(150,144)
+    snowyRoof(roofSnow,false,false)
+    snowyGallery(roofSnow)
+  }
+  ctx.save()
+  ctx.globalAlpha*=cover
+  ctx.drawImage(roofSnow.canvas,-150,-144)
+  ctx.restore()
+}
 
 export function facadeLight(p,{compact},{sky,light},{sun,moon,lamp,film,flash}) {
   const {ctx,rect,glow}=p

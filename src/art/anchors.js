@@ -47,6 +47,15 @@ export function coastLayout(w,h,horizon,pier,centre = Math.round(w*0.67+Math.max
 
 
 export const archX = width => Math.round(width*(width<360?0.115:0.138))
+export const sealRockX = (width,shift=0) => Math.round(width*.065+shift*.6)
+
+// Leave space for the rock, camera movement and the buoy's bobbing hull.
+// The channel stays in the same place when the seal dives or the season turns.
+export function buoyPositions(width) {
+  const arch=archX(width)
+  const left=Math.max(arch-17,sealRockX(width,2)+16+6+1)
+  return [left,Math.max(arch+17,left+16)]
+}
 
 
 export function windowScale(view,pane) {

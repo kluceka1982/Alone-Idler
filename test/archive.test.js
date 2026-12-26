@@ -1,9 +1,20 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { archiveMatcher } from '../src/archive.js'
+import { archiveMatcher, entryWeather } from '../src/archive.js'
 import { readingState } from '../src/game/reading.js'
 
 const note=['shell','Muscheln','Watt',0,'Das weiße Ohr','Eine Muschel an der Küste']
+
+test('the ship keeps its fog alongside frost and snowfall in the book and filters',()=>{
+  const at=109570000
+  assert.deepEqual(entryWeather('mistShip',53440000),['Nebel','Frost'])
+  assert.deepEqual(entryWeather('mistShip',at),['Nebel','Schneefall','Frost'])
+  assert.deepEqual(entryWeather('shell',at),['Schneefall'])
+  for(const condition of ['Nebel','Schneefall','Frost','Trocken','Regen']) {
+    const matches=archiveMatcher(readingState({filters:{condition}}))
+    assert.equal(matches('mistShip','Schiffe','Obere Klippen',at),!['Trocken','Regen'].includes(condition))
+  }
+})
 
 test('winter archive conditions follow the island time of the observation',()=>{
   const matches=(condition,at)=>archiveMatcher(readingState({filters:{condition}}))('shell','Muscheln','Watt',at)

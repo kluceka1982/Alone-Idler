@@ -32,6 +32,45 @@ function seated(p,breath) {
   }
 }
 
+// From behind the chair we see the nape and just the far edge of the
+// beard. The short peak points across the water, below the window bars.
+function horizonProfile({poly,line,oval,density,gradient}) {
+  poly(ink,-18,-6,17,-9,19,3,17,12,11,18,1,16,-8,16,-16,10)
+  poly('#827978',7,3,17,1,16,11,10,16,4,15)
+  poly('#d4c7a9',12,7,17,5,16,10,11,15,10,11)
+  line('#ffedbf',13,10,16,7)
+  const hair=gradient(-3,16,[[0,'#383342'],[.6,'#827879'],[1,'#b4a694']])
+  poly(hair,-17,-4,15,-7,14,6,9,13,2,15,-9,14,-15,9)
+  poly('#504c59',-16,-1,7,-4,3,6,2,3,-4,10,-4,6,-7,11,-11,6,-10,10,-15,6)
+  for(const [x,y,dx] of [[-15,7,3],[-11,10,4],[-6,13,2],[-1,12,-1],[5,11,-3],[10,9,-2]]) {
+    line('#978e8c',x,2,x+dx,y)
+    if(density===4) line('#d4c8b1',x+1,5,x+dx+1,y-1,.5)
+  }
+  oval(ink,14,4,3,5)
+  oval('#ba7651',14,4,2,4)
+  line('#ffcd8b',13,3,15,1)
+  line('#8b4935',14,4,15,5)
+
+  // The brass button sits above the ear, where the band meets the peak.
+  poly(ink,12,-7,22,-11,24,-9,23,-7,17,-3,12,-2)
+  poly('#d77923',13,-6,22,-10,23,-9,21,-7,14,-3)
+  line('#ffe491',17,-8,22,-10)
+  poly(ink,-20,0,-22,-9,-18,-16,-10,-20,3,-22,14,-20,19,-15,18,-8,13,-3,0,1,-14,2)
+  poly('#a24d1d',-20,-8,-16,-15,-9,-18,3,-20,13,-18,17,-14,16,-9,3,-6,-12,-4)
+  poly('#dc801d',-17,-9,-14,-16,-7,-18,5,-20,14,-17,17,-13,15,-11,2,-10,-9,-7)
+  poly('#ffbb39',-6,-10,-1,-18,6,-20,13,-17,16,-13,10,-14,1,-12)
+  line('#ffda72',-14,-16,-7,-18)
+  line('#fff0a1',-7,-18,5,-20)
+  line('#fff0a1',5,-20,13,-17)
+  line('#99491e',-9,-9,-5,-16)
+  poly(ink,-20,-6,-5,-7,9,-10,17,-10,15,-4,4,0,-14,1,-19,0)
+  line('#494054',-17,-3,-5,-4,2)
+  line('#494054',-5,-4,12,-7,2)
+  oval(ink,14,-5,3)
+  oval('#ce7427',14,-5,2)
+  oval('#ffe8a6',14,-6,1)
+}
+
 function paper(p,x,y,map=false) {
   at(p,x,y,()=>{
     const {rect,poly,line,oval}=p
@@ -132,6 +171,14 @@ function byStove(p,pose,frame) {
   p.ctx.restore()
 }
 
+export function backrest(p) {
+  if(!p.back) {
+    p.back=p.density===4?roomGrid(62,78):surface(62,78)
+    at(p.back,35,14,()=>chairBack(p.back))
+  }
+  return p.back.canvas
+}
+
 export function drawStudyKeeper(p,l,pose,frame,cat) {
   const {oval,rect,line}=p
   const {action,breath,pen,sip,trace,t,lift}=pose
@@ -139,11 +186,7 @@ export function drawStudyKeeper(p,l,pose,frame,cat) {
   const book=l.book-l.chair
   const pause=cat?.letter
   const glance=cat?.window
-  if(glance) {
-    pose.eyes=glance.gaze
-    pose.head=.42+.55*glance.light
-    pose.smile=glance.hand
-  } else if(pause!=null) pose.smile=Math.min(1,pause/1.5)
+  if(pause!=null) pose.smile=Math.min(1,pause/1.5)
   const head=pose.head
   const reach=glance?glance.near*(.2+.8*glance.hand):0
   const sill=glance?36+reach*(Math.min(54,cat.x-l.chair-17)-36):36
@@ -154,14 +197,14 @@ export function drawStudyKeeper(p,l,pose,frame,cat) {
   if(watch) arm(p,jersey,14,-20+breath,23+5*reach,-22,sill-4,-27)
   else arm(p,jersey,14,-20+breath,30,-13,tea?hx+8:letter?hx+13:book-17,tea?hy-5:hy)
   const placing=action==='record' && frame.motion && t<2.4
-  at(p,(watch?3:9)-head*3,-45-4*head-2*sip,()=>portrait(p,placing?{...pose,action:'listen'}:pose))
+  if(watch) {
+    const glanceX=2*(glance?.gaze??0)
+    const glanceY=2*(glance?.light??0)
+    at(p,4+glanceX,-48+breath-glanceY,()=>horizonProfile(p))
+  } else at(p,9-head*3,-45-4*head-2*sip,()=>portrait(p,placing?{...pose,action:'listen'}:pose))
   // The checked shawl and the spindles are in front of his back.
-  if(!p.back) {
-    p.back=p.density===4?roomGrid(62,78):surface(62,78)
-    at(p.back,35,14,()=>chairBack(p.back))
-  }
   const n=p.density??1
-  p.ctx.drawImage(p.back.canvas,-35*n,-14*n)
+  p.ctx.drawImage(backrest(p),-35*n,-14*n)
   let x=book-16,y=-5
   if(action==='record') {
     const age=frame.motion?t:4
@@ -196,8 +239,8 @@ export function drawStudyKeeper(p,l,pose,frame,cat) {
     y=hy-5
   } else if (watch) {
     hand(p,sill,-27)
-    x=13
-    y=glance?-21-2*reach:-32-2*trace
+    x=book-24
+    y=-4
   } else if (letter) {
     paper(p,hx,hy+5)
     hand(p,hx+14,hy,true)
@@ -234,7 +277,6 @@ export function drawStudyKeeper(p,l,pose,frame,cat) {
   oval('#794636',3,2,6,4)
   for(const a of [-1,2,5]) line('#e9a973',a,-1,a+1,0,p.density===4?.5:1)
   if(tea) mug(p,hx,hy,pose)
-  else if(watch) hand(p,x,y-1,true)
   else hand(p,x+4,y,false,action==='chart'?4:0)
   if(action==='write' && pause==null) {
     line(ink,x+7,y-2,x+10,y+3)

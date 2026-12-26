@@ -11,8 +11,8 @@ import { watchCamera } from '../src/game/diorama.js'
 import { newGame, exportProgress, importProgress } from '../src/game/state.js'
 import { createLeisure, unavailable } from '../src/game/leisure.js'
 import { lanternPieces, recipes } from '../src/game/recipes.js'
-import { lanternCamera, plan, windows } from '../src/art/lanternCamera.js'
-import { workingArm } from '../src/art/lanternKeeper.js'
+import { lanternCamera, plan, railTop, windows } from '../src/art/lanternCamera.js'
+import { towerFigures, workingArm } from '../src/art/lanternKeeper.js'
 import { createWaves } from '../src/art/motion.js'
 import { easternPassage, gullFlight, panoramaSky, panoramaWeather } from '../src/art/panorama.js'
 import { craft, furnish } from '../src/game/workshop.js'
@@ -35,6 +35,45 @@ test('the lantern room keeps its furniture and staircase in the same position fo
     const east=windows.find(pane=>pane.direction==='east')
     const {seat}=view.spots
     assert.ok(seat.depth<0 && seat.x>east.left*view.w && seat.x<(east.left+east.span)*view.w)
+  }
+})
+
+test('without a cushion the cat walks to the boards beside the stairwell and back',()=>{
+  const s=newGame(0)
+  const world={w:370,h:290,lanternHorizon:130}
+  const view=lanternCamera(world)
+  const [x,z]=plan.stairs
+  const frame={motion:true,light:{power:0},storm:0,thunderstorm:0}
+  for(const [start,target] of [[70,plan.landing],[105,plan.pad]]) {
+    for(let i=-1;i<=72;i++) {
+      frame.time=start+i/24
+      towerFigures({ctx:{}},world,frame,s,null,true,view,()=>{})
+      const cat=world.towerCat
+      assert.ok(Math.hypot(cat.x-x,cat.z-z)>.225+.13)
+    }
+    assert.deepEqual([world.towerCat.x,world.towerCat.z],target)
+  }
+})
+
+test('the cat rounds the lens and clears the cushion or sailcloth on both trips to the stool',()=>{
+  const s=newGame(0)
+  s.task=null
+  s.horizon.watch=null
+  for(const [w,h] of [[284,570],[680,284]]) for(const [time,pad] of [[5,false],[42,false],[5,true]]) {
+    const world={w,h,lanternHorizon:h*.46}
+    const view=lanternCamera(world)
+    s.workshop={pieces:{catPad:{shown:pad},paddedSeat:{shown:pad}}}
+    const start=pad || time===42?plan.pad:plan.landing
+    for(let i=0;i<=288;i++) {
+      const read=i>0 && i<=144
+      const frame={motion:true,time:time+i/24,light:{power:0},storm:0,thunderstorm:0}
+      towerFigures({ctx:{}},world,frame,s,{room:'lantern',action:read?'read':'tea'},true,view,()=>{})
+      const cat=world.towerCat
+      if(Math.abs(cat.z)<.25) assert.ok(cat.x>=.5)
+      if(cat.x>.55 && cat.z>.2 && cat.height>0) assert.ok(cat.z>=plan.pad[1])
+      if(!cat.jump && !cat.support) assert.equal(cat.height,0)
+      if(i%144===0) assert.deepEqual([cat.x,cat.z],read?plan.seat:start)
+    }
   }
 })
 
@@ -80,6 +119,39 @@ test('the four views sit under their compass labels and meet behind the lens',()
     edge=pane.skyRight
   }
   assert.equal(edge,1)
+})
+
+test('both hands stay on the rail of the selected window throughout the watch',()=>{
+  const s=lateWatch()
+  s.task=null
+  for(const [w,h] of [[284,570],[456,284],[680,284]]) {
+    const view=lanternCamera({w,h,lanternHorizon:h*.46})
+    for(const pane of windows) {
+      assert.ok(observeWindow(s,pane.direction))
+      for(const [shown,ms] of [[false,0],[true,11000]]) {
+        s.elapsed=s.horizon.watch+ms
+        s.workshop.pieces.scopeMount={shown,at:s.elapsed}
+        const hands=[]
+        // Record the local drawing origins that meet the horizontal rail.
+        const ctx={save(){},restore(){},beginPath(){},ellipse(){},fill(){}}
+        const p={ctx,rect(){},oval(){},line(){},poly(){}}
+        const place=(spot,paint)=>{
+          if(Object.values(view.spots).includes(spot)) return
+          let scale=spot.zoom
+          ctx.scale=(x,y)=>{scale*=y}
+          ctx.translate=(x,y)=>{
+            if(Math.abs(spot.y+y*scale-railTop)<.5) hands.push(spot.x+x*scale)
+          }
+          paint()
+          assert.ok(pane.left*view.w<hands[0] && hands[0]<spot.x)
+          assert.ok(spot.x<hands[1] && hands[1]<(pane.left+pane.span)*view.w)
+        }
+        const frame={time:0,light:{power:0},motion:shown}
+        towerFigures(p,{},frame,s,{room:'lantern',action:'tea'},null,view,place)
+        assert.equal(hands.length,2)
+      }
+    }
+  }
 })
 
 test('the sun and its reflection share a bearing without changing the room lighting',()=>{
@@ -229,6 +301,17 @@ test('old watches, including chapter X, gain access without losing their sketche
   assert.ok(enterNote(copy,'west'))
   assert.ok(!enterNote(copy,'west'))
   assert.deepEqual(restore(copy).horizon,copy.horizon)
+})
+
+test('all twelve horizon hints remain visible when their names are revealed',()=>{
+  const s=lateWatch()
+  const before=horizonPage(s,()=> '')
+  for(const key of Object.keys(sightings)) s.journal[key]=s.elapsed
+  const after=horizonPage(s,()=> '')
+  for(const [,name,hint] of Object.values(sightings)) {
+    assert.ok(before.includes(hint) && !before.includes(name),name)
+    assert.ok(after.includes(hint) && after.includes('✓ '+name),name)
+  }
 })
 
 test('all twelve sightings have live opportunities, survive the journal and reject false bearings',()=>{

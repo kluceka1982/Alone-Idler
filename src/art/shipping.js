@@ -1,4 +1,4 @@
-import { archX } from './anchors.js'
+import { archX, buoyPositions } from './anchors.js'
 
 const ink = '#141d32'
 
@@ -119,8 +119,9 @@ export function shipping(p, {w,horizon}, {time, date, swell, fog=0}, state) {
     p.rect('#679eba',x+length*.3,y+1,length*.45,.25)
   }
   if (state.buoys) {
-    for (const sign of [-1,1]) {
-      const left = x + sign*17, top = y+52-sign*3+bob(sign)
+    for (const [i,left] of buoyPositions(w).entries()) {
+      const sign=i===0?-1:1
+      const top = y+52-sign*3+bob(sign)
       buoy(p,left,top,lit)
       wake(left-6,top+2,9)
       if (lit) for (let i=0;i<6;i++) {

@@ -15,10 +15,10 @@ export function sunset(date) {
 
 export const stayDuration=60000
 export const bayNotes={
-  rockPool:['Ein Himmel im Stein','Zwischen den Steinen des Wellenbrechers blieb bei Ebbe ein Becken zurück. Eine kleine Garnele schwamm quer durch das Spiegelbild des Turms.','Fundstücke','Alter Wellenbrecher','Gezeitenbecken'],
-  sandpipers:['Im Windschatten','Bei Flut saßen die Strandläufer dicht an dicht auf den letzten trockenen Steinen. Einer nach dem anderen zog ein Bein an.','Fundstücke','Alter Wellenbrecher','Strandläufer'],
+  rockPool:['Ein Himmel im Stein','Bei Niedrigwasser blieb zwischen den Steinen des Wellenbrechers ein kleines Becken zurück. Eine Garnele schwamm quer durch das Spiegelbild des Turms.','Fundstücke','Alter Wellenbrecher','Gezeitenbecken'],
+  sandpipers:['Im Windschatten','Bei Hochwasser saßen die Strandläufer dicht an dicht auf den letzten trockenen Steinen. Einer nach dem anderen zog ein Bein an.','Fundstücke','Alter Wellenbrecher','Strandläufer'],
   flotsam:['Ein Stück vom Festland','Zwischen den Tangblättern trieb ein Stück Birkenholz. Ich habe es mit dem Riemen ans Boot geholt. Unter der nassen Rinde war das Holz fast weiß.','Fundstücke','Kleine Bucht','Birkenholz'],
-  seaGlass:['Gegen die Sonne','Im Knoten einer treibenden Leine hing ein grüner Schwimmer aus Glas. Durch die dicke Wand sah ich die Insel kopfüber im Wasser stehen.','Fundstücke','Kleine Bucht','Gläserne Netzkugel'],
+  seaGlass:['Die Insel im Glas','Im Knoten einer treibenden Leine hing ein grüner Schwimmer aus Glas. Durch die dicke Wand sah ich die Insel kopfüber im Wasser stehen.','Fundstücke','Kleine Bucht','Gläserne Netzkugel'],
   brassKey:['Ein Schlüssel im Kork','An einem Stück Kork hing ein kleiner Schlüssel. Ich habe den Grünspan mit dem Daumen abgerieben. Unter der Kruste kam ein winziger Anker zum Vorschein.','Fundstücke','Kleine Bucht','Messingschlüssel'],
   lastLight:['Die letzte Runde','Beim letzten Ruderschlag glitt ein Streifen Abendrot über die Blätter der Riemen. Ich ließ sie noch eine Weile auf dem Wasser liegen.'],
   afloat:['Vom Wasser aus','Vom Boot aus sehe ich zum ersten Mal, wie schmal die Insel ist. Das Dach meines Hauses verschwindet hinter den Felsen, aber das Licht finde ich mit geschlossenen Augen wieder.'],

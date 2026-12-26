@@ -20,7 +20,7 @@ const pages = [
 „Wo die Schwalbe im Frühling wendet, steht unser Haus.“
 
 Darunter hat jemand fünf Punkte miteinander verbunden. Halte ich das Blatt ans Fenster, schimmert durch jeden der fünf Punkte ein wenig Licht. Die Feder habe ich mit in den Brief gelegt.`],
-    ['Die Schwalbe','Die erste Rückkehr','Den Knick im Flügel der Schwalbe entdeckte ich am Nordrand des Felsbogens. Von dort aus ließen sich die übrigen Sterne leicht finden. Während ich die fünf Punkte einzeichnete, zogen die Wolken unter den ausgebreiteten Flügeln hindurch.'],
+    ['Die Schwalbe','Die erste Rückkehr','Die fünf Sterne der Schwalbe habe ich mit der Bleistiftspitze aufs Papier getupft. Beim Knick im Flügel drückte ich so fest auf, dass ich den Stern auf der Rückseite mit dem Finger ertasten kann.'],
     ['Das Haus am Deich','Ein Nest über der Tür',`Im Traum ging ich über den Deich nach Hause. Ich wusste schon von Weitem, welche Tür ich nehmen musste. Über dem Eingang, dicht unter dem Dach, saß ein Schwalbennest.
 
 Als ich hineingriff, lagen darin fünf glatte Steine. Sie waren noch warm. Einen drehte ich in der Hand um. Auf der Unterseite stand die Nummer meines Turms.`],
@@ -34,7 +34,7 @@ Als ich hineingriff, lagen darin fünf glatte Steine. Sie waren noch warm. Einen
 „Die Fähre nimmt kein Geld. Häng deine Laterne an den Anker.“
 
 Im Papier sind kleine Löcher. Ich musste das Blatt gegen das Licht halten, um alle zu finden.`],
-    ['Der Anker','Ein Halt im Himmel','Zuerst konnte ich am Himmel nur die beiden hellen Arme des Ankers ausmachen. Den Schaft dazwischen habe ich auf der Zeichnung als Letztes ergänzt. Die Spitze zeigt genau auf die Fahrrinne, die ich vom Steg aus so gut kenne.'],
+    ['Der Anker','Ein Halt im Himmel','Beim Anker habe ich die beiden Arme zuerst gezeichnet. Als ich den Schaft dazwischen setzte, fiel mir auf, wohin die Spitze zeigt. Genau auf die Fahrrinne, die ich vom Steg aus so gut kenne.'],
     ['Die leere Fähre','Am anderen Ufer',`Im Schlaf trug ich meine Laterne an Bord einer Fähre. Sie war leer. Während der Überfahrt sah ich zu, wie sich der Schein der Laterne auf dem Wasser wiegte.
 
 Als ich am anderen Ufer anlegte, kam mir von dort ein Licht entgegen. Ich erkannte mein eigenes Licht, noch ehe ich den Fuß an Land gesetzt hatte.`],
@@ -48,7 +48,7 @@ Als ich am anderen Ufer anlegte, kam mir von dort ein Licht entgegen. Ich erkann
 „Näh den Drachen vor dem ersten Sturm.“
 
 Durch das Segeltuch schimmert Licht. Sechs Nadelstiche kann ich erkennen, weit genug voneinander entfernt, um jeden einzeln zu zählen.`],
-    ['Der Papierdrache','Hoch über dem Kap','Sechs Sterne genügen für einen Papierdrachen. Die beiden seitlichen Spitzen hatte ich zuerst, dann fand ich auch die übrigen Ecken. Ich habe auf meiner Zeichnung ein Stück der Schnur angedeutet. Wo sie enden müsste, beginnt die dunkle Kante des Kaps.'],
+    ['Der Papierdrache','Hoch über dem Kap','Sechs Sterne genügen für einen Papierdrachen. Ich habe sie mit feinen Strichen verbunden und unten ein Stück Schnur angezeichnet. Sie reicht gerade bis zum Kap am Rand meiner Karte.'],
     ['Die lange Schnur','Gegen den Wind',`Im Traum ließ ich einen Drachen steigen. Ich gab ihm nach und nach mehr Schnur, bis ich die Arme weit ausstrecken musste, um ihn noch halten zu können.
 
 Dann spürte ich den Zug nach unten. Die Schnur lief vor meinen Füßen ins Wasser. Als ich mich darüberbeugte, sah ich tief unter mir ein Kind. Es hielt das andere Ende in der Hand.`],
@@ -56,13 +56,13 @@ Dann spürte ich den Zug nach unten. Die Schnur lief vor meinen Füßen ins Wass
   [
     ['Weiße Sandklaffmuschel','Kreide im Watt','Ich hatte das weiße Stück im Watt für Kreide gehalten. Erst als ich es aufhob, sah ich den schmalen Spalt zwischen den Schalen. Daraus rieselte mir feiner, ganz trockener Sand auf den nassen Handschuh.'],
     ['Silberne Bohrmuschel','Im alten Balken','Der alte Balken war innen hohl. Als ich das Holz aufbrach, kam zwischen den dunklen Fasern eine silberne Schale zum Vorschein. Darin lag ein einziger heller Span, fein eingerollt und so frisch, als wäre er eben erst vom Hobel gefallen.'],
-    [plants[3],'Ein Blatt im Frost','Am Rand des Beets habe ich eine Schneerose gefunden. Auf den weißen Blütenblättern saß noch Reif, als ich sie in die Presse legte. Beim Auftauen hinterließ er fünf dunkle Flecken auf dem Papier.'],
+    [plants[3],'Weiß auf Weiß','Am Rand des Beets habe ich eine Schneerose gefunden. Auf dem weißen Papier der Presse konnte ich die Blütenblätter kaum auseinanderhalten. Erst auf einem Stück blauem Papier sah ich, wie fein sich ihre Ränder wellen.'],
     ['Brief vom Pass','Sechs Stufen',`Die Schrift auf dem Brief ist so klein, dass ich das Blatt dicht vor die Augen nehmen musste. Dabei besteht die ganze Nachricht aus einem einzigen Satz.
 
 „Nimm im Winter den Weg über den Grat.“
 
 Auf der Rückseite führt eine zackige Linie durch sechs winzige Löcher. Mit dem Finger kann ich ihren Verlauf sogar auf der Vorderseite spüren.`],
-    ['Der Grat','Ein Weg im Schnee','Beim Zeichnen des Grats bin ich mit dem Bleistift von einem Stern zum nächsten gestiegen. Beim letzten Anstieg ging mir der Platz aus. Als ich den Blick vom Himmel senkte, war die Spitze meines Stifts schon über den Rand der Karte hinausgeraten.'],
+    ['Der Grat','Ein Weg im Schnee','Beim Zeichnen des Grats bin ich mit dem Bleistift von einem Stern zum nächsten gestiegen. Beim letzten Anstieg ging mir der Platz aus. Ein kleiner Strich auf dem Tisch zeigt mir jetzt, wo die Spitze meines Stifts gelandet ist.'],
     ['Die Spur im Schnee','Vor mir',`Im Schlaf ging ich über einen schmalen, verschneiten Grat. Vor mir verlief eine Reihe tiefer Stiefelspuren. Ich war froh, dass schon jemand den Weg durch den Schnee gefunden hatte.
 
 An einer der Spuren blieb ich stehen. Der Absatz hatte sich auf einer Seite tiefer in den Schnee gedrückt als auf der anderen. Ich hob den Fuß und sah unter meinen Stiefel. Mein eigener Absatz war auf genau derselben Seite abgelaufen.`],
@@ -75,7 +75,7 @@ const rows = [
   { id:'rare', kind:'Muscheln', place:'Watt', label:'Im Watt suchen', needs:['beach'],
     hint:'Finde zuerst die Muschel, die du in dieser Jahreszeit bei Ebbe aufheben kannst.', when:'Vollmond · Niedrigwasser · 07–13 Uhr', test:c=>c.phase===3 && c.tide===2 },
   { id:'bloom', kind:'Pflanzen', place:'Gartenbeet', label:'Blüte pressen', needs:['herb'],
-    hint:'Presse in Kapitel III deine erste Blüte aus dem Gartenbeet.', when:'Flut · 13–19 Uhr', test:c=>c.tide===3 },
+    hint:'Die erste Blüte aus dem Gartenbeet kannst du in Kapitel III zu jeder Tageszeit und bei jeder Gezeit pressen. Sie zählt für die Jahreszeit, in der du sie pflückst.', when:'Flut · 13–19 Uhr', test:c=>c.tide===3 },
   { id:'post', kind:'Briefe', place:'Fischersteg', label:'Flaschenpost öffnen', needs:['bottle'],
     hint:'Hole in Kapitel II die erste Flaschenpost an den Steg.', when:'Hochwasser · 19–01 Uhr', test:c=>c.tide===0 },
   { id:'sky', kind:'Sternbilder', place:'Fischersteg', label:'Sterne zeichnen', needs:['scope'],
@@ -92,10 +92,10 @@ export const finds = pages.flatMap((page,season)=>page.map(([name,title,text],i)
 }))
 // These extra leaves never take away a glass bead earned for the original eight.
 const bees = [
-  ['Gelbe Höschen','Am Flugloch','Die erste Biene kam mit so dicken gelben Höschen heim, dass ich meinte, sie müsste am Flugloch hängen bleiben. Sie schlüpfte glatt hindurch.'],
-  ['Blütenbesuch','Von Blüte zu Blüte','Ich habe eine Biene vom Stock bis zu den rosa Blüten verfolgt. Auf dem Rückweg flog sie so dicht an meinem Ohr vorbei, dass ich den Kopf einzog.'],
+  ['Gelbe Höschen','Am Flugloch','Am Flugloch saß eine Biene mit so dicken gelben Höschen, dass ich meinte, sie müsste beim Hineinkriechen stecken bleiben. Sie schlüpfte glatt hindurch.'],
+  ['Blütenbesuch','Von Blüte zu Blüte','Am Flugloch strich sich eine Biene mit den Beinen über den Rücken. Ein wenig rosa Blütenstaub blieb auf dem Brett zurück. Ich hielt die Fingerspitze daneben, so klein war der Fleck.'],
   ['Ein Tropfen Wachs','Am Deckel','Ein kleiner Wachstropfen hielt den Deckel fest. Ich habe ihn zwischen den Fingern gerollt. Noch beim Abendessen rochen meine Hände nach Honig.'],
-  ['Wintertraube','Hinter dem Holz','Heute lag Schnee auf dem Anflugbrett. Als ich das Ohr an die Wand des Kastens legte, hörte ich das leise Summen der Bienen dicht beieinander.'],
+  ['Wintertraube','Hinter dem Holz','Am Flugloch regte sich nichts. Ich legte das Ohr an die Wand des Kastens. Hinter dem Holz summten die Bienen leise, dicht an dicht.'],
 ].map(([name,title,text],season)=>({
   id:'bee',key:'bee'+season,name,title,text,season,kind:'Bienen',place:'Bienenstock',
   label:'Am Bienenstock nachsehen',when:'Tagsüber · 07–19 Uhr',needs:[],
@@ -112,10 +112,10 @@ function originalFlower(j,season) {
 export function album(j,season,built) {
   const fish = [season*2,season*2+1].map(i=>({
     key:fishKey(i), name:species[i], id:'fish', kind:'Fische', place:'Fischersteg', season,
-    when:i%2?'01–13 Uhr':'13–01 Uhr', matches:c=>c.fish===i,
+    when:i%2?'Ebbe oder Niedrigwasser · 01–13 Uhr':'Flut oder Hochwasser · 13–01 Uhr', matches:c=>c.fish===i,
   }))
   return [...fish,...finds.filter(f=>f.season===season).map(f=>
-    f.id==='bloom' && originalFlower(j,season) ? {...f,key:'herb'} : f),
+    f.id==='bloom' && originalFlower(j,season) ? {...f,key:'herb',when:'Erste Blüte aus Kapitel III · Tag und Nacht · Alle Gezeiten'} : f),
     ...(built?.hive!==undefined?[bees[season]]:[])]
 }
 

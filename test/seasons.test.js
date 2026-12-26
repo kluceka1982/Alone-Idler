@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createSceneFrame, viewport } from '../src/sceneFrame.js'
+import { buoyPositions, sealRockX } from '../src/art/anchors.js'
 import { seasonalEffects } from '../src/seasons.js'
 import { driftLeaves, driftwood, seasonalLight } from '../src/art/seasons.js'
 import { islandSounds } from '../src/ambience.js'
@@ -11,6 +12,18 @@ const view=viewport(1440,900)
 function frame(seconds,motion=false,ms=0) {
   return createSceneFrame().step(ms,view,{motion,elapsed:seconds*1000,light:90,levels:{lens:2}})
 }
+
+test('the buoy hulls clear the seal rock at both camera limits and stay apart',()=>{
+  for(let w=276;w<=900;w++) {
+    const [left,right]=buoyPositions(w)
+    const travel=w<360?1:2
+    for(const shift of [-travel,travel]) {
+      const rock=sealRockX(w,shift)
+      assert.ok(rock+16<left-6)
+    }
+    assert.ok(left+6<right-6)
+  }
+})
 
 test('seasonal light and animal calls follow the weather even with motion disabled',()=>{
   const spring=frame(2115).seasonal

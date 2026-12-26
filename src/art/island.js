@@ -1,12 +1,13 @@
 import { garden, garden4 } from './garden.js'
-import { verge } from './seasons.js'
+import { seasonalVerge } from './seasons.js'
 import { detailSurface, quarterGrid, random, surface, weatherGrid } from './pixels.js'
-import { winch4 } from './jetty4.js'
+import { paintPierGear, winch4 } from './jetty4.js'
 import { tower, gallery, galleryRail, cottage, lantern, houseShade } from './buildings.js'
 import { tower4, gallery4, galleryRail4, cottage4 } from './buildings4.js'
 import { LAMP_Y, pierLamp, stairLamp, stairway } from './anchors.js'
-import { winterDepth, winterPlane, snowCap, snowyRoof, snowyGallery, snowyJetty } from './winter.js'
-import { lampMask, mooringMask, railMask, terrain4 } from './terrain4.js'
+import { wrap } from './wind.js'
+import { paintOverSnow, winterDepth, winterPlane, snowCap, snowyRoof, snowyGallery, snowyJetty } from './winter.js'
+import { mooringMask, railMask, stairMasks, terrain4 } from './terrain4.js'
 
 const ink = '#0c1624'
 const pines = [[41,9,64],[68,-4,108],[91,-9,82],[115,-22,106],[149,-33,94],[166,-35,105]]
@@ -247,10 +248,9 @@ function jetty(p,layout,pier) {
     rect('#e7ad6f',x,87,4)
     rect('#673e32',x+2,rand(82,86),3)
   }
-  pierGear(p,layout)
   if(p.snow) snowyJetty(p.snow,layout,p.moorings.snow)
-  p.moorings.paint(p)
-  if(pier) lantern(p,end+3,68)
+  paintPierGear(p,layout,1,pierGear)
+  p.moorings.paint(p,pier && lantern)
 }
 
 function moorings({rect},{end}) {
@@ -289,6 +289,11 @@ function pierGear(p,{lampPost:lamp,coilX}) {
     oval(ink,coilX,y,6,1)
     rect('#d19455',coilX-5,y,11)
   }
+  if(p.snow) {
+    snowCap(p.snow,lamp-14,44,18)
+    for(const x of [-55,-42]) snowCap(p.snow,x-5,67,11)
+    snowCap(p.snow,-84,67,11)
+  }
 }
 
 function woodlot(p,{x,y}) {
@@ -304,7 +309,8 @@ function woodlot(p,{x,y}) {
     poly('#344052',i,0,i+4,0,i+1,h,i-5,h)
     p.line('#525361',i,2,i-4,h-1)
   }
-  grass(p,-14,0,38,rand)
+  // The clearing uses local coordinates. Only the surrounding slope frosts over.
+  grass({...p,frost:null},-14,0,38,rand)
   oval('#544537',4,0,17,2)
   for(const [a,b] of [[-11,-2],[-6,-2],[-9,-6]]) {
     rect(ink,a-3,b-3,10,6)
@@ -337,10 +343,11 @@ export function island(layout,lit,pier,plot,building,season) {
   const coats=winter ? [land,house,glass,front].map(p=>winterPlane(p,layout,p===land || p===front)) : []
   const trees=forest(layout,rand,winter)
   cliff(land,28,right,x=>10-Math.min(60,x*0.34),bottom,rand)
-  woodlot(land,layout.clearing)
   const bend=[138,-6]
-  const posts=path(land,[[right+12,-39],[93,-23],bend,[28,22]],13)
-  land.rail=railMask(posts,1,winter,handrail,bend)
+  const posts=paintOverSnow(land,1,16,-52,right-16,80,p=>{
+    woodlot(p,layout.clearing)
+    return path(p,[[right+12,-39],[93,-23],bend,[28,22]],13)
+  })
   cliff(land,layout.compact?-114:-164,right,x=>21+Math.max(0,(-x-148)*0.1),waterline-7,rand)
   if(layout.compact) {
     for(let row=21;row<waterline;row++) {
@@ -350,6 +357,7 @@ export function island(layout,lit,pier,plot,building,season) {
   }
   cliff(land,-92,right,x=>43-0.09*x,waterline-4,rand)
   cliff(land,-62,right,x=>64-0.17*x,waterline,rand)
+  land.rail=railMask(land,posts,1,handrail,bend)
   house.ctx.save()
   if(layout.compact) house.ctx.scale(0.78,1)
   cottage(house)
@@ -382,20 +390,10 @@ export function island(layout,lit,pier,plot,building,season) {
     }
   }
   const stairPosts=path(front,stairway,24)
-  front.rail=railMask(stairPosts,1,winter,handrail,stairway[2])
-  front.lamp=lampMask(1,winter,pathLamp)
+  stairMasks(front,stairPosts,1,handrail,pathLamp)
   front.moorings=mooringMask(layout,1,winter,moorings)
-  // Keep the flowers and leaves beneath the lanterns and their glow.
-  const barePath=season===0 || season===2 ? surface(180,64) : null
-  if(barePath) barePath.ctx.drawImage(front.canvas,90-originX,-10-originY)
-  function lightPath(strength) {
-    front.ctx.globalAlpha=strength
-    verge(front,season)
-    front.ctx.globalAlpha=1
-    for(const [x,y] of [[61,13],stairLamp,pierLamp]) pathLamp(front,x,y)
-    jetty(front,layout,pier)
-  }
-  lightPath(1)
+  for(const [x,y] of [[61,13],stairLamp,pierLamp]) pathLamp(front,x,y)
+  jetty(front,layout,pier)
   cliff(front,-109,right,x=>Math.max(33,93-x*0.32+4*Math.sin(x/22)),bottom,rand)
   // An inlet between two outcrops below the path.
   const {inlet}=layout
@@ -427,25 +425,8 @@ export function island(layout,lit,pier,plot,building,season) {
     front.line('#586878',x-size,y,x-5,y-size+4)
     for(let i=0;i<8;i++) front.rect('#a3b8c5',x-size+rand(-6,size),y+rand(0,3),rand(2,7))
   }
-  let lastStrength=1
-  function settleVerge({seasonStrength}) {
-    const strength=Math.round(seasonStrength*64)/64
-    if(strength===lastStrength) return false
-    lastStrength=strength
-    // Repaint just the verges above the sloping foreground rocks.
-    const {ctx}=front
-    ctx.save()
-    ctx.beginPath()
-    ctx.rect(-90,10,180,48)
-    ctx.rect(-90,58,134,14)
-    ctx.clip()
-    ctx.clearRect(-90,10,180,64)
-    ctx.drawImage(barePath.canvas,-90,10)
-    lightPath(strength)
-    ctx.restore()
-    return true
-  }
-  const settle=winter ? winterCoats(coats) : barePath ? settleVerge : null
+  const flowers=seasonalVerge(front,season,1,layout)
+  const settle=winter ? winterCoats(coats) : flowers
   return { land, house, glass, front, settle,
     trees:{pixels:trees.pixels, sway:wind=>trees.sway(wind,settle?.cover)} }
 }
@@ -533,7 +514,7 @@ export function islandShadows(base,shore,layout,scale=1) {
     const gaps=Math.max(0,1-Math.abs(clouds-0.46)*3)
     if(gaps && sky.daylight) {
       ctx.globalAlpha=gaps*sky.daylight*(1-fog)*0.18
-      for(let x=driftTime*1.65%177-177-(layout.cropLeft??0);x<layout.width+80;x+=177) {
+      for(let x=wrap(driftTime*1.65,177)-177-(layout.cropLeft??0);x<layout.width+80;x+=177) {
         shore.glow(x,layout.originY+19,74,'#ffecacff')
         shore.glow(x+42,layout.originY+37,29,'#ffe5a0cc')
       }

@@ -1,5 +1,6 @@
 import { random, surface, weatherSurface } from './pixels.js'
 import { snowCrystal } from './particles.js'
+import { wrap } from './wind.js'
 
 // Keep the centre of the pane clear for the green bearings. The lower
 // study looks into the bank, the bedroom looks across its top.
@@ -87,7 +88,7 @@ export function createWinterGlass(pane) {
       for(let i=0;i<width*height/820;i++) {
         const speed=rand(19,38), phase=rand(0,628)/100
         const y=(rand(0,height)+time*speed)%(height+6)-3
-        const x=(width+rand(0,width)+driftTime*speed*0.57+6*Math.sin(phase+time))%width
+        const x=wrap(rand(0,width)+driftTime*speed*0.57+6*Math.sin(phase+time),width)
         if(i%particleStep) continue
         p.ctx.globalAlpha=Math.sqrt(snow)*(0.74+0.16*Math.sin(phase+time))
         if(p.fine) snowCrystal(p.fine,x,y,2,i%3===0,'#f5fcff')

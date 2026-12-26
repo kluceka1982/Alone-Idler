@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createParticleStep, createRain, createSnow, drawRain, drawSnow } from '../src/art/particles.js'
 import { createGlassRain } from '../src/art/glass.js'
-import { shoreline } from '../src/art/motion.js'
+import { shoreline, shoreLights } from '../src/art/motion.js'
 import { roomLayout } from '../src/art/study.js'
 import { createSceneFrame, viewport } from '../src/sceneFrame.js'
 
@@ -111,6 +111,7 @@ test('4× ice, rain beads and spray keep nested samples as particle density fall
     drops(p,7,1,particleStep)
     const beads=calls.splice(0)
     shoreline(p,{...world,x:0,y:0},{...frame,storm:1,surf:.9,particleStep})
+    shoreLights(p,{...world,x:0,y:0},frame)
     return [flakes,beads,calls]
   }
   const full=sample(1),half=sample(2),quarter=sample(4)
@@ -166,6 +167,7 @@ test('rain and foam use stable subsets and leave the lights and reeds in place',
       const drops=pixels.splice(0)
       shoreline(p,{...world,x:0,y:0},{time:7,wind:0.55,surf:0.8,swell:0.5,
         sky:{daylight:0},rain:1,date:{drop:2,season:0},particleStep:step})
+      shoreLights(p,{...world,x:0,y:0},{time:7,sky:{daylight:0}})
       const fixed=pixels.filter(x=>/#ffb14f|#71924c|#ffe9a688/.test(x))
       return {rain,drops,foam:pixels,fixed}
     }

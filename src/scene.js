@@ -1,12 +1,13 @@
-import { signalLayout } from './art/anchors.js'
+import { arborRoute, door, signalLayout } from './art/anchors.js'
 import { buildingPlot, crafting } from './game/construction.js'
-import { drawSites, phase, woodShelter } from './art/construction.js'
-import { drawTerrace, terraceDiscoveries } from './art/terrace.js'
-import { bayLayout, drawBay, drawLanding } from './art/bay.js'
+import { phase, woodShelter } from './art/construction.js'
+import { terraceDiscoveries } from './art/terrace.js'
+import { bayLayout, drawBay } from './art/bay.js'
+import { drawShore, drawPierFront, revealEdge } from './art/shore.js'
 import { chartLayout, drawChartroom } from './art/chartroom.js'
 import { drawLantern } from './art/lantern.js'
 import { lanternCamera, windows } from './art/lanternCamera.js'
-import { drawPanorama, panoramaSky, panoramaWeather } from './art/panorama.js'
+import { coastalSky, drawPanorama, panoramaSky, panoramaWeather } from './art/panorama.js'
 import { drawCliffs } from './art/cliffs.js'
 import { secondCupVisible, signals } from './game/watch.js'
 import { calendar } from './game/calendar.js'
@@ -20,23 +21,23 @@ import { bedroomLayout, createBedroom } from './art/bedroom.js'
 import { createIslandCat } from './art/catPaths.js'
 import { accompany } from './art/companions.js'
 import { drawCoastCat } from './art/cat.js'
-import { createTracks, winterShore } from './art/snowfall.js'
+import { createTracks } from './art/snowfall.js'
 import { createTraces } from './art/traces.js'
 import { sling } from './art/home.js'
 import { Application } from 'pixi.js'
 import { surface, weatherSurface } from './art/pixels.js'
-import { landscape, disc } from './art/coast.js'
+import { landscape, disc, nightSkyColours } from './art/coast.js'
 import { fineBuildings, fineTerrain, island, islandShadows } from './art/island.js'
 import { houseShade, facadeLight } from './art/buildings.js'
 import { surfaceLight } from './art/lighting.js'
 import { atmosphere, bayFog, pierFog } from './art/weather.js'
 import { skyWash, weatherBuffer, weatherLayer } from './art/weatherLayer.js'
 import { drawWonder } from './art/wonders.js'
-import { baskingSeal, driftLeaves, driftwood, seasonalLight, seasonalShore } from './art/seasons.js'
+import { baskingSeal, driftLeaves, driftwood, seasonalLight } from './art/seasons.js'
 import { createFireflies, createParticleStep, createRain, createSnow, drawRain, drawSnow } from './art/particles.js'
 import { drawKeeper, drawWoodcutter, keeperPose } from './art/keeper.js'
 import { drawCamp } from './art/campfire.js'
-import { beam, createWaves, animate, drawSignals, shoreline, landingLight } from './art/motion.js'
+import { beam, createWaves, animate, drawSignals, landingLight } from './art/motion.js'
 import { createSceneFrame, viewport } from './sceneFrame.js'
 import { createLayers } from './layers.js'
 import { weatherPicture } from './game/diorama.js'
@@ -80,11 +81,19 @@ function chapterSpot(state,room,world,spots) {
   }
 }
 
+// Only the nearest precipitation crosses the silhouettes on shore.
+function distantPrecipitation(sea,world,picture) {
+  drawRain(sea,world,picture,0)
+  drawRain(sea,world,picture,1)
+  drawSnow(sea,world,picture,0)
+  drawSnow(sea,world,picture,1)
+}
+
 export async function createScene(canvas, state, controls, ambience, observe, leisure, diorama) {
   const app = new Application()
   await app.init({ canvas, preference: 'canvas', antialias: false, background: '#121a39' })
   app.ticker.maxFPS = 24
-  let world, beacon, water, tint, night, daylight, lastAppearance
+  let world, beacon, water, tint, night, starVeil, daylight, lastAppearance
   let background
   let sunDisc, moonDisc, updateWeather, updateGround
   let cutting, shelter
@@ -137,6 +146,11 @@ export async function createScene(canvas, state, controls, ambience, observe, le
       }
     }
     night=skyLayer(false)
+    // Cover the baked stars with their own background before adding
+    // daylight, the moon, clouds and wonders. Leave the sea untouched.
+    starVeil=skyWash(p=>layer('sky',p),w,y,(p,width)=>{
+      p.rect(p.gradient(0,y,nightSkyColours),0,0,width,y)
+    })
     daylight=skyLayer(true)
     moonDisc=weatherBuffer(layer,'sky',68,68,view.moonX,view.moonY)
     sunDisc=weatherBuffer(layer,'sky',68,68)
@@ -219,8 +233,8 @@ export async function createScene(canvas, state, controls, ambience, observe, le
         }
         ctx.restore()
       }
-      return {sprites,position,update,reflect,maskFigures,forestRail:land.rail,
-        stairRail:front.rail,stairLamp:front.lamp,moorings:front.moorings}
+      return {sprites,position,update,reflect,maskFigures,forestRail:land.rail,front,
+        get cover(){return settle?.cover ?? terrain.settle?.cover}}
     }
     const facade=lightLayer('gallery',-138,-116,178,144)
     const landing=lightLayer('landing',layout.end-8,-10,154-layout.end,106)
@@ -250,7 +264,7 @@ export async function createScene(canvas, state, controls, ambience, observe, le
       const detailed=active===fine
       const levels=detailed && surfaceLight(current)
       facade(detailed,p=>facadeLight(p,layout,current,levels),current.x,current.y)
-      landing(detailed,p=>landingLight(p,layout,current,levels,state.levels.pier),current.x,current.y)
+      landing(detailed,p=>landingLight(p,layout,current,levels,state.levels.pier,active.front),current.x,current.y)
       if(changed || switched) mirror=active.reflect()
       switched=false
     }
@@ -324,7 +338,7 @@ export async function createScene(canvas, state, controls, ambience, observe, le
       }
       c.globalAlpha=1
       const sight=updateWeather(view,resolution,direction,true)
-      windowWeather(c,world,pane,scale,sight)
+      windowWeather(c,world,pane,scale,sight,view.wonder?.key)
       c.beginPath()
       c.rect(0,-lanternHorizon,w*span,lanternHorizon+40)
       c.clip()
@@ -413,14 +427,16 @@ export async function createScene(canvas, state, controls, ambience, observe, le
     tint(resolution===4).alpha = current.tintAlpha
     const throughGlass=lantern && !panorama
     const direction=panorama?state.horizon.direction:null
-    const seaFrame=panorama?seaView(current,direction):current
+    const seaFrame=panorama?seaView(current,direction):coastalSky(current)
     night(resolution===4,seaFrame.waves?.seed)
+    starVeil(resolution===4).alpha=1-sky.starClarity
     daylight(resolution===4,seaFrame.waves?.seed).alpha = sky.daylight
     sun.position.set(Math.round(world.w*sky.sunX),
       Math.round(world.horizon-16-(world.horizon-16-world.noonY)*sky.elevation))
     sun.alpha=throughGlass?0:seaFrame.sky.sunAlpha*sky.direct
     moon.alpha=throughGlass?0:seaFrame.sky.moonAlpha*sky.direct
-    const sight=throughGlass?null:updateWeather(panorama?panoramaWeather(picture,direction):picture,resolution,direction)
+    const weatherView=panorama?weatherPicture(seaFrame,state.diorama?.weather):picture
+    const sight=throughGlass?null:updateWeather(weatherView,resolution,direction)
     if (!inside) updateGround(current)
     const {pixels:sea,sprite:waterSprite}=water(!throughGlass && resolution===4)
     const pose = keeperPose(state,world.layout,time,controls.feeding,current.fire,leisure.scene)
@@ -440,6 +456,7 @@ export async function createScene(canvas, state, controls, ambience, observe, le
         animate(sea,world,null,seaFrame)
         seasonalLight(sea,world,current)
         bayFog(sea,world,picture)
+        if(bay || cliffs) distantPrecipitation(sea,world,picture)
         waterSprite.texture.source.update()
       }
       const {pixels:front,sprite:foreground}=particles(resolution===4)
@@ -451,8 +468,8 @@ export async function createScene(canvas, state, controls, ambience, observe, le
         if(panorama) {
           drawPanorama(front,world,outlook,state.horizon)
           for(let i=0;i<3;i++) {
-            drawRain(front,world,picture,i)
-            drawSnow(front,world,picture,i)
+            drawRain(front,world,weatherView,i)
+            drawSnow(front,world,weatherView,i)
           }
         } else {
           drawWindowViews(front,sea,outlook,resolution,sun,moon)
@@ -471,30 +488,29 @@ export async function createScene(canvas, state, controls, ambience, observe, le
       }
       if(cliffs) drawCliffs(front,world,picture,state,leisure.scene,controls.shipSince)
       else drawBay(front,world,picture,state,leisure.scene,roomCat)
-      for(let i=0;i<3;i++) {
-        drawRain(front,world,picture,i)
-        drawSnow(front,world,picture,i)
-      }
+      drawRain(front,world,picture,2)
+      drawSnow(front,world,picture,2)
       discoveryGlints(front,discoveries,current)
       foreground.texture.source.update()
       ambience(current,pose,false)
       return
     }
-    animate(sea,world,mirror,current)
+    animate(sea,world,mirror,seaFrame)
     seasonalLight(sea,world,current)
     baskingSeal(sea,world,current)
+    // At the arch, the flock crosses the lights and the flukes break the
+    // reflection. Keep the signals visible over the other weather effects.
+    const lights=signals(state,inside)
+    const crossing=current.wonder?.key==='whale' || current.wonder?.key==='migration'
+    if(lights && crossing) drawSignals(sea,world,bearings,lights,time)
     drawWonder(sea,world,current)
     driftLeaves(sea,world,current,false)
     west(sea,world,current,state,inside?undefined:discoveries)
     if (state.buoys || state.provisions) shipping(sea,world,current,state)
     if (pose.action==='binoculars') passingBoat(sea,world,current,pose.passage)
     bayFog(sea,world,picture)
-    drawRain(sea,world,picture,0)
-    drawRain(sea,world,picture,1)
-    drawSnow(sea,world,picture,0)
-    drawSnow(sea,world,picture,1)
-    const lights=signals(state,inside)
-    if(lights) drawSignals(sea,world,bearings,lights,time)
+    distantPrecipitation(sea,world,picture)
+    if(lights && !crossing) drawSignals(sea,world,bearings,lights,time)
     waterSprite.texture.source.update()
     // The keeper can come in while the camera is still on the coast.
     const now=current.elapsed
@@ -528,30 +544,32 @@ export async function createScene(canvas, state, controls, ambience, observe, le
       const brightness = current.date.season===3 ? 0 : moon.alpha*Math.max(0,1-rain*2)
       front.ctx.clearRect(0,0,world.w,world.h)
       shelter(state,current,resolution===4)
-      drawSites(front,state,world.layout,picture)
-      shoreline(front,world,current)
-      seasonalShore(front,world,current,state.plot===1 || pose.action==='blossoms')
+      // The path from the porch down to the arbor passes behind the smokehouse.
+      const onPath=actor=>actor && actor.x>=world.layout.benchX && actor.x<=0 &&
+        actor.y>=door.y && actor.y<arborRoute.at(-1)[1] && !actor.upperSteps
+      const keeperOnPath=onPath(pose),catOnPath=onPath(roomCat)
+      drawShore(front,world,state,current,picture,active.front,tracks,state.plot===1 || pose.action==='blossoms',()=>{
+        if(keeperOnPath) drawKeeper(front,world,current,pose)
+        if(catOnPath) drawCoastCat(front,world,cat,time)
+      })
       driftwood(front,world,current)
       driftLeaves(front,world,current,true)
       strand(front,world,current,state,discoveries)
       terraceDiscoveries(state,world.layout,current,discoveries)
       controls.positionDiscoveries(discoveries,world)
       controls.positionDoor(current,world)
-      winterShore(front,world,current,tracks)
-      drawTerrace(front,state,world.layout,picture)
-      drawLanding(front,state,world.layout,picture,leisure.scene)
       const walking=pose.action==='walk' || pose.forest
       // The pole is between the two flights, even when both are occupied.
       if(pose.upperSteps) drawKeeper(front,world,current,pose)
       if(roomCat?.upperSteps) drawCoastCat(front,world,cat,time)
-      if(pose.upperSteps || roomCat?.upperSteps) active.maskFigures(front.ctx,active.stairLamp)
+      if(pose.upperSteps || roomCat?.upperSteps) active.maskFigures(front.ctx,active.front.lamp)
       if(walking || (pose.stairs && !pose.upperSteps)) drawKeeper(front,world,current,pose)
       if(roomCat?.stairs && !cat.upperSteps) drawCoastCat(front,world,cat,time)
       if(walking) active.maskFigures(front.ctx,active.forestRail)
-      if(pose.stairs || roomCat?.stairs) active.maskFigures(front.ctx,active.stairRail)
+      revealEdge(front,world,active.front.rail,active.cover)
       if(pose.onPier) drawKeeper(front,world,current,pose)
       if(roomCat?.onPier) drawCoastCat(front,world,cat,time)
-      if(pose.onPier || roomCat?.onPier) active.maskFigures(front.ctx,active.moorings)
+      drawPierFront(front,world,state,picture,active.front.moorings,active.cover,leisure.scene)
       pierFog(front,world,picture)
       if (state.campfire || pose.cliff) drawCamp(front,world,current,!!state.campfire)
       const {hammock,clearing}=world.layout
@@ -579,11 +597,11 @@ export async function createScene(canvas, state, controls, ambience, observe, le
         drawWoodcutter(block,pose)
         block.ctx.restore()
         cutter.texture.source.update()
-      } else if(!walking && !pose.stairs && !pose.onPier && pose.action!=='hammock') {
+      } else if(!keeperOnPath && !walking && !pose.stairs && !pose.onPier && pose.action!=='hammock') {
         drawKeeper(front,world,current,pose)
         if(pose.task==='light' || pose.gallery) active.maskFigures(front.ctx)
       }
-      if(roomCat && !cat.stairs && !cat.upperSteps && !cat.onPier) drawCoastCat(front,world,cat,time)
+      if(roomCat && !catOnPath && !cat.stairs && !cat.upperSteps && !cat.onPier) drawCoastCat(front,world,cat,time)
       fireflies(front,world,time,brightness,cutter.visible ? pose : null)
       drawRain(front,world,picture,2)
       drawSnow(front,world,picture,2)

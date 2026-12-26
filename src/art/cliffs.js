@@ -1,5 +1,6 @@
 import { surface, weatherSurface, random } from './pixels.js'
-import { tower, gallery, galleryRail, cottage } from './buildings.js'
+import { distantLighthouse } from './buildings.js'
+import { winterDepth } from './winter.js'
 import { LAMP_Y } from './anchors.js'
 import { boards, phase, post } from './construction.js'
 import { patterns } from '../game/chapters.js'
@@ -307,7 +308,7 @@ function stone(p,x,y,r,snow) {
   line('#47434e',x+2,y-2,x+a-2,y-a+2)
 }
 
-function headland(p,lx,ly,snow) {
+function headland(p,lx,ly,snow,lit,cover) {
   const {ctx,poly,rect,line}=p,rand=random(322)
   ctx.save()
   ctx.translate(lx,ly)
@@ -322,6 +323,11 @@ function headland(p,lx,ly,snow) {
     if(i<-22 || i>59) pine(p,i,Math.round(20+Math.max(0,-i-28,i-62)*.63),rand(16,44),snow)
     stone(p,i,rand(32,43),rand(7,15),snow)
   }
+  // The steps start in front of the threshold. The nearer pines frame both.
+  ctx.save()
+  ctx.scale(-.47,.47)
+  distantLighthouse(p,lit,cover)
+  ctx.restore()
   for(let j=0;j<13;j++) {
     const a=3+j*3,b=11+2*j
     rect(ink,a,b,11,3)
@@ -335,9 +341,10 @@ function headland(p,lx,ly,snow) {
 
 // Static pine ridge, grass and cut stone share the scene's pixel grid.
 let terrain,stamp
-function ridge(p,world,c,x,y,bx,by) {
+function ridge(p,world,c,x,y,bx,by,lit) {
   const {w,h,horizon}=world, season=c.date.season, snow=c.snowCover>.12
-  const key=[w,h,!!p.fine,season,snow].join()
+  const {cover}=winterDepth(c)
+  const key=[w,h,!!p.fine,season,snow,cover,lit].join()
   if(key!==stamp) {
     stamp=key
     const q=terrain=(p.fine?weatherSurface:surface)(w,h)
@@ -346,7 +353,7 @@ function ridge(p,world,c,x,y,bx,by) {
     const edge=snow?'#f7f0dc':season===2?'#e4b54d':'#bbbc51'
     const ground=a=>Math.round(by-3-(by-y)*Math.max(0,Math.min(1,(a-bx-25)/(x-bx-55)))+
       Math.min(12,Math.max(0,bx-a-23)*.16))
-    headland(q,Math.round(.19*w),horizon+23,snow)
+    headland(q,Math.round(.19*w),horizon+23,snow,lit,cover)
     for(let i=0;i<26;i++) {
       const a=rand(0,w)
       if(a<bx-19 || a>x+36) pine(q,a,ground(a)+12,rand(21,a>x?84:52),snow)
@@ -451,9 +458,9 @@ export function skyLayout({w,horizon,skyInset=0},points) {
 function skyWatch(p,world,c,open,chart) {
   const {w,horizon}=world
   const {ctx,rect,line,oval}=p,rand=random(348)
-  if(c.sky.daylight===1) return
+  if(!c.sky.stars && !open) return
   ctx.save()
-  ctx.globalAlpha=(1-c.sky.daylight)*(1-c.sky.mist)
+  ctx.globalAlpha=c.sky.stars*(1-c.sky.mist)
   for(let i=0;i<115;i++) {
     const x=rand(1,w),y=rand(2,horizon-71)
     rect(i%3?'#ffefcc99':'#b0e2f9',x,y)
@@ -461,6 +468,8 @@ function skyWatch(p,world,c,open,chart) {
   }
   const points=constellations[starAt(c.date)].points
   const layout=skyLayout(world,points)
+  // Keep the telescope overlay legible even at the edge of dawn.
+  if(open) ctx.globalAlpha=Math.max(ctx.globalAlpha,.7*open)
   if(open && chart) {
     const {chartX:x,chartY:y}=layout
     rect(gold,x-37,y-6,75,31)
@@ -497,16 +506,7 @@ export function drawCliffs(p,world,c,s,scene,shipSince) {
   const progress=active && c.motion?Math.max(0,Math.min(1,(s.elapsed-scene.since)/2200)):1
   const open=active?1-(1-progress)**2:0
   const lx=Math.round(.19*w),ly=horizon+23
-  ridge(p,world,c,x,y,bx,by)
-  ctx.save()
-  ctx.translate(lx,ly)
-  ctx.scale(-.47,.47)
-  cottage(p)
-  tower(p)
-  gallery(p,s.light>0)
-  ctx.translate(0,LAMP_Y)
-  galleryRail(p)
-  ctx.restore()
+  ridge(p,world,c,x,y,bx,by,s.light>0)
   const lamp=ly+LAMP_Y*.47
   if(s.light) {
     const reach=Math.cos(c.light.rotation)*w

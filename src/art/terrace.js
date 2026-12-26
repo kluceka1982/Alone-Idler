@@ -219,12 +219,29 @@ export function terraceDiscoveries(s,layout,{x,y,date},spots) {
   })
 }
 
+// The bees fly between the hive and the garden behind the covered bench.
+export function drawHiveFlight(p,s,layout,c) {
+  if(phase(s,'hive')!==5) return
+  p.ctx.save()
+  p.ctx.translate(c.x,c.y)
+  bees(p,hiveX(layout),41,layout.garden,c)
+  p.ctx.restore()
+}
+
+export function drawArbor(p,s,layout,c) {
+  const stage=phase(s,'arbor')
+  if(!stage) return
+  p.ctx.save()
+  p.ctx.translate(c.x,c.y)
+  arbor(p,layout.arbor.x,layout.arbor.y,stage,c.snowCover>.12)
+  p.ctx.restore()
+}
+
 export function drawTerrace(p,s,layout,c) {
-  const seat=layout.arbor, box=hiveX(layout)
+  const box=hiveX(layout)
   const stage=key=>phase(s,key)
   p.ctx.save()
   p.ctx.translate(c.x,c.y)
-  if(stage('arbor')) arbor(p,seat.x,seat.y,stage('arbor'),c.snowCover>.12)
   if(stage('hive') || stage('herbs')) {
     const left=stage('hive')?box-9:box+9
     const width=(stage('herbs')?box+36:box+10)-left
@@ -250,7 +267,6 @@ export function drawTerrace(p,s,layout,c) {
     platform(p,x-14,78,29)
     netShed(p,x,78,stage('nets'),c)
   }
-  if(stage('hive')===5) bees(p,box,41,layout.garden,c)
   if(stage('shelter')===5 && c.snowCover>.1) {
     const {x,y}=layout.clearing
     for(let i=0;i<6;i++) {

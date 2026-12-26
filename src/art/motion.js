@@ -1,5 +1,5 @@
 import { chimney, moonFraction } from './anchors.js'
-import { quarterGrid, random, surface, weatherSurface } from './pixels.js'
+import { clearBehind, quarterGrid, random, surface, weatherSurface } from './pixels.js'
 import { star } from './coast.js'
 import { beamAxis, reflectedLight, waveScale } from './perspective.js'
 import { spray, wetShore } from './squall.js'
@@ -284,7 +284,7 @@ export function animate(p, world, shore, frame) {
   for (let i=0; i<24; i++) {
     const left = stars(1,w-1), top = stars(2,Math.floor(horizon*0.36))
     if (top < horizon*0.32 && (left < w*0.32 || left > w*0.58)) continue
-    ctx.globalAlpha = (1-sky.daylight)*sky.direct*(1-sky.mist)*(0.36+0.36*Math.sin(i*17+t*1.4))
+    ctx.globalAlpha = sky.stars*(1-sky.mist)*(0.36+0.36*Math.sin(i*17+t*1.4))
     if(p.fine) star(p,left,top,'#fff6de',true)
     else {
       rect('#fff6de',left-1,top,3)
@@ -375,7 +375,7 @@ function breakers(p,inlet,waterline,time,surf,step) {
 // Foam breaks at the posts, then separates into smaller receding streaks.
 // Broken highlights stay on their own board or course of stone. Rain,
 // spray and the animated puddles still pass over them in the foreground.
-export function landingLight(p,{end,lampPost},{sky,time},{lamp,twilight,moon,sun,film,flash},pier) {
+export function landingLight(p,{end,lampPost},{sky,time},{lamp,twilight,moon,sun,film,flash},pier,front) {
   const {rect,ctx,line}=p
   const post=lampPost-13
   const skyLight=.16+.55*(moon+sun)+.28*flash
@@ -442,8 +442,9 @@ export function landingLight(p,{end,lampPost},{sky,time},{lamp,twilight,moon,sun
     glint(x+1.25,86.75,3.25,local)
     if(film) glint(x+2,83+Math.sin(x),3,local)
   }
+  for(let x=end;x<-34;x+=28) postShadow(x,83,5.5,11,end,81,-17,87)
+  for(const mask of [front.stairs,front.gear,front.moorings]) clearBehind(p,mask,4)
   for(let x=end;x<-34;x+=28) {
-    postShadow(x,83,5.5,11,end,81,-17,87)
     glint(x+.5,72.5,3.25,lamp*Math.max(0,1-Math.abs(x-post)/26))
   }
 }
@@ -518,7 +519,6 @@ export function shoreline(p,world,frame) {
       p.fine.rect('#ffe593',x+width*.3,waterline+i+.5,width*.47,.25)
     } else rect('#ffb14f',x,waterline+i,width)
   }
-  ctx.globalAlpha=1
   for(const [x,y] of [[-98,43],[-67,65],[48,30]]) {
     for(let i=0;i<12;i++) {
       const left=x+i*3, base=y-(x>0?Math.round(i*0.75):0)
@@ -548,6 +548,24 @@ export function shoreline(p,world,frame) {
       }
     }
   }
+  if(rain) {
+    ctx.globalAlpha=rain*0.62
+    for(let i=0;i<22/particleStep;i++) {
+      const x=rand(end,-24)
+      const age=(time*1.6+i*0.37)%1
+      if(age<0.24) rect('#d4edff',x,85-age*12,2,p.fine ? .5 : 1)
+    }
+  }
+  ctx.restore()
+}
+
+// The glass and its glow are in front of the wet masonry.
+export function shoreLights(p,world,frame) {
+  const {ctx,rect}=p
+  const {sky,time}=frame
+  const lamp=world.layout.lampPost-13
+  ctx.save()
+  ctx.translate(world.x,world.y)
   const warmth=(1-sky.daylight*0.78)*(0.85+0.15*Math.sin(time*3))
   ctx.globalAlpha=warmth
   for(const [x,y] of [[lamp,54],[15,22],[-19,60],[9,-2],[61,-10]]) {
@@ -569,14 +587,6 @@ export function shoreline(p,world,frame) {
     ctx.scale(1,0.25)
     p.glow(0,0,30,'#ffb75577')
     ctx.restore()
-  }
-  if(rain) {
-    ctx.globalAlpha=rain*0.62
-    for(let i=0;i<22/particleStep;i++) {
-      const x=rand(end,-24)
-      const age=(time*1.6+i*0.37)%1
-      if(age<0.24) rect('#d4edff',x,85-age*12,2,p.fine ? .5 : 1)
-    }
   }
   ctx.restore()
 }

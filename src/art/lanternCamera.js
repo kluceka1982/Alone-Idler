@@ -1,15 +1,26 @@
 export const plan={
-  stairs:[-.52,.69], seat:[.60,-.65], scope:[-.81,-.43],
+  stairs:[-.52,.69], landing:[-.12,.69], seat:[.60,-.65], scope:[-.81,-.43],
   desk:[-.96,-.14],
   pad:[.72,.39], oil:[.31,-.50],
 }
 
 export const posts=[0,.2192,.4096,.5904,.7808,1]
+export const railTop=15
 
 // The narrow central pane sits behind the lens, between north and east.
 export const windows=['west','north',null,'east','south'].flatMap((direction,i)=>
   direction?[{direction,left:posts[i],span:posts[i+1]-posts[i],
     skyLeft:direction==='east'?.5:posts[i],skyRight:direction==='north'?.5:posts[i+1]}]:[])
+
+export function lookoutSpot(view,direction,scopeMounted) {
+  const pane=windows.find(p=>p.direction===direction)
+  const centre=view.w*(pane.left+pane.span/2)
+  // Leave room for the inner hand beside the largest lens.
+  let x=view.w/2+Math.sign(centre-view.w/2)*Math.max(74,Math.abs(centre-view.w/2))
+  if(direction==='west' && scopeMounted) x=Math.max(32,Math.min(x,view.spots.scope.x-44))
+  const y=60
+  return {x,y,depth:(y-82)/43,zoom:.92}
+}
 
 export function lanternCamera(world) {
   const k=Math.min(world.w/370,world.h/290)

@@ -310,8 +310,17 @@ function stoneFooting(p,x,y,width,snow) {
   }
 }
 
+// The rack and path lights stand in front of the winter verge and treads.
+export function drawFixtures(p,s,layout,c) {
+  p.ctx.save()
+  p.ctx.translate(c.x,c.y)
+  dryingRack(p,layout.lampPost+18,phase(s,'rack'))
+  lamps(p,phase(s,'lamps'),c.date.night)
+  p.ctx.restore()
+}
+
 export function drawSites(p,s,layout,c) {
-  const {compact,lampPost,end}=layout
+  const {compact,end}=layout
   p.ctx.save()
   p.ctx.translate(c.x,c.y)
   const hut=phase(s,'hut'),snow=c.snowCover>.12
@@ -351,9 +360,6 @@ export function drawSites(p,s,layout,c) {
     p.poly('#242939',x+8,y+10,x+20,y+8,x+13,y+16,x+4,y+18)
     stoneFooting(p,x-19,y+3,43,snow)
   }
-  dryingRack(p,lampPost+18,phase(s,'rack'))
-  lamps(p,phase(s,'lamps'),c.date.night)
-  for(let i=0;i<s.levels.pier;i++) p.rect(edge,end+28*i,75,5,1)
   for(let i=0;i<s.levels.lens;i++) p.rect(gleam,-10+4*i,-99,3,1)
   for(const [key,x,y] of [['pier',end+10,81],['store',-58,65-Math.ceil(s.store/3)*7],['lens',-14,-98],
       ['garden',layout.garden.x-10,18],['greenhouse',layout.garden.x-10,18]]) {
@@ -365,6 +371,11 @@ export function drawSites(p,s,layout,c) {
     if (n===4) p.line(edge,x,y-13,x+14,y-13)
   }
   p.ctx.restore()
+}
+
+// Each pier upgrade adds a band to a post on the near side.
+export function pierBands(p,end,y,level) {
+  for(let i=0;i<level;i++) p.rect(edge,end+28*i,y+75,5,1)
 }
 
 // Draw on the retaining wall, in front of the seasonal verge.

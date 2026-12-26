@@ -27,6 +27,7 @@ export default defineConfig({
             './src/art/chartroom.js',
             './src/art/catPaths.js',
             './src/art/hearth.js',
+            './src/art/lanternKeeper.js',
             './src/art/leisure.js',
             './src/art/roomArt.js',
             './src/art/snowfall.js',

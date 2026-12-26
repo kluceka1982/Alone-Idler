@@ -30,7 +30,7 @@ export const projects = {
     price:{wood:480, coins:360}, needs:s=>!s.store && 'Ab Lagerstufe 1' },
   hut: { name:'Kleine Vorratshütte', icon:'store', benefit:'+3 Plätze für Lampenöl', duration:HOUR,
     price:{wood:800, fish:300, coins:900}, needs:s=>s.store<2 && 'Ab Lagerstufe 2' },
-  arbor: { name:'Überdachte Sitzbank', icon:'arbor', benefit:'Lesen und ausruhen bei Regen', duration:2*HOUR,
+  arbor: { name:'Überdachte Sitzbank', icon:'arbor', benefit:'Lesen bei Regen · Pause bei starkem Sturm oder Gewitter', duration:2*HOUR,
     price:{wood:1200, fish:200, coins:1400}, needs:s=>!s.plot && 'Erst Gartenbeet anlegen' },
   hive: { name:'Bienenstock', icon:'hive', benefit:'Vier Beobachtungen fürs Sammelbuch', duration:3*HOUR,
     price:{wood:1800, fish:400, coins:2400}, needs:s=>!s.plot && 'Erst Gartenbeet anlegen' },
@@ -50,14 +50,14 @@ export const projects = {
     price:{wood:12000,fish:4500,coins:18000}, needs:s=>s.built.boathouse===undefined ? 'Erst Bootshaus bauen' : !s.workshop && 'Erst Werkbank bauen' },
   depot: { name:'Küstenlager', icon:'depot', benefit:'Platz für überschüssige Schiffsladungen', duration:24*HOUR,
     price:{wood:28000,fish:12000,coins:36000}, needs:s=>s.store<5 && 'Ab Lagerstufe 5' },
-  fogBell: { name:'Nebenglocke', icon:'fogBell', benefit:'Besondere Ankünfte im Seenebel', duration:48*HOUR,
+  fogBell: { name:'Nebenglocke', icon:'fogBell', benefit:'Besondere Ankünfte bei dichtem Seenebel', duration:48*HOUR,
     price:{wood:36000,fish:14000,coins:56000}, needs:s=>s.store<5 && 'Ab Lagerstufe 5' },
   observatory: { name:'Sternwarte', icon:'observatory', benefit:'Neue Sternbilder in klaren Nächten', duration:64*HOUR,
     price:{wood:48000,fish:16000,coins:80000}, needs:s=>s.plot<2 ? 'Erst Gewächshaus bauen' :
       s.journal?.scope===undefined && 'Erst das Fernrohr in Kapitel V ausrichten' },
   chartroom: { name:'Kartenstube', icon:'chartroom', benefit:'Küstenskizzen aufhängen und Jahrgänge lesen', duration:72*HOUR,
     price:{wood:60000,fish:24000,coins:100000}, needs:s=>s.journal?.coast===undefined && 'Erst Kapitel VI abschließen' },
-  breakwater: { name:'Alter Wellenbrecher', icon:'breakwater', benefit:'Ruhiges Wasser am Anleger und neue Beobachtungen bei Ebbe und Flut', duration:96*HOUR,
+  breakwater: { name:'Alter Wellenbrecher', icon:'breakwater', benefit:'Ruhiges Wasser am Anleger · Funde bei Niedrigwasser und Hochwasser', duration:96*HOUR,
     price:{wood:90000,fish:40000,coins:160000}, needs:s=>s.built.boathouse===undefined ? 'Erst Bootshaus bauen' : s.built.depot===undefined && 'Erst Küstenlager bauen' },
 }
 

@@ -7,6 +7,7 @@ import { stormSky } from './squall.js'
 import { createWonderSky } from './wonders.js'
 import { summerCoast } from './seasons.js'
 import { seasonStrength } from '../seasons.js'
+import { wrap } from './wind.js'
 
 const cloudBanks = [
   { altitude:0.72, depth:0.42, speed:0.75, seed:640,
@@ -276,7 +277,7 @@ export function pierFog(p,{x,y,layout},{fog,sky,driftTime}) {
   ctx.scale(1,.27)
   const night=1-sky.daylight
   for(let i=0;i<17;i++) {
-    const u=(i*67+driftTime*(7+i%4))%span
+    const u=wrap(i*67+driftTime*(7+i%4),span)
     const fade=Math.min(1,u/52,(span-u)/88)
     ctx.globalAlpha=fog*fade*(.32+.25*night)
     p.glow(u,Math.sin(i*53+driftTime*.12)*28-28*night,46+i%5*11,'#c6dceca4')

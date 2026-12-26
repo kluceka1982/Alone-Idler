@@ -3,6 +3,7 @@ import { calendar } from './game/calendar.js'
 import { wonderAt } from './game/wonders.js'
 import { seasonalEffects } from './seasons.js'
 import { coastalWeather, sunlight } from './art/weather.js'
+import { createWindDrift } from './art/wind.js'
 import { coastLayout, LAMP_X, LAMP_Y, moonFraction } from './art/anchors.js'
 
 export function viewport(width, height, pier = 0) {
@@ -19,7 +20,8 @@ export function viewport(width, height, pier = 0) {
 
 export function createSceneFrame(initialTime = 0) {
   const camera = createCamera()
-  let time = initialTime, driftTime = 0, sleepTime = 0
+  const drift=createWindDrift()
+  let time = initialTime, sleepTime = 0
 
   function step(deltaMS, view, state) {
     // Movement pauses independently of the clock driving daylight and showers.
@@ -36,8 +38,8 @@ export function createSceneFrame(initialTime = 0) {
         deltaMS *= 0.22
       }
       time += deltaMS / 1000
-      driftTime += deltaMS / 1000 * (0.32+2.2*wind)
     }
+    const windMotion=drift(state.elapsed,state.motion?deltaMS/1000*(.32+2.2*wind):0)
     const shift = camera.step(deltaMS,view.w,motion)
     const x = view.layout.centre+shift.x, y = view.horizon+shift.y
     const light = projectBeacon(time,view.w,state.light,state.levels.lens)
@@ -50,6 +52,8 @@ export function createSceneFrame(initialTime = 0) {
     // upper window catch sunlight while the pier is still in the cloud.
     const lowFog=fog*Math.exp(-.5*((hour+extension-7)/1.8)**2)
     sky.direct = (1-clouds**2)*(1-fog+.92*lowFog)
+    sky.starClarity = (1-clouds**2)*Math.max(0,1-1.6*Math.max(fog,rain,snow))
+    sky.stars = (1-sky.daylight)*sky.starClarity
     sky.moonlight = sky.moonAlpha * [0.45,0,0.45,1][date.phase]
     const seasonal=seasonalEffects(date,sky,weather)
     sky.mist = Math.min(1,sky.mist+rain*0.36+snow*0.48+fog+seasonal.haze)
@@ -58,7 +62,7 @@ export function createSceneFrame(initialTime = 0) {
     return {
       fogBell:state.built?.fogBell===undefined?null:state.journal?.mistShip===undefined?'fogBell':'answer',
       seasonal, elapsed:state.elapsed, wonder:wonderAt(state.elapsed,state.wonderReplay), lightning:!sleeping && state.lightning!==false,
-      ...weather, lowFog, fire:state.campfire>0 && !rain, motion, sleeping, sleepTime, time, driftTime, hour, date, sky, light, shift, x, y,
+      ...weather, ...windMotion, lowFog, fire:state.campfire>0 && !rain, motion, sleeping, sleepTime, time, hour, date, sky, light, shift, x, y,
       tintAlpha: night + (0.65-night)*(0.12*clouds+rain*0.52+snow*0.17),
       landX: x-view.layout.originX, landY: y-view.layout.originY,
       lampX: x+LAMP_X, lampY: y+LAMP_Y,

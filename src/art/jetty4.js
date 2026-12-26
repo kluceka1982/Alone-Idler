@@ -1,4 +1,4 @@
-import { random } from './pixels.js'
+import { clearBehind, detailSurface, quarterGrid, random } from './pixels.js'
 import { drift4 } from './winter.js'
 
 const ink='#0b1321',rust='#77432e',oak='#a56438',brass='#e5a152'
@@ -207,10 +207,8 @@ export function moorings4(p,{end}) {
   for(let x=end;x<-34;x+=28) mooring(p,x,73,101)
 }
 
-export function jetty4(p,layout,pier) {
+function pierGear(p,{lampPost:x,coilX}) {
   const {rect,line,oval}=p
-  const {end,lampPost:x,coilX}=layout
-  planks(p,layout)
   rect(ink,x,44,4,41)
   rect('#80482c',x+.5,45,2.75,39)
   rect('#cc8041',x+.5,45,.75,38)
@@ -236,6 +234,25 @@ export function jetty4(p,layout,pier) {
     oval('#d29451',coilX,84-i*1.25,5.5,1)
     oval('#3d2523',coilX,84-i*1.25,4,.5)
   }
-  p.moorings.paint(p)
-  if(pier) lantern(p,end+3,68)
+}
+
+// Reuse the solid shapes for the wall behind the lamp and the wet planks
+// beneath the traps. The lamp's halo must remain transparent.
+export function paintPierGear(p,layout,scale,paint) {
+  const mask=detailSurface(layout.lampPost-20,40,-layout.lampPost,48,scale)
+  mask.ctx.translate(-mask.x*scale,-mask.y*scale)
+  const brush=scale===4?quarterGrid(mask):mask
+  paint({...brush,glow:()=>{}},layout)
+  p.gear=mask
+  if(p.snow) {
+    clearBehind(p.snow,mask,scale)
+    clearBehind(p.frost,mask,scale)
+  }
+  paint(p,layout)
+}
+
+export function jetty4(p,layout,pier) {
+  planks(p,layout)
+  paintPierGear(p,layout,4,pierGear)
+  p.moorings.paint(p,pier && lantern)
 }

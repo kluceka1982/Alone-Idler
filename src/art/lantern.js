@@ -3,28 +3,41 @@ import { fresnel, halo } from './fresnel.js'
 import { towerFigures } from './lanternKeeper.js'
 import { floorboards, staircase } from './lanternFloor.js'
 import { random } from '../random.js'
-import { posts } from './lanternCamera.js'
+import { posts, railTop, windows as panes } from './lanternCamera.js'
 import { gullFlight } from './panorama.js'
+import { rainSlope } from './particles.js'
+import { windView, wrap } from './wind.js'
 
-function windows(c,f,{w,top}) {
+export function lanternWindows(c,f,{w,top}) {
   const {path,oval}=brushes(c)
-  const {time:t,sky,date,rain,snow,wind,storm}=f
-  // Rain beads merge into streaks on the outer face.
-  const rand=random(721)
-  for(let i=0;i<Math.round(w*(rain*.44+snow*.55));i++) {
-    const speed=rand(7,52), u=(t*speed+rand(1,370))%(top+60)
-    const x=(rand(0,Math.ceil(w))+u*wind*.34+w)%w
-    const y=snow?44-u:u-top
-    if(snow) oval('#f4fbffce',x+2*Math.sin(i+t),y,i%3?.7:1.6)
-    else {
-      path('#d2f0f678',.9,x,y,x-wind*5,y-6-storm*12)
-      oval('#d3eff68c',x,y,1,1.5)
+  const {time:t,sky,rain,snow,frost,storm}=f
+  if(rain || snow) for(const [index,{direction,skyLeft,skyRight}] of panes.entries()) {
+    const rand=random(721+index)
+    const width=w*(skyRight-skyLeft)
+    const wind=windView(f,direction)
+    const slope=rainSlope({...f,...wind}),length=6+storm*12
+    for(let i=0;i<Math.round(width*(rain*.44+snow*.55));i++) {
+      const speed=rand(7,52), u=(t*speed+rand(1,370))%(top+60)
+      const drift=snow?wind.driftTime*speed*.09+2*Math.sin(i+t):u*slope
+      const x=w*skyLeft+wrap(rand(0,Math.ceil(width))+drift,width)
+      const y=u-top
+      if(snow) oval('#f4fbffce',x,y,i%3?.7:1.6)
+      else {
+        path('#d2f0f678',.9,x,y,x-slope*length,y-length)
+        oval('#d3eff68c',x,y,1,1.5)
+      }
     }
   }
-  if(date.season===3) for(let i=0;i<w;i+=3) {
-    const y=43-rand(2,17)
-    path('#d6f2ff91',1,i,45,i+3,y)
-    for(let j=0;j<3;j++) path('#e9fcff86',.7,i-1,y+j*3,i+2,y+j*3+4,i+6,y+j*3)
+  if(frost) {
+    const rand=random(722),cold=Math.sqrt(frost)
+    c.save()
+    c.globalAlpha*=cold
+    for(let i=0;i<w;i+=3) {
+      const y=45-cold*rand(4,19)
+      path('#d6f2ff91',1,i,45,i+3,y)
+      for(let j=y;j<43;j+=3) path('#e9fcff86',.7,i-1,j,i+2,j+4,i+6,j)
+    }
+    c.restore()
   }
   return sky.daylight>0 && gullFlight(f.elapsed)!==null
 }
@@ -96,12 +109,12 @@ function structure(c,view,f,s,lamp) {
     path('#ffe5a945',.8,z-6,v+6,z-6,32)
     for(let j=1;j<6;j++) {
       const at=x+(z-x)*j/6
-      box(iron,at-1,15,2,23)
+      box(iron,at-1,railTop,2,38-railTop)
       box('#616761',at-1,18,.75,12)
       if(rail) for(const dy of [19,28]) box(brass,at-1.6,dy,3.2,1.5)
       oval('#ab7643',at,30,1)
     }
-    for(const dy of [15,30]) {
+    for(const dy of [railTop,30]) {
       box(iron,x,dy,z-x,3)
       box(rail?edge:'#8a8070',x,dy,z-x,1)
       if(rail) box(brass,x,dy+1,z-x,1)
@@ -216,7 +229,7 @@ export function drawLantern(p,world,f,s,scene,cat,view) {
   c.save()
   c.scale(k,k)
   c.translate(0,top)
-  const birds=windows(c,f,view)
+  const birds=lanternWindows(c,f,view)
   structure(c,view,f,s,lamp)
   // Sort at the point where each sprite meets the floor. A near object
   // passes in front of the glass, a far one disappears behind the pedestal.

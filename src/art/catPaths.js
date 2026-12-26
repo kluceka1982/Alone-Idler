@@ -32,7 +32,8 @@ function path(place,world,local,quiltX) {
   const toDesk=[floor,study(table.x+32,s.floor+11),table]
   const window=study(s.pane.x+Math.round(s.pane.width*.72),s.pane.bottom,'watch',-1)
   switch(place) {
-    case 'basket': return [landing,bed(b.basketX,b.basketY-6*k)]
+    case 'basket': return [landing,bed(b.basketX+8*k,b.basketY+13*k),
+      {...bed(b.basketX,b.basketY-6*k),inBasket:true}]
     case 'runner': return [landing,bed(b.runnerX,b.floor+32*k)]
     case 'rug': return [floor,study(s.narrow?s.w*.58:s.w*.77-15,s.floor+(s.narrow?3:12))]
     case 'curtains': return [...toDesk,window,study(s.pane.x+s.pane.width-4,s.pane.bottom,'tail',-1)]
@@ -64,7 +65,9 @@ function path(place,world,local,quiltX) {
     }
     case 'camp': return [doorstep,firstLanding,coast(l.camp.x-16,l.camp.y+5),coast(l.camp.x+15,l.camp.y+9,'sleep',-1)]
     case 'chair': return [floor,study(s.chair+25,s.floor+11),study(s.chair+6,s.desk+43)]
-    case 'paper': return [...toDesk,study(s.book+5,s.desk-2,'sleep',-1)]
+    case 'paper':
+      table.onPaper=true
+      return [...toDesk,{...study(s.book+5,s.desk-2,'sleep',-1),onPaper:true}]
     case 'window': case 'clue': return [...toDesk,window]
     case 'study': {
       const spot={...local,room:'study'}
@@ -94,7 +97,8 @@ function travel(origin,destination,t,world,redirect=false) {
     const outside=start.room==='coast' || start.room==='bay'
     const dx=end.x-start.x,dy=end.y-start.y
     const height=Math.abs(dy)
-    const jump=!cross && (outside ? start.perch || end.perch : height>30 || start.room==='study' && height>18)
+    const basket=start.inBasket || end.inBasket
+    const jump=!cross && (outside ? start.perch || end.perch : basket || height>30 || start.room==='study' && height>18)
     const duration=cross ? .3 : jump ? Math.max(.52,.48+height/135) : Math.hypot(dx,dy)/(outside?54:132)
     if(t<duration) {
       if(cross) return {pose:{...start,action:'sit'},path:[start]}
@@ -102,8 +106,15 @@ function travel(origin,destination,t,world,redirect=false) {
       const lift=jump?leapHeight(height,u,outside):0
       const pose=point(start.room,Math.round(start.x+dx*u),Math.round(start.y+dy*u-lift),jump?'jump':'walk',dx<0?-1:1)
       if(jump) pose.flight=u
+      // Cross the woven rim at the crest, while all four paws are above it.
+      if(basket && (start.inBasket?u<.5:u>=.5)) pose.inBasket=true
       if(start.onBed || end.onBed) pose.onBed=true
-      if(start.room==='study' && (jump || Math.min(start.y,end.y)<=world.roomLayout.desk)) pose.behindDesk=true
+      if(start.room==='study') {
+        const top=Math.min(start.y,end.y),desk=world.roomLayout.desk
+        // The route to the sill shares the table, but passes behind the lamp.
+        if((start.onPaper || end.onPaper) && top>=desk-2) pose.onPaper=true
+        else if(jump || top<=desk) pose.behindDesk=true
+      }
       if(start.stairTurn || end.stairTurn) pose.stairs=true
       if(start.stairLanding || end.stairLanding) pose.upperSteps=true
       if(start.onPier || end.onPier) pose.onPier=true
@@ -175,7 +186,7 @@ function play(cat,t,world,keeper,frame) {
       cat.y-=b.scale*(8*up+Math.sin(Math.PI*up)*17)
       cat.action=up===1?(u<14?'wash':'sit'):up===0?'sit':'jump'
       if(cat.action==='jump') cat.flight=u<28?up:1-up
-      cat.basket=up===1
+      cat.basket=up>=.5
     } else if(u>=31) {
       const reach=smooth((u-31)/2)-smooth((u-36)/2)
       cat.x+=b.scale*reach*7

@@ -48,16 +48,34 @@ function dream(season) {
     '</div><p id="dream-answer" role="status"></p>'
 }
 
+const anyTime='Ganzjährig · Tag und Nacht · Alle Gezeiten · Jedes Wetter'
+const plateConditions={
+  three:anyTime, glass:anyTime, shore:anyTime, coast:anyTime,
+  ruins:'Ganzjährig · Niedrigwasser · 07–13 Uhr · Jedes Wetter',
+  homecoming:anyTime+'<br>Für die vorherige Ausfahrt brauchst du ruhige See.',
+  mistShip:'Ganzjährig · Tag und Nacht · Alle Gezeiten · Dichter Seenebel',
+}
+
+function findConditions(text) {
+  return '<small class="find-conditions"><strong>Fundbedingungen</strong><br>'+text+'</small>'
+}
+
+function seasonalConditions(item) {
+  return seasons[item.season]+' · '+item.when+' · Jedes Wetter'
+}
+
 function search(state,item,inside) {
   const now=state.elapsed, j=state.journal??{}
-  const details='<small>'+item.place+' · '+seasons[item.season]+'<br>'+item.when+'</small>'
+  const details='<small>'+item.place+'<br>'+seasonalConditions(item)+'</small>'
   if (item.id==='fish') {
     const start=nextWindow(now,item.matches)
     return details+'<p>'+(start===now?'Diesen Fisch kannst du jetzt am Steg angeln.':'Nächste Fangzeit ab '+stamp(start)+'.')+' Entscheidend ist, wann du die Leine einholst.</p>'+button('book','Zum Fangbuch')
   }
   const first=firstTrace(j,item,state.built)
   if (first===undefined) {
-    if (j.map===undefined && item.needs.some(chapterStep)) return '<p>Für diesen Fund ist noch Platz im Buch.</p>'
+    if (item.id==='bloom') return '<small>'+item.place+' · '+seasons[item.season]+' · Jedes Wetter</small>'+
+      '<p>'+item.hint+'</p><small>Weitere Blüten · '+item.when+'</small>'
+    if (j.map===undefined && item.needs.some(chapterStep)) return details+'<p>Für diesen Fund ist noch Platz im Buch.</p>'
     return details+'<p>'+item.hint+'</p>'
   }
   const hint=details+'<p class="when">'+chance(first,item.matches(calendar(now)),now)+'</p>'
@@ -86,7 +104,7 @@ export function collectionPage(state,inside,season,slot,article) {
   }).join('')
   const item=slots[slot]
   const detail=item?'<div class="lead" id="specimen" tabindex="-1">'+(j[item.key]!==undefined ?
-    article(item.key,j[item.key],true,j[item.key+'Trace']) :
+    article(item.key,j[item.key],true,j[item.key+'Trace'])+findConditions(seasonalConditions(item)) :
     '<h3>'+item.name+'</h3>'+search(state,item,inside))+'</div>':''
   const note=completePage(j,season)?'Für die ersten acht Plätze hängt eine Glasperle dieser Jahreszeit an der Seekarte.':
     'Wähle einen Platz, um zu erfahren, wann und wo du suchen kannst. Eine Raute zeigt dir, welcher Spur du schon folgen kannst.'
@@ -95,7 +113,8 @@ export function collectionPage(state,inside,season,slot,article) {
   const sketches=j.coast!==undefined?button('surveys','Küstenskizzen · '+state.surveys.length+
     (surveyChoices(state).some(c=>c.seen!==undefined)?' ◆':'')):''
   const ship=j.mistShip===undefined?'':'<details class="record" id="mist-ship"><summary data-preview="mistShip"><b>Das Schiff im Nebel</b><span>Seltene Schiffsbeobachtung</span></summary>'+
-    article('mistShip',j.mistShip,true,j.mistShipTrace)+button('remember-ship','Zur Erinnerung auf die Klippen')+'</details>'
+    article('mistShip',j.mistShip,true,j.mistShipTrace)+findConditions(plateConditions.mistShip)+
+    button('remember-ship','Zur Erinnerung auf die Klippen')+'</details>'
   return '<div class="album-status"><strong>'+total+' / '+(4*slots.length)+' gefunden'+
     (ready?' · '+ready+(ready===1?' Spur':' Spuren'):'')+'</strong>'+
     (hasBook(state)?button('horizon','Horizontbeobachtungen · '+Object.keys(sightings).filter(k=>j[k]!==undefined).length+' / 12'):'')+
@@ -118,13 +137,14 @@ export function surveyCard(state,index) {
   const date=sheet.seen===sheet.at?stamp(sheet.at):'Spur · '+stamp(sheet.seen)+'<br>Nachgeholt · '+stamp(sheet.at)
   return '<article data-entry="'+sheetEntry(index)+'"><small>Skizzen · '+subject.place+' · '+weatherLabel(sheet.seen)+
     '<br>'+conditions(sheet.seen)+'<br>'+date+'</small><h3>'+subject.name+'</h3>'+
-    panorama(sheet,subject)+'<p>'+subject.text+'</p></article>'
+    panorama(sheet,subject)+'<p>'+subject.text+'</p>'+findConditions(subject.when)+'</article>'
 }
 
 export function surveyShelf(state,indices,selected,article) {
   if (!indices.length) return ''
   const index=indices.includes(selected)?selected:indices[0]
-  const card=typeof index==='string' ? article(index,state.journal[index],true,state.journal[index+'Trace']) : surveyCard(state,index)
+  const card=typeof index==='string' ? article(index,state.journal[index],true,state.journal[index+'Trace'])+
+    findConditions(plateConditions[index]) : surveyCard(state,index)
   return '<select id="sheet" aria-label="Küstenskizze">'+indices.map(i=>{
     const sheet=state.surveys[i]
     const date=sheet?.at ?? state.journal[i]

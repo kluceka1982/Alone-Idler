@@ -103,6 +103,19 @@ test('only the first visible encounter leaves a dated sketch, independent of sea
   assert.equal(state.journal.whale,dates.whale*1000)
 })
 
+test('a rainbow in autumn can be the first sighting or a return after spring',()=>{
+  const autumn=46760000
+  assert.equal(calendar(autumn).season,2)
+  for(const first of [dates.rainbow*1000,autumn]) {
+    const state={...newGame(0),elapsed:first}
+    assert.ok(rememberWonder(state,'rainbow'))
+    state.elapsed=autumn
+    assert.equal(wonderAt(autumn).key,'rainbow')
+    assert.equal(rememberWonder(state,'rainbow'),false)
+    assert.equal(importProgress(exportProgress(state,false),false).journal.rainbow,first)
+  }
+})
+
 test('the earlier spring rainbow remains valid in 0.17 saves and exported backups',()=>{
   const state={...newGame(0),elapsed:2200000,journal:{rainbow:2126000}}
   assert.equal(wonderAt(state.journal.rainbow),undefined)

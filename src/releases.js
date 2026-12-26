@@ -1,6 +1,106 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.40.40',
+    title: 'Wo die Sandbank lag',
+    story: 'Am Südfenster sah ich zu, wie die Flut den letzten Streifen Sand bedeckte. Bei Hochwasser erkannte ich die Sandbank nur noch am helleren Blau des Wassers.',
+  },
+  {
+    version: '0.40.39',
+    title: 'Hinter der Steglaterne',
+    story: 'Heute sah ich eine Möwe am Steg landen. Für einen Flügelschlag verschwand sie hinter der Laterne, dann stand sie schon auf den Bohlen.',
+  },
+  {
+    version: '0.40.38',
+    title: 'Zeit zum Rudern',
+    story: 'Auf einem Stück Papier habe ich mir für jede Jahreszeit die Stunden zum Rudern bei Sonnenuntergang notiert. Im Winter muss ich die Riemen schon am Nachmittag aus dem Bootshaus holen.',
+  },
+  {
+    version: '0.40.37',
+    title: 'Ein Satz in die Wolle',
+    story: 'Heute früh sprang die Katze in den Wollkorb am Ofen. Ich sah ihr zu, wie sie sich zwischen den bunten Knäueln die Pfoten putzte.',
+  },
+  {
+    version: '0.40.36',
+    title: 'Die Stunde der Sterne',
+    story: 'Heute beim Frühstück habe ich im Tagebuch die beiden Sternzeichnungen nebeneinandergelegt. Neben der Himmelstreppe steht nun wieder die Stunde der Neumondnacht, in der ich die sechs Sterne eingezeichnet habe.',
+  },
+  {
+    version: '0.40.35',
+    title: 'Hinter den Sprossen',
+    story: 'Heute früh pickte ein kleiner Vogel im Futterhäuschen vor dem Fenster. Zwischen den Stäben der Stuhllehne sah ich die Ohren der Katze zucken.',
+  },
+  {
+    version: '0.40.34',
+    title: 'Sand im Falz',
+    story: 'Beim Aufschlagen des Sammelbuchs rieselte mir Sand aus dem Falz auf die Knie. Unter die rosa Muschel habe ich geschrieben, bei welcher Tide ich sie im Watt gefunden habe.',
+  },
+  {
+    version: '0.40.33',
+    title: 'Am Südfenster',
+    story: 'Heute früh lag die Sandbank hell vor dem Südfenster. Ich habe bei jeder Skizze im Beobachtungsbuch vermerkt, wann und bei welchem Wetter ich wieder Ausschau halten kann.',
+  },
+  {
+    version: '0.40.32',
+    title: 'Der helle Ring',
+    story: 'Heute Nacht zog ein dünner Wolkenschleier vor den Vollmond. Ich holte das Sammelbuch ans Fenster und schrieb neben meine Zeichnung, wann der helle Ring um den Mond zu sehen ist.',
+  },
+  {
+    version: '0.40.31',
+    title: 'Durch den Laternenschein',
+    story: 'Von der Treppe aus sehe ich einen Streifen Gold auf dem Wasser unter der Steglaterne. Als ich das Boot durch den Schein rudere, schließt sich der Streifen hinter mir wieder.',
+  },
+  {
+    version: '0.40.30',
+    title: 'Am Rand der Skizzen',
+    story: 'Heute früh sah ich nur die Spitze des Felsbogens über dem Nebelmeer. An den Rand meiner Skizzen habe ich geschrieben, zu welchen Jahreszeiten ich wieder Ausschau halten kann.',
+  },
+  {
+    version: '0.40.29',
+    title: 'Ein Bogen im Herbst',
+    story: 'Heute lag gelbes Laub auf dem Steg, als sich wieder ein Regenbogen über die Bucht spannte. Unter meiner Zeichnung im Sammelbuch habe ich vermerkt, wann ich ihn zum ersten Mal sah.',
+  },
+  {
+    version: '0.40.28',
+    title: 'Das kühle Geländer',
+    story: 'Heute halte ich am Ostfenster der Laternenkammer Ausschau. Ich lasse beide Hände auf dem kühlen Geländer ruhen und schaue hinaus bis zum Horizont.',
+  },
+  {
+    version: '0.40.27',
+    title: 'Das raue Tau',
+    story: 'Nach dem Schauer gehe ich die Treppe hinunter. Zwischen den Pfosten glänzen die nassen Bohlen, und über den Reusen brennt die Laterne. Ich lege die Hand auf das raue Tau und schaue eine Weile aufs Wasser.',
+  },
+  {
+    version: '0.40.26',
+    title: 'Am Stubenfenster',
+    story: 'Ich lasse das Buch offen liegen und lege eine Hand aufs Fensterbrett. Zwischen den Sprossen hindurch suche ich den Horizont nach Segeln ab.',
+  },
+  {
+    version: '0.40.25',
+    title: 'Das erste Scheit',
+    story: 'Auf dem Geländer am Waldweg lag heute früh ein schmaler Streifen Schnee. Ich stellte das erste Scheit auf den Hackklotz. Unten an der Treppe brannten noch die drei kleinen Laternen.',
+  },
+  {
+    version: '0.40.24',
+    title: 'Die oberen Scheiben',
+    story: 'Ich lege die Hände auf die Lehnen des roten Sessels und schaue durch die oberen Scheiben in den Himmel. Eine schmale Wolke zieht über den Felsbogen.',
+  },
+  {
+    version: '0.40.23',
+    title: 'Das Buch auf der Bank',
+    story: 'Auf der Bank vor dem Haus neige ich das offene Buch ein wenig zu mir. Der Buchrücken ruht in einer Hand, mit der anderen blättere ich um.',
+  },
+  {
+    version: '0.40.22',
+    title: 'Zwei Laternen',
+    story: 'Auf dem Weg zum Steg habe ich den Schnee von den Scheiben der beiden Laternen gewischt. Jetzt fällt ihr Licht wieder auf die dunklen Pfosten oben an der Treppe.',
+  },
+  {
+    version: '0.40.21',
+    title: 'Das Geländer im Schnee',
+    story: 'Heute Morgen lag auf jeder Stufe frischer Schnee. Vom Fenster aus konnte ich das dunkle Holz des Geländers bis hinunter zum Steg sehen.',
+  },
+  {
     version: '0.40.20',
     title: 'Der blaue Saum',
     story: 'Ich habe das alte Segeltuch zusammengerollt und neben die Laterne gelegt. Die Katze hat sich gleich darauf eingerollt. Unter ihrer Pfote schaut noch der blau gestreifte Saum hervor.',

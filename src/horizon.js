@@ -46,7 +46,11 @@ export function horizonPage(s,article) {
   const windows=ordered.map(([dir,name])=>{
     const note=pending[dir], pinned=pins[dir]!==undefined
     const list=all.filter(k=>sightings[k][0]===dir)
-    return '<li><b>'+name+'</b>'+list.map(k=>'<small>'+(seen.includes(k)?'✓ '+sightings[k][1]:sightings[k][2])+'</small>').join('')+
+    const hints=list.map(key=>{
+      const [,title,hint]=sightings[key]
+      return '<small>'+(seen.includes(key)?'<strong>✓ '+title+'</strong><br>':'')+hint+'</small>'
+    }).join('')
+    return '<li><b>'+name+'</b>'+hints+
       (note?'<p>'+sightings[note.key][1]+' · '+stamp(note.at)+'</p>'+button('keep-'+dir,'Ins Buch übernehmen'):
         button('observe-'+dir,watch!==null && dir===direction?'Am Fenster ansehen':'Ausschau halten'))+
       '<button class="book-action" data-action="pin-'+dir+'" aria-pressed="'+pinned+'">'+(pinned?'✓ Richtung vorgemerkt':'Bei Abwesenheit vormerken')+'</button></li>'

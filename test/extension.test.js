@@ -16,6 +16,23 @@ const restore=s=>importProgress(exportProgress(s,false),false)
 const stocked=()=>({...newGame(0),plot:2,store:5,light:0,wood:120000,fish:60000,coins:240000})
 const minute=60000
 
+test('site visits pass behind the upper lamp and in front of it on the lower flight',()=>{
+  for(const key of ['pier','rack','nets','landing']) {
+    const s={...stocked(),motion:true,autoLeisure:true}
+    s.jobs={[key]:buildTime(s,key)}
+    for(const {layout} of [viewport(320,482),viewport(1280,748)]) {
+      const crossings=new Set()
+      for(let elapsed=18000;elapsed<58000;elapsed+=50) {
+        const p=keeperPose({...s,elapsed},layout,elapsed/1000)
+        if(!p.stairs || Math.abs(p.x-15)>3) continue
+        assert.equal(p.upperSteps,p.y<45)
+        crossings.add([p.right,p.upperSteps].join())
+      }
+      assert.equal(crossings.size,4)
+    }
+  }
+})
+
 test('the idle keeper visits active sites without affecting work or deadlines',()=>{
   for(const key of ['pier','hut','shelter','barrel']) {
     const s={...stocked(),motion:true,autoLeisure:true,journal:{wood:0}}

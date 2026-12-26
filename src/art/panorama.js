@@ -2,14 +2,24 @@ import { random } from '../random.js'
 import { brushes } from './lanternProps.js'
 import { drawSight } from './horizon.js'
 import { halo } from './fresnel.js'
+import { windView } from './wind.js'
 
 const sunBearing=hour=>hour<9?'east':hour<15?'south':'west'
 const opposite={east:'west',south:'north',west:'east'}
 
 export function panoramaWeather(frame,direction) {
+  if(frame.wonder?.key==='halo' && (direction!=='west' || !frame.sky.moonAlpha))
+    return {...frame,wonder:undefined}
   if(frame.wonder?.key!=='rainbow') return frame
   if(frame.sky.sunAlpha>0 && direction===opposite[sunBearing(frame.hour)]) return frame
   return {...frame,wonder:undefined}
+}
+
+// Fixed views face the bow during a sighting. The sun is behind the
+// viewer, still lighting the island but off the water in front of us.
+export function coastalSky(frame) {
+  if(frame.wonder?.key!=='rainbow') return frame
+  return {...frame,sky:{...frame.sky,sunAlpha:0}}
 }
 
 // Keep the celestial discs and their paths on the water on the same bearing.
@@ -17,7 +27,7 @@ export function panoramaSky(frame,direction) {
   const {hour,sky,light}=frame
   const sun=direction===sunBearing(hour)
   const moon=direction==='west'
-  return {...frame,openSea:true,light:{...light,power:0},sky:{...sky,
+  return {...frame,...windView(frame,direction),openSea:true,light:{...light,power:0},sky:{...sky,
     sunAlpha:sun?sky.sunAlpha:0,moonAlpha:moon?sky.moonAlpha:0,moonlight:moon?sky.moonlight:0}}
 }
 
@@ -149,31 +159,42 @@ function east(p,note,frame) {
   }
 }
 
-function south(p,drop) {
+function south(p,date) {
   const {w,box,path,rand,day,t}=p
+  // The shoals still colour the water when the last sand is submerged.
+  const exposed=date.tide===0?0:Math.max(0,(date.drop-1)/5)
   for(let i=0;i<3;i++) {
     const x=[-.06,.43,.84][i]*w,r=[.56,.36,.33][i]*w,y=[30,8,47][i]
     const shore=u=>y+Math.sin(u*5+i)*6+u*4+Math.sin(17*u)*1.3
-    const sand=u=>Math.sin(u*Math.PI)**.8*(7+drop*2.7)*(i===1?.4:1)
-    for(const [a,b,col] of [[-.8,1.9,day?'#328b92a8':'#24455599'],[-.27,1.35,'#84ccc366'],
-      [0,1,day?'#bc915c':'#59545b'],[.04,.71,day?'#f2cd88':'#8c8282']]) {
+    const shoal=u=>Math.sin(u*Math.PI)**.8*(7+date.drop*2.7)*(i===1?.4:1)
+    function band(a,b,col) {
       const points=[]
-      for(let j=0;j<=60;j++) points.push(x+r*j/60,shore(j/60)+a*sand(j/60))
-      for(let j=60;j>=0;j--) points.push(x+r*j/60,shore(j/60)+b*sand(j/60))
+      for(let j=0;j<=60;j++) points.push(x+r*j/60,shore(j/60)+a*shoal(j/60))
+      for(let j=60;j>=0;j--) points.push(x+r*j/60,shore(j/60)+b*shoal(j/60))
       path(col,0,...points)
     }
+    band(-.8,1.9,day?'#328b92a8':'#24455599')
+    band(-.27,1.35,'#84ccc366')
+    if(exposed) {
+      band(0,exposed,day?'#bc915c':'#59545b')
+      band(.04*exposed,.71*exposed,day?'#f2cd88':'#8c8282')
+    }
     for(let j=0;j<r;j++) {
-      const u=rand(1,99)/100,v=shore(u),h=sand(u)
-      box('#71452f59',x+u*r,v+rand(1,9)*h/10,rand(1,6),.5)
+      const u=rand(1,99)/100,v=shore(u),h=shoal(u)*exposed
+      const grain=v+rand(1,9)*h/10,size=rand(1,6)
+      if(h>1) box('#71452f59',x+u*r,grain,size,.5)
       if(rand(0,2)) box('#e2fff4ba',x+u*r,v+h+Math.sin(u*12+t*1.5),rand(1,6),.75)
     }
-  }
-  for(let i=0;i<25;i++) {
-    const x=rand(0,Math.floor(.26*w)),y=rand(37,40)
-    box('#6e634e',x,y,rand(1,5),1)
-    if(i%3===0) {
-      path('#342f38',.7,x,y,x,y-3,x+1,y-4)
-      box('#fff1cd',x-1,y-3,3,1.5)
+    if(i===0 && exposed>.4) {
+      const birds=random(1730)
+      for(let j=0;j<25;j++) {
+        const u=birds(12,56)/100,a=x+r*u,b=shore(u)+shoal(u)*exposed*birds(2,7)/10
+        box('#6e634e',a,b,birds(1,5),1)
+        if(j%3===0) {
+          path('#342f38',.7,a,b,a,b-3,a+1,b-4)
+          box('#fff1cd',a-1,b-3,3,1.5)
+        }
+      }
     }
   }
   rock(p,w*.94,53,20,7)
@@ -234,7 +255,7 @@ export function drawPanorama({ctx:c},world,frame,horizon) {
   c.globalAlpha=(1-.92*fog)*(.74+.26*sky.daylight)
   if(direction==='north') north(p)
   if(direction==='east') east(p,pending.east,frame)
-  if(direction==='south') south(p,date.drop)
+  if(direction==='south') south(p,date)
   if(direction==='west') {
     rock(p,p.w*.91,38,28,23,true)
     rock(p,p.w*.84,42,12,9)

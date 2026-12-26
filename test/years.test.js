@@ -2,13 +2,14 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { afterMist, follow } from '../checks/yearsFixture.mjs'
 import { exportProgress, importProgress } from '../src/game/state.js'
-import { calendar, DAY } from '../src/game/calendar.js'
+import { calendar, DAY, tides } from '../src/game/calendar.js'
+import { bayNotes } from '../src/game/bay.js'
 import { projects, HOUR } from '../src/game/construction.js'
 import { nextStep, stepStart, firstWindow, investigate } from '../src/game/chapters.js'
 import { createLeisure, unavailable } from '../src/game/leisure.js'
 import { advance, selectTask } from '../src/game/rules.js'
 import { watchCamera } from '../src/game/diorama.js'
-import { chapterHint, discoveries, drawing } from '../src/almanac.js'
+import { chapterHint, discoveries, drawing, stamp } from '../src/almanac.js'
 
 const backup=s=>importProgress(exportProgress(s,false),false)
 
@@ -86,6 +87,20 @@ test('chapter IX uses the observatory, existing volumes and past drawings, retai
   assert.deepEqual(backup(s),s)
 })
 
+test('the autumn comparison dates both star drawings by the night observed, even after a late entry',()=>{
+  const s=afterMist()
+  s.journal.ladderTrace=s.journal.ladder
+  s.journal.ladder+=6*60000
+  follow(s)
+  follow(s)
+  assert.equal(nextStep(s).key,'autumnInk')
+  s.elapsed=firstWindow(s,nextStep(s))
+  const hint=chapterHint(backup(s),false,false,true)
+  assert.ok(hint.includes(discoveries.ladder[0]+' · '+stamp(s.journal.ladderTrace)))
+  assert.ok(!hint.includes(stamp(s.journal.ladder)))
+  assert.ok(hint.includes(discoveries.keel[0]+' · '+stamp(s.journal.keel)))
+})
+
 test('chapter X requires the right room even after missing the morning, then normal play continues',()=>{
   const s=afterMist()
   delete s.built.breakwater
@@ -131,6 +146,7 @@ test('the sheltered shore can be observed at both tides without taking the boat 
     leisure.step(false,report,'bay')
     assert.equal(report.bayNote,key)
     assert.equal(s.journal[key],s.elapsed)
+    assert.ok(bayNotes[key][1].includes(tides[calendar(s.elapsed).tide]))
     leisure.stop()
   }
   // The earlier voyage in VII still needs its boat in the saved history.

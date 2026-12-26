@@ -76,7 +76,7 @@ export function lectern(c,point=iconPoint,open=true) {
   }
 }
 
-export function telescope(c,point=iconPoint,tilt=0) {
+export function telescope(c,point=iconPoint,tilt=0,stowed=false) {
   const {path,oval,box,metal}=brushes(c)
   const hub=point(0,51,0)
   const feet=[point(-20,0,-12),point(17,0,-10),point(5,0,22)]
@@ -121,7 +121,8 @@ export function telescope(c,point=iconPoint,tilt=0) {
 
   // The lens points out to sea. Project the tube axis first, then draw
   // concentric rims perpendicular to it, from objective to eyepiece.
-  const axis=d=>point(.8*d,68-d*(.1+tilt),.6*d)
+  // Swing the tube up and away from the west lookout, keeping its pivot fixed.
+  const axis=d=>stowed?point(.48*d,68-.52*d,.71*d):point(.8*d,68-d*(.1+tilt),.6*d)
   const start=axis(-38),end=axis(32)
   const angle=Math.atan2(end[1]-start[1],end[0]-start[0])
   const along=d=>{

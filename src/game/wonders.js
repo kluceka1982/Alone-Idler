@@ -6,17 +6,17 @@ import { random } from '../random.js'
 // stretch of weather, never to individual frames or visits to the island.
 export const wonders = {
   heatLightning: {
-    name:'Wetterleuchten', place:'Horizont', hint:'Vor einem Sommergewitter', chance:100,
+    name:'Wetterleuchten', place:'Horizont', hint:'Tagsüber und nachts vor einem Sommergewitter', chance:100,
     text:'Hinter dem Felsbogen nahm die unterste Wolke für einen Augenblick die Farbe von Flieder an. Ich hielt den Atem an und lauschte. Bis hierher drang nur das leise Schlagen der Wellen.',
     fits:({season,at,w,weather})=>season===1 && w.fog<0.1 && !w.rain && w.thunderstorm<0.6 && weather(at+45000).thunderstorm>0.5,
   },
   redSky: {
-    name:'Feuerroter Himmel', place:'Horizont', hint:'Wenn die Wolken bei Sonnenuntergang aufreißen', chance:53,
+    name:'Feuerroter Himmel', place:'Horizont', hint:'Ganzjährig · Wenn die Wolken bei Sonnenuntergang aufreißen', chance:53,
     text:'Unter den Wolken blieb ein schmaler Spalt offen. Das Rot lief bis zu mir herüber, und als ich die Hand auf die Fensterbank legte, waren sogar meine Fingernägel rot.',
     fits:({dusk,dry,w,at,weather})=>dry && dusk>=-1.6 && dusk<0.25 && w.clouds<0.7 && weather(at-45000).clouds>w.clouds+0.1,
   },
   rainbow: {
-    name:'Regenbogen', place:'Horizont', hint:'Sonne nach einem Schauer', chance:45,
+    name:'Regenbogen', place:'Horizont', hint:'Frühling bis Herbst · Sonne nach einem Schauer', chance:45,
     text:'Die Bretter am Steg waren noch nass, als der erste rote Streifen über der See erschien. Ich wollte mir die Reihenfolge der Farben merken. Beim Violett musste ich zweimal hinsehen.',
     fits:({dry,sun,w})=>dry && sun && w.wet>0.015 && w.clouds<0.73,
   },
@@ -31,27 +31,27 @@ export const wonders = {
     fits:({season,night,dry,w})=>season===1 && night && dry && w.wind<0.31,
   },
   halo: {
-    name:'Mondhalo', place:'Nachthimmel', hint:'Dünne Wolken vor dem Vollmond', chance:55,
+    name:'Mondhalo', place:'Nachthimmel', hint:'Ganzjährig · In leicht bewölkten Vollmondnächten', chance:55,
     text:'Um den Mond lag ein heller Ring. Ich habe ihn mit dem Boden meiner Tasse nachgezogen. Der kleine braune Fleck am Rand ist vom Tee.',
     fits:({phase,night,dry,w})=>phase===3 && night && dry && w.clouds>0.2 && w.clouds<0.58,
   },
   mistSea: {
-    name:'Nebelmeer', place:'Offene See', hint:'An kalten, windstillen Morgen', chance:43,
+    name:'Nebelmeer', place:'Offene See', hint:'Frühling, Herbst und Winter · An windarmen Morgen ohne Regen oder Schnee', chance:43,
     text:'Als ich nach dem Steg sah, lag dort ein Meer aus weißem Nebel. Oben ragte ein Stück vom Felsbogen heraus. Für eine Weile hatte ich eine kleine Nachbarinsel.',
     fits:({season,dawn,w})=>season!==1 && dawn>0 && dawn<3 && w.wind<0.21 && !w.rain && !w.snow,
   },
   meteors: {
-    name:'Sternschnuppenschauer', place:'Nachthimmel', hint:'Bei wolkenlosem Nachthimmel', chance:26,
+    name:'Sternschnuppenschauer', place:'Nachthimmel', hint:'Ganzjährig · In klaren Nächten', chance:26,
     text:'Die erste Sternschnuppe entging mir fast. Bei der zweiten hatte ich den Stift schon in der Hand. Für jede weitere habe ich einen Strich gemacht, bis ich vor lauter Schauen das Zeichnen vergaß.',
     fits:({clearNight})=>clearNight,
   },
   whale: {
-    name:'Wal am Horizont', place:'Offene See', hint:'Bei ruhiger See und guter Sicht am Tag', chance:13,
+    name:'Wal am Horizont', place:'Offene See', hint:'Ganzjährig · Bei ruhiger See und guter Sicht am Tag', chance:13,
     text:'Zuerst sah ich nur eine kleine Fontäne. Dann wölbte sich ein dunkler Rücken aus der See und eine breite Schwanzflosse hob sich über das Wasser. Die glatte Stelle blieb noch lange zu sehen.',
     fits:({dry,sun,w})=>dry && sun && w.wind<0.3 && w.clouds<0.64,
   },
   migration: {
-    name:'Zugvogelschwarm', place:'Horizont', hint:'Tagsüber im Frühling und Herbst', chance:11,
+    name:'Zugvogelschwarm', place:'Horizont', hint:'Frühling und Herbst · Tagsüber bei trockenem Wetter und guter Sicht', chance:11,
     text:'Eine lange Reihe Vögel zog über den Bogen. Gerade als ich die Spitze des Keils aufs Papier setzte, ließ sich der vorderste Vogel zurückfallen. Ein anderer nahm seinen Platz ein.',
     fits:({season,dry,sun})=>dry && sun && (season===0 || season===2),
   },

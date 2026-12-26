@@ -116,7 +116,7 @@ export function ship({line,poly,rect,density},x,y) {
   }
 }
 
-function flowers({rect,line,oval,density},x,y) {
+export function flowers({rect,line,oval,density},x,y) {
   for (let i=-3;i<=3;i++) {
     const a=x+i*4, b=y-16-(i*i+4*i+20)%7
     line('#41552d',x+i*3,y-6,a,b,2)
@@ -244,7 +244,6 @@ export function fittings(p,l,w,action) {
       p.oval(cream,x-11*dir,pane.y-5,1)
     }
   }
-  if (w.pieces.flowers?.shown && !w.pieces.curtains?.shown) flowers(p,pane.x+pane.width-21,pane.bottom)
   const flags=w.plans.filter(plan=>plan.finished!==null).sort((a,b)=>a.finished-b.finished)
     .slice(-Math.floor((pane.width-44)/13))
   if (!flags.length) return

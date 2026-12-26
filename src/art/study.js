@@ -1,5 +1,5 @@
-import { random, surface } from './pixels.js'
-import { fittings } from './furnishings.js'
+import { detailSurface, random, surface } from './pixels.js'
+import { fittings, flowers } from './furnishings.js'
 import { binding, ivyLeaf, masonry4, oak, rug4, stud, window4 } from './roomMaterials4.js'
 import { deskJoinery, enamel, ironwork, plaid, ropeAndMap, seaChart } from './study4.js'
 import { inset } from './roomArt.js'
@@ -536,8 +536,21 @@ export function study(l,workshop,p=surface(l.w,l.h),action,stage) {
   shelves(p,l,rand)
   chart(p,l,rand)
   stove(p,l)
-  furniture(p,l,rand,workshop,action,stage)
-  if(p.density===4) inset(p,deskDetail(l,action))
+  const {pane}=l
+  if(workshop?.pieces.flowers?.shown && !workshop.pieces.curtains?.shown) flowers(p,pane.x+pane.width-21,pane.bottom)
+  furniture(p,l,rand,workshop,stage)
+  // Keep the actual silhouettes for anything moving between the desk and window.
+  if(p.density===4) {
+    deskItems(p,l,rand,action)
+    p.deskMask=deskDetail(l,action)
+    inset(p,p.deskMask)
+  } else {
+    const items=detailSurface(l.left-2,l.desk-55,l.right-l.left+4,70,1)
+    items.ctx.translate(-items.x,-items.y)
+    deskItems(items,l,rand,action)
+    p.ctx.drawImage(items.canvas,items.x,items.y)
+    p.deskMask=items
+  }
   steps(p,l)
   if(workshop) fittings(p,l,workshop,action)
   return p
@@ -611,7 +624,7 @@ function fishingNet({rect,oval,line,density},x,y) {
   }
 }
 
-function furniture(p,l,rand,workshop,action,stage) {
+function furniture(p,l,rand,workshop,stage) {
   const {left,right,desk,floor,chair,book,scope,pane,narrow}=l
   const {rect,poly,oval,line}=p
   // Telescope on the sill.
@@ -708,7 +721,6 @@ function furniture(p,l,rand,workshop,action,stage) {
     plank(p,-22,43,46,6)
     chairBack(p)
   })
-  deskItems(p,l,rand,action)
 }
 
 export function chairBack(p) {

@@ -1,4 +1,4 @@
-import { random, surface } from './pixels.js'
+import { clearBehind, quarterGrid, random, surface } from './pixels.js'
 import { chimney, door, LAMP_Y } from './anchors.js'
 
 export function winterDepth({snowCover,frost,sky}) {
@@ -6,6 +6,19 @@ export function winterDepth({snowCover,frost,sky}) {
   const cover=Math.round(Math.sqrt(snowCover)*light*64)/64
   const rime=Math.round(frost*light*64)/64
   return {cover,rime}
+}
+
+// Only when building the winter terrain, trace the solid artwork without
+// its glow. Remove older deposits before painting the object's own snow.
+export function paintOverSnow(p,scale,x,y,width,height,paint) {
+  if(p.snow) {
+    const sheet=surface(width*scale,height*scale)
+    sheet.ctx.translate(-x*scale,-y*scale)
+    const mask=scale===4?quarterGrid(sheet):sheet
+    paint({...mask,glow:()=>{}})
+    for(const plane of [p.snow,p.frost]) clearBehind(plane,{canvas:mask.canvas,x,y},scale)
+  }
+  return paint(p)
 }
 
 // Short lips of packed snow follow each exposed plane, including slanted
@@ -135,7 +148,7 @@ export function snowyGallery(p) {
   }
 }
 
-export function snowyJetty(p,{end,lampPost},moorings) {
+export function snowyJetty(p,{end},moorings) {
   const rand=random(410)
   for(let x=end+4;x<-25;x+=5) {
     p.rect('#a4bfd4',x,81,5,rand(1,3))
@@ -148,7 +161,4 @@ export function snowyJetty(p,{end,lampPost},moorings) {
       if(rand(0,4)) moorings.rect('#dfedf7',x+j,76+4*Math.sin(j*Math.PI/28))
     }
   }
-  snowCap(p,lampPost-14,44,18)
-  for(const x of [-55,-42]) snowCap(p,x-5,67,11)
-  snowCap(p,-84,67,11)
 }

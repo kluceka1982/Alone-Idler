@@ -1,5 +1,7 @@
-import { quarterGrid, random, surface } from './pixels.js'
+import { clearBehind, quarterGrid, random, surface } from './pixels.js'
 import { star } from './coast.js'
+import { sealRockX } from './anchors.js'
+import { wrap } from './wind.js'
 
 // Keep a clean copy of the cliffs. Hot air refracts only a few rows above
 // the waterline and leaves a warm, still veil with movement disabled.
@@ -92,7 +94,7 @@ export function baskingSeal(p,world,frame) {
   const {ctx,poly,oval,line}=p
   ctx.save()
   ctx.globalAlpha=alpha
-  ctx.translate(Math.round(world.w*.065+frame.shift.x*.6),world.horizon+58+Math.round(frame.shift.y*.6))
+  ctx.translate(sealRockX(world.w,frame.shift.x),world.horizon+58+Math.round(frame.shift.y*.6))
   oval('#233049',0,1,16,2)
   poly('#172235',-15,0,-9,-5,6,-6,15,0)
   poly('#626174',-14,0,-9,-5,6,-6,0,-3)
@@ -234,8 +236,7 @@ export function drawMoth(p,{flight,wing}) {
 }
 
 // These small pockets of colour stay attached to the path, even in a gale.
-export function verge(p,season) {
-  if(season!==0 && season!==2) return
+function verge(p,season) {
   const rand=random(9817)
   for(const [x,y] of [[-80,43],[-45,42],[-24,41],[-53,64],[6,55],[49,29],[69,24],[55,52],[33,68]]) {
     for(let i=0;i<8;i++) {
@@ -256,15 +257,7 @@ export function verge(p,season) {
   }
 }
 
-// Only this narrow band changes with season strength. Paint the flowers
-// once, then blend them onto the dry stone without accumulating colour.
-export function verge4(front,season) {
-  if(season!==0 && season!==2) return
-  const left=-94,top=10,width=186*4,height=64*4
-  const bare=surface(width,height)
-  const blooms=quarterGrid(surface(width,height))
-  bare.ctx.drawImage(front.canvas,(front.x-left)*4,(front.y-top)*4)
-  blooms.ctx.translate(-left*4,-top*4)
+function verge4(blooms,season) {
   const {rect,oval,line,poly}=blooms
   const rand=random(9817)
   for(const [x,y] of [[-80,43],[-45,43],[-24,43],[-53,65],[3,56],[52,30],[75,24],[64,52],[40,68]]) {
@@ -297,16 +290,30 @@ export function verge4(front,season) {
       }
     }
   }
+}
+
+// Keep only the changing band. Clip the flowers and fallen leaves once,
+// before fading them onto the stone at either resolution.
+export function seasonalVerge(front,season,scale,layout) {
+  if(season!==0 && season!==2) return null
+  const left=-94*scale,top=10*scale,width=186*scale,height=64*scale
+  const bare=surface(width,height),blooms=surface(width,height)
+  bare.ctx.drawImage(front.canvas,(front.x??-layout.originX)*scale-left,(front.y??-layout.originY)*scale-top)
+  blooms.ctx.translate(-left,-top)
+  if(scale===4) verge4(quarterGrid(blooms),season)
+  else verge(blooms,season)
+  clearBehind(blooms,front.stairs,scale)
+  clearBehind(blooms,front.gear,scale)
   let last=0
-  return strength=>{
-    const level=Math.round(strength*64)/64
+  return ({seasonStrength})=>{
+    const level=Math.round(seasonStrength*64)/64
     if(level===last) return false
     last=level
     const {ctx}=front
-    ctx.clearRect(left*4,top*4,width,height)
-    ctx.drawImage(bare.canvas,left*4,top*4)
+    ctx.clearRect(left,top,width,height)
+    ctx.drawImage(bare.canvas,left,top)
     ctx.globalAlpha=level
-    ctx.drawImage(blooms.canvas,left*4,top*4)
+    ctx.drawImage(blooms.canvas,left,top)
     ctx.globalAlpha=1
     return true
   }
@@ -332,7 +339,7 @@ export function driftLeaves(p,world,frame,near) {
   for(let i=0;i<count;i+=particleStep) {
     const f=flecks[near?i:i+24]
     const spin=f.phase+time*(leaves?2.8:1.75)
-    const u=(f.x+driftTime*f.speed*(near?1.8:1)/width)%1
+    const u=wrap(f.x+driftTime*f.speed*(near?1.8:1)/width,1)
     const v=(f.y+time*f.speed*(leaves?1:0.6)/height)%1
     const x=start+width*u+Math.sin(spin)*5
     const y=top+height*v+Math.cos(spin)*4

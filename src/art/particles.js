@@ -1,5 +1,6 @@
 import { random, surface, weatherSurface } from './pixels.js'
 import { beamLight } from './perspective.js'
+import { wrap } from './wind.js'
 
 // Measure delivered frames, including drawing, before Pixi caps the simulation delta.
 // Nested subsets keep the surviving particles on their original trajectories.
@@ -76,8 +77,8 @@ export function snowCrystal({rect},x,y,index,branched,color) {
   }
 }
 
-export function rainSlope({wind,time,storm=0}) {
-  return .12+.32*wind+.025*Math.sin(time*.6)+storm*wind*1.6
+export function rainSlope({wind,time,storm=0,crosswind=1}) {
+  return crosswind*(.12+.32*wind+.025*Math.sin(time*.6)+storm*wind*1.6)
 }
 
 export function drawRain(p,world,frame,index) {
@@ -98,7 +99,7 @@ export function drawRain(p,world,frame,index) {
     const height = Math.max(0,drop.end-age*drop.speed)
     const x = ((drop.x - height*wind) % world.w + world.w) % world.w
     // Include the slanted tail and the splash at the end of a drop.
-    if(bounds && (x>bounds.right+length*wind+6 || drop.end-height<bounds.top-2 ||
+    if(bounds && (x>bounds.right+length*Math.max(0,wind)+6 || drop.end-height<bounds.top-2 ||
       drop.end-height>bounds.bottom+length+2)) continue
     if (age < fall) {
       const y = drop.end-height
@@ -142,7 +143,7 @@ export function drawSnow(p,world,frame,index) {
     const y=(flake.phase*flake.end+time*flake.speed*0.16)%flake.end
     if(bounds && (y<bounds.top-3 || y>bounds.bottom+3)) continue
     const sway=Math.sin(phase+time*0.86)*(2+index)+Math.sin(time*1.7+phase)*1.5
-    const x=(world.w+flake.x+driftTime*flake.speed*0.09+sway)%world.w
+    const x=wrap(flake.x+driftTime*flake.speed*0.09+sway,world.w)
     if(bounds && x>bounds.right+3) continue
     const lamp=near && !bounds ? Math.max(0,1-Math.hypot(x-frame.x-world.layout.lampPost+13,y-frame.y-54)/19) : 0
     const shaft=beam(x,y)

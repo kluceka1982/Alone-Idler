@@ -46,7 +46,7 @@ export const breaks = {
   drift: { place:'bucht', project:'rowboat', action:'rowboat', name:'Treiben lassen', status:'Treibend vor der Küste' },
   salvage: { place:'bucht', project:'rowboat', action:'rowboat', name:'Treibgut bergen', status:'Sucht Treibgut' },
   lookBack: { place:'bucht', project:'rowboat', action:'rowboat', name:'Zur Insel schauen', status:'Blick zum Turm' },
-  sunsetRow: { place:'bucht', project:'rowboat', action:'rowboat', name:'Im Abendrot rudern', status:'Rudert im Abendrot' },
+  sunsetRow: { place:'bucht', project:'rowboat', action:'rowboat', name:'Bei Sonnenuntergang rudern', status:'Rudert bei Sonnenuntergang' },
   seaWatch: { place:'laterne', action:'lookout', name:'Über das Meer schauen', status:'Am Geländer' },
   polish: { place:'laterne', action:'polish', name:'Das Glas polieren', status:'Poliert das Glas' },
   gears: { place:'laterne', action:'gears', name:'Dem Uhrwerk zusehen', status:'Am Uhrwerk', book:true },
@@ -108,11 +108,11 @@ export function unavailable(state, key, weather = weatherAt(state.elapsed)) {
   const { action, place, piece } = breaks[key]
   if (!builtForBreak(state,breaks[key])) return 'Erst bauen'
   if (piece && !placed(state,piece)) return 'Erst aufstellen'
-  if (key==='lamplight' && calendar(state.elapsed).hours<17) return 'Ab 17 Uhr'
+  if (key==='lamplight' && calendar(state.elapsed).hours<17) return '17–24 Uhr'
   if (key==='stormWatch' && Math.max(weather.storm??0,weather.thunderstorm??0)<.35) return 'Bei Sturm'
-  if (key==='towerStars' && !nightSky(calendar(state.elapsed),weather)) return 'Bei klarem Nachthimmel'
+  if (key==='towerStars' && !nightSky(calendar(state.elapsed),weather)) return 'Klare Nacht · 21–05 Uhr'
   if (place==='hoehe') {
-    if(key==='telescope') return nightSky(calendar(state.elapsed),weather)?'':'In klaren Nächten · 21–5 Uhr'
+    if(key==='telescope') return nightSky(calendar(state.elapsed),weather)?'':'Klare Nacht · 21–05 Uhr'
     return weather.storm>.5 || weather.thunderstorm>.5?'Nach dem Sturm':''
   }
   if (place==='bucht') {
@@ -128,7 +128,7 @@ export function unavailable(state, key, weather = weatherAt(state.elapsed)) {
   if (place==='laube') return weather.storm>.5 || weather.thunderstorm>.5 ? 'Nach dem Sturm' : ''
   if (key==='shower') {
     if (weather.storm>.5 || weather.thunderstorm>.5) return 'Nach dem Sturm'
-    return rain>.1 ? '' : 'Bei Regen'
+    return rain>.1 ? '' : 'Bei mehr als Nieselregen'
   }
   const closed=exposed(weather)
   if (closed) return closed
@@ -136,13 +136,13 @@ export function unavailable(state, key, weather = weatherAt(state.elapsed)) {
     const {hours,extension}=calendar(state.elapsed)
     const {moonAlpha,sunAlpha}=daylightAt(hours,extension)
     const hazy=fog>.3 || rain>.1 || snow>.1
-    if (key==='stars' && (moonAlpha<1 || clouds>.75 || hazy)) return 'Bei klarem Nachthimmel'
-    if (key==='binoculars' && (!sunAlpha || hazy)) return 'Tagsüber bei guter Sicht'
+    if (key==='stars' && (moonAlpha<1 || clouds>.75 || hazy)) return 'Bei Dunkelheit und klarem Himmel'
+    if (key==='binoculars' && (!sunAlpha || hazy)) return 'Bei Tageslicht und guter Sicht'
   }
   if (key==='hammock') {
     const {season,hours}=calendar(state.elapsed)
     if (season>1 || hours<10 || hours>=18 || rain || snow || weather.fog || weather.wet>.25)
-      return 'Trocken und warm · Frühling oder Sommer, 10–18 Uhr'
+      return 'Frühling und Sommer · 10–18 Uhr · Trockener Boden, kein Regen oder Nebel'
   }
   if (['read','pipe','carve','harmonica'].includes(action) && (rain > .1 || snow > .1)) return 'Bei trockenem Wetter'
   return ''

@@ -92,7 +92,7 @@ export function createLayers(stage) {
 
   // Project the same weather sprites as the open panorama. The clouds
   // extend beyond the posts, while the land fits inside the window.
-  function windowWeather(ctx,world,{direction,left,span,skyLeft,skyRight},scale,sight) {
+  function windowWeather(ctx,world,{direction,left,span,skyLeft,skyRight},scale,sight,wonder) {
     const {w,horizon}=world
     ctx.save()
     for(const sprite of planes.weather.children) {
@@ -106,6 +106,14 @@ export function createLayers(stage) {
         sx=scale*.9
         sy=scale
         offset=0
+      } else if(sprite===sight && wonder==='halo') {
+        // Use the moon's centre and scale instead of stretching the ring
+        // to fit the pane like a horizon-wide weather effect.
+        ctx.globalAlpha=sprite.alpha
+        ctx.drawImage(sprite.texture.source.resource,
+          world.moonX*(span-scale),(world.moonY-horizon)*.65-world.moonY*scale,
+          sprite.width*scale,sprite.height*scale)
+        continue
       } else if(sprite===sight) {
         sx=span*1.35
         sy=.42

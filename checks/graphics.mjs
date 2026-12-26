@@ -37,6 +37,8 @@ async function checkImage(path,bytes,update=false) {
 
 const finalCheck=process.argv.includes('--final')
 const homeCheck=process.argv.includes('--home')
+const stairCheck=process.argv.includes('--stairs')
+const weatherCheck=process.argv.includes('--weather')
 const sizes=[['desktop',1440,900],['mobile',390,844]]
 if(finalCheck) sizes.push(['landscape',844,390])
 const rooms=['coast','study','bedroom']
@@ -57,16 +59,22 @@ const server=await createServer({
     name:'graphics-check',
     transform(code,id) {
       if(id.endsWith('/src/main.js')) return code+'\nwindow.sample={state,view,ui}'
+      if(id.endsWith('/art/shore.js')) return code
+        .replace('seasonalShore(front,', 'if(!window.historicalShore) seasonalShore(front,')
+        .replace('shoreLights(front,','window.checkShore?.(front,terrain); shoreLights(front,')
+        .replace('drawTerrace(front,','window.checkFixtures?.(front); drawTerrace(front,')
+        .replace('pierBands(p,','window.checkPosts?.(p,moorings); pierBands(p,')
       if(id.endsWith('/src/scene.js')) return code
         .replace('const app = new Application()', 'const app = window.stageApp = new Application()')
         .replace('app.init({ canvas','app.init({ autoStart:false, canvas')
         .replace('const current = frame.step(', 'const current = window.frame = frame.step(')
         .replace('world.x = current.x', 'window.sceneWorld = world; world.x = current.x')
-        .replace('const sight=updateWeather(', 'const sight=window.sight=updateWeather(')
-        .replace('seasonalShore(front,', 'if(!window.historicalShore) seasonalShore(front,')
-        .replace('animate(sea,world,mirror,current)', 'window.mirror=mirror; animate(sea,world,mirror,current)')
+        .replace('const sight=throughGlass?', 'const sight=window.sight=throughGlass?')
+        .replace('animate(sea,world,mirror,', 'window.mirror=mirror; animate(sea,world,mirror,')
         .replace('const pose = keeperPose(', 'const pose = window.pose = keeperPose(')
-        .replace('const cat = stepCat(', 'const cat = window.petPose = stepCat(')
+        .replace('const visit=leisure.cat.step(', 'const visit=window.catVisit??leisure.cat.step(')
+        .replace('const cat=stepCat(', 'const cat=window.petPose=stepCat(')
+        .replace('function position(current) {','function position(current) { window.testTerrain=terrain;')
     },
   }],
 })
@@ -113,7 +121,7 @@ async function capture(page,scene,room) {
     const controls=['door','arch','map','glass','cat-clue','cup','scope','desk','bench']
       .map(id=>document.getElementById(id).style.cssText)
     const pane=room==='coast'?null:stageApp.stage.children.find(group=>group.label===(room==='study'?'room':'bedroom'))
-      .children.find(s=>s.visible)
+      .children.find(s=>s.visible && s.label==='window-glass')
     if(pane && pane.scale.x!==(stageApp.renderer.resolution===4 ? .25 : 1)) throw Error('Wrong glass scale')
     const glass=pane?.texture.source.resource.toDataURL()
     return {meta,png:canvas.toDataURL().split(',')[1],glass,controls,width:canvas.width,height:canvas.height,
@@ -443,14 +451,17 @@ async function verifyRooms(page,name) {
       visit(room)
       tick()
       const plane=stage.children.find(g=>g.label===(room==='study'?'room':'bedroom'))
-      const glass=plane.children.find(s=>s.visible)
+      const glass=plane.children.find(s=>s.visible && s.label==='window-glass')
       function transmission(scale) {
         choice.value=String(scale)
         tick()
+        const visible=plane.children.filter(s=>s.visible)
+        const pane=visible.find(s=>s.label==='window-glass')
+        if(!pane || visible.indexOf(pane)!==(room==='study'?1:0)) throw Error('Wrong layer outside '+room)
         const wall=plane.children.find(s=>s.visible && s.width===canvas.width/scale && s.scale.x===1/scale)
         if(!wall || wall.texture.source.resource.height!==canvas.height) throw Error('Missing wall in '+room)
         const opening=wall.texture.source.resource.getContext('2d')
-          .getImageData(scale*glass.x,scale*glass.y,scale*glass.width,scale*glass.height)
+          .getImageData(scale*pane.x,scale*pane.y,scale*pane.width,scale*pane.height)
         // Candle and garland glows tint the glass. Compare with the original
         // opening under the same lighting, drapes and furniture.
         let light=0
@@ -485,7 +496,7 @@ async function verifyRooms(page,name) {
         if((key==='lamp' || key==='nightstand') && reflections()===lit) throw Error('Stale light for '+key)
         pieces[key].shown=true
         tick()
-        if(canvas.toDataURL()!==full || count!==plane.children.length || plane.children.find(s=>s.visible)!==glass) {
+        if(canvas.toDataURL()!==full || count!==plane.children.length || !glass.visible) {
           throw Error('Room changed after restoring '+key)
         }
       }
@@ -601,6 +612,312 @@ async function verifyBuildings(page) {
     ticker.speed=0
     tick()
   })
+}
+
+async function verifyShore(page) {
+  await page.evaluate(async()=>{
+    const {stairLamp,pierLamp}=await import('/src/art/anchors.js')
+    const {drawFixtures}=await import('/src/art/construction.js')
+    const {drawLanding}=await import('/src/art/bay.js')
+    const {drawShore}=await import('/src/art/shore.js')
+    const {drawArbor}=await import('/src/art/terrace.js')
+    const {drawWonder}=await import('/src/art/wonders.js')
+    const {surface,weatherSurface}=await import('/src/art/pixels.js')
+    const {ticker,stage,renderer}=stageApp
+    const sprite=name=>stage.children.find(g=>g.label===name).children.find(s=>s.visible)
+    const choice=document.querySelector('#art-preview')
+    const {state}=sample
+    const saved=structuredClone(state),previous=choice.value
+    visit('coast')
+    // Settled snow, no falling flakes. Keep the keeper on the jetty.
+    Object.assign(state,{motion:false,task:'fish'})
+    for(const scale of [1,4]) {
+      Object.assign(state,{built:saved.built,task:'fish',levels:{...saved.levels,pier:1}})
+      window.catVisit={place:'study',since:0}
+      choice.value=String(scale)
+      const lamps=[stairLamp,pierLamp]
+      function exposed(p,mask,name) {
+        const {width,height}=mask.canvas
+        const art=mask.ctx.getImageData(0,0,width,height).data
+        const caps=mask.snow?.ctx.getImageData(0,0,width,height).data
+        const layer=p.ctx.getImageData((frame.x+mask.x)*scale,(frame.y+mask.y)*scale,width,height).data
+        for(let i=3;i<art.length;i+=4) if(art[i]===255 && !caps?.[i] && layer[i])
+          throw Error(name+' obscured at '+scale+'x, time '+state.elapsed)
+      }
+      let shores=0,posts=0
+      window.checkPosts=(p,mask)=>{posts++;exposed(p,mask,'Pier post or rope')}
+      window.checkShore=(p,terrain)=>{
+        shores++
+        exposed(p,terrain.stairs,'Stair or lamp')
+        exposed(p,terrain.gear,'Pier gear')
+        // Check the posts independently of the shape of the cutout, before the light comes on.
+        for(const [x,y,h] of [...lamps.map(([x,y])=>[x,y-16,16]),[scale===1?4:5,21,1],[27,38,1]]) {
+          const post=p.ctx.getImageData((frame.x+x)*scale,(frame.y+y)*scale,scale,h*scale).data
+          if(post.some((v,i)=>i%4===3 && v)) throw Error('Obscured post at '+[x,y]+' at '+scale+'x')
+        }
+      }
+      function lanternGlass(elapsed) {
+        state.elapsed=elapsed
+        ticker.update(ticker.lastTime+100)
+        const landing=sprite('landing')
+        const ctx=landing.texture.source.resource.getContext('2d')
+        return lamps.flatMap(([x,y])=>[...ctx.getImageData(
+          (frame.x+x-3-landing.x)*scale,(frame.y+y-26-landing.y)*scale,6*scale,7*scale).data])
+      }
+      const bare=lanternGlass(20590000),snowy=lanternGlass(26820000)
+      if(bare.some((v,i)=>v!==snowy[i])) throw Error('Snow crosses lantern glass at '+scale+'x')
+      if(renderer.resolution!==scale) throw Error('Wrong stair resolution')
+      if(!frame.snowCover || frame.snow || pose.stairs || petPose.stairs) throw Error('Expected empty snowy stairs')
+      const {land,front:jetty}=window.testTerrain
+      const rail=jetty.rail
+      const {width,height}=rail.canvas
+      const wood=rail.ctx.getImageData(0,0,width,height).data
+      const caps=rail.snow.ctx.getImageData(0,0,width,height).data
+      const front=sprite('foreground').texture.source.resource.getContext('2d')
+      const overlay=front.getImageData(
+        (frame.x+rail.x)*scale,(frame.y+rail.y)*scale,width,height).data
+      // Only the rail's own snow may cover the wood in the foreground.
+      for(let i=3;i<wood.length;i+=4) {
+        if(wood[i]===255 && !caps[i] && overlay[i]) throw Error('Snow obscures stair rail at '+scale+'x')
+      }
+      const {layout,w,h}=sceneWorld
+      function checkDeposits(plane,x,y,width,height,mask) {
+        const left=(x-(plane.x??-layout.originX))*scale,top=(y-(plane.y??-layout.originY))*scale
+        const w=width*scale,h=height*scale
+        const solid=mask?.ctx.getImageData(0,0,w,h).data
+        const own=mask?.snow.ctx.getImageData(0,0,w,h).data
+        for(const layer of ['snow','frost']) {
+          const pixels=plane[layer].ctx.getImageData(left,top,w,h).data
+          for(let i=3;i<pixels.length;i+=4) {
+            if(pixels[i] && (!mask || (solid[i]===255 && !own[i])))
+              throw Error(layer+' crosses '+[x,y]+' at '+scale+'x')
+          }
+        }
+      }
+      const forest=land.rail,{x,y}=layout.clearing
+      checkDeposits(land,forest.x,forest.y,forest.canvas.width/scale,forest.canvas.height/scale,forest)
+      // Sample the cut faces clear of the snowy upper handrail in 1x.
+      checkDeposits(land,x+12,y-6,5,2)
+      checkDeposits(land,x-10,y-(scale===1?7:3),4,2)
+      // Stop above the snowy mooring posts in front of the barrels.
+      for(const x of [-55,-42]) checkDeposits(jetty,x-5,69,10,1)
+      checkDeposits(jetty,layout.lampPost+1,45,2,21)
+
+      // Check the built fixtures before the near rail, in every season.
+      state.built={...saved.built,lamps:0,rack:0,arbor:0,nets:0}
+      state.levels.pier=4
+      let checked=0
+      window.checkFixtures=({ctx})=>{
+        checked++
+        const expected=(scale===4?weatherSurface:surface)(w,h)
+        drawFixtures(expected,state,layout,frame)
+        function checkFixture(x,y,width,height) {
+          const args=[(frame.x+x)*scale,(frame.y+y)*scale,width*scale,height*scale]
+          const actual=ctx.getImageData(...args).data
+          const clear=expected.ctx.getImageData(...args).data
+          // The night glow may round differently on GPU and CPU canvases.
+          if(!clear[3] || clear.some((v,i)=>Math.abs(actual[i]-v)>3))
+            throw Error('Obscured fixture at '+[x,y]+' at '+scale+'x, time '+state.elapsed)
+        }
+        for(const [x,y] of [[-5,28],[35,54],[9,70]]) {
+          checkFixture(x-2,y-12,5,6)
+          checkFixture(x,y-6,1,4)
+        }
+        checkFixture(layout.lampPost+28,60,3,7)
+      }
+      const times=[890000,3845000,11100000,8160000,14120000,16790000,20590000,26820000]
+      for(const elapsed of times) {
+        state.elapsed=elapsed
+        ticker.update(ticker.lastTime+100)
+        const {front,settle}=window.testTerrain
+        if(frame.date.season===0 || frame.date.season===2) {
+          // The verge may change beside the rails, never on their wood.
+          for(const mask of [front.stairs,front.gear]) {
+            const {width,height}=mask.canvas
+            const solid=mask.ctx.getImageData(0,0,width,height).data
+            const sample=seasonStrength=>{
+              settle({seasonStrength})
+              return front.ctx.getImageData((mask.x-(front.x??-layout.originX))*scale,
+                (mask.y-(front.y??-layout.originY))*scale,width,height).data
+            }
+            const bare=sample(0),grown=sample(1)
+            if(bare.some((v,i)=>solid[i|3]===255 && v!==grown[i])) throw Error('Verge hides fixed artwork at '+scale+'x')
+          }
+        }
+      }
+      delete window.checkFixtures
+      if(checked!==times.length) throw Error('Missing shore samples')
+      state.built={...state.built,landing:0,boathouse:0}
+      for(const elapsed of [3845000,11100000,16790000,26820000]) {
+        let house,empty
+        for(const [task,place] of [['light','study'],['fish','study'],['light','pier']]) {
+          Object.assign(state,{elapsed,task})
+          window.catVisit={place,since:elapsed}
+          ticker.update(ticker.lastTime+100)
+          if(!!petPose.onPier!==(place==='pier') || !!pose.onPier!==(task==='fish')) throw Error('Wrong pier occupancy')
+          const p=sprite('foreground').texture.source.resource.getContext('2d')
+          const crop=[(frame.x+layout.end+46)*scale,(frame.y+77)*scale,52*scale,28*scale]
+          if(!house) {
+            const expected=(scale===4?weatherSurface:surface)(w,h)
+            drawLanding(expected,state,layout,frame)
+            house=expected.ctx.getImageData(...crop).data
+            if(!house.some((v,i)=>i%4===3 && v===255)) throw Error('Missing boathouse')
+          }
+          // Water and footprints can change in the gaps beside the roof.
+          const actual=p.getImageData(...crop).data
+          // Allow rounding between canvases, but require identical pixels
+          // on the same canvas with the keeper, the cat and neither present.
+          empty??=actual
+          if(house.some((v,i)=>house[i|3]===255 && (Math.abs(v-actual[i])>2 || actual[i]!==empty[i])))
+            throw Error('Post crosses landing or boathouse at '+scale+'x, time '+elapsed)
+        }
+      }
+      if(shores!==2+times.length+12 || posts!==shores) throw Error('Missing shore or pier checks')
+      delete window.checkShore
+      // Sample the bird on both sides of touchdown, while it crosses the glass.
+      Object.assign(state,{motion:true,task:null,autoLeisure:false})
+      for(const elapsed of [890000,11100000,14120000,26820000]) {
+        state.elapsed=elapsed
+        for(const age of [1350,9050]) {
+          window.catVisit={place:'pier',since:elapsed-age}
+          ticker.update(ticker.lastTime+100)
+          if(!petPose.gull?.flight) throw Error('Expected a gull in flight')
+          const {moorings}=testTerrain.front
+          const glass=moorings.ctx.getImageData((layout.end+3-moorings.x)*scale,(68-moorings.y)*scale,1,1)
+          if(!glass.data[3]) throw Error('Missing end lantern in front of gull')
+        }
+      }
+      delete window.checkPosts
+      const make=scale===4?weatherSurface:surface
+      const expected=make(w,h),actual=make(w,h)
+      const crop=(ctx,x,y,a,b)=>ctx.getImageData(x*scale,y*scale,a*scale,b*scale).data
+      function unchanged(mask,before,after,name) {
+        if(!mask.some((v,i)=>i%4===3 && v===255)) throw Error('Missing '+name)
+        if(before.some((v,i)=>mask[i|3]===255 && v!==after[i]))
+          throw Error(name+' obscured at '+scale+'x, time '+state.elapsed)
+      }
+      // Only open gaps between the boards should reveal passing bees.
+      for(const elapsed of [990000,11059000]) {
+        state.elapsed=elapsed
+        window.catVisit={place:'study',since:elapsed}
+        ticker.update(ticker.lastTime+100)
+        const c={...frame,time:1.7}
+        const area=[c.x+layout.arbor.x-18,c.y+14,38,19]
+        expected.ctx.clearRect(0,0,w,h)
+        drawArbor(expected,state,layout,c)
+        const bench=crop(expected.ctx,...area)
+        const terrace=built=>{
+          actual.ctx.clearRect(0,0,w,h)
+          drawShore(actual,sceneWorld,{...state,built},c,c,testTerrain.front,[],true)
+          return crop(actual.ctx,...area)
+        }
+        unchanged(bench,terrace(state.built),terrace({...state.built,hive:0}),'Arbor')
+      }
+      // Natural whale and migration crossings. Compare with the lights off
+      // at exactly the same instant, on the shared sea outside both windows.
+      for(const elapsed of [60031737,38430320,14188499,49720634,w<360?57266593:57260442,75827329]) {
+        state.elapsed=elapsed
+        const sea=journal=>{
+          state.journal=journal
+          ticker.update(ticker.lastTime+100)
+          return crop(sprite('water').texture.source.resource.getContext('2d'),0,sceneWorld.horizon-85,w,98)
+        }
+        const unlit=sea({}),lit=sea({map:1,three:1})
+        if(!unlit.some((v,i)=>v!==lit[i])) throw Error('Missing green signals')
+        expected.ctx.clearRect(0,0,w,h)
+        drawWonder(expected,sceneWorld,frame)
+        unchanged(crop(expected.ctx,0,sceneWorld.horizon-85,w,98),unlit,lit,frame.wonder.key)
+      }
+      Object.assign(state,{motion:false,journal:saved.journal,autoLeisure:saved.autoLeisure})
+      delete window.catVisit
+    }
+    Object.assign(state,saved)
+    choice.value=previous
+    ticker.update(ticker.lastTime+100)
+  })
+  console.log('OK',page.viewportSize(),'four seasons, stairs, lamps, woodlot, pier gear, rack and boathouse at 1x and 4x')
+}
+
+async function verifyBayAndCliffs(page) {
+  await page.evaluate(async()=>{
+    const {drawBay,bayLayout}=await import('/src/art/bay.js')
+    const {drawCliffs}=await import('/src/art/cliffs.js')
+    const {drawRain,drawSnow}=await import('/src/art/particles.js')
+    const {surface,weatherSurface}=await import('/src/art/pixels.js')
+    const {ticker,stage}=stageApp
+    const {state,view}=sample, saved=structuredClone(state)
+    const choice=document.querySelector('#art-preview'),previous=choice.value
+    const foreground=()=>stage.children.find(g=>g.label==='foreground').children.find(s=>s.visible).texture.source.resource.getContext('2d')
+    const water=new Set(['#13193370','#c2e9e9a1','#ffcd79a1','#df7a3988'])
+    Object.assign(state,{motion:true,store:5,task:null,light:90,built:{...state.built,landing:0,boathouse:0,rowboat:0,breakwater:0,fogBell:0,observatory:0}})
+    for(const scale of [1,4]) {
+      choice.value=String(scale)
+      const {w,h,horizon}=sceneWorld
+      const make=scale===4?weatherSurface:surface
+      const actual=make(w,h),clear=make(w,h)
+      const noWater={...clear,rect:(color,...args)=>{if(!water.has(color)) clear.rect(color,...args)}}
+      for(const elapsed of [890000,11100000,14120000,26820000]) {
+        view.frameRoom('cliffs')
+        state.elapsed=elapsed
+        ticker.update(ticker.lastTime+100)
+        const tower=Math.round(w*.19),start=tower+2
+        const gold=foreground().getImageData(start*scale,(horizon+28)*scale,1,1).data
+        if(gold[0]!==230 || gold[1]!==166 || gold[2]!==80) throw Error('Hidden headland rail at '+[scale,elapsed])
+
+        if(w===276 && foreground().getImageData((tower-15)*scale,(horizon+32)*scale,1,1).data[0]!==65)
+          throw Error('Hidden pine tip at '+[scale,elapsed])
+
+        // Changing only the water strokes must leave every opaque surface intact.
+        const bay={...sceneWorld,skyInset:28}
+        const {x}=bayLayout(bay)
+        const crop=[x-118,horizon+14,w-x+118,85].map(n=>n*scale)
+        for(const [time,age,drop] of [[3.85,1000,0],[7.9,2500,6],[14.65,6000,0]]) {
+          const c={...frame,time,date:{...frame.date,drop}}
+          const row={key:'drift',action:'rowboat',launched:elapsed-age}
+          for(const p of [actual,noWater]) {
+            p.ctx.clearRect(0,0,w,h)
+            drawBay(p,bay,c,state,row)
+          }
+          const a=actual.ctx.getImageData(...crop).data,b=clear.ctx.getImageData(...crop).data
+          let changed=0
+          for(let i=0;i<b.length;i++) if(Math.abs(a[i]-b[i])>2) {
+            if(b[i|3]===255) throw Error('Water over solid object at '+[scale,elapsed,time,i])
+            changed++
+          }
+          if(!changed) throw Error('Missing water strokes')
+        }
+      }
+      // The cached headland includes the lantern room, but not the rotating beam.
+      for(const light of [0,90]) {
+        clear.ctx.clearRect(0,0,w,h)
+        drawCliffs(clear,sceneWorld,frame,{...state,light})
+        const lamp=clear.ctx.getImageData((Math.round(w*.19)-2)*scale,(horizon-30)*scale,1,1).data
+        if((lamp[0]>150)!==!!light) throw Error('Stale cliff lantern at '+[scale,light])
+      }
+      // Only the nearest precipitation belongs on the foreground canvas.
+      for(const room of ['bay','cliffs']) {
+        view.frameRoom(room)
+        for(const elapsed of [3745000,7985000,16705000,26550000]) {
+          state.elapsed=elapsed
+          ticker.update(ticker.lastTime+100)
+          clear.ctx.clearRect(0,0,w,h)
+          if(room==='bay') drawBay(clear,sceneWorld,frame,state)
+          else drawCliffs(clear,sceneWorld,frame,state)
+          drawRain(clear,sceneWorld,frame,2)
+          drawSnow(clear,sceneWorld,frame,2)
+          const area=[0,0,w*scale,(horizon+10)*scale]
+          const a=foreground().getImageData(...area).data,b=clear.ctx.getImageData(...area).data
+          if(!(frame.rain || frame.snow) || b.some((v,i)=>i%4===3 && Math.abs(a[i]-v)>1))
+            throw Error('Wrong precipitation plane at '+[room,scale,elapsed])
+        }
+      }
+    }
+    view.frameRoom('coast')
+    Object.assign(state,saved)
+    choice.value=previous
+    ticker.update(ticker.lastTime+100)
+  })
+  console.log('OK',page.viewportSize(),'bay water, cliff rail and precipitation across four seasons at 1x and 4x')
 }
 
 async function verifyTerrain(page) {
@@ -824,9 +1141,18 @@ try {
       Date.now=()=>0
       localStorage.setItem('licht-ueber-der-see:v1',JSON.stringify(data))
     },seed)
-    if(homeCheck) {
+    if(stairCheck || homeCheck || weatherCheck) {
       await setup(page,4)
-      await verifyRooms(page,name)
+      if(weatherCheck) {
+        await verifyWeather(page)
+        await verifyWonders(page)
+      }
+      if(stairCheck) {
+        await verifyShore(page)
+        await verifyBayAndCliffs(page)
+        await verifyTerrain(page)
+      }
+      if(homeCheck) await verifyRooms(page,name)
       await page.close()
       assert.deepEqual(errors,[])
       continue
@@ -880,6 +1206,8 @@ try {
       const path=dir+samplePrefix+name+'-bedroom-sleep.png'
       await checkImage(path,sleeping,roomSamples)
       await verifyBuildings(page)
+      await verifyShore(page)
+      await verifyBayAndCliffs(page)
       await verifyTerrain(page)
       await verifyRooms(page,name)
     }
@@ -902,7 +1230,9 @@ try {
     await page.close()
     assert.deepEqual(errors,[])
   }
-  if(homeCheck) console.log('OK',browser.version(),'empty and furnished rooms')
+  if(stairCheck) console.log('OK',browser.version(),'stairs and shore')
+  else if(weatherCheck) console.log('OK',browser.version(),'weather and wonders')
+  else if(homeCheck) console.log('OK',browser.version(),'empty and furnished rooms')
   else if(finalCheck) console.log('OK',browser.version(),'final profiles')
   else if(record) await writeFile(dir+'/baseline.json',JSON.stringify(results,null,2)+'\n')
   else {
@@ -923,7 +1253,7 @@ try {
   }
   if(roomSamples) await writeFile(bedroomFile,JSON.stringify(bedroomHashes,null,2)+'\n')
   if(terrainSamples || roomSamples) await writeFile(dioramaFile,JSON.stringify(dioramaHashes,null,2)+'\n')
-  if(!finalCheck && !homeCheck) console.log('OK',Object.keys(results.frames).length,'baseline frames',record?'':'+ 24 weather frames')
+  if(!finalCheck && !homeCheck && !stairCheck && !weatherCheck) console.log('OK',Object.keys(results.frames).length,'baseline frames',record?'':'+ 24 weather frames')
 } finally {
   await browser?.close()
   await server.close()

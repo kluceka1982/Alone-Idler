@@ -1,6 +1,6 @@
-import { detailSurface, quarterGrid, random, surface } from './pixels.js'
-import { drift4, winterDepth, winterPlane } from './winter.js'
-import { verge4 } from './seasons.js'
+import { clearBehind, detailSurface, quarterGrid, random, surface } from './pixels.js'
+import { drift4, paintOverSnow, winterDepth, winterPlane } from './winter.js'
+import { seasonalVerge } from './seasons.js'
 import { jetty4, moorings4, pathLamp4 } from './jetty4.js'
 import { pierLamp, stairLamp, stairway } from './anchors.js'
 
@@ -154,42 +154,76 @@ function pathMask(x,y,w,h,scale,winter) {
 
 // Only the near flight crosses the walker. Keep its silhouette separate
 // from the return flight on the slope behind his head.
-export function railMask(posts,scale,winter,paint,turn) {
+export function railMask(terrain,posts,scale,paint,turn) {
   const near=posts.filter(([,y])=>y>=turn[1])
   const [right,top]=near[0], [left,bottom]=near.at(-1)
   // Leave room for the post caps, snow and the feet of the posts.
   const x=Math.floor(left)-1,y=Math.floor(top)-12
-  const rail=pathMask(x,y,Math.ceil(right)+4-x,Math.ceil(bottom)+2-y,scale,winter)
+  const rail=pathMask(x,y,Math.ceil(right)+4-x,Math.ceil(bottom)+2-y,scale,!!terrain.snow)
   paint(rail,near)
+  if(terrain.snow) {
+    // The treads and frosted verge are behind the rail, including at the bend.
+    clearBehind(terrain.snow,rail,scale)
+    clearBehind(terrain.frost,rail,scale)
+    terrain.snow.ctx.drawImage(rail.snow.canvas,x*scale,y*scale)
+  }
   return rail
 }
 
 // The near edge runs continuously in front of the gear and the walkers.
 export function mooringMask(layout,scale,winter,posts) {
-  const mask=pathMask(layout.end-2,69,-layout.end-26,32,scale,winter)
+  const mask=pathMask(layout.end-4,58,-layout.end-24,43,scale,winter)
   posts(mask,layout)
-  mask.paint=({ctx,snow})=>{
+  mask.paint=(p,lantern)=>{
+    const {ctx,snow}=p
     const x=mask.x*scale,y=mask.y*scale
     ctx.drawImage(mask.canvas,x,y)
+    if(lantern) {
+      // The end lamp and its post hide the same passing wings. Leave the
+      // halo on the pier texture, outside the solid foreground silhouette.
+      lantern(p,layout.end+3,68)
+      lantern({...mask,glow:()=>{}},layout.end+3,68)
+    }
     if(!snow) return
     // Snow along the back of the planks stops behind the traps and barrels.
     snow.ctx.clearRect(-94*scale,79*scale,59*scale,5*scale)
-    snow.ctx.save()
-    snow.ctx.globalCompositeOperation='destination-out'
-    snow.ctx.drawImage(mask.canvas,x,y)
-    snow.ctx.restore()
+    clearBehind(snow,mask,scale)
     snow.ctx.drawImage(mask.snow.canvas,x,y)
   }
   return mask
 }
 
 // The lantern hides passing figures, but its halo only tints them.
-export function lampMask(scale,winter,paint) {
+function lampMask(scale,winter,paint) {
   const [x,y]=stairLamp
   const lamp=pathMask(x-24,y-47,48,48,scale,winter)
   lamp.light=pathMask(lamp.x,lamp.y,48,48,scale,false)
   paint({...lamp,glow:lamp.light.glow},x,y)
   return lamp
+}
+
+export function stairMasks(front,posts,scale,paintRail,paintLamp) {
+  const winter=!!front.snow
+  const turn=stairway[2]
+  front.rail=railMask(front,posts,scale,paintRail,turn)
+  front.lamp=lampMask(scale,winter,paintLamp)
+
+  // Keep wall snow and frosted grass behind the lamps before adding their own caps.
+  // Keep the halo transparent so it still lights the snow around the posts.
+  const upper=posts.filter(([,y])=>y<=turn[1])
+  const x=pierLamp[0]-7,y=upper[0][1]-13
+  const mask=pathMask(x,y,Math.ceil(upper.at(-1)[0])+4-x,pierLamp[1]+1-y,scale,false)
+  const unlit={...mask,glow:()=>{}}
+  paintLamp(unlit,...stairLamp)
+  paintLamp(unlit,...pierLamp)
+  if(winter) {
+    clearBehind(front.snow,mask,scale)
+    clearBehind(front.frost,mask,scale)
+  }
+
+  // Both flights stand in front of the verge. Only the near rail hides walkers.
+  paintRail(winter?{...mask,snow:mask}:mask,posts)
+  front.stairs=mask
 }
 
 function steps(p,treads,width) {
@@ -247,8 +281,6 @@ function handrail(p,rail) {
 function woodlot(p,{x,y}) {
   const {rect,line,oval}=p
   const rand=random(203)
-  // Keep the working surface clear under the moving log and the axe.
-  if(p.snow) for(const plane of [p.snow,p.frost]) plane.ctx.clearRect((x-16)*4,(y-6)*4,36*4,9*4)
   oval('#372e30',x+2,y,17,2)
   oval('#866848',x+3,y,15,1)
   for(const [u,v] of [[-13,-2],[-7,-2],[-10,-6]]) {
@@ -430,11 +462,12 @@ export function terrain4(layout,pier,season,pines) {
   const {x:cut,y:level}=layout.clearing
   const ridge=x=>Math.min(10-Math.min(60,x*.34),level+Math.max(0,Math.abs(x-cut)-21)*.8)
   bluff(land,28,right,ridge,104,337)
-  steps(land,flight([[right+12,-39],[cut+22,level],[138,-6]],13),13)
-  woodlot(land,layout.clearing)
   const bend=[138,-6]
-  const posts=steps(land,flight([bend,[28,22]],13),13)
-  land.rail=railMask(posts,4,winter,handrail,bend)
+  const uphill=flight([[right+12,-39],[cut+22,level],bend],13)
+  const downhill=flight([bend,[28,22]],13)
+  paintOverSnow(land,4,cut,-52,right-cut,53,p=>steps(p,uphill,13))
+  paintOverSnow(land,4,cut-17,level-10,40,14,p=>woodlot(p,layout.clearing))
+  const posts=paintOverSnow(land,4,16,-19,135,48,p=>steps(p,downhill,13))
   bluff(land,layout.compact?-114:-164,right,x=>21+Math.max(0,(-x-148)*.1),95,551)
   if(layout.compact) {
     for(let y=11;y<103;y++) {
@@ -444,18 +477,18 @@ export function terrain4(layout,pier,season,pines) {
   }
   bluff(land,-92,right,x=>43-.09*x,98,773)
   bluff(land,-62,right,x=>64-.17*x,102,113)
+  land.rail=railMask(land,posts,4,handrail,bend)
   for(const wall of walls4) retainingWall(front,...wall)
   const stairPosts=steps(front,lowerSteps,24)
-  front.rail=railMask(stairPosts,4,winter,handrail,stairway[2])
-  front.lamp=lampMask(4,winter,pathLamp4)
+  stairMasks(front,stairPosts,4,handrail,pathLamp4)
   front.moorings=mooringMask(layout,4,winter,moorings4)
   for(const [x,y] of [[61,13],stairLamp,pierLamp]) pathLamp4(front,x,y)
   jetty4(front,layout,pier)
   foreground(front,layout,right,bottom)
-  const flowers=verge4(front,season)
+  const flowers=seasonalVerge(front,season,4,layout)
   let cover=0,rime=0
   function settle(frame) {
-    if(!winter) return flowers?.(frame.seasonStrength)??false
+    if(!winter) return flowers?.(frame)??false
     const depth=winterDepth(frame)
     if(depth.cover===cover && depth.rime===rime) return false
     cover=depth.cover

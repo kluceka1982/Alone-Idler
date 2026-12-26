@@ -56,7 +56,7 @@ export function siteVisit(s,l,breath) {
     const right=travel===1?key==='hut'||key==='shelter'||key==='barrel':(a>x)===(t<20)
     return {task:null,action:'inspect',breath,t,hit,right,...stance(ease(Math.min(t,40-t)),pace),
       x:Math.round(x+(a-x)*u),y:Math.round(y+(b-y)*u),
-      stairs:pier!==undefined && i>0 && i<4,upperSteps:pier!==undefined && i===1,
+      stairs:pier!==undefined && i>0 && i<4,upperSteps:pier!==undefined && (i===1 || i===2),
       onPier:pier!==undefined && i===4,forest:key==='shelter' && i>=2,look:travel===1?-2:0,
       handX:travel===1?-10:-5+Math.round(4*pace.step),handY:-10-Math.round(6*hit)}
   }

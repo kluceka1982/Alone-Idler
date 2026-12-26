@@ -10,6 +10,8 @@ import { icon } from './art/icons.js'
 import { furnishingIcon } from './art/furnishings.js'
 import { placed } from './game/workshop.js'
 
+const rowingHours=['17:30–19:30 Uhr','19–21 Uhr','17:30–19:30 Uhr','16–18 Uhr']
+
 export function pastimeIcon({action,place,piece}) {
   if(place==='laterne') return icon(({polish:'lantern',gears:'lantern',storm:'lookout',aim:'binoculars'})[action]??action)
   if(piece) return furnishingIcon(piece)
@@ -47,9 +49,9 @@ export function leisureMenu(cards,state,actions,invite) {
       (place==='tisch'?'<button data-diary>Tagebuch öffnen</button>':'')+
       options.map(([key,item])=>'<button data-break="'+key+'" aria-describedby="pause-note">'+pastimeIcon(item)+
         '<span>'+item.name+'<small></small></span></button>').join('')+
-      (id==='bucht' && state.built.rowboat!==undefined?'<p>Bei Hochwasser oder Vollmond lohnt sich ein zweiter Blick ins Treibgut.</p>':'')+
+      (id==='bucht' && state.built.rowboat!==undefined?'<p>Treibgut kannst du bei ruhiger See bergen. Bei Hochwasser oder Vollmond lohnt sich ein zweiter Blick.</p>':'')+
       (id==='bucht' && state.built.breakwater!==undefined?'<p>Bei Niedrigwasser und Hochwasser lohnt sich ein Blick zwischen die Steine am Wellenbrecher.</p>':'')+
-      (id==='hoehe' && state.built.observatory!==undefined?'<p>Vor Mitternacht, ab Mitternacht und ab drei Uhr steht jeweils ein anderes Sternbild im Fernrohr.</p>':'')+'</div>'
+      (id==='hoehe' && state.built.observatory!==undefined?'<p>In klaren Nächten siehst du von 21 bis 24 Uhr, von 0 bis 3 Uhr und von 3 bis 5 Uhr jeweils ein anderes Sternbild.</p>':'')+'</div>'
   }
   function render(tab) {
     projects=Object.keys(state.built).length
@@ -92,9 +94,9 @@ export function leisureMenu(cards,state,actions,invite) {
     const full=isFull(state,'fish')
     const bedside=leisure.current?.place==='sessel' && leisure.current.key!=='lamplight' ? leisure.current.bedside : leisure.cat.chairTaken
     const date=calendar(state.elapsed)
-    const snow=date.season===3
+    const snow=weather.snowCover>0
     const limits=Object.fromEntries(Object.keys(invitations).map(k=>[k,catRestriction(k,date,weather,state)]))
-    const stamp=[state.task,state.boatFishing,active,full,view.room,bedside,snow,...Object.values(limits),...Object.values(reasons)].join()
+    const stamp=[state.task,state.boatFishing,active,full,view.room,bedside,date.season,snow,...Object.values(limits),...Object.values(reasons)].join()
     if (last===stamp) return
     last=stamp
     const note=cards.querySelector('#pause-note')
@@ -104,7 +106,8 @@ export function leisureMenu(cards,state,actions,invite) {
       const key=button.dataset.invite
       const item=invitations[key]
       button.disabled=!!limits[key]
-      let label=key==='door' && snow?'In den Schnee tippen':item.name
+      let label=item.name
+      if(key==='door' && date.season===3) label=snow?'In den Schnee tippen':'Auf die Stufe tippen'
       if(key==='chair' && leisure.current?.room==='study') label='Auf den Tisch klopfen'
       button.querySelector('span span').textContent=label
       button.querySelector('small').textContent=[item.where,limits[key]].filter(Boolean).join(' · ')
@@ -125,7 +128,12 @@ export function leisureMenu(cards,state,actions,invite) {
       const reason=reasons[key]
       button.disabled=!!reason || key===active
       button.setAttribute('aria-pressed',active===key)
-      button.querySelector('small').textContent=key===active?'Gewählt':reason
+      let hint=key===active?'Gewählt':reason
+      if(key==='sunsetRow') {
+        const hours=rowingHours[date.season]
+        hint=hint && hint!=='Bei Sonnenuntergang'?hours+' · '+hint:hours
+      }
+      button.querySelector('small').textContent=hint
     }
     cards.querySelector('[data-stop]').hidden=!active
     const seat=cards.querySelector('[data-place=sessel]')
