@@ -7,14 +7,15 @@ import { drawShore, drawPierFront, revealEdge } from './art/shore.js'
 import { chartLayout, drawChartroom } from './art/chartroom.js'
 import { drawLantern } from './art/lantern.js'
 import { lanternCamera, windows } from './art/lanternCamera.js'
-import { coastalSky, drawPanorama, panoramaSky, panoramaWeather } from './art/panorama.js'
+import { coastalSky, drawPanorama, easternSighting, panoramaSky, panoramaWeather } from './art/panorama.js'
 import { drawCliffs } from './art/cliffs.js'
+import { plantWind } from './art/wind.js'
 import { secondCupVisible, signals } from './game/watch.js'
 import { calendar } from './game/calendar.js'
 import { stoveDream } from './game/collections.js'
 import { available, nextStep } from './game/chapters.js'
-import { discoveryGlints, strand, west } from './art/discoveries.js'
-import { passingBoat, shipping } from './art/shipping.js'
+import { discoveryGlints, strand } from './art/discoveries.js'
+import { shipping } from './art/shipping.js'
 import { roomLayout } from './art/study.js'
 import { createInterior } from './art/interior.js'
 import { bedroomLayout, createBedroom } from './art/bedroom.js'
@@ -89,7 +90,7 @@ function distantPrecipitation(sea,world,picture) {
   drawSnow(sea,world,picture,1)
 }
 
-export async function createScene(canvas, state, controls, ambience, observe, leisure, diorama) {
+export async function createScene(canvas, state, controls, audio, observe, leisure, diorama) {
   const app = new Application()
   await app.init({ canvas, preference: 'canvas', antialias: false, background: '#121a39' })
   app.ticker.maxFPS = 24
@@ -113,7 +114,7 @@ export async function createScene(canvas, state, controls, ambience, observe, le
   const { layer, lightLayer, placeBeam, clear, showRoom, windowWeather, inSight } = createLayers(app.stage)
   const game = canvas.parentElement
   game.addEventListener('pointermove', event => {
-    if (event.pointerType !== 'mouse' || !state.motion || event.buttons || event.target !== canvas) return
+    if (event.pointerType !== 'mouse' || !state.motion || state.parallax === false || event.buttons || event.target !== canvas) return
     const bounds = canvas.getBoundingClientRect()
     camera.point((event.clientX-bounds.left)/bounds.width,(event.clientY-bounds.top)/bounds.height)
   })
@@ -194,7 +195,7 @@ export async function createScene(canvas, state, controls, ambience, observe, le
       function update(current) {
         const wallsChanged=settle?.(current)
         const changed=terrain.settle?.(current)
-        if(trees.sway(current.wind*(1+current.storm))) forest.texture.source.update()
+        if(trees.sway(plantWind(current))) forest.texture.source.update()
         if(shadows(current,changed || switched)) ground.texture.source.update()
         if(wallsChanged || (scale===1 && date.season===3 && changed)) {
           walls.texture.source.update()
@@ -367,7 +368,7 @@ export async function createScene(canvas, state, controls, ambience, observe, le
     const current = frame.step(state.paused ? 0 : ticker.deltaMS,world,state)
     current.particleStep = current.sleeping ? 4 : particleStep(state.motion && ticker.started && !document.hidden ? ticker.elapsedMS : 0)
     const picture=weatherPicture(current,state.diorama?.weather)
-    const { time, light, rain, sky } = current
+    const { time, light, sky } = current
     world.x = current.x
     world.y = current.y
     if (lantern!==controls.lantern || panorama!==controls.panorama || chartroom!==controls.chartroom || inside !== controls.inside || upstairs !== controls.bedroom || bay!==controls.bay || cliffs!==controls.cliffs) {
@@ -445,6 +446,7 @@ export async function createScene(canvas, state, controls, ambience, observe, le
     const visit=leisure.cat.step(leisure.scene,current)
     const cat=stepCat(current,world,pose,visit,journal,pieces?.rug?.shown,pieces?.feeder?.shown)
     const roomCat=cat.room===controls.room?cat:null
+    const horn=audio.ambience(current,pose,controls.room,roomCat?.action==='curl'?'sleep':roomCat?.action)
     discoveries.clear()
     if(controls.room!=='coast') {
       if(!diorama.active && !upstairs) chapterSpot(state,controls.room,world,discoveries)
@@ -461,10 +463,12 @@ export async function createScene(canvas, state, controls, ambience, observe, le
       }
       const {pixels:front,sprite:foreground}=particles(resolution===4)
       front.ctx.clearRect(0,0,world.w,world.h)
+      // Keep flights and the bell swing smooth between island clock ticks.
+      const betweenTicks=(lantern || cliffs) && picture.motion && !state.paused ?
+        Math.max(0,Math.min(100,Date.now()-state.savedAt)):0
       if(lantern) {
-        // Keep flights smooth between the island clock's 100 ms ticks.
-        const betweenTicks=picture.motion?Math.max(0,Math.min(100,Date.now()-state.savedAt)):0
-        const outlook={...picture,elapsed:picture.elapsed+betweenTicks}
+        const elapsed=picture.elapsed+betweenTicks
+        const outlook={...(panorama?weatherView:picture),elapsed,eastShip:easternSighting(state,elapsed)}
         if(panorama) {
           drawPanorama(front,world,outlook,state.horizon)
           for(let i=0;i<3;i++) {
@@ -476,38 +480,34 @@ export async function createScene(canvas, state, controls, ambience, observe, le
           drawLantern(front,world,outlook,state,leisure.scene,roomCat,towerView)
         }
         foreground.texture.source.update()
-        ambience(current,pose,true,roomCat?.action,false,true)
         return
       }
       if(chartroom) {
         drawChartroom(front,world,picture,state,controls.wallPage)
         discoveryGlints(front,discoveries,current)
         foreground.texture.source.update()
-        ambience(current,pose,true)
         return
       }
-      if(cliffs) drawCliffs(front,world,picture,state,leisure.scene,controls.shipSince)
+      if(cliffs) drawCliffs(front,world,picture,state,leisure.scene,controls.shipSince,audio.bellAge(current.elapsed+betweenTicks))
       else drawBay(front,world,picture,state,leisure.scene,roomCat)
       drawRain(front,world,picture,2)
       drawSnow(front,world,picture,2)
       discoveryGlints(front,discoveries,current)
       foreground.texture.source.update()
-      ambience(current,pose,false)
       return
     }
     animate(sea,world,mirror,seaFrame)
     seasonalLight(sea,world,current)
     baskingSeal(sea,world,current)
-    // At the arch, the flock crosses the lights and the flukes break the
-    // reflection. Keep the signals visible over the other weather effects.
+    // The distant sail, flukes and flock cross the green lights at the arch.
+    // Keep the signals visible over the weather on an empty horizon.
     const lights=signals(state,inside)
-    const crossing=current.wonder?.key==='whale' || current.wonder?.key==='migration'
+    const passage=pose.action==='binoculars'?pose.passage:undefined
+    const crossing=passage!==undefined || current.wonder?.key==='whale' || current.wonder?.key==='migration'
     if(lights && crossing) drawSignals(sea,world,bearings,lights,time)
     drawWonder(sea,world,current)
     driftLeaves(sea,world,current,false)
-    west(sea,world,current,state,inside?undefined:discoveries)
-    if (state.buoys || state.provisions) shipping(sea,world,current,state)
-    if (pose.action==='binoculars') passingBoat(sea,world,current,pose.passage)
+    shipping(sea,world,picture,state,{passage,spots:inside?undefined:discoveries,glints:!diorama.active})
     bayFog(sea,world,picture)
     distantPrecipitation(sea,world,picture)
     if(lights && !crossing) drawSignals(sea,world,bearings,lights,time)
@@ -528,7 +528,6 @@ export async function createScene(canvas, state, controls, ambience, observe, le
     current.traces=traces(current,pose,cat,pieces)
     picture.traces=current.traces
     picture.wetBoots=current.wetBoots
-    const horn=ambience(current,pose,inside,roomCat?.action==='curl'?'sleep':roomCat?.action,upstairs)
     if (upstairs) {
       controls.positionWool(bedroom.layout,roomCat)
       bedroom.draw(picture,pieces,pose.indoor,roomCat)
@@ -541,7 +540,7 @@ export async function createScene(canvas, state, controls, ambience, observe, le
         order,phase(state,order),discoveries)
     } else {
       const {pixels:front,sprite:foreground}=particles(resolution===4)
-      const brightness = current.date.season===3 ? 0 : moon.alpha*Math.max(0,1-rain*2)
+      const brightness = moon.alpha*current.wildlife.fireflies
       front.ctx.clearRect(0,0,world.w,world.h)
       shelter(state,current,resolution===4)
       // The path from the porch down to the arbor passes behind the smokehouse.
@@ -577,7 +576,12 @@ export async function createScene(canvas, state, controls, ambience, observe, le
         front.ctx.save()
         front.ctx.translate(world.x+hammock.x,world.y+hammock.y)
         front.ctx.scale(Math.min(1,hammock.width/40),1)
-        sling(front,pose.action==='hammock',pose.t??time,Math.max(40,hammock.width))
+        const resting=pose.action==='hammock'
+        sling(front,resting && !pose.rise,pose.t??time,Math.max(40,hammock.width),resting?pose.sitUp:0)
+        if(resting && pose.rise) {
+          front.ctx.scale(-.86,.86)
+          drawKeeper(front,{x:0,y:0},current,{...pose,action:'sit',x:-5,y:14})
+        }
         front.ctx.restore()
       }
       if(current.traces.chips) {

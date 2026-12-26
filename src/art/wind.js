@@ -5,6 +5,12 @@ import { windBearing } from '../game/weather.js'
 const diagonal=Math.SQRT1_2
 const cos=[1,diagonal,0,-diagonal,-1,-diagonal,0,diagonal]
 
+// The frame already includes gusts and the wind projected onto the view.
+// Wind blowing straight towards the viewer has no sideways component.
+export function plantWind({wind,crosswind=0,storm=0,thunderstorm=0}) {
+  return crosswind*wind*(1+Math.max(storm,thunderstorm))
+}
+
 export function createWindDrift() {
   let north=0,east=0
   return (elapsed,distance)=>{

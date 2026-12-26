@@ -50,7 +50,11 @@ test('4× cat drawing preserves each resting, travel and thunder pose',()=>{
       const cat=Object.freeze({x:20,y:32,dir,action,focus})
       drawCat(room,cat,focus*4.6)
       if(['sit','walk','sleep'].includes(action)) drawCoastCat(p,{x:10,y:15},cat,focus)
-      if(action==='sleep') dozingCat(room,focus)
+      if(action==='sleep') {
+        dozingCat(room,focus)
+        const rolling={...cat,roll:focus,stone:{x:cat.x,y:cat.y+2}}
+        for(const brush of [p,p.fine]) drawCoastCat(brush,{x:10,y:15},rolling,focus)
+      }
       p.check()
     }
   }

@@ -22,6 +22,9 @@ export const species = [
 ].flat()
 export const fishKey = index => 'catch' + index
 
+// The continuous tide drives the water sounds. The pixel art uses whole steps.
+export const tideDrop = hours => 3 - 3 * Math.cos((hours - 22) * Math.PI / 12)
+
 export function calendar(elapsed) {
   const date = elapsed + start
   const day = Math.floor(date / DAY)
@@ -32,7 +35,7 @@ export function calendar(elapsed) {
   const night = isNight(elapsed)
   const fish = season * 2 + Number(tide === 1 || tide === 2)
   // The turning points are 10:00 and 22:00, including the first watch's high water.
-  const drop = Math.round(3 - 3 * Math.cos((hours - 22) * Math.PI / 12))
+  const drop = Math.round(tideDrop(hours))
   return { day: day + 1, hours, season, extension: extensions[season], phase, tide, night, fish, drop }
 }
 

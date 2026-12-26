@@ -1,4 +1,5 @@
-import { surface, weatherSurface, random } from './pixels.js'
+import { landscapeBuffer, random } from './pixels.js'
+import { plantWind } from './wind.js'
 import { distantLighthouse } from './buildings.js'
 import { winterDepth } from './winter.js'
 import { LAMP_Y } from './anchors.js'
@@ -288,12 +289,14 @@ function observatory(p,x,y,n,open,snow) {
   ctx.restore()
 }
 
-function pine(p,x,y,h,snow) {
-  p.rect(shadow,x-1,y-h,3,h)
+function pine(p,x,y,h,snow,bend) {
+  const lean=bend*h/64
+  p.line(shadow,x-1,y-3,x-1+lean,y-h,3)
   for(let i=0;i<5;i++) {
     const b=y-h+i*h*.15,r=Math.round(h*(.09+i*.031))
-    p.poly('#192c35',x,b,x-r,b+h*.32,x,b+h*.26,x+r,b+h*.32)
-    p.poly(snow?'#c9d4cb':'#3e5a44',x,b,x-r,b+h*.28,x-1,b+h*.2)
+    const tip=x+lean*(1-i*.15),a=tip-lean*.26
+    p.poly('#192c35',tip,b,a-r,b+h*.32,a,b+h*.26,a+r,b+h*.32)
+    p.poly(snow?'#c9d4cb':'#3e5a44',tip,b,a-r,b+h*.28,a-1,b+h*.2)
   }
 }
 
@@ -308,7 +311,7 @@ function stone(p,x,y,r,snow) {
   line('#47434e',x+2,y-2,x+a-2,y-a+2)
 }
 
-function headland(p,lx,ly,snow,lit,cover) {
+function headland(p,lx,ly,snow,lit,cover,bend) {
   const {ctx,poly,rect,line}=p,rand=random(322)
   ctx.save()
   ctx.translate(lx,ly)
@@ -320,7 +323,7 @@ function headland(p,lx,ly,snow,lit,cover) {
     rect(snow?'#ebdfce':'#798847',i,y,7,3)
   }
   for(let i=-76;i<94;i+=8) {
-    if(i<-22 || i>59) pine(p,i,Math.round(20+Math.max(0,-i-28,i-62)*.63),rand(16,44),snow)
+    if(i<-22 || i>59) pine(p,i,Math.round(20+Math.max(0,-i-28,i-62)*.63),rand(16,44),snow,bend)
     stone(p,i,rand(32,43),rand(7,15),snow)
   }
   // The steps start in front of the threshold. The nearer pines frame both.
@@ -335,28 +338,29 @@ function headland(p,lx,ly,snow,lit,cover) {
     if(j%3===0) post(p,a,b,6)
   }
   line(gold,2,5,39,29)
-  for(let i=-72;i<92;i+=7) pine(p,i,rand(59,76),rand(14,32),snow)
+  for(let i=-72;i<92;i+=7) pine(p,i,rand(59,76),rand(14,32),snow,bend)
   ctx.restore()
 }
 
-// Static pine ridge, grass and cut stone share the scene's pixel grid.
+// Only repaint the ridge when the crowns move another pixel.
 let terrain,stamp
 function ridge(p,world,c,x,y,bx,by,lit) {
   const {w,h,horizon}=world, season=c.date.season, snow=c.snowCover>.12
   const {cover}=winterDepth(c)
-  const key=[w,h,!!p.fine,season,snow,cover,lit].join()
+  const bend=Math.round(3*plantWind(c))
+  const key=[w,h,!!p.fine,season,snow,cover,lit,bend].join()
   if(key!==stamp) {
     stamp=key
-    const q=terrain=(p.fine?weatherSurface:surface)(w,h)
+    const q=terrain=landscapeBuffer(terrain,w,h,p.fine)
     const {rect,poly,line,oval}=q, rand=random(832)
     const grass=snow?'#c3d2d2':['#799046','#778139','#a07036','#65684c'][season]
     const edge=snow?'#f7f0dc':season===2?'#e4b54d':'#bbbc51'
     const ground=a=>Math.round(by-3-(by-y)*Math.max(0,Math.min(1,(a-bx-25)/(x-bx-55)))+
       Math.min(12,Math.max(0,bx-a-23)*.16))
-    headland(q,Math.round(.19*w),horizon+23,snow,lit,cover)
+    headland(q,Math.round(.19*w),horizon+23,snow,lit,cover,bend)
     for(let i=0;i<26;i++) {
       const a=rand(0,w)
-      if(a<bx-19 || a>x+36) pine(q,a,ground(a)+12,rand(21,a>x?84:52),snow)
+      if(a<bx-19 || a>x+36) pine(q,a,ground(a)+12,rand(21,a>x?84:52),snow,bend)
     }
     rect(ink,0,by+20,w,h)
     for(let a=0;a<w;a+=7) {
@@ -405,7 +409,7 @@ function ridge(p,world,c,x,y,bx,by,lit) {
     }
     for(const d of [-1,1]) for(let i=0;i<4;i++) {
       const a=d<0?i*11:w-i*9
-      pine(q,a,h+9,rand(41,81),snow)
+      pine(q,a,h+9,rand(41,81),snow,bend)
     }
     for(let a=bx+27;a<x-61;a+=20) {
       const b=ground(a), end=ground(a+20)
@@ -496,13 +500,13 @@ function skyWatch(p,world,c,open,chart) {
   ctx.restore()
 }
 
-export function drawCliffs(p,world,c,s,scene,shipSince) {
+export function drawCliffs(p,world,c,s,scene,shipSince,beat=Infinity) {
   const {w,h,horizon}=world,{ctx,rect,poly,oval,line}=p
   const x=Math.round(.78*w), y=horizon+32
   const bx=Math.round(.33*w),by=horizon+69
   const snow=c.snowCover>.12, dark=1-c.sky.daylight
   const domeStage=phase(s,'observatory'), bellStage=phase(s,'fogBell')
-  const active=scene?.key==='telescope' && nightSky(c.date,c)
+  const active=scene?.key==='telescope' && scene.badWeather==null && nightSky(c.date,c)
   const progress=active && c.motion?Math.max(0,Math.min(1,(s.elapsed-scene.since)/2200)):1
   const open=active?1-(1-progress)**2:0
   const lx=Math.round(.19*w),ly=horizon+23
@@ -524,16 +528,15 @@ export function drawCliffs(p,world,c,s,scene,shipSince) {
     ctx.restore()
   }
   if(visible) ship(p,bx+31,x-39,horizon+8,age,!c.motion)
-  const ringing=scene?.key==='listenBell'
-  const beat=ringing?(s.elapsed-scene.since)/1000:c.time%62
-  const swing=c.motion && (ringing || c.fog>.65)?Math.sin(beat*4.8)*.45*Math.exp(-beat*.5):0
+  const ringing=scene?.key==='listenBell' && scene.badWeather==null
+  const swing=c.motion && beat>=0 && beat<10?Math.sin(beat*4.8)*.45*Math.exp(-beat*.5):0
   const grip={x:10+Math.round(6*swing),y:-12+Math.round(6*swing)}
   belfry(p,bx,by,bellStage,swing,snow,grip)
   observatory(p,x,y,domeStage,open,snow)
   if(scene?.room==='cliffs' && !active) {
     const pose={task:null,breath:Math.round(Math.sin(c.time*2)*.65),x:bx+39,y:by+6}
     if(ringing) Object.assign(pose,stance(1),{x:bx+21,y:by+1,handX:grip.x-21,handY:grip.y-1})
-    if(scene.key==='telescope') Object.assign(pose,stance(1),{x:x-39,y:y+4,right:true,look:2})
+    if(scene.key==='telescope') Object.assign(pose,stance(1),{x:x-39,y:y+4,right:false,look:-1})
     drawKeeper(p,origin,c,pose)
   }
   ctx.save()

@@ -47,7 +47,12 @@ function walkHome(pose,u,arbor) {
 export function leisurePose(state,layout,scene,breath) {
   const { action, place, since } = scene
   const t = state.motion ? (state.elapsed-since)/1000 : 0
-  if(action==='hammock') return {task:null,action,t,...layout.hammock}
+  const weather=scene.badWeather==null ? 0 : (state.elapsed-scene.badWeather)/1000
+  if(action==='hammock') {
+    const sitUp=state.motion?ease(weather/2):Number(scene.badWeather!=null)
+    const rise=state.motion?ease((weather-2)/2):sitUp
+    return {task:null,action,t,...layout.hammock,sitUp,...stance(rise),breath}
+  }
   if(place!=='bank' && place!=='steg' && place!=='laube') return outingPose(state,layout,scene,breath,t)
   const age = gestureAge(t,scene.tempo,false)
   const lift = age < 6 ? Math.sin(age*Math.PI/6)**2 : 0
@@ -77,9 +82,11 @@ export function leisurePose(state,layout,scene,breath) {
   if (place==='laube') Object.assign(pose,layout.arbor,{scale:.84})
   // Glance up from the book or cup between hand movements.
   if(scene.tempo==='lively' && age>13 && age<17) pose.look=Math.min(1,pose.look+1)
-  if(!state.motion) return pose
+  if(!state.motion) {
+    if(scene.badWeather!=null) Object.assign(pose,{action:'sit',look:-1,handX:-9,handY:-9})
+    return pose
+  }
 
-  const weather=scene.badWeather==null ? 0 : (state.elapsed-scene.badWeather)/1000
   if(weather>0) pose.homeward=true
   const arbor=place==='laube'
   const walk=jetty?8:arbor?4:3
@@ -97,6 +104,16 @@ export function leisurePose(state,layout,scene,breath) {
     }
   }
   if(weather>0) {
+    if(action==='read') {
+      pose.close=ease(weather/1.6)
+      pose.turn=0
+      pose.handX=-10-Math.round(3*pose.close)
+      pose.handY=-8
+    }
+    if(action==='tea') {
+      pose.lift*=1-ease(weather/1.6)
+      pose.handY=-9-Math.round(5*pose.lift)+breath
+    }
     // Secure the cap, plant both feet, then push off from the seat.
     const hold=ease((weather-4)/1.2)-ease((weather-leave+3))
     if(weather>=4) {
@@ -132,14 +149,15 @@ function smoke(p,x,y,age,wind) {
 
 // In profile the spine slopes down towards the knees. The leaf turns
 // behind the near cover, leaving only the page edges facing the keeper.
-function readingBook(p,{handX,handY,turn}) {
+function readingBook(p,{handX,handY,turn,close=0}) {
   const {poly,oval}=p
   poly('#804826',-16,-8,-9,-10,-9,-6,-16,-6)
   oval('#976248',-16,-8,2)
   oval('#e3a167',-17,-8,1)
-  poly('#111322',-21,-13,-18,-18,-14,-13,-13,-13,-8,-6,-15,-6)
-  poly('#67232a',-20,-13,-18,-17,-12,-10,-15,-8)
-  poly('#ffe0a2',-20,-13,-17,-16,-12,-10,-15,-8)
+  const dx=4*close,dy=4*close
+  poly('#111322',-21,-13,-18+dx,-18+dy,-14+dx,-13+dy,-13,-13,-8,-6,-15,-6)
+  poly('#67232a',-20,-13,-18+dx,-17+dy,-12+dx,-10+dy,-15,-8)
+  poly('#ffe0a2',-20,-13,-17+dx,-16+dy,-12+dx,-10+dy,-15,-8)
   if(turn>0 && turn<1) {
     const arc=Math.sin(Math.PI*turn)
     const x=-17+3*turn+arc,y=-16+3*turn-2*arc
@@ -149,7 +167,7 @@ function readingBook(p,{handX,handY,turn}) {
   poly('#591f26',-20,-13,-13,-12,-9,-7,-15,-7)
   poly('#ab4030',-18,-12,-13,-12,-10,-7,-14,-8)
   if(p.fine) {
-    p.fine.line('#d29b60',-19,-13.25,-16.75,-15.25,.5)
+    if(close<.6) p.fine.line('#d29b60',-19,-13.25,-16.75+dx,-15.25+dy,.5)
     p.fine.line('#ffe7a7',-18,-8.5,-17,-7.5,.75)
     p.fine.line('#e78b48',-19,-13,-13.5,-12.25,.5)
     p.fine.line('#76252a',-18.5,-12.5,-14.5,-7.75,.75)

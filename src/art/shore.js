@@ -5,6 +5,8 @@ import { shoreline, shoreLights } from './motion.js'
 import { seasonalShore } from './seasons.js'
 import { winterShore } from './snowfall.js'
 import { clearBehind } from './pixels.js'
+import { drawGarden } from './garden.js'
+import { buildingPlot } from '../game/construction.js'
 
 // Draw on a transparent surface above the cached island. The wall, its
 // plants and the arbor are behind the stair rails and the gear on the pier.
@@ -12,6 +14,7 @@ export function drawShore(front,world,state,frame,picture,terrain,tracks,garden,
   const {layout,x,y}=world
   const {ctx}=front,scale=front.fine?4:1
   shoreline(front,world,frame)
+  if(state.plot) drawGarden(front,world,frame,state.plot,buildingPlot(state))
   seasonalShore(front,world,frame,garden)
   winterShore(front,world,frame,tracks)
   drawSites(front,state,layout,picture)

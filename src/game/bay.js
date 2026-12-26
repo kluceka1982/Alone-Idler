@@ -5,6 +5,7 @@ import { weatherAt } from './weather.js'
 export const depotLimits={wood:6000,fish:3000}
 export const calm = w=>w.wind<=.39 && w.rain<.1 && w.snow<.1 && w.fog<.45 && !w.storm && !w.thunderstorm
 export const calmAt=at=>calm(weatherAt(at))
+export const fishingCheckInterval=10000
 export function nextCalm(at) {
   for(let t=at;t<=at+DAY;t+=10000) if(calmAt(t)) return t
 }

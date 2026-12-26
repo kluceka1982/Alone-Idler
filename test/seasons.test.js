@@ -5,6 +5,7 @@ import { buoyPositions, sealRockX } from '../src/art/anchors.js'
 import { seasonalEffects } from '../src/seasons.js'
 import { driftLeaves, driftwood, seasonalLight } from '../src/art/seasons.js'
 import { islandSounds } from '../src/ambience.js'
+import { createAudio, tideSounds } from '../src/audio.js'
 import { weatherAt } from '../src/game/weather.js'
 import { DAY, yearEnd } from '../src/game/calendar.js'
 
@@ -106,15 +107,49 @@ test('petals, leaves and glints keep their positions at lower density and freeze
   }
 })
 
-test('the four seasonal recordings are finite, audible and have quiet loop boundaries',()=>{
+test('water fades from the pilings to the pools and back without a jump at midnight',()=>{
+  const water=hours=>tideSounds(hours,.5)
+  assert.equal(water(22).pools,0)
+  assert.equal(water(10).pilings,0)
+  for(let i=0;i<24;i++) {
+    const a=water((22+i)%24), b=water((23+i)%24)
+    assert.ok(i<12 ? a.pilings>b.pilings && a.pools<b.pools : a.pilings<b.pilings && a.pools>b.pools)
+    assert.ok(Math.abs(a.pools-b.pools)<.02)
+  }
+})
+
+test('the muted bell still swings on manual, automatic and arrival signals',()=>{
+  const mix=createAudio()
+  const fog=elapsed=>mix.ambience({elapsed,fog:1,fogBell:'fogBell'},{},'cliffs')
+  mix.effect('answer',1000)
+  fog(2000)
+  assert.equal(mix.bellAge(2000),1)
+  fog(73000)
+  assert.equal(mix.bellAge(73000),0)
+  mix.arrival({fogCutter:true},80000)
+  assert.equal(mix.bellAge(81120),0)
+  mix.arrival({fogRaft:true},85000)
+  assert.equal(mix.bellAge(85000),0)
+  mix.hold(true)
+  fog(185000)
+  assert.equal(mix.bellAge(185000),100)
+})
+
+test('seasonal and tidal loops have quiet boundaries and the ship and bird calls are audible',()=>{
   const sounds=islandSounds({createBuffer(channels,length){
     const samples=new Float32Array(length)
     return {getChannelData:()=>samples}
   }})
-  for(const name of ['birds','crickets','rustle','howl']) {
+  for(const name of ['birds','crickets','rustle','howl','pilings','pools','mast','raftWhistle','wildGeese']) {
     const data=sounds[name].getChannelData(0)
     assert.ok(data.every(Number.isFinite))
-    assert.ok(data.some(value=>Math.abs(value)>0.1))
-    assert.ok(Math.abs(data[0])+Math.abs(data.at(-1))<0.001)
+    const threshold=name==='raftWhistle' ? .05 : .1
+    assert.ok(data.some(value=>Math.abs(value)>threshold),name)
+    assert.ok(Math.abs(data[0])+Math.abs(data.at(-1))<0.001,name)
+  }
+  const knocks=sounds.mast.getChannelData(0)
+  for(const at of [0,.28,.59]) {
+    assert.ok(knocks.subarray(at*24000,(at+.05)*24000).some(x=>Math.abs(x)>.1))
+    assert.ok(knocks.subarray((at+.21)*24000,(at+.27)*24000).every(x=>Math.abs(x)<.02))
   }
 })

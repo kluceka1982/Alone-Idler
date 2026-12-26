@@ -3,6 +3,8 @@ import { brushes } from './lanternProps.js'
 import { drawSight } from './horizon.js'
 import { halo } from './fresnel.js'
 import { windView } from './wind.js'
+import { matchesSight, observationTime, sightAt } from '../game/lantern.js'
+import { pennant, reef } from './navigation.js'
 
 const sunBearing=hour=>hour<9?'east':hour<15?'south':'west'
 const opposite={east:'west',south:'north',west:'east'}
@@ -94,12 +96,29 @@ export function easternPassage(elapsed) {
   return progress>=0 && progress<1?progress:null
 }
 
-function distantShip(p,note,progress) {
+// A sighting crosses the window during the watch and sails on briefly.
+// The book may keep the note for years, independently of this passage.
+export function easternSighting(s,elapsed) {
+  const {pending,direction,watch}=s.horizon
+  let note=pending.east
+  if(!note && direction==='east' && watch!=null) {
+    const at=watch+observationTime
+    const key=sightAt(s,'east',at)
+    if(key) note={at,key}
+  }
+  if(!note) return
+  const age=elapsed-note.at
+  if(age< -observationTime || age>=18000 || !matchesSight(s,note.key,elapsed)) return
+  return {key:note.key,progress:(age+observationTime)/(observationTime+18000)}
+}
+
+function distantShip(p,note,progress,frame) {
   const {c,box,path,oval,day,t}=p
-  const x=p.w*(.44+.62*progress),y=2+Math.sin(t*1.13)*.14
+  const rough=reef(frame)
+  const x=p.w*(.44+.62*progress),y=2+Math.sin(t*1.13)*(.14+rough)
   // An eastern sighting is the ship on the horizon itself.
   if(note) {
-    drawSight(c,note.key,x,y,.48,t)
+    drawSight(c,note.key,x,y,.48,t,frame)
     return
   }
   const ink='#192237',sail=day?'#f5ddb1':'#9ba6ac',shade=day?'#bfa17e':'#586676'
@@ -107,7 +126,7 @@ function distantShip(p,note,progress) {
   c.globalAlpha*=.73
   c.translate(x,y)
   c.scale(.19,.19)
-  c.rotate(.012*Math.sin(1.45*t))
+  c.rotate((.012+.085*rough)*Math.sin(1.45*t))
   path(ink,0,-43,-13,-32,-10,40,-11,48,-15,37,-2,28,0,-32,0,-40,-5)
   path('#854032',0,-39,-9,41,-10,34,-4,-34,-3)
   for(let i=-32;i<35;i+=5) box(day?'#3d2831':'#ffce79',i,-8,2.4,2)
@@ -116,17 +135,19 @@ function distantShip(p,note,progress) {
   for(const [u,h] of [[-25,46],[-4,62],[20,54]]) {
     path(ink,1.5,u,-10,u,-h)
     path(ink,.55,u-15,-9,u,-h+4,u+15,-10)
-    path('#b4442d',0,u,-h,-9+u,-h+Math.sin(t*3+u)*1.3,u,-h+3)
+    const [dx,dy]=pennant(frame,10,u)
+    path('#b4442d',0,u,-h,u+dx,-h+dy+1,u,-h+3)
     for(let j=0;j<3;j++) {
-      const top=-h+7+j*(h-21)/3,b=(h-21)/3-1,r=5+j*2
+      const top=-h+7+j*(h-21)/3,b=((h-21)/3-1)*(1-rough*.8),r=5+j*2
       path(ink,1,u-r-2,top,u+r+2,top)
+      if(b<3) continue
       path(shade,0,u-r,top+1,u+r,top+1,u+r+3,top+b,u-r,top+b-1)
       path(sail,0,u-r,top+1,u+r-1,top+1,u+r+1,top+b-2,u-r+2,top+b-2,u-r-1,top+b*.45)
       path(shade,.5,u-2,top+2,u-1,top+b-2)
     }
   }
   path(ink,.7,20,-53,56,-19)
-  path(sail,0,32,-40,51,-19,33,-16)
+  path(sail,0,32,-40+20*rough,51,-19,33,-16)
   path(shade,0,33,-16,51,-19,49,-17)
   box(ink,-38,-15,10,5)
   oval('#ffe091',-35,-13,1)
@@ -150,11 +171,11 @@ function east(p,note,frame) {
     }
   }
   rock(p,w*.1,6,40,9,true)
-  const progress=easternPassage(frame.elapsed)
+  const progress=note?.progress??easternPassage(frame.elapsed)
   if(progress!==null) {
     c.save()
     c.globalAlpha*=Math.min(1,progress*10,(1-progress)*10)
-    distantShip(p,note,frame.motion?progress:.5)
+    distantShip(p,note,frame.motion?progress:.5,frame)
     c.restore()
   }
 }
@@ -224,14 +245,14 @@ export function gullFlight(elapsed) {
 
 function drawGulls({w,c,path,t},frame,direction) {
   const flight=gullFlight(frame.elapsed)
-  if(!flight || direction!==flight.direction || !frame.sky.daylight) return
+  if(!flight || direction!==flight.direction || !frame.wildlife.gulls) return
   const {progress,sign,formation,height,scale}=flight
   const tail=formation.at(-1)[0]*scale
   const u=frame.motion?progress:.5
   const distance=(w+tail+24)*u-12
   const lead=sign===1?distance:w-distance
   const rise=Math.sin(u*Math.PI)*8+Math.sin(13*u)*3
-  c.globalAlpha=(1-.8*frame.fog)*frame.sky.daylight*Math.min(1,progress*10,(1-progress)*10)
+  c.globalAlpha=frame.wildlife.gulls*Math.min(1,progress*10,(1-progress)*10)
   for(const [i,[behind,offset]] of formation.entries()) {
     const phase=t*(.72+i*.03)+i*2.4
     const x=lead-sign*(behind+Math.sin(phase)*2)*scale
@@ -254,7 +275,7 @@ export function drawPanorama({ctx:c},world,frame,horizon) {
   c.scale(k,k)
   c.globalAlpha=(1-.92*fog)*(.74+.26*sky.daylight)
   if(direction==='north') north(p)
-  if(direction==='east') east(p,pending.east,frame)
+  if(direction==='east') east(p,frame.eastShip,frame)
   if(direction==='south') south(p,date)
   if(direction==='west') {
     rock(p,p.w*.91,38,28,23,true)

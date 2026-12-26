@@ -24,7 +24,7 @@ async function sleepAudio(page) {
     mix.setMusic({season:0,night:true},true)
     await mix.enable(true,{environmentMuted:true})
     delete context.resume
-    mix.ambience({}, {},true,'sleep',true)
+    mix.ambience({}, {},'bedroom','sleep')
     const sea=context.suspend(3), silent=context.suspend(6)
     const rendered=context.startRendering()
     await sea
@@ -68,7 +68,7 @@ async function hearthAudio(page) {
         if(node.buffer.duration!==period || node.buffer.sampleRate!==sampleRate) node.disconnect()
       }
       const frame={wind:0,surf:0,rain:0,sky:{daylight:0}}
-      const room=home=>mix.ambience(frame,{},true,'sleep',kettle?!home:home)
+      const room=home=>mix.ambience(frame,{},(kettle?!home:home)?'bedroom':'study','sleep')
       room(true)
       const half=context.suspend(period),leave=context.suspend(2*period)
       const back=context.suspend(2*period+5),mute=context.suspend(2*period+8)

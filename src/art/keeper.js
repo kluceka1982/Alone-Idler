@@ -13,9 +13,10 @@ const rim='#ffd481'
 
 export function keeperPose(state,layout,time,feeding,atFire = false,leisure) {
   if(state.sleepSince != null) return {task:'sleep'}
-  if(state.boatFishing || leisure?.room==='bay') return {task:null,indoor:{room:'bay'}}
   const task=state.task
   const phase=task && state.motion ? state.progress/(1000*tasks[task].seconds) : 0.45
+  if(state.boatFishing) return {task:null,indoor:{room:'bay'},boatPhase:phase}
+  if(leisure?.room==='bay') return {task:null,indoor:{room:'bay'}}
   const breath=Math.round(Math.sin(time*2.35)*0.65)
   if(state.motion && feeding) {
     const windup=ease(feeding.time/0.32)
@@ -123,8 +124,27 @@ function portrait(p,x,y,tilt) {
   ctx.restore()
 }
 
+// Keep working hands on their tools and leave sheltered seats alone.
+export function shelterPose(pose,frame) {
+  const strength=frame.wildlife.brace
+  if(!strength || pose.task || pose.scale || pose.waterY!=null || pose.rise ||
+    (pose.action && pose.action!=='sit' && pose.lower!==1)) return pose
+  const hold=strength*(frame.motion ? .84+.16*Math.sin(frame.time*2) : 1)
+  return {...pose,collar:strength,tilt:-.26*strength,look:-Math.round(2*strength),
+    handX:-10-Math.round(3*hold),handY:-8-Math.round(13*hold)+pose.breath,
+    swing:(pose.swing??0)*(1-strength)}
+}
+
+function collar(p,pose,head) {
+  if(!pose.collar) return
+  const y=head+6-3*pose.collar
+  p.line('#66222a',-9,y,1,y+1,3)
+  p.line('#d75a32',-9,y-1,1,y)
+}
+
 export function drawKeeper(p,world,frame,pose) {
   if(pose.task==='sleep' || pose.indoor) return
+  pose=shelterPose(pose,frame)
   const {rect,line,oval,poly,ctx}=p
   const {task,breath}=pose
   const seated=task!=='light'
@@ -142,6 +162,7 @@ export function drawKeeper(p,world,frame,pose) {
   if(p.fine) {
     if(task==='fish') fishing(p,pose,frame)
     keeper4(p.fine,pose)
+    collar(p.fine,pose,head-1)
     const reach=task==='fish'?pose.reach:0
     winterCoat(p,task==='light'?-1.5+pose.sweep:-4.5-1.25*reach+3*rise,
       head+(task==='light'?pose.sweep:reach-1),frame)
@@ -204,6 +225,7 @@ export function drawKeeper(p,world,frame,pose) {
   poly('#652f2f',neck-1,head+4,4,head+1,3,head+5,neck,head+7)
   line('#9a5340',0,head+3,4,head+1)
   portrait(p,neck-(task?0:1),head+(task||pose.action?0:1),pose.tilt)
+  collar(p,pose,head)
   winterCoat(p,neck-(task?0:1),head+(task||pose.action?0:1),frame)
 
   const handX=pose.handX ?? (seated?-10:-14)

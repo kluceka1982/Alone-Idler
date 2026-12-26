@@ -6,9 +6,10 @@ import { prepareTime } from '../src/game/time.js'
 import { readingState } from '../src/game/reading.js'
 
 test('reset and import retain preferences, but only reset starts a new clock', () => {
-  const preferences = {sound:true, motion:false, lightning:false, nightMode:true, volumes:{music:0.25}}
+  const preferences = {sound:true, motion:false, parallax:false, lightning:false, nightMode:true, volumes:{music:0.25}}
   const state = {...newGame(0), ...preferences, elapsed:3000, journal:{map:10,inside:true}, wood:68}
   const backup = exportProgress(state,false)
+  assert.ok(!('parallax' in JSON.parse(backup).progress))
   assert.ok(!('lightning' in JSON.parse(backup).progress))
   assert.ok(!('nightMode' in JSON.parse(backup).progress))
   assert.deepEqual(replacement(state,5000,false), {...newGame(5000), ...preferences})

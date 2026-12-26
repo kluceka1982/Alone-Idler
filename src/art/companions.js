@@ -24,6 +24,7 @@ export function atWindow(cat,frame,layout,age) {
 
 export function doorstep(cat,keeper,frame,age,cycle) {
   const winter=frame.date.season===3
+  const snowy=winter && frame.snowCover>0
   const waiting=['bench','pier'].includes(cat.from) &&
     (frame.rain || frame.storm || frame.thunderstorm || keeper.homeward || keeper.indoor?.key==='shelter')
   if(waiting) {
@@ -40,7 +41,7 @@ export function doorstep(cat,keeper,frame,age,cycle) {
   }
   // Only an idle keeper can come over from the bench. Never interrupt a
   // chosen activity, even for an invitation.
-  const together=winter && (frame.snow || frame.snowCover) && !keeper.task &&
+  const together=snowy && !keeper.task &&
     !keeper.action && !keeper.indoor && !keeper.atFire && !frame.sleeping
   if(winter) cycle=age
   if(together && age<16) {
@@ -51,10 +52,10 @@ export function doorstep(cat,keeper,frame,age,cycle) {
   if(keeper.action==='shower') cat.x-=15
   cat.x+=Math.round(reach*7)
   cat.paw=reach>.5
-  cat.snow=winter && cycle>=2 && cycle<4
-  if(winter && frame.motion) cat.press=ease((cycle-1.6)/.4)-ease((cycle-2.2)/.4)
-  cat.track=winter && cycle>2 && cycle<12
-  cat.shake=winter && cycle>3 && cycle<4?Math.round(Math.sin(cycle*20)*2):0
+  cat.snow=snowy && cycle>=2 && cycle<4
+  if(snowy && frame.motion) cat.press=ease((cycle-1.6)/.4)-ease((cycle-2.2)/.4)
+  cat.track=snowy && cycle>2 && cycle<12
+  cat.shake=snowy && cycle>3 && cycle<4?Math.round(Math.sin(cycle*20)*2):0
   cat.leaf=!winter && cycle<12
   if(winter && cycle>=4.5) cat.dir=-1
   if(cycle>=12) cat.action='sleep'
@@ -80,7 +81,7 @@ function firstSnow(keeper,t) {
 export function accompany(keeper,cat,frame) {
   if(cat.makeRoom) keeper.x-=cat.makeRoom
   if(cat.firstSnow!=null) firstSnow(keeper,cat.firstSnow)
-  if(cat.place==='camp' && keeper.atFire && frame.motion) {
+  if(cat.place==='camp' && !cat.tucked && keeper.atFire && frame.motion) {
     const t=cat.rest%65
     const stretch=ease((t-2)/1.6)-ease((t-5)/2)
     if(stretch>0) {

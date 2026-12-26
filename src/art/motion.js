@@ -5,6 +5,7 @@ import { beamAxis, reflectedLight, waveScale } from './perspective.js'
 import { spray, wetShore } from './squall.js'
 import { lowerSteps, walls4 } from './terrain4.js'
 import { pool } from './lighting.js'
+import { plantWind } from './wind.js'
 
 export function beam(scale=1) {
   const length = 320
@@ -519,10 +520,13 @@ export function shoreline(p,world,frame) {
       p.fine.rect('#ffe593',x+width*.3,waterline+i+.5,width*.47,.25)
     } else rect('#ffb14f',x,waterline+i,width)
   }
+  const lean=plantWind(frame), scale=p.fine?4:1
   for(const [x,y] of [[-98,43],[-67,65],[48,30]]) {
     for(let i=0;i<12;i++) {
       const left=x+i*3, base=y-(x>0?Math.round(i*0.75):0)
-      const tip=left+Math.round(wind*3), top=base-rand(2,4)
+      const height=rand(2,4)
+      const tip=left+Math.round(scale*lean*height*.8)/scale
+      const top=base-height+Math.round(scale*rain*height*.38)/scale
       ctx.globalAlpha=frame.seasonStrength??1
       const stem=['#71924c','#a8a249','#bb6737','#869298'][date.season]
       const flower=['#ffe37c','#ff9585','#f8ae55','#e0ecf7'][date.season]

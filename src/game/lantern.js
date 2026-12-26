@@ -93,12 +93,16 @@ export function enterNote(s,dir) {
   return true
 }
 
+export function sightAt(s,dir,at) {
+  return Object.keys(sightings).find(k=>sightings[k][0]===dir && s.journal[k]===undefined && matchesSight(s,k,at))
+}
+
 function inspect(s,dir,at,manual) {
   const {pending,notch}=s.horizon
   if(manual && dir==='west' && s.journal.twoCups<=at && notch.length<2 &&
     (!notch.length || calendar(at).day>calendar(notch[0]).day)) notch.push(at)
   if(pending[dir]) return
-  const key=Object.keys(sightings).find(k=>sightings[k][0]===dir && s.journal[k]===undefined && matchesSight(s,k,at))
+  const key=sightAt(s,dir,at)
   if(key) pending[dir]={key,at}
 }
 

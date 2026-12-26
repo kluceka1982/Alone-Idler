@@ -1,4 +1,5 @@
-import { random, surface, weatherSurface } from './pixels.js'
+import { landscapeBuffer, random } from './pixels.js'
+import { plantWind } from './wind.js'
 import { boards, phase, post, outbuilding, surveySite } from './construction.js'
 import { netShed } from './terrace.js'
 import { distantLighthouse } from './buildings.js'
@@ -6,8 +7,10 @@ import { winterDepth } from './winter.js'
 import { LAMP_Y } from './anchors.js'
 import { drawKeeper, keeperPose } from './keeper.js'
 import { drawCoastCat } from './cat.js'
-import { fishingBoat, raft } from './shipping.js'
-import { DAY } from '../game/calendar.js'
+import { serviceVessel } from './shipping.js'
+import { channelDistance, reef } from './navigation.js'
+import { retreatDelay } from '../game/leisure.js'
+import { calmAt, fishingCheckInterval } from '../game/bay.js'
 
 const ink='#191b29', bark='#482729', oak='#8d492a', gold='#ecab60', cream='#ffe09c'
 const origin={x:0,y:0}
@@ -120,24 +123,27 @@ let headland, stamp
 function cape(p,{w,h},x,y,c,lit) {
   const snow=c.snowCover>.12
   const {cover}=winterDepth(c)
-  const key=[w,h,x,y,!!p.fine,snow,cover,c.date.season,lit].join()
+  const bend=Math.round(2*plantWind(c))
+  const key=[w,h,x,y,!!p.fine,snow,cover,c.date.season,lit,bend].join()
   if(stamp!==key) {
     stamp=key
-    headland=(p.fine?weatherSurface:surface)(w,h)
+    headland=landscapeBuffer(headland,w,h,p.fine)
     const q=headland,{ctx,poly,rect,line}=q, rand=random(54)
     poly('#383540',x-119,y+11,x-98,y-18,x-66,y-22,x-40,y-35,w,y-36,w,y+28)
     for(let i=x-78;i<w+16;i+=6) {
       const top=y-31+Math.max(0,Math.round((x-i-42)*.48))
       const ht=rand(16,45)
-      rect(bark,i,top-ht,2,ht+9)
+      const shift=bend*ht/40
+      line(bark,i,top+8,i+shift,top-ht,2)
       for(let j=0;j<4;j++) {
         const a=top-ht+j*ht/5,b=5+j*2
         const lean=Math.round(Math.sin(i+j)*3)
-        poly('#20343f',i,a,i-b+lean,a+15,i-1,a+12,i+b,a+14)
-        poly(snow?'#cdd7cf':'#46605c',i,a,i-b+lean,a+14,i-2,a+10)
+        const tip=i+shift*(1-j/5),base=tip-shift*.3
+        poly('#20343f',tip,a,base-b+lean,a+15,base-1,a+12,base+b,a+14)
+        poly(snow?'#cdd7cf':'#46605c',tip,a,base-b+lean,a+14,base-2,a+10)
         for(let k=0;k<3;k++) {
           const d=k%2?1:-1
-          line(snow?'#abc1c6':'#354e51',i+d,a+5+k*3,i+d*(b-2+k),a+9+k*3)
+          line(snow?'#abc1c6':'#354e51',tip+d,a+5+k*3,base+d*(b-2+k),a+9+k*3)
         }
       }
     }
@@ -290,18 +296,15 @@ function boats(p,c,s,x,y) {
   for(const key of ['buoys','provisions']) {
     if(!s[key]) continue
     const cutter=key==='buoys'
-    const t=(s[key]%DAY)/DAY
-    const approach=Math.min(1,Math.min(t,1-t)*5)
+    const approach=channelDistance(s[key])
     // Keep the cutter to starboard of the raft even on staggered arrivals.
     const a=Math.round(cutter ? x-6*approach : (x-45)*(1-approach)+22*approach)
-    const b=y+Math.round(c.date.drop+Math.sin(c.time*1.5+a)-(cutter?29:9)*approach)
+    const bob=Math.sin(c.time*1.6+(cutter?2:3))*(.6+c.swell+reef(c))
+    const b=y+Math.round(c.date.drop+bob-(cutter?29:9)*approach)
     p.ctx.save()
     p.ctx.translate(a,b)
     p.ctx.scale(1.6-approach*.55,1.6-approach*.55)
-    if(cutter) p.ctx.globalAlpha=1-(c.fog??0)**2
-    p.oval('#10243c99',0,cutter?2:3,15,2)
-    if(cutter) fishingBoat(p,0,0,s.light>0,c.fog??0)
-    else raft(p,0,0)
+    serviceVessel(p,c,cutter,0,0,s.light>0,approach)
     p.ctx.restore()
   }
 }
@@ -394,10 +397,43 @@ function shelteredWater(p,w,tip,base,y,c) {
   }
 }
 
+const ease=u=>u<=0?0:u>=1?1:u*u*(3-2*u)
+
+// Only the rules move the angler to the pier. Find the start of rough
+// water in this clock interval, so resizing or reloading keeps the stroke.
+function fishingReturn(now) {
+  let low=now-now%fishingCheckInterval
+  const end=low+fishingCheckInterval
+  if(calmAt(now) || calmAt(end) || !calmAt(low)) return 0
+  let high=now
+  while(high-low>1) {
+    const mid=Math.floor((high+low)/2)
+    if(calmAt(mid)) low=mid
+    else high=mid
+  }
+  return ease((now-high)/(end-high))
+}
+
+// Use the original launch clock, even if the sea turns during push-off.
+export function boatTrip(s,scene,motion) {
+  if(s.boatFishing) {
+    const back=motion?fishingReturn(s.elapsed):0
+    return {underway:true,returning:back>0,distance:1-back,rowing:back>0}
+  }
+  const underway=scene?.action==='rowboat'
+  const returning=underway && scene.badWeather!=null
+  const at=returning?scene.badWeather:s.elapsed
+  const out=motion && scene?.launched!=null?ease((at-scene.launched)/5000):1
+  const back=returning ? motion?ease((s.elapsed-at)/(retreatDelay-2000)):1 : 0
+  const distance=underway?out*(1-back):0
+  const rowing=returning ? distance>0 : scene?.key==='sunsetRow' || distance>0 && distance<1
+  return {underway,returning,distance,rowing}
+}
+
 // Both ends pivot around the same rowlock. The blade dips during the pull
 // and clears the surface as the keeper reaches forward again.
-export function oarPose(t,rowing) {
-  const sweep=rowing?Math.sin(t*2.4):0, dip=rowing?Math.cos(t*2.4):0
+export function oarPose(t,rowing,returning=false) {
+  const sweep=rowing?Math.sin(t*2.4)*(returning?-1:1):0, dip=rowing?Math.cos(t*2.4):0
   const dx=16+9*sweep, dy=11+4*dip
   return {dx,dy,handX:-1-dx*.52,handY:-2-dy*.52}
 }
@@ -420,6 +456,40 @@ function oar(p,x,y,stroke,held) {
   if(dy>=11) rect('#c1ecea',a+dx,b+dy+2,6)
 }
 
+// Until the game records the find, only a tangle of weed is visible.
+// Once aboard, the object remains the one from this trip across tide changes.
+function salvage(p,bx,by,c,s,scene) {
+  const {line,oval,rect}=p
+  const key=scene.found
+  const lift=key ? c.motion?ease((s.elapsed-s.journal[key])/2600):1 : 0
+  const x=bx-39+24*lift+(1-lift)*Math.sin(c.time)*3
+  const y=by-11*lift-6*Math.sin(Math.PI*lift)
+  if(!key) {
+    for(let i=-5;i<5;i+=2) line('#5e642e',x+i,y,x+i+2,y-2+Math.sin(c.time+i),2)
+    line('#a2c39a',x-6,y+1,x+6,y+1)
+    return
+  }
+  if(lift<1) line(cream,bx-9,by-14,x,y-2)
+  if(key==='seaGlass') {
+    oval('#194c50',x,y-3,5,5)
+    oval('#49b897',x,y-3,4,4)
+    line(cream,x-5,y-3,x+4,y-2)
+    line(cream,x-1,y-7,x,y+1)
+    oval('#e3ffdd',x+2,y-5,1)
+  } else if(key==='brassKey') {
+    line(bark,x-6,y,x,y-2,4)
+    line('#c88846',x-6,y-1,x,y-3,2)
+    oval(gold,x+1,y-3,2.5)
+    oval(bark,x+1,y-3,1)
+    line(cream,x+3,y-3,x+8,y-6,2)
+    rect(gold,x+7,y-6,2,3)
+  } else {
+    line(bark,x-7,y+1,x+6,y-2,5)
+    line('#f4e3c2',x-7,y,x+6,y-3,3)
+    for(const i of [-4,0,4]) line('#5a4136',x+i,y-2-i*.23,x+i+1,y-i*.23)
+  }
+}
+
 export function drawBay(p,world,c,s,scene,cat) {
   const {w,h,horizon}=world,{time:t,date,sky}=c
   const {ctx,rect,line,oval,poly}=p
@@ -428,7 +498,7 @@ export function drawBay(p,world,c,s,scene,cat) {
   const snow=c.snowCover>.12, lit=s.light>0
   const rand=random(829), drop=date.drop, dark=1-sky.daylight
   const house=phase(s,'boathouse'), boat=phase(s,'rowboat')
-  const underway=s.boatFishing || scene?.action==='rowboat'
+  const {underway,returning,distance,rowing}=boatTrip(s,scene,c.motion)
   const beaconY=capeY-44+LAMP_Y*.62
   for(let i=0;i<52;i++) {
     const a=rand(x-87,w), b=y+rand(-28,44)+drop
@@ -444,9 +514,6 @@ export function drawBay(p,world,c,s,scene,cat) {
   if(shelter===5) shelteredWater(p,w,tip,base,y,c)
   // The wake passes behind the piles even while the boat is in front of them.
   const bob=Math.sin(t*1.6)*(shelter===5 && !underway ? .3:1+c.swell)
-  const progress=underway && c.motion && scene?.launched!==undefined?Math.min(1,Math.max(0,(s.elapsed-scene.launched)/5000)):1
-  const distance=underway?progress*progress*(3-2*progress):0
-  const rowing=scene?.key==='sunsetRow' || distance>0 && distance<1
   const bx=Math.round(x+(anchorage-x+5*Math.sin(t*.21))*distance)
   const by=y+Math.round(19+6*distance+10*distance**3+drop+bob)
   if(boat===5) {
@@ -454,7 +521,7 @@ export function drawBay(p,world,c,s,scene,cat) {
     for(let i=0;i<7;i++) rect(i%2?'#88432680':'#19274282',bx-18+Math.sin(i+t*2)*4,by+i*2,rand(14,37))
     if(rowing) for(let i=0;i<10;i++) {
       const trail=(i*4+t*14)%40
-      rect('#c2e9e9a1',bx+17+trail,by+Math.sin(i)*trail*.12,5-trail*.1)
+      rect('#c2e9e9a1',bx+(returning?-1:1)*(17+trail),by+Math.sin(i)*trail*.12,5-trail*.1)
     }
   }
   for(let a=x+36;a<w;a+=18) {
@@ -500,9 +567,9 @@ export function drawBay(p,world,c,s,scene,cat) {
     if(scene?.key==='boatshed') drawKeeper(p,origin,c,{...seated,x:x+11,y:y-3,scale:.88})
   }
   if(scene?.key==='quay') drawKeeper(p,origin,c,{...seated,x:x-33,y:y+10,jetty:true,swing:Math.sin(t*2)})
-  const stroke=oarPose(t,rowing)
+  const stroke=oarPose(t,rowing,returning)
   if(boat===5) {
-    if(!underway) {
+    if(!underway || returning && !distance) {
       // Moor to the inner end of the pier, clear of the sitter's legs.
       rect(ink,x-24,y-1,3,5)
       rect(gold,x-25,y-1,5)
@@ -512,19 +579,14 @@ export function drawBay(p,world,c,s,scene,cat) {
     oval('#673728',bx,by-9,21,3)
     for(const a of [-11,2,13]) rect(gold,bx+a,by-12,3,5)
     if(underway) {
-      const pose=s.boatFishing?keeperPose({...s,boatFishing:false},world.layout,t):seated
+      const pose=s.boatFishing && !returning?keeperPose({...s,boatFishing:false},world.layout,t):seated
       const grip=rowing?{handX:stroke.handX,handY:stroke.handY}:{right:scene?.key==='lookBack'}
       drawKeeper(p,origin,c,{...pose,...grip,x:bx+3,y:by-6,waterY:7})
-      if(scene?.key==='salvage') {
-        const a=bx-42+Math.sin(t)*3
-        line(bark,a,by+2,a+13,by-2,3)
-        line(gold,a,by+2,a+13,by-2)
-        oval('#75ddbf',a+4,by-1,3)
-      }
+      if(scene?.key==='salvage' && (!returning || scene.found)) salvage(p,bx,by,c,s,scene)
     }
   }
   if(boat) hull(p,bx,boat===5?by:y-3,boat)
-  if(boat===5 && !s.boatFishing) oar(p,bx,by,stroke,rowing)
+  if(boat===5 && (!s.boatFishing || returning)) oar(p,bx,by,stroke,rowing)
   if(shelter) breakwater(p,w,layout,shelter,snow,c)
   if(shelter===5) for(let i=0;i<8;i++) {
     const u=i/8,a=tip+u*(w-tip),b=base+7+drop+u*22

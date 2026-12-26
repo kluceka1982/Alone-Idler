@@ -71,8 +71,8 @@ export function startScreen(audio) {
   const restoreAudio = setupPreferences(settings, {
     audio,
     save() {
-      const { sound, motion, lightning, volumes } = settings
-      Object.assign(changes, { sound, motion, lightning, volumes })
+      const { sound, motion, parallax, lightning, volumes } = settings
+      Object.assign(changes, { sound, motion, parallax, lightning, volumes })
     },
   }, message => { $('#muted-hint').textContent = message })
 
@@ -106,7 +106,9 @@ export function startScreen(audio) {
     } else {
       summary.textContent = occupied ? 'Spielstand nicht lesbar' : ''
     }
-    coast.show(state ?? newGame(Date.now()))
+    const watch=state ?? newGame(Date.now())
+    audio.syncMusic(watch)
+    coast.show(watch)
   }
   showSlot(initial)
   const refresh = () => showSlot(readSlot())

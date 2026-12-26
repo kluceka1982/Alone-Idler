@@ -200,6 +200,12 @@ function play(cat,t,world,keeper,frame) {
     cat.paw=still || Math.sin(t*5)>0
   }
   if(place==='meadow') {
+    if(!frame.wildlife.butterfly) {
+      cat.action=cycle>9 || !frame.sky.daylight ? 'sleep' : 'sit'
+      cat.dir=-1
+      cat.paw=cat.action==='sit' && cycle<3
+      return cat
+    }
     const u=still?1:cycle
     const edge=world.w-l.centre
     const reach=Math.min(16,edge-12-cat.x)
@@ -234,13 +240,18 @@ function play(cat,t,world,keeper,frame) {
     cat.paw=age<6 && Math.sin(age*5)>0
     if(age>15) cat.action='sleep'
   }
-  if(place==='bees') cat.focus=.45+.4*Math.sin(age*1.6)
-  if(place==='camp') cat.rest=age
+  if(place==='bees') {
+    if(frame.wildlife.bees) cat.focus=.45+.4*Math.sin(age*1.6)
+    else { cat.action='sit'; cat.dir=1 }
+  }
+  if(place==='camp') {
+    cat.rest=age
+    cat.tucked=frame.wildlife.brace>0
+  }
   if(place==='pier') {
     cat.paw=keeper.task==='fish' && keeper.reel>0 && keeper.reel<1
     if(cat.paw) cat.rise=Math.round(3*Math.sin(Math.PI*keeper.reel))
-    if(!keeper.jetty && keeper.task!=='fish' && keeper.task!=='feed' && !frame.date.night &&
-       frame.meanWind<.45 && !frame.rain && !frame.snow) {
+    if(!keeper.jetty && keeper.task!=='fish' && keeper.task!=='feed' && frame.wildlife.pierGull) {
       const u=still?6:phase
       if(u<17) {
         const creep=smooth((u-3)/5)-smooth((u-12)/4)
@@ -250,6 +261,9 @@ function play(cat,t,world,keeper,frame) {
         if(u<11) cat.gull={x:l.end+11-Math.round(44*flight),y:85-Math.round(31*flight),
           flight,landing:u<2,flap:Math.sin(u*15)}
       }
+    } else if(!frame.wildlife.pierGull && keeper.task!=='fish' && keeper.task!=='feed') {
+      cat.action=cycle>8 ? 'sleep' : 'sit'
+      cat.dir=1
     }
   }
   if(place==='bench' && age>14) cat.action='sleep'
@@ -318,11 +332,12 @@ export function createIslandCat(day) {
     const pose=place==='study'?cat:play({...cat,place,from:visit.from},t-journey,world,keeper,frame)
     const watching=place==='feeder' || (feeder && frame.date.season===3 && ['sill','window'].includes(pose.place))
     if(watching && !pose.window && !['walk','jump','sleep'].includes(pose.action)) {
-      const u=frame.motion?frame.time%37:5
-      if(u<=18) {
+      const u=frame.wildlife.feeder
+      if(u!=null) {
         const x=birdX(u)
         return {...pose,action:'gaze',dir:x>0?1:-1,focus:.25+.45*clamp((x+18)/24)}
       }
+      if(place==='feeder') return {...pose,action:frame.sky.daylight ? 'sit' : 'sleep',dir:-1}
     }
     return pose
   }

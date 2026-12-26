@@ -231,6 +231,67 @@ export function createCat(day=1) {
   }
 }
 
+// Roll along the spine. The back stays on the stone while the belly and
+// paws turn towards us, then upwards. Keep the outlines on the pixel grid.
+function rollingCat({oval,line,poly,rect,fine},roll,time) {
+  const sway=roll*Math.sin(time*4)
+  const sideways=Math.sin(Math.PI*roll)
+  const breath=Math.sin(time*2.35)>.6?1:0
+  const belly=-1-5*roll
+  function legs(far) {
+    for(const side of [-1,1]) {
+      const x=-2+side*(far?3.5:2.5)
+      const knee=x+side*(far?1:.5)*roll+sway
+      const y=belly-roll*(far?4.5:2)+side*(sway*.65-.5*roll)
+      const paw=knee-side*1.25*roll
+      const colour=far?sheen:fur
+      line(colour,x,belly,knee,y,2)
+      line(colour,knee,y,paw,y-roll,2)
+      line(far?'#bd7950':'#ffbb7d',paw,y-roll,paw+1,y-roll)
+      if(fine) fine.line('#965758',paw+.5,y-roll+.5,paw+1,y-roll+.5,.5)
+    }
+  }
+  legs(true)
+  oval(rim,-2,-4,6,3+breath)
+  oval(fur,-2,-3,6,3+breath)
+  oval('#3b3543',-3,-5-breath+3*roll,3,1)
+  oval('#593e39',-2,belly,4,2*roll)
+  line('#bd7950',-4,belly-roll,-1,belly-1.5*roll)
+  // The tail uncurls to the left as the head tips back.
+  const tip=2-14*roll, lift=roll*(Math.sin(time*3)-2)-2*sideways
+  line(fur,-8,-3,-6-roll,-roll,2)
+  line(fur,-6-roll,-roll,tip,lift,2)
+  line('#d6823d',-5-3*roll,-1,tip-1+2*roll,lift-1+roll)
+  legs(false)
+  const x=4+2*roll,y=-5+2*roll
+  for(const side of [-1,1]) {
+    const ear=x+side*(3.5+2*roll+1.5*sideways)
+    const end=y-6+10*roll
+    poly(fur,ear,end,x+side*4,y-1,x,y+2)
+    line(fur,ear,end,x+side*3,y,1)
+    line(rim,ear,end,x+side*2,y-3+5*roll)
+    if(fine) fine.poly('#764141',ear,end,x+side*3.5,y+roll,x+side*3,y-2+4*roll)
+  }
+  oval(fur,x,y,4,3)
+  const brush=fine??{line,oval,rect}
+  const nose=x+4-4*roll+sideways, chin=y+1-3*roll-sideways
+  brush.oval('#30293b',x-.75,y,2,1.75)
+  if(fine) {
+    for(let i=0;i<5;i++) {
+      const v=-7-breath+5.5*roll+(i-3)**2*.1
+      fine.line('#4c4051',i-6,v+1-2*roll,i-5,v+2-4*roll,.5)
+      fine.line(i%2?'#ffe5a0':'#c0774c',i-6,v,i-5,v-.25,.5)
+    }
+  }
+  brush.line('#ffca79',x+1,y,x+2,y+.5,.75)
+  if(roll>.5) brush.line('#ffca79',x-2,y+.5,x-1,y,.75)
+  rect('#ffe5a0',nose,chin)
+  for(const side of [-1,1]) for(const d of [-1,1]) {
+    if(side<0 && roll<.6) continue
+    brush.line('#ffe5a0',nose+side*(1+roll),chin,nose+side*(3+2*roll),chin+d,.25)
+  }
+}
+
 // At island scale keep the ears, whiskers and the stripe of light on the
 // curled tail on whole pixels, even when the cat is only eight pixels tall.
 export function drawCoastCat(p,world,cat,time) {
@@ -286,15 +347,9 @@ export function drawCoastCat(p,world,cat,time) {
   if(cat.action!=='jump') oval('#08091890',0,0,9,1)
   else if(cat.shadowY!=null) oval('#08091860',0,cat.shadowY,7,1)
   if(cat.roll>0) {
-    const roll=cat.roll
-    const sway=Math.sin(time*4)
-    ctx.translate(roll*sway*2,-1)
-    oval('#b87349',0,-5,5,3*roll)
-    for(const side of [-1,1]) {
-      const x=side*3,y=-5-roll*(6+side*sway)
-      line(fur,x,-5,x+side+sway,y,2)
-      rect('#ffbb7d',x+side+sway-1,y,2,1)
-    }
+    rollingCat(p,cat.roll,time)
+    ctx.restore()
+    return
   }
   if(cat.leaf) {
     const a=cat.paw?8:12
@@ -311,11 +366,6 @@ export function drawCoastCat(p,world,cat,time) {
     line('#85492e',-7,-2,-5,-1)
     line('#d6823d',-5,-1,0,-1)
     rect('#ffc57a',4,0,3)
-    if(cat.roll) {
-      oval('#593e39',-2,-5,4,2*cat.roll)
-      line('#bd7950',-4,-6,-2,-6)
-      line(fur,-7,-3,-10,-3+Math.sin(time*5)*2,2)
-    }
   } else if(stalk) {
     const stride=Math.round(Math.sin(time*6))
     for(const side of [-1,1]) line(fur,side*4,-3,side*(5+stride),0,2)
@@ -346,7 +396,7 @@ export function drawCoastCat(p,world,cat,time) {
     line(rim,7,paw,9,paw)
     if(cat.snow) rect('#eaf4ff',8,paw+1,2)
   }
-  const x=walking||stalk?6:asleep?4:2, y=stalk?-6:walking?-8:asleep?-5:-11-(cat.rise??0)
+  const x=walking||stalk?6:cat.tucked?2:asleep?4:2, y=stalk?-6:walking?-8:cat.tucked?-3:asleep?-5:-11-(cat.rise??0)
   oval(fur,x,y,4,3)
   poly(fur,x-4,y,x-4,y-5,x,y-2,x+3,y-5,x+4,y)
   line(rim,x-4,y-6,x-2,y-3)
@@ -378,6 +428,11 @@ export function drawCoastCat(p,world,cat,time) {
       rect('#fff5cc',x+1.5,y-.75,.5,.5)
     } else line('#ffbb7a',x+1,y,x+2,y+.5,.5)
     for(const s of [-1,1]) line('#ffe5a0',x+3,y+1.75,x+7,y+1.5+s,.25)
+  }
+  if(cat.tucked) {
+    line(fur,-6,-1,4,-1,3)
+    line(rim,2,-1,6,-2,2)
+    line('#ffcc81',5,-2,6,-3)
   }
   ctx.restore()
 }

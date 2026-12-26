@@ -29,6 +29,7 @@ export default defineConfig({
             './src/art/hearth.js',
             './src/art/lanternKeeper.js',
             './src/art/leisure.js',
+            './src/art/panorama.js',
             './src/art/roomArt.js',
             './src/art/snowfall.js',
             './src/art/studyKeeper.js',

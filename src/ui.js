@@ -549,9 +549,11 @@ export function createUI(state, actions) {
       }
     }
     const task = tasks[state.task], pause=actions.leisure.scene
-    const current = state.boatFishing ? 'boatFishing' : activity(state) ?? pause?.key ?? null
+    const leaving=pause?.badWeather!=null
+    const current = state.boatFishing ? 'boatFishing' : activity(state) ?? (leaving?'returning':pause?.key) ?? null
     const sleeping = current === 'sleep', energy = energyPercent(state)
-    const status = sleeping ? 'Schläft · '+timerText(state.elapsed-state.sleepSince,false,Math.floor) : state.boatFishing?'Angelt im Boot':task?.name ?? pause?.status ?? 'Ruht sich aus'
+    const pauseStatus=leaving ? pause.action==='rowboat'?'Zurück zum Anleger':'Beendet die Pause' : pause?.status
+    const status = sleeping ? 'Schläft · '+timerText(state.elapsed-state.sleepSince,false,Math.floor) : state.boatFishing?'Angelt im Boot':task?.name ?? pauseStatus ?? 'Ruht sich aus'
     const level = 'Energie '+energy+' %'
     const maintaining = needsLight(state) && current === 'light'
     const label = sleeping ? 'Aufwachen' : maintaining ? 'Wartung läuft' :
@@ -595,11 +597,11 @@ export function createUI(state, actions) {
     if (lastTask !== current || sleeping && $('#current').dataset.energy !== String(energy)) {
       lastTask = current
       $('#current').dataset.energy = energy
-      $('#current').title = sleeping ? 'Schläft · '+level : task?.name ?? pause?.status ?? 'Aufgabe wählen'
+      $('#current').title = sleeping ? 'Schläft · '+level : task?.name ?? pauseStatus ?? 'Aufgabe wählen'
       $('#current').classList.toggle('free',!!pause)
       $('#current').classList.toggle('idle',!current)
       $('#work').innerHTML = sleeping ? glyph('moon')+'Schläft · '+energy+' %' :
-        task ? icon(task.icon)+status : pause ? pastimeIcon(pause)+pause.status : glyph('tasks')+'Keine Aufgabe'
+        task ? icon(task.icon)+status : pause ? pastimeIcon(pause)+pauseStatus : glyph('tasks')+'Keine Aufgabe'
     }
     $('.meter span').style.width = (sleeping ? energy : task ? state.progress/(task.seconds*10) : 0)+'%'
   }

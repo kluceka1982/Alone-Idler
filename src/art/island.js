@@ -364,7 +364,7 @@ export function island(layout,lit,pier,plot,building,season) {
   if(!layout.compact) winch(house)
   if (plot || building) {
     house.ctx.translate(-154,-16)
-    garden(house,plot,building,season)
+    garden(house,plot,building,null)
   }
   house.ctx.restore()
   tower(house)
@@ -481,7 +481,7 @@ export function fineBuildings(layout,lit,plot,building,season) {
   if(!layout.compact) winch4(quarterGrid(walls))
   if(plot || building) {
     walls.ctx.translate(-154*4,-16*4)
-    garden4(walls,plot,building,season)
+    garden4(walls,plot,building)
   }
   walls.ctx.restore()
   tower4(walls)

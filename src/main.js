@@ -6,7 +6,6 @@ import { startScreen } from './start.js'
 import { setupView } from './view.js'
 import { setupDiorama } from './diorama.js'
 import { load, save as persist, replacement } from './game/state.js'
-import { calendar } from './game/calendar.js'
 import { clearWonderRequest, rememberWonder, startWonderReplay, visibleWonder, wonders } from './game/wonders.js'
 import { advance, selectTask, takeFish, addFirewood, unloadDepot } from './game/rules.js'
 import { sightings } from './game/lantern.js'
@@ -53,8 +52,9 @@ let replacing = false
 const storage = { lastSuccess: null, failed: false }
 function save(game) {
   if (replacing) return false
-  const frozen = game === state && (game.sharedTime || game.paused)
-  storage.failed = !persist(frozen ? {...game, frozenScene:leisure.snapshot()} : game,trial)
+  const returning = game===state && leisure.current?.action==='rowboat' && leisure.current.badWeather!=null
+  const keepScene = game === state && (game.sharedTime || game.paused || returning)
+  storage.failed = !persist(keepScene ? {...game, frozenScene:leisure.snapshot()} : game,trial)
   if (!storage.failed) storage.lastSuccess = Date.now()
   return !storage.failed
 }
@@ -64,6 +64,7 @@ prepareTime(state, now, !fresh)
 const away = now - state.savedAt
 const initialReport = {}
 const initialGains = state.paused ? null : advance(state, now, initialReport)
+audio.syncMusic(state)
 const leisure = createLeisure(state)
 leisure.restore(initialReport)
 const pauseDialog = document.getElementById('pause-dialog')
@@ -72,7 +73,7 @@ for (const event of ['pointerdown','keydown','wheel']) {
   document.addEventListener(event, leisure.input, { capture:true, passive:true })
 }
 
-function tick() {
+function tick(returning=false) {
   if (state.paused || hidden) return
   const now = Date.now()
   prepareTime(state, now)
@@ -96,7 +97,20 @@ function tick() {
   // this live instant, never the intervening time after a long absence.
   const sighting = diorama.roaming && !document.hidden && !document.querySelector('dialog[open]') &&
     rememberWonder(state,visibleWonder(state.elapsed))
-  audio.setMusic(calendar(state.elapsed),state.sleepSince !== null)
+  audio.syncMusic(state)
+  // Only sound events witnessed on this watch. Old pins and a resumed
+  // tab still get their notes, without replaying the intervening calls.
+  if(!returning && !offline && !document.hidden && sleepSince===null && !report.slept) {
+    if(report.fogCutter || report.fogRaft) audio.arrival(report,state.elapsed)
+    if(view.lantern && !covered) {
+      for(const dir of ['north','south']) {
+        if(view.panorama && horizon.direction!==dir) continue
+        const note=horizon.pending[dir]
+        if(note && note.at>state.elapsed-report.duration &&
+          (note.key==='wildGeese' || note.key==='circlingGulls')) audio.effect(note.key)
+      }
+    }
+  }
   ui.update()
   ui.showGains(gains, offline ? report : null)
   if (report.switched) {
@@ -157,7 +171,7 @@ const ui = createUI(state, {
     if (unavailable(state,key)) return false
     if (state.task) selectTask(state,state.task,state.boatFishing)
     if (!leisure.start(key)) return false
-    if(key==='listenBell') audio.effect(state.journal?.mistShip!==undefined && denseFog(weatherAt(state.elapsed))?'answer':'fogBell')
+    if(key==='listenBell') audio.effect(state.journal?.mistShip!==undefined && denseFog(weatherAt(state.elapsed))?'answer':'fogBell',state.elapsed)
     if (leisure.current.room==='lantern') view.showLantern()
     else if (leisure.current.room==='bay') view.showBay()
     else if (leisure.current.room==='cliffs') view.showCliffs()
@@ -183,7 +197,7 @@ const ui = createUI(state, {
     return true
   },
   bell: ()=>audio.effect('bell'),
-  fogSignal: reply=>audio.effect(reply?'answer':'fogBell'),
+  fogSignal: reply=>audio.effect(reply?'answer':'fogBell',state.elapsed),
   save: () => save(state),
   workshop(change, ...args) {
     tick()
@@ -211,7 +225,7 @@ const ui = createUI(state, {
     if (sleeping !== (state.sleepSince !== null)) return true
     if (!toggleSleep(state)) return false
     leisure.stop()
-    audio.setMusic(calendar(state.elapsed),state.sleepSince !== null)
+    audio.syncMusic(state)
     save(state)
     return true
   },
@@ -284,7 +298,7 @@ function resume() {
   if (state.paused) return pauseWatch()
   audio.hold(false)
   interval = setInterval(tick,100)
-  tick()
+  tick(true)
 }
 
 function leave() {
@@ -321,7 +335,7 @@ document.addEventListener('visibilitychange', () => document.hidden ? leave() : 
 window.addEventListener('pagehide', leave)
 window.addEventListener('pageshow', resume)
 
-createScene(document.querySelector('#scene'),state,view,audio.ambience,key=>{
+createScene(document.querySelector('#scene'),state,view,audio,key=>{
   if(state.wonderRequests?.[key]!==undefined) {
     clearWonderRequest(state,key)
     save(state)

@@ -303,7 +303,12 @@ export function createLeisure(state, random = Math.random) {
     return {activity,cat:cat.snapshot(),lastInput,ready,badWeather:current?.badWeather,shelter}
   }
   function restore(report) {
-    const saved=(state.sharedTime || state.paused) && state.frozenScene
+    const frozenWatch=state.sharedTime || state.paused
+    const snapshot=state.frozenScene
+    // On a running clock only resume the part of the return still owed.
+    const returning=breaks[snapshot?.activity?.key]?.action==='rowboat' &&
+      Number.isSafeInteger(snapshot.badWeather) && state.elapsed-snapshot.badWeather<retreatDelay
+    const saved=(frozenWatch || returning) && snapshot
     delete state.frozenScene
     const activity=saved?.activity
     const manual=state.manualLeisure!==undefined
@@ -311,9 +316,10 @@ export function createLeisure(state, random = Math.random) {
     delete state.manualLeisure
     const valid=at=>Number.isSafeInteger(at) && at>=0 && at<=state.elapsed
     const frozen=activity?.key===key && valid(activity?.since)
+    const item=breaks[key]
     const retreat=frozen && valid(saved.badWeather) && saved.badWeather>=activity.since &&
-      state.elapsed-saved.badWeather<retreatDelay && places[breaks[key]?.place]?.room==='coast' &&
-      !state.task && state.sleepSince==null && (!breaks[key].piece || placed(state,breaks[key].piece))
+      state.elapsed-saved.badWeather<retreatDelay && (places[item?.place]?.room==='coast' || item?.action==='rowboat') &&
+      !state.task && state.sleepSince==null && (!item.piece || placed(state,item.piece))
     if (!report.slept && typeof key==='string' && Object.hasOwn(breaks,key) &&
         start(key,manual,activity,retreat?saved.badWeather:undefined,true) && frozen) {
       current.since=activity.since
@@ -323,7 +329,7 @@ export function createLeisure(state, random = Math.random) {
       }
       if (!manual && Number.isFinite(activity.until)) current.until=activity.until
     }
-    if (saved) {
+    if (saved && frozenWatch) {
       if (Number.isFinite(saved.lastInput)) lastInput=saved.lastInput
       if (Number.isFinite(saved.ready)) ready=saved.ready
       if (!current && valid(saved.shelter?.since)) {

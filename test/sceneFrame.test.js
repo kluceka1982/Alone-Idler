@@ -29,6 +29,24 @@ test('the lamp stays on the glass through parallax and resize', () => {
   }
 })
 
+test('switching off mouse movement recentres the camera without stopping the light', () => {
+  const frame = createSceneFrame()
+  const state = { ...newGame(0), motion: true }
+  frame.camera.point(0,0)
+  const before = frame.step(1500,desktop,state)
+  assert.ok(before.shift.x && before.shift.y)
+  state.parallax = false
+  assert.deepEqual(frame.step(0,desktop,state).shift,{x:0,y:0})
+  frame.camera.point(1,1)
+  const steady = frame.step(1500,desktop,state)
+  assert.deepEqual(steady.shift,{x:0,y:0})
+  assert.notEqual(steady.light.dx,before.light.dx)
+  state.parallax = true
+  assert.deepEqual(frame.step(1500,desktop,state).shift,{x:0,y:0})
+  frame.camera.point(1,1)
+  assert.ok(frame.step(1500,desktop,state).shift.x < 0)
+})
+
 test('reduced motion freezes the sweep while game time still drives weather and light', () => {
   const frame = createSceneFrame()
   const state = { ...newGame(0), motion: true }

@@ -106,10 +106,13 @@ async function setup(page,scale) {
 }
 
 async function capture(page,scene,room) {
-  return page.evaluate(({scene,room})=>{
+  return page.evaluate(async({scene,room,finalCheck})=>{
     const [,elapsed,plot=2,pier=1,building=false,light=100]=scene
     const {state}=sample
     visit(room)
+    // Let ResizeObserver fit the canvas after the mobile zoom controls disappear.
+    // The clipped window and the full sea must use the same viewport.
+    if(finalCheck) await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
     Object.assign(state,{elapsed,plot,store:plot*2+(building?2:0),jobs:building?{[plot?'greenhouse':'garden']:elapsed+10000}:{},light})
     state.levels.pier=pier
     const {ticker,canvas}=stageApp
@@ -126,7 +129,7 @@ async function capture(page,scene,room) {
     const glass=pane?.texture.source.resource.toDataURL()
     return {meta,png:canvas.toDataURL().split(',')[1],glass,controls,width:canvas.width,height:canvas.height,
       state:JSON.stringify(state),frame:JSON.stringify(frame),pose:JSON.stringify(window.pose),cat:JSON.stringify(window.petPose)}
-  },{scene,room})
+  },{scene,room,finalCheck})
 }
 
 // Isolate the petals and puddle rings added after the original rain PNGs.

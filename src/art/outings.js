@@ -1,6 +1,8 @@
 import { door, LAMP_Y, stairRoute, pierWalkY } from './anchors.js'
 import { buildTime } from '../game/construction.js'
 import { harmonicaPeriod } from '../game/leisure.js'
+import { blossom } from './garden.js'
+import { plantWind } from './wind.js'
 
 const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
 const hold=(t,a,b,c,d)=>ease((t-a)/(b-a))-ease((t-c)/(d-c))
@@ -85,39 +87,43 @@ function stroll({clearing},t,motion) {
 export function outingPose(state,layout,scene,breath,t) {
   const {action,place}=scene
   const still=!state.motion
-  const base={task:null,action,breath,t,handX:-10,handY:-9,look:0}
-  const lift=still?1:hold(t%47,1,3,9,12)
+  // Finish the gesture that was in progress when the window closed.
+  const leaving=scene.badWeather!=null
+  const lower=leaving ? still?1:ease((state.elapsed-scene.badWeather)/1600) : 0
+  if(leaving && !still && action!=='walk') t=(scene.badWeather-scene.since)/1000
+  const base={task:null,action,breath,t,lower,handX:-10,handY:-9,look:0}
+  const lift=(still?1:hold(t%47,1,3,9,12))*(1-lower)
   switch(place) {
     case 'galerie': {
       const ship=action==='binoculars'
       const passage=still?.45:(t%102)/102
-      const glass=ship ? hold(passage,0,.03,.84,.9) : 0
+      const glass=ship ? hold(passage,0,.03,.84,.9)*(1-lower) : 0
       const scan=ship ? passage*2-1 : Math.sin(t*.18)
       return {...base,...stance(1),gallery:true,scale:.625,x:-13+Math.round(scan*3),y:LAMP_Y+15,
-        passage,glass,look:ship?-Math.round(passage*2):Math.round(scan),
-        handX:-11-Math.round(3*glass),handY:-14-Math.round(6*glass)+breath}
+        passage:leaving?undefined:passage,glass,look:Math.round((ship?-passage*2:scan)*(1-lower)),
+        handX:-11-Math.round(3*glass-4*lower),handY:-14-Math.round(6*glass-4*lower)+breath}
     }
     case 'klippen': {
       const cliff={...base,x:layout.camp.x+25,y:layout.camp.y,cliff:true}
-      if(action==='stars') return {...cliff,look:2,tilt:.38+.1*Math.sin(t*.27),
+      if(action==='stars') return {...cliff,look:Math.round(2-3*lower),tilt:(.38+.1*Math.sin(t*.27))*(1-lower),
         handX:-8,handY:-8-Math.round(2*lift)}
-      const play=still?1:hold(t%harmonicaPeriod,0,1.5,7,9)
-      return {...cliff,since:scene.since,play,handX:-12-Math.round(2*play),
+      const play=(still?1:hold(t%harmonicaPeriod,0,1.5,7,9))*(1-lower)
+      return {...cliff,since:scene.since,badWeather:scene.badWeather,play,handX:-12-Math.round(2*play-5*lower),
         handY:-8-Math.round(7*play)+breath,look:Math.round(Math.sin(t*3)*play)}
     }
     case 'waldweg': {
       if(action==='walk') return {...base,...stroll(layout,t,state.motion),scale:.82}
-      const cut=still?.45:t%37<9?ease(t%1.5/.8)-ease((t%1.5-.8)/.7):0
-      return {...base,scale:.78,x:layout.clearing.x+14,y:layout.clearing.y+1,look:-2,
+      const cut=(still?.45:t%37<9?ease(t%1.5/.8)-ease((t%1.5-.8)/.7):0)*(1-lower)
+      return {...base,scale:.78,x:layout.clearing.x+14,y:layout.clearing.y+1,look:Math.round(2*lower-2),
         cut,handX:-9-Math.round(6*cut),handY:-10+Math.round(2*cut)}
     }
     case 'garten': {
-      const reach=still?.8:hold(t%34,1,4,12,16)
-      return {...base,...stance(.45),x:layout.garden.x+Math.round(layout.garden.width*.49),y:23,
-        look:-2,reach,handX:-9-Math.round(reach*7),handY:-9-Math.round(reach*3)}
+      const reach=(still?.8:hold(t%34,1,4,12,16))*(1-lower)
+      return {...base,...stance(.45+.55*lower),x:layout.garden.x+Math.round(layout.garden.width*.49),y:23,
+        look:Math.round(2*lower-2),reach,handX:-9-Math.round(reach*7),handY:-9-Math.round(reach*3)}
     }
     case 'haustuer': {
-      const reach=still?1:hold(t%39,1,3,10,13)
+      const reach=(still?1:hold(t%39,1,3,10,13))*(1-lower)
       return {...base,...stance(1),x:door.x,y:door.y+14,right:true,reach,
         handX:-6-Math.round(14*reach),handY:-10-Math.round(4*reach),look:Math.round(1-2*reach)}
     }
@@ -142,7 +148,7 @@ export function drawOuting(p,pose,frame) {
     line(ink,-6,-16,-15,-16,3)
     line('#c07628',-6,-16,-15,-16,2)
     oval('#f5af67',-16,-15,1.5,1)
-    if(action==='binoculars') {
+    if(action==='binoculars' && pose.lower!==1) {
       const h=y-2
       for(const dy of [-2,1]) {
         rect(ink,x-6,h+dy,12,4)
@@ -153,7 +159,8 @@ export function drawOuting(p,pose,frame) {
       oval('#df9054',x,y+1,2,1.5)
       if(p.fine) p.fine.line(light,x-5,h-2,x,h-2,.5)
     }
-  } else if(action==='harmonica') {
+  } else if(pose.lower===1) return
+  else if(action==='harmonica') {
     const h=y-pose.look
     rect(ink,x-5,h-2,10,4)
     rect('#a45231',x-4,h-1,8,2)
@@ -177,14 +184,10 @@ export function drawOuting(p,pose,frame) {
     }
     for(let i=0;i<8;i++) rect(i%2?brass:light,-14+i*2,i*7%3,2,p.fine?.5:1)
   } else if(action==='blossoms') {
-    const a=-16+Math.sin(t*2)*frame.wind
+    const a=-16+plantWind(frame)
     line('#375339',-15,-4,a,-13)
     line('#90ba53',-15,-6,-19,-9)
-    for(const side of [-1,1]) {
-      oval('#ff889f',a+side*2,-13,1.5)
-      oval('#ffb8a1',a,-13+side*2,1.5)
-    }
-    oval(light,a,-13,1.25)
+    blossom(p,a,-13,frame.date.season)
     oval('#eda164',x,y,1.5)
   } else if(action==='shower' && pose.reach>.1) {
     line(ink,x-5,y-1,x,y,2)

@@ -111,10 +111,20 @@ test('the fog bell records real arrivals at sea without changing cargo or duplic
   Object.assign(s,{elapsed:at-DAY,buoys:SERVICE_SHIFT,provisions:SERVICE_SHIFT,oil:10})
   const ordinary=structuredClone(s)
   delete ordinary.built.fogBell
-  assert.deepEqual(advance(s,DAY),advance(ordinary,DAY))
+  const report={}, withoutBell={}
+  assert.deepEqual(advance(s,DAY,report),advance(ordinary,DAY,withoutBell))
+  assert.ok(report.fogCutter && report.fogRaft)
+  assert.ok(!withoutBell.fogCutter && !withoutBell.fogRaft)
   assert.equal(ordinary.journal.fogRaft,undefined)
   assert.equal(s.journal.fogRaft,at)
   assert.equal(s.journal.fogCutter,at)
+  const again=structuredClone(s)
+  again.elapsed=firstWeather(at+DAY,'fog')-DAY
+  const later={}
+  advance(again,2*DAY,later)
+  assert.ok(later.fogCutter && later.fogRaft)
+  assert.equal(again.journal.fogCutter,at)
+  assert.equal(again.journal.fogRaft,at)
   advance(s,2*DAY)
   assert.equal(s.journal.fogCutter,at)
   assert.deepEqual(backup(s),s)

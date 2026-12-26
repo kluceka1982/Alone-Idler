@@ -170,10 +170,13 @@ export function setupPreferences(state, { audio, save }, showMessage) {
     await setAudio(!state.sound)
     save()
   }
+  const motionOptions = [$('#parallax'), $('#lightning')]
   function applyMotion() {
     document.documentElement.classList.toggle('still', !state.motion)
-    $('#lightning').disabled = !state.motion
-    $('#lightning').checked = state.motion && state.lightning !== false
+    for (const option of motionOptions) {
+      option.disabled = !state.motion
+      option.checked = state.motion && state[option.id] !== false
+    }
     if (!state.motion) for (const effect of $('.wallet').getAnimations({subtree:true})) effect.cancel()
   }
   applyMotion()
@@ -183,8 +186,8 @@ export function setupPreferences(state, { audio, save }, showMessage) {
     applyMotion()
     save()
   }
-  $('#lightning').onchange = e => {
-    state.lightning = e.target.checked
+  for (const option of motionOptions) option.onchange = () => {
+    state[option.id] = option.checked
     save()
   }
   for (const channel of document.querySelectorAll('[data-channel]')) {

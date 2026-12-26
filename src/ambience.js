@@ -30,6 +30,64 @@ function gull(context) {
   return buffer
 }
 
+// Short, nasal calls from two birds at different distances.
+function geese(context) {
+  const {buffer,add}=sample(context,3.2)
+  for(const [at,pitch,level] of [[0,370,.07],[.48,305,.046],[.93,384,.06],[1.84,318,.04],[2.46,360,.03]]) {
+    let phase=0
+    add(at,.42,(t,u)=>{
+      phase+=tau/rate*(pitch*(.84+.3*Math.sin(Math.PI*u)-.14*u)+noise()*19)
+      const call=.45*Math.sin(phase)+Math.sin(2*phase)+.36*Math.sin(3*phase)+.24*Math.sin(4*phase)
+      return level*call*Math.sin(Math.PI*u)**.7*(1+.12*Math.sin(108*t))
+    })
+  }
+  return buffer
+}
+
+function mast(context) {
+  const {buffer,add}=sample(context,1.05)
+  for(const at of [0,.28,.59]) {
+    add(at,.4,t=>.14*Math.min(1,t*900)*Math.exp(-14*t)*(
+      Math.sin(tau*192*t)+.56*Math.sin(tau*405*t)+noise()*Math.exp(-92*t)))
+  }
+  return buffer
+}
+
+function raftWhistle(context) {
+  const {buffer,add}=sample(context,1.2)
+  let phase=0
+  add(0,.95,(t,u)=>{
+    phase+=tau/rate*(1170+380*Math.sin(Math.PI*u*.92)+noise()*18)
+    return .065*(Math.sin(phase)+.09*noise())*Math.sin(Math.PI*u)**.72
+  })
+  return buffer
+}
+
+// Water slaps the pilings in pairs at high water. Small runs of bubbles
+// have a brighter, shorter resonance among the exposed rocks at low water.
+function tideWater(context,high) {
+  const {buffer,add}=sample(context,high?17:13)
+  for(let at=.15;at<(high?16:12);at+=.75+Math.random()*1.7) {
+    if(high) {
+      for(const delay of [0,.32]) {
+        let wash=0
+        add(at+delay,.58,(t,u)=>{
+          wash+=.23*(noise()-wash)
+          const knock=Math.sin(tau*(154-45*t)*t)*Math.exp(-14*t)
+          return (delay ? .5 : 1)*(.73*wash+.15*knock)*(1-u)**2*Math.min(1,t*45)
+        })
+      }
+    } else {
+      for(let i=0;i<9;i++) {
+        const pitch=430+Math.random()*1100
+        add(at+Math.random()*.68,.16,(t,u)=>
+          .12*(Math.sin(tau*pitch*t*(1+.23*u))+.42*noise())*Math.exp(-6*u)*Math.min(1,t*420))
+      }
+    }
+  }
+  return buffer
+}
+
 // Two spring birds trade short phrases. Integrating the pitch keeps the
 // rising whistles and trills continuous between adjacent samples.
 function birds(context) {
@@ -256,6 +314,8 @@ export function islandSounds(context) {
     shutter:shutter(context), spatter:drops(context,325,1240,0.065),
     posts:posts(context), horn:foghorn(context), paper:paper(context), footsteps:footsteps(context),
     fogBell:fogSignal(context,false), answer:fogSignal(context,true),
+    wildGeese:geese(context), mast:mast(context), raftWhistle:raftWhistle(context),
+    pilings:tideWater(context,true), pools:tideWater(context,false),
     roof:drops(context,380,310,0.09), wood:drops(context,138,590,0.11),
     water:drops(context,640,1850,0.04), eaves:drops(context,14,820,0.19),
   }

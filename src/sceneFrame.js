@@ -2,6 +2,7 @@ import { beaconExposure, createCamera, projectBeacon } from './art/perspective.j
 import { calendar } from './game/calendar.js'
 import { wonderAt } from './game/wonders.js'
 import { seasonalEffects } from './seasons.js'
+import { wildlifeAt } from './art/wildlife.js'
 import { coastalWeather, sunlight } from './art/weather.js'
 import { createWindDrift } from './art/wind.js'
 import { coastLayout, LAMP_X, LAMP_Y, moonFraction } from './art/anchors.js'
@@ -40,7 +41,7 @@ export function createSceneFrame(initialTime = 0) {
       time += deltaMS / 1000
     }
     const windMotion=drift(state.elapsed,state.motion?deltaMS/1000*(.32+2.2*wind):0)
-    const shift = camera.step(deltaMS,view.w,motion)
+    const shift = camera.step(deltaMS,view.w,motion && state.parallax !== false)
     const x = view.layout.centre+shift.x, y = view.horizon+shift.y
     const light = projectBeacon(time,view.w,state.light,state.levels.lens)
     const hour = date.hours
@@ -61,7 +62,8 @@ export function createSceneFrame(initialTime = 0) {
     sky.shadowAlpha *= sky.direct
     return {
       fogBell:state.built?.fogBell===undefined?null:state.journal?.mistShip===undefined?'fogBell':'answer',
-      seasonal, elapsed:state.elapsed, wonder:wonderAt(state.elapsed,state.wonderReplay), lightning:!sleeping && state.lightning!==false,
+      seasonal, wildlife:wildlifeAt(date,sky,weather,time,motion),
+      elapsed:state.elapsed, wonder:wonderAt(state.elapsed,state.wonderReplay), lightning:!sleeping && state.lightning!==false,
       ...weather, ...windMotion, lowFog, fire:state.campfire>0 && !rain, motion, sleeping, sleepTime, time, hour, date, sky, light, shift, x, y,
       tintAlpha: night + (0.65-night)*(0.12*clouds+rain*0.52+snow*0.17),
       landX: x-view.layout.originX, landY: y-view.layout.originY,

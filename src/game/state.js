@@ -130,7 +130,7 @@ function valid(data) {
 }
 
 export function exportProgress(state, trial) {
-  const { sound, motion, lightning, nightMode, autoLeisure, manualLeisure, diorama, volumes, trial:preview, ...progress } = state
+  const { sound, motion, parallax, lightning, nightMode, autoLeisure, manualLeisure, diorama, volumes, trial:preview, ...progress } = state
   return JSON.stringify({ format: 'alone-v1', trial, progress })
 }
 
@@ -169,6 +169,7 @@ export function replacement(state, now, trial, imported) {
   const savedAt = fresh.sharedTime || fresh.paused ? now : Math.min(fresh.savedAt, now)
   const result = { ...fresh, savedAt, sound, motion, volumes }
   if (!imported) Object.assign(result, timeOptions({...state, paused:false}))
+  if (typeof state.parallax === 'boolean') result.parallax = state.parallax
   if (typeof state.lightning === 'boolean') result.lightning = state.lightning
   if (typeof state.nightMode === 'boolean') result.nightMode = state.nightMode
   if (typeof state.autoLeisure === 'boolean') result.autoLeisure = state.autoLeisure

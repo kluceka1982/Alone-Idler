@@ -1,7 +1,7 @@
 import { buildingPlot } from '../game/construction.js'
 import { tasks } from '../game/rules.js'
 import { coastLayout } from './anchors.js'
-import { wrap } from './wind.js'
+import { plantWind, wrap } from './wind.js'
 import { drawPierFront, drawShore, revealEdge } from './shore.js'
 import { drawCamp } from './campfire.js'
 import { disc, headlands, headlands4, landscape, nightSkyColours, star } from './coast.js'
@@ -59,7 +59,7 @@ function paintIsland(layout, frame, state, fine) {
   const walls = fine ? fineBuildings(layout,lit,state.plot,building,season) : terrain
   terrain.settle?.(frame)
   if (fine) walls.settle?.(frame)
-  terrain.trees.sway(frame.wind)
+  terrain.trees.sway(plantWind(frame))
   const shore = (fine ? weatherSurface : surface)(layout.width,layout.height)
   const scale = fine ? 4 : 1
   function layer({canvas,x=-layout.originX,y=-layout.originY},left=x) {

@@ -1,8 +1,9 @@
 import { sightings } from '../game/lantern.js'
+import { pennant } from './navigation.js'
 
 // The little silhouettes in the book are also the actual objects in the windows.
 const ink='#243247', light='#ffe2a1', sail='#fff3d4'
-function silhouette(c,key,t) {
+function silhouette(c,key,t,frame) {
   function stroke(col,w,...points) {
     c.beginPath()
     c.moveTo(points[0],points[1])
@@ -20,10 +21,11 @@ function silhouette(c,key,t) {
     for(let i=-2;i<=2;i++) bird(9*i,y+4*Math.abs(i)+Math.sin(i+t),i,col)
   }
   if(key==='whiteSail' || key==='threeMasts') {
-    shape(-21,-5,21,-5,14,0,-15,0)
+    if(key==='whiteSail') shape(-21,-5,21,-5,14,0,-15,0)
     for(const x of key==='whiteSail'?[0]:[-11,0,11]) {
       const h=x?-21:-27
-      line(x,-4,x,h,x+4,h+1,x,h+2)
+      const [dx,dy]=frame?pennant(frame,5,x):[4,0]
+      stroke(ink,1.4,x,-4,x,h,x+dx,h+1+dy,x,h+2)
       if(!x && key==='whiteSail') {
         stroke(sail,0,-2,-25,-14,-8,-2,-8)
         stroke(light,0,1,-22,14,-7,1,-7)
@@ -36,7 +38,12 @@ function silhouette(c,key,t) {
     shape(-18,-5,12,-5,9,0,-13,0)
     shape(-10,-5,-10,-9,3,-9,3,-4)
     stroke(ink,4,-3,-9,-3,-14)
-    for(let i=0;i<11;i++) stroke('#3a405362',4+i*.3,-4+3*i,-16-i*.8+Math.sin(i+t),1+3*i,-17-i*.8)
+    const drift=frame ? frame.crosswind*Math.min(3.2,frame.wind*8) : 3
+    for(let i=0;i<11;i++) {
+      const x=-3+drift*i+Math.sin(i*.7+t)
+      const y=-15-i*(1.55-.23*Math.abs(drift))
+      stroke('#3a405362',4+i*.3,x,y,x+drift,y-1)
+    }
   } else if(key==='wildGeese') flock(-24,ink)
   else if(key==='whaleBack') {
     shape(-28,0,-16,-6,-6,-8,3,-7,7,-11,9,-6,25,0)
@@ -49,7 +56,12 @@ function silhouette(c,key,t) {
     if(key==='paleSand') {
       stroke(light,0,-34,1,-11,-5,14,-5,34,1)
       for(let x=-14;x<14;x+=8) stroke(ink,2,x,-5,x+1,-8,x+4,-8)
-    } else flock(-19,sail)
+    } else {
+      for(let i=0;i<5;i++) {
+        const angle=t*.58+i*Math.PI*2/5
+        bird((20+i)*Math.cos(angle),-19+7*Math.sin(angle)+2*Math.sin(i+t),i,sail)
+      }
+    }
   } else if(key==='brokenOar') {
     stroke('#502f2c',4,-21,-1,18,-8)
     stroke('#467993',0,1,-9,20,-13,23,-6,5,-4)
@@ -66,11 +78,11 @@ function silhouette(c,key,t) {
   }
 }
 
-export function drawSight(c,key,x,y,k,t) {
+export function drawSight(c,key,x,y,k,t,frame) {
   c.save()
   c.translate(x,y)
   c.scale(k,k)
-  silhouette(c,key,t)
+  silhouette(c,key,t,frame)
   c.restore()
 }
 

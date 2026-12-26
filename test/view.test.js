@@ -7,6 +7,7 @@ import { constellations } from '../src/game/cliffs.js'
 import { bayLayout, oarPose } from '../src/art/bay.js'
 import { chartLayout } from '../src/art/chartroom.js'
 import { discoveryGlints, strand, west } from '../src/art/discoveries.js'
+import { shipping } from '../src/art/shipping.js'
 import { terraceDiscoveries } from '../src/art/terrace.js'
 import { calendar, DAY } from '../src/game/calendar.js'
 import { collectFind } from '../src/game/collections.js'
@@ -79,6 +80,46 @@ function coastSpots(state,date=calendar(state.elapsed),time=0,draw=()=>{}) {
   strand(pixels,world,{date,time},state,spots)
   return spots
 }
+
+test('the distant wake passes behind the cutter, the gate and the nearer buoys',()=>{
+  const view=viewport(390,844,1)
+  const world={...view,x:view.layout.centre,y:view.horizon}
+  const state={buoys:1,journal:{ruins:0}}
+  for(const fine of [false,true]) {
+    const marks=[]
+    const paint=color=>marks.push(color)
+    const ctx={save(){},restore(){},translate(){},scale(){}}
+    const p={ctx,rect:paint,poly:paint,oval:paint,line:paint,glow(){}}
+    if(fine) p.fine=p
+    shipping(p,world,{time:1,date:{drop:6},swell:0,fog:0},state,{passage:.2})
+    const wake=marks.indexOf('#b5e3eb'), cutter=marks.lastIndexOf('#c45f39')
+    const gate=marks.indexOf('#736d66'), buoy=marks.indexOf('#ba462d')
+    assert.ok(wake>=0 && wake<cutter && cutter<gate && gate<buoy)
+  }
+})
+
+test('the raft passes in front of the summer letter at low water, preserving its glint and target',()=>{
+  const view=viewport(483,284,1)
+  const world={...view,x:view.layout.centre,y:view.horizon}
+  const state={elapsed:40*DAY,provisions:1,journal:{bottle:0,post0:1,post2:1,post3:1,ruins:0}}
+  for(const fine of [false,true]) for(const drop of [0,6]) for(const time of [11,12.75]) {
+    const frame={date:{drop},time,swell:1,motion:true}
+    const spots=new Map(), marks=[]
+    const paint=color=>marks.push(color)
+    const p={ctx:{save(){},restore(){}},rect:paint,poly:paint,oval:paint,line:paint,glow(x,y,r,c){paint(c)}}
+    if(fine) p.fine=p
+    shipping(p,world,frame,state,{spots})
+    strand(p,world,frame,state,spots)
+    discoveryGlints(p,spots,frame)
+    const raft=marks.indexOf('#d85a36')
+    assert.ok(raft>=0)
+    for(const color of ['#bd5247','#ffd072b0']) {
+      assert.equal(marks.filter(c=>c===color).length,1)
+      assert.equal(marks.indexOf(color)<raft,drop===6)
+    }
+    assert.equal(spots.get('post1').y,world.horizon+70+Math.round(Math.sin(time*2+1)))
+  }
+})
 
 function beforeStep(key,elapsed) {
   // Isolate the story from seasonal letters and constellations.

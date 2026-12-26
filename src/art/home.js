@@ -186,10 +186,10 @@ export function basket(p,front) {
   }
 }
 
-export function sling(p,occupied,t,width=50) {
+export function sling(p,occupied,t,width=50,sitUp=0) {
   const {line,poly,oval,rect}=p
   const span=width/2
-  const swing=Math.sin(t*1.35)
+  const swing=Math.sin(t*1.35)*(1-sitUp)
   const sag=(occupied?8:5)+swing
   for(const d of [-1,1]) {
     line(ink,d*span,-12,d*17,-5,2)
@@ -199,8 +199,17 @@ export function sling(p,occupied,t,width=50) {
   poly(ink,-18,-6,0,sag-6,18,-6,14,sag-1,0,sag+2,-14,sag-1)
   if(occupied) {
     const y=sag-13
+    p.ctx.save()
+    p.ctx.translate(4,y+4)
+    p.ctx.rotate(1.05*sitUp)
+    p.ctx.translate(-4,-y-4)
     line(ink,-9,y,5,y+5,6)
     line('#bd6925',-9,y,5,y+4,4)
+    if(p.fine) p.fine.line('#ffbb65',-4,y+2,2,y+4,.75)
+    // Keep his eyes level as his shoulders come up from the canvas.
+    p.ctx.translate(-10,y-2)
+    p.ctx.rotate(-.97*sitUp)
+    p.ctx.translate(10,2-y)
     oval(ink,-10,y-2,4,5)
     oval('#eeae70',-8,y-2,3,3)
     rect(ink,-8,y-3,3)
@@ -213,10 +222,16 @@ export function sling(p,occupied,t,width=50) {
       p.fine.line('#bd884c',-12,y-5,-6,y-5,.5)
       p.fine.line('#ffe1a0',-8,y-4,-6,y-4,.5)
       p.fine.line('#967869',-10,y,-7,y+3,.75)
-      p.fine.line('#ffbb65',-4,y+2,2,y+4,.75)
     }
-    line('#30394b',3,y+4,12,y+1,4)
-    line(ink,12,y+1,16,y-2,3)
+    p.ctx.restore()
+    if(sitUp>0) {
+      const shoulder=-7+8*sitUp
+      line(ink,shoulder,y+1-8*sitUp,6,y+4,3)
+      line('#e59b3e',shoulder,y+1-8*sitUp,6,y+4,2)
+      oval('#eeae70',7,y+4,1.5)
+    }
+    line('#30394b',3,y+4,12-9*sitUp,y+1+8*sitUp,4)
+    line(ink,12-9*sitUp,y+1+8*sitUp,16-12*sitUp,y-2+13*sitUp,3)
   }
   for(let x=-17;x<=17;x++) {
     const y=sag-4-(sag+1)*(x/17)**2
@@ -229,6 +244,10 @@ export function sling(p,occupied,t,width=50) {
     }
   }
   if(occupied) {
+    if(sitUp>.5) {
+      line('#30394b',3,sag-5,2,sag+3,4)
+      line(ink,2,sag+3,5,sag+4,3)
+    }
     line('#2b3546',5,sag-6,8,sag+3,4)
     line(ink,8,sag+3,12+swing,sag+4,3)
     line('#a87449',9,sag+3,13+swing,sag+4)

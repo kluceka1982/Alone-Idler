@@ -1,6 +1,8 @@
 import { islandSounds } from './ambience.js'
-import { playPhrase, songFor } from './music.js'
+import { musicBalance, playPhrase, songFor } from './music.js'
 import { roomPose } from './art/roomKeeper.js'
+import { calendar, tideDrop } from './game/calendar.js'
+import { weatherAt } from './game/weather.js'
 import { harmonicaPeriod } from './game/leisure.js'
 
 const harmonicaNotes=[[1.5,62,.85],[2.5,66,.72],[3.3,69,1.3],[5,66,.65],[5.8,64,1.15]]
@@ -19,15 +21,23 @@ export function roomSounds({rain,wind,drips=0,storm=0,thunderstorm=0}) {
   }
 }
 
+// Follow the continuous waterline behind the rounded steps of the tide gauge.
+export function tideSounds(hours,surf) {
+  const high=1-tideDrop(hours)/6
+  return {pilings:high*(.11+.13*surf), pools:(1-high)*(.1+.06*surf)}
+}
+
 export function createAudio() {
   let context, output, loop, outside, room, coast, background, musicLevel
   const buses = {}
-  let song = songFor({season:0,night:false}), track, accompaniment, lastReed
+  let song = songFor({season:0,night:false}), track, backing, score, shade, duck
+  let balance=musicBalance({}), musicQuiet=0, lastReed, blockedPhrase
   let record=false
   const voices = new Set()
-  let sea, breeze, shower, noise, lastCue, muteTimer
+  let sea, pilings, pools, breeze, shower, noise, lastCue, muteTimer
   let sounds, hearth, stove, kettle, purr, glass, spatter, nextGull, nextCreak, nextShutter
   let whistle, roof, wood, water, eaves, lastThunder, nextGale, nextHorn
+  let bellAt=-Infinity
   let birds, crickets, rustle, howl, campfire, page
   let gears, loadingGears=false
   let lastFrame, lastRoom, lastSeat, turning
@@ -64,8 +74,14 @@ export function createAudio() {
       gain.connect(name==='music'?musicLevel:output)
       buses[name]=gain
     }
-    accompaniment=context.createGain()
-    accompaniment.connect(buses.music)
+    // Both parts of a piece pass through the weather mix. The harmonica
+    // uses the same user control but can still come forward over the score.
+    duck=context.createGain()
+    score=context.createGain()
+    shade=context.createBiquadFilter()
+    shade.type='highshelf'
+    shade.frequency.value=650
+    duck.connect(shade).connect(score).connect(buses.music)
     background=context.createGain()
     background.connect(buses.environment)
     outside=context.createBiquadFilter()
@@ -97,6 +113,8 @@ export function createAudio() {
     stove=noiseBand('lowpass',2400,hearth,fire)
     campfire=noiseBand('lowpass',2900,outside,fire)
     sounds=islandSounds(context)
+    pilings=noiseBand('lowpass',1550,outside,sounds.pilings)
+    pools=noiseBand('highpass',510,outside,sounds.pools)
     birds=noiseBand('highpass',1150,outside,sounds.birds)
     crickets=noiseBand('bandpass',4200,outside,sounds.crickets)
     rustle=noiseBand('lowpass',3900,outside,sounds.rustle)
@@ -153,14 +171,19 @@ export function createAudio() {
     source.stop(now+0.3)
   }
 
-  function playSample(buffer,bus) {
+  function playSample(buffer,bus,at=context.currentTime,volume=1) {
     const source=context.createBufferSource()
     source.buffer=buffer
     source.playbackRate.value=0.88+Math.random()*0.24
-    source.connect(bus)
+    if(volume===1) source.connect(bus)
+    else {
+      const gain=context.createGain()
+      gain.gain.value=volume
+      source.connect(gain).connect(bus)
+    }
     voices.add(source)
     source.onended=()=>voices.delete(source)
-    source.start()
+    source.start(at)
     return source
   }
 
@@ -173,15 +196,20 @@ export function createAudio() {
     const continuous=elapsed>=lastFrame && elapsed-lastFrame<1000 && lastRoom===here
     // Sample one note on the live island clock. Pauses, missed frames and
     // a visit indoors must never queue a phrase for the return to the cliff.
-    const age=pose.action==='harmonica'?(elapsed-pose.since)/1000:-1
-    const phase=age%harmonicaPeriod
-    const playing=phase>=0 && phase<7.5 && !inside && !sleeping
-    fade(accompaniment.gain,playing?.12:1,.35)
+    const age=pose.action==='harmonica'?elapsed-pose.since:-1
+    const offset=age%(harmonicaPeriod*1000)
+    const phase=offset/1000
+    const phraseStart=elapsed-offset
+    // Leisure keeps the keeper outside briefly on the way home. Let a
+    // sounding reed decay, but never resume partway through a missed phrase.
+    if(age>=0 && pose.badWeather!=null) blockedPhrase=phraseStart
+    const playing=phase>=0 && phase<7.5 && !inside && !sleeping && phraseStart!==blockedPhrase
+    fade(duck.gain,playing?.12:1,.35)
     if(playing) {
       const reed=harmonicaNotes.find(([start])=>phase>=start && phase-start<.25)
       if(reed) {
         const [start,pitch,duration]=reed
-        const at=pose.since+(Math.floor(age/harmonicaPeriod)*harmonicaPeriod+start)*1000
+        const at=phraseStart+start*1000
         if(lastReed!==at) {
           lastReed=at
           note(pitch,context.currentTime,duration,.064,.11,'triangle',buses.music)
@@ -207,15 +235,40 @@ export function createAudio() {
 
   // The scene paints faster than the island clock. Leave existing audio
   // ramps running while their target is unchanged, including silent seasons.
-  const targets=new Map()
+  const targets=new WeakMap()
   function fade(param,value,seconds) {
     if(targets.get(param)===value) return
     targets.set(param,value)
     param.setTargetAtTime(value,context.currentTime,seconds)
   }
 
-  function ambience(frame,pose,inside,catAction,bedroom=false,lantern=false) {
-    if(!loop || held) return
+  // The same strike starts the sound and the swing, including a manual
+  // pull or a ship's signal. Keep the movement when audio is switched off.
+  function ring(kind,elapsed,delay=0) {
+    bellAt=elapsed+delay*1000
+    if(loop) {
+      playSample(sounds[kind],outside,context.currentTime+delay).playbackRate.value=1
+      nextHorn=context.currentTime+delay+72
+    }
+  }
+
+  function arrival({fogCutter,fogRaft},elapsed) {
+    if(held || sleeping || (!fogCutter && !fogRaft)) return
+    const delay=fogCutter?1.12:0
+    if(loop && fogCutter) playSample(sounds.mast,outside).playbackRate.value=1
+    ring('fogBell',elapsed,delay)
+    if(loop && fogRaft) playSample(sounds.raftWhistle,outside,context.currentTime+delay+1.35)
+  }
+
+  function ambience(frame,pose,here,catAction) {
+    if(held) return
+    if(!loop) {
+      if(!sleeping && frame.fogBell && frame.fog>=.65 && frame.elapsed>=bellAt+72000)
+        ring(frame.fogBell,frame.elapsed)
+      return
+    }
+    const bedroom=here==='bedroom',lantern=here==='lantern',charts=here==='chartroom'
+    const inside=bedroom || lantern || charts || here==='study'
     if(lantern && !loadingGears) {
       loadingGears=true
       fetch(new URL('./art/clockwork.mp3',import.meta.url)).then(r=>r.arrayBuffer())
@@ -234,19 +287,18 @@ export function createAudio() {
     const levels=sleeping ? null : roomSounds(frame)
     const study=inside && !sleeping && !bedroom ? 1-0.8*levels.lull : 0
     const cat=catAction==='sleep'?0.21:catAction==='wash'?0.1:0
-    const fireLevel=bedroom ? (sleeping?0.09:0.14) : 0.34*study
+    const fireLevel=bedroom ? (sleeping?0.09:0.14) : (charts ? .065 : .34)*study
     const catLevel=bedroom ? (sleeping?0.04:catAction==='sleep'?.065:0) : cat*study
-    fade(stove.frequency,bedroom?1350:2400,0.35)
+    fade(stove.frequency,charts?720:bedroom?1350:2400,0.35)
     fade(purr.frequency,bedroom?360:580,0.35)
     fade(stove.gain,lantern?(frame.light.power ? .08 : 0):fireLevel,0.35)
-    fade(kettle.gain,lantern || bedroom?0:0.11,0.2)
+    fade(kettle.gain,charts ? .018 : here==='study' ? .11 : 0,0.2)
     fade(purr.gain,catLevel,catAction==='startle'?0.06:0.4)
     fade(nightSea.gain,sleeping ? 0.058+0.018*Math.sin(context.currentTime*0.48) : 0,0.7)
     if (sleeping) {
       if (!mutedCoast) {
         ramp(background.gain,0,1.3)
         ramp(hearth.gain,1,1.3)
-        ramp(musicLevel.gain,1,1.3)
         mutedCoast=true
       }
       fade(eaves.gain,0,0.5)
@@ -256,14 +308,15 @@ export function createAudio() {
     const now=context.currentTime
     const hush=seasonal?.hush??0
     if(mutedCoast || calm!==stillness) {
-      for(const bus of [background,hearth,musicLevel]) ramp(bus.gain,1-stillness,mutedCoast ? 1.3 : 0.12)
+      for(const bus of [background,hearth]) ramp(bus.gain,1-stillness,mutedCoast ? 1.3 : 0.12)
       mutedCoast=false
       calm=stillness
     }
     fade(outside.frequency,bedroom?390:inside?660:18000*(1-hush)**3,0.21)
     const quiet=Math.max(0.91*levels.lull,hush)
     fade(coast.gain,(bedroom?.18:inside?.28:1)*(1-quiet),0.22)
-    fade(campfire.gain,frame.fire && !inside ? 0.32 : 0,0.16)
+    const crackle=here==='coast' ? .32 : here==='bay' ? .045 : here==='cliffs' ? .018 : 0
+    fade(campfire.gain,frame.fire?crackle:0,0.16)
     fade(birds.gain,(seasonal?.birds??0)*0.041,0.8)
     fade(crickets.gain,(seasonal?.crickets??0)*0.047,1.3)
     fade(rustle.gain,(seasonal?.rustle??0)*0.15,0.3)
@@ -275,6 +328,12 @@ export function createAudio() {
     fade(spatter.frequency,1900+1600*wind,0.2)
     fade(sea.gain,(0.09+0.32*surf)*(1-0.32*fog),0.22)
     fade(sea.frequency,550+1450*surf-210*fog,0.12)
+    if(frame.date) {
+      const tide=tideSounds(frame.date.hours,surf)
+      const distance=(here==='cliffs' || lantern) ? .35 : 1
+      fade(pilings.gain,tide.pilings*distance,.75)
+      fade(pools.gain,tide.pools*distance,.75)
+    }
     fade(breeze.gain,0.04+wind*0.28,0.22)
     fade(breeze.frequency,160+wind*350,0.17)
     fade(shower.gain,rain*(inside?0.035:0.067),0.25)
@@ -284,39 +343,42 @@ export function createAudio() {
     fade(water.gain,rain*0.15,0.25)
     const melt=(frame.snowCover??0)*(1-snow)*sky.daylight*(1-(frame.frost??0))
     fade(eaves.gain,Math.max(drips*(.31-.22*rain),.13*melt)*(inside?.55:1),.45)
-    fade(whistle.gain,Math.max(0,wind-0.58)*0.46+storm*0.09,0.35)
+    fade(whistle.gain,Math.max(0,wind-0.58)*0.46+levels.gale*0.09,0.35)
     fade(whistle.frequency,280+wind*245,0.28)
     if(thunder!=null && thunder!==lastThunder) {
       playSample(sounds.thunder,outside)
       lastThunder=thunder
     }
-    if(storm>0.6 && now>=nextGale) {
+    if(levels.gale>0.6 && now>=nextGale) {
       playSample(Math.random()<0.5?sounds.rope:sounds.posts,outside)
       nextGale=now+5+Math.random()*9
     }
-    if(inside && storm>0.65 && wind>0.58 && levels.lull<0.1 && now>=nextShutter) {
+    if(inside && levels.gale>0.65 && wind>0.58 && levels.lull<0.1 && now>=nextShutter) {
       playSample(sounds.shutter,room)
       nextShutter=now+14+Math.random()*21
     }
     const horn=fog>=(frame.fogBell ? .65 : .9) && now>=nextHorn
     if(horn) {
-      if(frame.fogBell) playSample(sounds[frame.fogBell],outside).playbackRate.value=1
+      if(frame.fogBell) ring(frame.fogBell,frame.elapsed)
       else playSample(sounds.horn,outside)
       nextHorn=now+72+Math.random()*74
     }
     // Audio time keeps running with reduced motion. Changing views doesn't
     // restart the wait or leave a queue of calls to replay after a pause.
     if(now>=nextGull) {
-      if(!hush && sky.daylight>0.1 && rain<0.7 && !snow && wind<0.65 && fog<0.7 && storm+thunderstorm<0.25) playSample(sounds.gull,outside)
-      nextGull=now+18+Math.random()*34
+      const winter=frame.date?.season===3
+      if(sky.daylight>0.1 && rain<0.7 && !snow && wind<0.65 && fog<0.7 && storm+thunderstorm<0.25)
+        playSample(sounds.gull,outside,now,winter ? .55 : 1)
+      nextGull=now+(18+Math.random()*34)*(winter?1.8:1)
     }
     if(now>=nextCreak && levels.lull<0.25 && (wind>0.45 || surf>0.4 || now-nextCreak>5)) {
       playSample(inside?sounds.timber:sounds.pier,inside?room:outside)
       nextCreak=now+(10+Math.random()*21)/(1+(inside?levels.gale:0))
     }
     let cue=null
-    if(pose.task==='fish' && pose.phase>=0.16 && pose.phase<0.24) cue='cast'
-    if(pose.task==='fish' && pose.phase>=0.8 && pose.phase<0.88) cue='reel'
+    const fishing=pose.task==='fish'?pose.phase:here==='bay'?pose.boatPhase:undefined
+    if(fishing>=0.16 && fishing<0.24) cue='cast'
+    if(fishing>=0.8 && fishing<0.88) cue='reel'
     if(pose.impact) cue='wood'
     if(cue && cue!==lastCue) {
       if(cue==='wood') note(45,now,0.21,0.085,0.006,'triangle',outside)
@@ -326,7 +388,7 @@ export function createAudio() {
     return horn
   }
 
-  function note(midi, start, duration, level, attack, type = 'sine',bus=track) {
+  function note(midi, start, duration, level, attack, type = 'sine',bus) {
     const tone = context.createOscillator()
     const envelope = context.createGain()
     tone.type = type
@@ -347,8 +409,9 @@ export function createAudio() {
   }
   function music(index = 0) {
     const now = context.currentTime
-    const {next,seconds} = playPhrase(song,index,(pitch,offset,...voice) =>
-      note(pitch,now+offset,...voice))
+    const voice=bus=>(pitch,offset,duration,level,attack,type)=>
+      note(pitch,now+offset,duration,level,attack,type,bus)
+    const {next,seconds} = playPhrase(song,index,voice(track),voice(backing))
     // Leave 24–48 seconds for the island alone after the last note fades.
     const rest = next===0 && !record ? 24+Math.random()*24 : 0
     nextPhrase = next
@@ -356,34 +419,52 @@ export function createAudio() {
     schedulePhrase()
   }
 
-  function startTrack() {
+  function startTrack(transition=.35) {
     const nextTrack = context.createGain()
     if (loop) {
       clearTimeout(loop)
       // Fade even the notes already scheduled for later in the old phrase.
       const now = context.currentTime
-      track.gain.setTargetAtTime(0,now,0.35)
+      track.gain.setTargetAtTime(0,now,transition)
       nextTrack.gain.setValueAtTime(0,now)
-      nextTrack.gain.setTargetAtTime(1,now,0.35)
+      nextTrack.gain.setTargetAtTime(1,now,transition)
     }
     track = nextTrack
+    backing=context.createGain()
+    backing.gain.value=balance.backing
+    backing.connect(track)
     if(record) {
       const horn=context.createBiquadFilter()
       horn.type='bandpass'
       horn.frequency.value=960
       horn.Q.value=.55
       track.connect(horn)
-      horn.connect(accompaniment)
-    } else track.connect(accompaniment)
+      horn.connect(duck)
+    } else track.connect(duck)
     music()
   }
 
-  function setMusic(date,asleep=false) {
+  function setMusic(date,asleep=false,weather={}) {
+    const sleepChanged=sleeping!==asleep
     sleeping=asleep
+    balance=musicBalance(date,weather,sleeping)
+    const quiet=sleeping ? 0 : weather.stillness??0
+    if(loop) {
+      if(musicQuiet!==quiet) ramp(musicLevel.gain,1-quiet,sleepChanged ? 1.3 : .12)
+      fade(score.gain,balance.level,.8)
+      fade(shade.gain,balance.treble,.8)
+      fade(backing.gain,balance.backing,1.5)
+    }
+    musicQuiet=quiet
     const current = songFor(date,sleeping)
     if (song===current) return
     song = current
-    if (loop) startTrack()
+    if (loop) startTrack(sleepChanged ? .35 : 1.4)
+  }
+
+  // The start screen has a saved clock but no running scene or ambience.
+  function syncMusic({elapsed,sleepSince}) {
+    setMusic(calendar(elapsed),sleepSince!=null,weatherAt(elapsed))
   }
 
   // Web Audio freezes its own clock, but the phrase timer uses wall time.
@@ -418,6 +499,11 @@ export function createAudio() {
     if (loop) return
     if (!output) buildMix()
     setLevels(levels)
+    for(const [param,value] of [[score.gain,balance.level],[shade.gain,balance.treble],[musicLevel.gain,1-musicQuiet]]) {
+      param.cancelScheduledValues(context.currentTime)
+      param.setValueAtTime(value,context.currentTime)
+      targets.set(param,value)
+    }
     output.gain.setTargetAtTime(0.45,context.currentTime,0.06)
     nextGull=context.currentTime+4+Math.random()*5
     nextCreak=context.currentTime+9+Math.random()*6
@@ -431,13 +517,25 @@ export function createAudio() {
     }
   }
 
-  function effect(kind) {
+  function effect(kind,elapsed=lastFrame) {
+    if(kind==='fogBell' || kind==='answer') {
+      if(held || sleeping) return false
+      ring(kind,elapsed)
+      return !!loop
+    }
     // Automatic task rewards can arrive in the middle of the quiet spell.
     if (!loop || held || (kind==='collect' && (calm>0 || sleeping)) || (sleeping && kind==='bell')) return false
-    if(kind==='fogBell' || kind==='answer') {
+    if(kind==='wildGeese' || kind==='circlingGulls') {
       if(sleeping) return false
-      playSample(sounds[kind],outside).playbackRate.value=1
-      nextHorn=context.currentTime+72
+      // The open lookout sits above the low-pass filter of the cottage.
+      if(kind==='wildGeese') playSample(sounds.wildGeese,background)
+      else {
+        const now=context.currentTime
+        playSample(sounds.gull,background,now,1.35)
+        playSample(sounds.gull,background,now+1.23,.86)
+        playSample(sounds.gull,background,now+2.72,.52)
+        nextGull=now+18+Math.random()*34
+      }
       return true
     }
     if(kind==='gull') {
@@ -453,5 +551,6 @@ export function createAudio() {
     pitches.forEach((pitch,i) => note(pitch,context.currentTime+i*0.12,1.1,0.065,0.025,'triangle',buses.feedback))
   }
 
-  return { enable, effect, ambience, setLevels, setMusic, hold }
+  return { enable, effect, ambience, arrival, setLevels, setMusic, syncMusic, hold,
+    bellAge:elapsed=>(elapsed-bellAt)/1000 }
 }

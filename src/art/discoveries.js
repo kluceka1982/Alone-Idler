@@ -1,27 +1,35 @@
 import { readyStep, patterns } from '../game/chapters.js'
 import { completePage, constellations, pendingFinds } from '../game/collections.js'
 import { archX } from './anchors.js'
+import { calendar } from '../game/calendar.js'
+import { blossom, flowers } from './garden.js'
 
 const ink = '#152235'
 
 // Reflect the light off the rim, leaving the colour of the shell visible.
-export function discoveryGlints(p,spots,{time,motion}) {
+export function discoveryGlints(p,spots,{time,motion},behindRaft=false) {
   if(!spots.size) return
   const {ctx,rect,glow}=p
   ctx.save()
   for(const [key,spot] of spots) {
+    if(!!spot.behindRaft!==behindRaft) continue
     const {x,y,shell,glintX=x-4,glintY=y-4}=spot
     // Keep neighbouring finds out of sync without following camera movement.
     const phase=time*2.2+key.charCodeAt(0)*2.4+key.charCodeAt(1)*.4
     const pulse=motion ? (.5+.5*Math.cos(phase))**3 : .65
     ctx.globalAlpha=1
-    // Keep out-of-season flowers and resting bees visible too.
-    spot.blooms?.forEach(({season,x:a})=>{
-      rect('#284b36',a,y,1,6)
-      for(const [u,v] of [[-2,0],[2,0],[0,-2],[0,2]]) {
-        p.oval(['#ffdc62','#ff8790','#bb9cf5','#fff5dc'][season],a+u,y+v,1.5)
-      }
-      rect('#b96323',a,y)
+    // The glint marks a live bloom. Missed windows leave a specimen
+    // on blotting paper, blue for the pale winter rose.
+    spot.blooms?.forEach(({season,x:a,pressed})=>{
+      if(!pressed) return
+      rect(ink,a-4,y-3,9,11)
+      rect(season===3?'#718dad':'#f1d499',a-3,y-2,7,9)
+      rect('#a87c50',a-3,y+6,7)
+      p.line('#716832',a-1,y+1,a+2,y+5)
+      p.line('#848046',a+1,y+4,a-2,y+3)
+      p.oval('#80532e',a-1,y+1,2)
+      for(const [u,v] of [[-1,0],[1,0],[0,-1],[0,1]]) p.oval(flowers[season],a-1+u,y+1+v,1)
+      rect('#b96323',a-1,y+1)
     })
     spot.visits?.forEach(({x:a,y:b})=>{
       rect(ink,a-2,b,5,3)
@@ -157,7 +165,31 @@ function drawStars(p,stars,x,y) {
   }
 }
 
-export function strand(p, world, {date, time}, state, spots) {
+export function floatingPost(p,world,{time},state,spots,raftWaterline) {
+  const {rect}=p, grid=p.fine??p
+  const x=world.x+world.layout.end, y=world.y+world.layout.waterline
+  // Keep the letters clear of the stones, even with four seasons outstanding.
+  const columns=x>=134?4:2
+  for(const post of pendingFinds(state,'post')) {
+    if(spots?.has(post.key)) continue
+    const i=post.season
+    const left=x-16-(i%columns)*(columns===4?33:25)
+    // Compare depths from the horizon before camera movement and wave animation.
+    const offset=20+(i%2)*4+Math.floor(i/columns)*24
+    if(raftWaterline!==undefined && world.layout.waterline-offset>raftWaterline) continue
+    const top=y-offset+Math.round(Math.sin(time*2+i))
+    bottle(p,left,top,spots,post.key,post.name)
+    if(raftWaterline!==undefined) spots.get(post.key).behindRaft=true
+    rect(['#e4ad55','#bd5247','#997ab1','#76aacf'][post.season],left-4,top-13,9,2)
+    if(p.fine) {
+      rect('#ffecb6',left-3.75,top-13,7.25,.5)
+      grid.poly('#b04d39',left+3,top-12,left+7,top-10,left+5,top-10,left+6,top-8)
+    }
+  }
+}
+
+export function strand(p, world, frame, state, spots) {
+  const {date,time}=frame
   const j = state.journal ?? {}
   const {rect, oval, line} = p
   const grid=p.fine??p
@@ -165,25 +197,11 @@ export function strand(p, world, {date, time}, state, spots) {
   if (readyStep(state,'bottle')) {
     bottle(p,x-10,y+Math.round(Math.sin(time*2)),spots,'bottle')
   }
-  const posts=pendingFinds(state,'post')
+  floatingPost(p,world,frame,state,spots)
   const white=readyStep(state,'shell')
   const stairs=readyStep(state,j.steps===undefined?'steps':'rubbing')
   const exposed=j.steps!==undefined && (date.tide===2 || stairs)
   const shells=[...pendingFinds(state,'rare'),...pendingFinds(state,'beach')]
-  // Keep the letters clear of the stones, even with four seasons outstanding.
-  const columns=x>=134?4:2
-  for(const post of posts) {
-    const i=post.season
-    const left=x-16-(i%columns)*(columns===4?33:25)
-    const top=y-20-(i%2)*4
-      -Math.floor(i/columns)*24+Math.round(Math.sin(time*2+i))
-    bottle(p,left,top,spots,post.key,post.name)
-    rect(['#e4ad55','#bd5247','#997ab1','#76aacf'][post.season],left-4,top-13,9,2)
-    if(p.fine) {
-      rect('#ffecb6',left-3.75,top-13,7.25,.5)
-      grid.poly('#b04d39',left+3,top-12,left+7,top-10,left+5,top-10,left+6,top-8)
-    }
-  }
   const rock=26
   if(date.tide===2 || white || stairs) for (const [dx,dy,r] of [[-13,5,11],[-26,9,6],[rock,9,10]]) {
     if(p.fine) {
@@ -321,11 +339,11 @@ export function keepsakes(p, {right,desk,chart,scope,pane}, j) {
   if (j.herb !== undefined) {
     line('#405233',x+12,y+23,x+7,y+9,2)
     line('#616436',x+10,y+17,x+16,y+12,2)
-    for (const [a,b] of [[0,2],[2,0],[0,-2],[-2,0]]) oval('#8e3542',x+7+a,y+8+b,2)
-    rect('#ffcc68',x+6,y+7,3,3)
+    const season=calendar(j.herb).season
+    oval(['#915c28','#8e3542','#624375','#54728a'][season],x+7,y+8,4)
+    blossom(p,x+7,y+8,season)
     if(p.density===4) {
       line('#c09240',x+8,y+10,x+12,y+23,.5)
-      for(let i=0;i<8;i++) oval('#d7665d',x+7+2.5*Math.cos(i*.785),y+8+2.5*Math.sin(i*.785),.75)
       oval('#ffe8a6',x+7,y+8,.75)
     }
   }

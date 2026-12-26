@@ -2,9 +2,11 @@ import { boards, outbuilding, phase, post, storeCrates, surveySite } from './con
 import { DAY } from '../game/calendar.js'
 import { readyStep } from '../game/chapters.js'
 import { pendingFinds } from '../game/collections.js'
+import { flowers } from './garden.js'
+import { plantWind } from './wind.js'
+import { winterDepth } from './winter.js'
 
 const ink='#191b28', wood='#96512f', sun='#e9aa5a', cream='#ffe09a'
-const flowers=['#ffdc62','#ff8790','#bb9cf5','#f1f8ff']
 
 function platform(p,x,y,w) {
   p.rect(ink,x,y,w,4)
@@ -69,7 +71,7 @@ function hive(p,x,y,n,snow) {
   }
 }
 
-function plants(p,x,y,n,season,sway=0,watered=true) {
+function plants(p,x,y,n,season,sway=0,watered=true,{cover=0,rime=0}={}) {
   if(n===1) return boards(p,x-9,y,13)
   p.rect(ink,x-12,y-4,25,5)
   p.rect(wood,x-11,y-3,23,3)
@@ -77,25 +79,36 @@ function plants(p,x,y,n,season,sway=0,watered=true) {
   if(n>=3) for(const a of [x-10,x+10]) post(p,a,y,6)
   if(n<4) return
   for(let i=-8;i<=8;i+=4) {
-    const b=y-(n===4?6:9+Math.abs(i)%3),tip=x+i+sway
+    const b=y-(n===4?6:9+Math.abs(i)%3)+Math.round(cover),tip=x+i+sway
     p.line('#324630',x+i,y-4,tip,b)
     for(const d of [-1,1]) {
       p.line('#213b2d',x+i,y-5,tip+d*3,b+1,2)
       p.line(i<0?'#62a482':'#9da948',x+i,y-6,tip+d*3,b+1)
       if(p.fine) p.fine.line('#def28d',x+i,y-5,tip+d*2,b+1,.5)
+      if(rime || cover) {
+        p.ctx.globalAlpha=Math.max(rime,.85*cover)
+        p.line('#d5eef6',tip+d*3,b+1,tip+d*2,b+2,p.fine?.5:1)
+        p.ctx.globalAlpha=1
+      }
     }
     if(n===5 && (watered || i%8===0)) p.oval(season===3?'#e6f4ff':i<0?'#cdacf8':'#fff3b7',tip,b,1)
   }
+  if(cover) {
+    p.ctx.globalAlpha=cover
+    p.rect('#a6c4df',x-11,y-5,23,2)
+    p.rect('#edfaff',x-10,y-5-Math.round(cover),20,1+Math.round(cover))
+    p.ctx.globalAlpha=1
+  }
 }
 
-function wall(p,x,y,n,season,width) {
+function wall(p,x,y,n,season,width,{cover=0,rime=0}={}) {
   const count=Math.ceil(width*n/5)
   for(let j=0;j<(n<3?1:2);j++) {
     for(let i=0;i<count;i+=8) {
       const a=x+i+3*j,b=y-4*j
       p.rect(ink,a,b,8,5)
       p.rect(['#655c56','#626e73','#726959'][(i/8+j)%3],a+1,b,7,4)
-      p.rect(season===3 && j?'#e1eff0':'#b0a797',a+1,b,6,1)
+      p.rect('#b0a797',a+1,b,6,1)
       if(p.fine) {
         p.fine.rect('#403f44',a+1,b+3,6,.75)
         p.fine.rect('#e3d2a3',a+1,b,3,.5)
@@ -108,6 +121,13 @@ function wall(p,x,y,n,season,width) {
           p.oval(flowers[season],a+4+d*2,b-4,1)
           p.rect(cream,a+4+d*2,b-4,1,1)
         }
+      }
+      if(j===(n<3?0:1) && (cover || rime)) {
+        p.ctx.globalAlpha=Math.max(cover,rime*.7)
+        p.rect('#d3eaf1',a,b,8)
+        p.ctx.globalAlpha=cover
+        p.rect('#f3fcff',a+1,b-1,6)
+        p.ctx.globalAlpha=1
       }
     }
   }
@@ -171,7 +191,7 @@ export function netShed(p,x,y,n,c) {
 }
 
 function bees(p,x,y,garden,c) {
-  if(c.rain || c.date.season>1 || c.date.hours<7 || c.date.hours>=19) return
+  if(!c.wildlife.bees) return
   for(let i=0;i<(c.date.season?4:2);i++) {
     const t=c.time*(.64+i*.07)+i*1.6
     const u=.5-.5*Math.cos(t)
@@ -200,8 +220,8 @@ export function terraceDiscoveries(s,layout,{x,y,date},spots) {
   if(!s.plot) return
   const {garden}=layout
   // The target is shared, but each season keeps its own flower or bee.
-  const blooms=pendingFinds(s,'bloom').map(({key,season})=>({
-    key,season,x:x+garden.x+(season-1.5)*10,
+  const blooms=pendingFinds(s,'bloom').map(({key,season,matches})=>({
+    key,season,pressed:!matches(date),x:x+garden.x+(season-1.5)*10,
   }))
   const flower=readyStep(s,'herb') ?? blooms.find(f=>f.season===date.season) ?? blooms[0]
   if(flower) spots.set(flower.key,{
@@ -250,11 +270,12 @@ export function drawTerrace(p,s,layout,c) {
     p.rect('#564636',left,42,width)
   }
   if(stage('hive')) hive(p,box,41,stage('hive'),c.snowCover>.12)
+  const depth=c.date.season===3 ? winterDepth(c) : {cover:0,rime:0}
   if(stage('herbs')) {
-    const sway=stage('wall')===5 ? 0 : Math.round(3*c.wind*Math.sin(c.time*2))
-    plants(p,box+22,41,stage('herbs'),c.date.season,sway,s.watered && s.elapsed-s.watered<DAY)
+    const sway=stage('wall')===5 ? 0 : 3*plantWind(c)*(1-.5*depth.cover)
+    plants(p,box+22,41,stage('herbs'),c.date.season,sway,s.watered && s.elapsed-s.watered<DAY,depth)
   }
-  if(stage('wall')) wall(p,box-9,45,stage('wall'),c.date.season,layout.compact?40:48)
+  if(stage('wall')) wall(p,box-9,45,stage('wall'),c.date.season,layout.compact?40:48,depth)
   if(stage('smokehouse')) {
     p.ctx.save()
     if(layout.compact) p.ctx.scale(.82,1)

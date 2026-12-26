@@ -10,7 +10,7 @@ import { windView, wrap } from './wind.js'
 
 export function lanternWindows(c,f,{w,top}) {
   const {path,oval}=brushes(c)
-  const {time:t,sky,rain,snow,frost,storm}=f
+  const {time:t,rain,snow,frost,storm}=f
   if(rain || snow) for(const [index,{direction,skyLeft,skyRight}] of panes.entries()) {
     const rand=random(721+index)
     const width=w*(skyRight-skyLeft)
@@ -39,7 +39,7 @@ export function lanternWindows(c,f,{w,top}) {
     }
     c.restore()
   }
-  return sky.daylight>0 && gullFlight(f.elapsed)!==null
+  return f.wildlife.gulls>0 && gullFlight(f.elapsed)!==null
 }
 
 // A pair of blocks carry the line for the storm shutters along the end posts.

@@ -1,3 +1,5 @@
+import { daylightAt, tideDrop } from './game/calendar.js'
+
 // Each phrase pairs the accompaniment pitches with [beat, MIDI pitch] for
 // the melody. Each piece sets its own beat length in seconds.
 const spring = {
@@ -184,21 +186,36 @@ const lullaby = {
   },
 }
 
-export function songFor({season,night},sleeping=false) {
+export function songFor({season,night,hours,extension},sleeping=false) {
   if (sleeping) return lullaby
-  return night ? nights[season] : days[season]
+  // Follow the sun on the clock. The fixed night watch still governs sleep and sightings.
+  const day=hours==null ? !night : daylightAt(hours,extension).sunAlpha>0
+  return day ? days[season] : nights[season]
 }
 
-export function playPhrase(song, index, note) {
+// A single weather front can bring rain and thunder together. Use the
+// stronger attenuation rather than multiplying the two reductions.
+export function musicBalance({hours}, {rain=0,fog=0,storm=0,thunderstorm=0}={}, sleeping=false) {
+  if(sleeping) return {level:1,treble:0,backing:1}
+  const gale=Math.max(storm,thunderstorm)
+  return {
+    level:1-Math.max(.15*rain,.18*fog,.52*gale),
+    treble:0-Math.max(3*rain,5*fog,4*gale),
+    backing:hours==null ? 1 : 1-.12*tideDrop(hours)/6,
+  }
+}
+
+export function playPhrase(song, index, note, backing=note) {
   const [chord, melody] = song.phrases[index]
   const last = index===song.phrases.length-1
   let end = 0
-  function play(beat, pitch, duration, level, attack, type) {
+  const play=send=>(beat, pitch, duration, level, attack, type)=>{
     const offset = beat*song.beat
-    note(pitch,offset,duration,level,attack,type)
+    send(pitch,offset,duration,level,attack,type)
     end = Math.max(end,offset+duration)
   }
-  song.accompany(play,chord,last)
-  for (const [beat,pitch] of melody) song.lead(play,beat,pitch)
+  song.accompany(play(backing),chord,last)
+  const lead=play(note)
+  for (const [beat,pitch] of melody) song.lead(lead,beat,pitch)
   return { next: last ? 0 : index+1, seconds: last ? end : song.beats*song.beat }
 }

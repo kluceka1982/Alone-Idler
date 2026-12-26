@@ -106,7 +106,7 @@ function keeper(p,pose,service,pat,tilt) {
   const chest=(seated?-62:-82)+breath+lean*21
   const hip=seated?-34:-49
   const x=lean*12
-  const look=action==='stars'
+  const look=action==='stars'?1-pose.lower:0
   for(const i of [1,-1]) {
     const foot=(seated?23:0)+i*10
     line(iron,i*9-8,hip-7,foot-8,-34,17)
@@ -119,9 +119,9 @@ function keeper(p,pose,service,pat,tilt) {
   for(let i=0;i<5;i++) line('#587485',-12+x,chest+4+i*5,17,chest+3+i*5,2)
   rect('#572d29',-19,hip-4,38,5)
   rect('#cd8040',7,hip-4,7,5)
-  const head=look ? .75+.24*Math.sin(t*.61) : action==='write' ? .5+.48*Math.sin(t*.54) : pose.head
+  const head=look ? look*(.75+.24*Math.sin(t*.61)) : action==='write' ? .5+.48*Math.sin(t*.54) : pose.head
   at(p,x+2+lean*5,chest-22-3*head,()=>{
-    c.rotate(action==='stars'?-.4:lean*.32)
+    c.rotate(look?-.4*look:lean*.32)
     portrait(p,{...pose,head,brim:head,eyes:look?1:pose.eyes})
   })
   let hx=25,hy=hip-3
@@ -154,7 +154,7 @@ function keeper(p,pose,service,pat,tilt) {
     poly('#f2ddb6',hx-6,hy-8,hx+7,hy-10,hx+12,hy+14,hx-5,hy+10)
     line('#bf9783',hx-4,hy+6,hx+10,hy+9,2)
   }
-  if(action==='storm') {hx=29;hy=-64}
+  if(action==='storm') {hx=29-4*pose.lower;hy=-64+12*pose.lower}
   if(action==='gears') {hx=26;hy=-39}
   if(action==='read' || action==='write') {
     towerPiece(c,'book',28,-37)
@@ -240,7 +240,8 @@ export function towerFigures(p,world,f,s,scene,cat,view,place,service,birds) {
     !s.task && s.sleepSince==null && (watching?{action:'lookout',since:s.horizon.watch}:
       scene?.room==='lantern'?scene:!scene?{action:'lookout',since:0}:null)
   const action=item?.action
-  const storm=action==='storm' || action==='tea' && Math.max(f.storm,f.thunderstorm)>.35
+  const lower=item?.badWeather==null?0:f.motion?Math.min(1,(s.elapsed-item.badWeather)/1600):1
+  const storm=action==='storm' && lower<1 || action==='tea' && Math.max(f.storm,f.thunderstorm)>.35
   const seated=['tea','read','write'].includes(action)
   const occupied=cat && action==='read'
   const {seat,scope,desk,stairs}=spots
@@ -272,7 +273,7 @@ export function towerFigures(p,world,f,s,scene,cat,view,place,service,birds) {
     standing.zoom=.92
   }
   const spot=occupied?stairs:seated?seat:standing
-  const pet=cat && storm?Math.max(0,Math.sin(t*.72)):0
+  const pet=cat && storm?(1-lower)*Math.max(0,Math.sin(t*.72)):0
   if(item) place(spot,()=>{
     if(light.power) {
       const shift=light.dx*42
@@ -280,6 +281,7 @@ export function towerFigures(p,world,f,s,scene,cat,view,place,service,birds) {
     }
     oval('#130e219c',3,0,23,4)
     const pose=roomPose(item,s.elapsed,f.motion)
+    pose.lower=lower
     const scale=.67
     if(action==='lookout') {
       c.scale(scale,scale)
@@ -294,20 +296,26 @@ export function towerFigures(p,world,f,s,scene,cat,view,place,service,birds) {
     delete world.towerCat
     return
   }
-  const chase=light.power && light.dz>.05 && !storm && !seated && !birds
+  // Give the first moving reflection a full turn before following a flock.
+  const firstLight=cat.place==='tower' && s.journal?.light!==undefined &&
+    (s.journal.chaseSpark===undefined || s.elapsed-s.journal.chaseSpark<4000)
+  const chase=light.power && !storm && !seated && (firstLight || light.dz>.05 && !birds)
   const atStairs=!shown('catPad') && t%70<35
-  const chasing=[light.dx*.38,Math.max(.32,light.dz*.38)]
-  const target=occupied?plan.seat:storm?[-.23,.31]:birds?[.66,.58]:chase?chasing:atStairs?plan.landing:plan.pad
+  const chasing=[light.dx*.38,.44+.1*light.dz]
+  const target=occupied?plan.seat:storm?[-.23,.31]:chase?chasing:birds?[.66,.58]:atStairs?plan.landing:plan.pad
   const height=occupied?(shown('paddedSeat')?28:23)*size:target===plan.pad?(shown('catPad')?8:12)*size:0
   const pose=approach(world,f,target,height)
   const location=project(pose.x,pose.z)
-  const dir=pose.action?Math.sign(pose.dx)||1:location.x<lamp?1:-1
+  const facing=chase?-Math.sign(light.dz):Math.sign(lamp-location.x)
+  const dir=(pose.action?Math.sign(pose.dx):facing)||1
+  if(chase) place(project(chasing[0]-light.dz*.08,chasing[1]),()=>oval(edge,0,2,5,1.8))
   place(location,()=>{
-    if(chase) oval(edge,-10+4*Math.sin(t*4),2,4,1.6)
     c.translate(0,-pose.height)
     if(pose.action!=='jump') oval('#160e208f',0,0,14,2.4)
     c.scale(.81*size,.81*size)
-    const resting=chase?'walk':birds?'gaze':storm && pet?'startle':'sleep'
+    let resting=birds?'gaze':'sleep'
+    if(storm) resting=pet?'startle':'sleep'
+    if(chase) resting=f.motion?'walk':'gaze'
     drawCat(p,{x:0,y:0,dir,action:pose.action??resting,flight:pose.flight,focus:0},t)
   })
 }

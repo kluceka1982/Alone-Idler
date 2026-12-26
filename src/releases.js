@@ -1,6 +1,46 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.40.48',
+    title: 'Ein ruhiger Blick',
+    story: 'Ich habe das Fernglas auf die Fensterbank gestützt. Nun steht der Pfahl am Steg ganz still im Glas, während das Wasser an ihm steigt und fällt.',
+  },
+  {
+    version: '0.40.47',
+    title: 'Hinter der kleinen Mauer',
+    story: 'Auf dem Weg zum Beet sah ich, wie sich die Kiefern und das Gras im selben Wind neigten. Hinter der kleinen Mauer hielt die Minze ganz still.',
+  },
+  {
+    version: '0.40.46',
+    title: 'Vier Pfoten in der Luft',
+    story: 'Ich blieb am Rand der Wiese stehen. Auf dem warmen Stein rollte sich die Katze auf den Rücken und streckte alle vier Pfoten in die Sonne.',
+  },
+  {
+    version: '0.40.45',
+    title: 'Über den Wellen',
+    story: 'Heute Nachmittag zählte ich vom Ostfenster aus drei Masten. Vom Rumpf sah ich nichts. Später, unten am Steg, sah ich den Wimpel der Flößer im Wind flattern.',
+  },
+  {
+    version: '0.40.44',
+    title: 'Zurück zum Anleger',
+    story: 'Als der Wind auffrischte, griff ich wieder zu den Riemen und ruderte zum Anleger zurück. Später sah ich vom Südfenster aus die Möwen über der versunkenen Sandbank kreisen.',
+  },
+  {
+    version: '0.40.43',
+    title: 'Das letzte Licht am Steg',
+    story: 'Als die Sonne hinter dem Steg versank, ging ich leise zum Nachtlied über. Im aufziehenden Nebel hörte ich die Wellen bald deutlicher als die Musik.',
+  },
+  {
+    version: '0.40.42',
+    title: 'Hinter dem Westtor',
+    story: 'Bei Niedrigwasser sah ich durchs Fernglas ein Schiff nach Osten ziehen. Für einen Augenblick verschwand sein Kielwasser hinter dem alten Tor.',
+  },
+  {
+    version: '0.40.41',
+    title: 'Drei Schläge am Mast',
+    story: 'Im Nebel hörte ich das Wasser an den Pfählen des Stegs plätschern. Dann klopfte der Fischer dreimal gegen den Mast. Ich zog am Glockenseil.',
+  },
+  {
     version: '0.40.40',
     title: 'Wo die Sandbank lag',
     story: 'Am Südfenster sah ich zu, wie die Flut den letzten Streifen Sand bedeckte. Bei Hochwasser erkannte ich die Sandbank nur noch am helleren Blau des Wassers.',

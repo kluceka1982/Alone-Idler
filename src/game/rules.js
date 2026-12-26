@@ -6,7 +6,7 @@ export { cost, MAX_LEVEL, upgrades } from './construction.js'
 import { tally } from './workshop.js'
 import { dryTime } from './weather.js'
 import { advanceHorizon } from './lantern.js'
-import { calmAt, depotLimits } from './bay.js'
+import { calmAt, depotLimits, fishingCheckInterval } from './bay.js'
 import { validCliffNote } from './cliffs.js'
 import { accountTime, restStep, syncRest, wake } from './rest.js'
 export { clock } from './calendar.js'
@@ -143,9 +143,14 @@ function sail(state, lit, gains, report) {
     report[counter]++
     tally(state,report,'ships',1,state.elapsed + lit)
     const note=key==='buoys'?'fogCutter':'fogRaft'
-    if(state.journal?.[note]===undefined && validCliffNote(state,note,state.elapsed+lit)) {
-      record(state,note,state.elapsed+lit)
-      report.cliffNote=note
+    // Both vessels can arrive in one tick. Signal each arrival, but keep
+    // the original journal entry and its first sighting date.
+    if(validCliffNote(state,note,state.elapsed+lit)) {
+      report[note]=true
+      if(state.journal?.[note]===undefined) {
+        record(state,note,state.elapsed+lit)
+        report.cliffNote=note
+      }
     }
     const added=collect(state, cargo, load)
     gains[cargo] += added
@@ -190,6 +195,7 @@ export function advance(state, now, report = {}) {
   const gains = { wood: 0, fish: 0, light: 0, coins: 0 }
   Object.assign(report, {
     completed: [], finished: undefined, started: undefined, netFish:0, smoked:0, stored:{wood:0,fish:0}, moored:false, cliffNote:undefined,
+    fogCutter:false, fogRaft:false,
     duration: remaining, capped: away > remaining, idle: 0, slept: 0, alarm: false, dark: 0,
     used: 0, lostCoins: 0, filled: null, switched:null, discovery: undefined, cutters: 0, rafts: 0, plan: undefined,
   })
@@ -208,7 +214,7 @@ export function advance(state, now, report = {}) {
       for (const [key] of routes) if (state[key]) step = Math.min(step, untilArrival(state[key]))
     }
     // Sample the sea on a fixed island clock, including on offline returns.
-    if (state.boatFishing) step=Math.min(step,10000-state.elapsed%10000)
+    if (state.boatFishing) step=Math.min(step,fishingCheckInterval-state.elapsed%fishingCheckInterval)
     for (const end of Object.values(state.jobs)) step = Math.min(step,end-state.elapsed)
     // Both events require a finished site before the clock reaches the hour.
     const haul = state.built.nets===undefined ? Infinity : untilHour(state.elapsed,22)
@@ -244,7 +250,7 @@ export function advance(state, now, report = {}) {
     if (lit) sail(state, lit, gains, report)
     remaining -= step
     state.elapsed += step
-    if (state.boatFishing && state.elapsed%10000===0 && !calmAt(state.elapsed)) {
+    if (state.boatFishing && state.elapsed%fishingCheckInterval===0 && !calmAt(state.elapsed)) {
       state.boatFishing=false
       report.moored=true
     }

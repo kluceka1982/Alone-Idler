@@ -55,6 +55,17 @@ export function weatherSurface(w,h) {
   return weatherGrid(surface(w*4,h*4))
 }
 
+// Reuse the landscape buffer when only a gust or the snow depth changes.
+export function landscapeBuffer(previous,w,h,fine) {
+  const scale=fine?4:1
+  if(!previous || !!previous.fine!==!!fine ||
+      previous.canvas.width!==w*scale || previous.canvas.height!==h*scale) {
+    return (fine?weatherSurface:surface)(w,h)
+  }
+  previous.ctx.clearRect(0,0,w,h)
+  return previous
+}
+
 export function weatherGrid(p) {
   p.ctx.scale(4,4)
   p.fine=quarterGrid(raster(p.canvas,p.ctx,.25))

@@ -357,12 +357,34 @@ test('a nap never displaces a reader and an occupied window can still carry the 
 test('winter footsteps replace the autumn leaf on the doorstep',()=>{
   const s=noon(),world=island(1440,845),frame=createSceneFrame(),draw=createIslandCat(1)
   const visit={place:'door',since:s.elapsed-3200}
-  const pose=season=>draw({...frame.step(0,world,s),date:{season}},world,{},visit,{})
+  const pose=(season,snowCover=0)=>draw({...frame.step(0,world,s),date:{season},snowCover},world,{task:'fish'},visit,{})
   assert.ok(pose(2).leaf)
-  assert.ok(pose(3).track)
+  assert.ok(pose(3,1).track)
+  assert.equal(pose(3).track,false)
+  assert.equal(pose(3).snow,false)
+  assert.equal(pose(3).shake,0)
   assert.equal(pose(3).leaf,false)
   s.elapsed+=12000
-  assert.equal(pose(3).track,false)
+  assert.equal(pose(3,1).track,false)
+})
+
+test('the cat watches only visible visitors, even when the invitation is still allowed',()=>{
+  const world=island(1440,845),s=noon(),frame=createSceneFrame(5)
+  s.built.hive=0
+  s.workshop={pieces:{feeder:{shown:true}}}
+  function visit(place,elapsed) {
+    s.elapsed=elapsed
+    const f=frame.step(0,world,s)
+    assert.equal(catRestriction(place,f.date,f,s),'')
+    return createIslandCat(1)(f,world,{},{place,since:elapsed-6000},{})
+  }
+  assert.ok(visit('pier',990000).gull)
+  assert.ok(visit('meadow',990000).butterfly)
+  assert.equal(visit('pier',6000).gull,undefined)
+  assert.equal(visit('meadow',6000).action,'sleep')
+  assert.equal(visit('bees',7956000).action,'sit')
+  assert.equal(visit('feeder',23203000).action,'sleep')
+  assert.equal(visit('camp',23203000).tucked,true)
 })
 
 test('one paw print in new snow, then back to the bench without interrupting duties',()=>{

@@ -1,6 +1,35 @@
-import { random } from './pixels.js'
+import { random, surface } from './pixels.js'
+import { plantWind } from './wind.js'
+import { winterDepth } from './winter.js'
 
 const ink = '#131d2b'
+const colours=['#ffe166','#ff798c','#b296ec','#eff7ff']
+export const flowers=['#ffdc62','#ff8790','#bb9cf5','#f1f8ff']
+
+// The keeper's hand and the pressed specimen show the same flower.
+export function blossom(p,x,y,season) {
+  const petals=[5,7,10,5][season]
+  const radius=season===2?3:2
+  for(let i=0;i<petals;i++) {
+    const angle=i*2*Math.PI/petals
+    p.oval(flowers[season],x+radius*Math.sin(angle),y-radius*Math.cos(angle),season===2?1:1.6)
+  }
+  p.oval(season===1?'#ffe09a':'#ef972f',x,y,1.5)
+}
+
+// Keep the roots in the soil. The glazed bed still follows daylight,
+// but only exposed flowers carry snow or bend under rain and wind.
+export function flowerPose(frame,glass=false) {
+  const {sky,rain}=frame
+  const {cover,rime}=glass?{cover:0,rime:0}:winterDepth(frame)
+  const wet=glass?0:rain
+  return {
+    lean:glass?0:Math.round(10*plantWind(frame)*(1-.4*cover))/4,
+    droop:Math.round(4*(2*wet+cover))/4,
+    closed:Math.round(4*Math.max(1-sky.daylight,wet))/4,
+    snow:Math.round(cover*8)/8,frost:Math.round(rime*8)/8,
+  }
+}
 
 // The same timber bed remains visible under the glass in the second stage.
 export function garden(p, stage, building = false, season = 0) {
@@ -44,19 +73,8 @@ export function garden(p, stage, building = false, season = 0) {
     rect('#c7814e',x,22,1,14)
   }
   if (stage) {
-    for (const [x,y] of [[8,26],[15,21],[22,25],[30,22],[37,25],[44,23]]) {
-      rect('#284436',x,y,2,7)
-      for (const side of [-1,1]) {
-        line('#213736',x,y+5,x+side*4,y+1,2)
-        line('#56834b',x,y+3,x+side*3,y,2)
-        rect('#bccc63',x+side*3,y,2)
-        oval('#36563b',x+side*2,30,4,2)
-        rect('#75924c',x+side*3,28,2,2)
-      }
-      oval('#922e30',x,y,2)
-      rect(['#ffe166','#ff798c','#b296ec','#eff7ff'][season],x-1,y-1,3,2)
-      rect('#ffdd77',x-1,y-1)
-    }
+    // Icons include their flowers. In the scene they have a moving layer.
+    if(season!==null) seedlings(p,season)
   } else {
     for (let x=10;x<48;x+=8) rect('#84553c',x,31,4)
     line('#efd59c',5,24,49,24)
@@ -64,6 +82,25 @@ export function garden(p, stage, building = false, season = 0) {
   rect('#ad6038',2,33,49,3)
   rect('#efb667',2,33,49)
   for (const x of [4,24,47]) rect('#542f31',x,34,2,2)
+}
+
+function seedlings({rect,oval,line},season,{lean=0,droop=0,closed=0,frost=0}={}) {
+  for (const [x,y] of [[8,26],[15,21],[22,25],[30,22],[37,25],[44,23]]) {
+    const a=x+Math.round(lean*(31-y)/9),b=y+Math.round(droop)
+    line('#284436',x,30,a,b,2)
+    for (const side of [-1,1]) {
+      line('#213736',x,30,a+side*4,b+1,2)
+      line('#56834b',x,29,a+side*3,b,2)
+      rect(frost>.45?'#d9edf0':'#bccc63',a+side*3,b,2)
+      oval('#36563b',x+side*2,30,4,2)
+      rect('#75924c',x+side*3,28,2,2)
+    }
+    const bud=closed>.5
+    oval(season===3?'#466280':'#762534',a,b,bud?1:2,2)
+    rect(colours[season],a-1,b-1,bud?2:3,2)
+    if(bud) rect(colours[season],a,b-2)
+    else rect('#ffdd77',a,b-1)
+  }
 }
 
 // Quarter-pixel garden. The empty frame and the glazed roof use the same ribs.
@@ -124,33 +161,39 @@ function ribs({rect,line,oval},glass) {
   rect('#c78945',62,3,92)
 }
 
-function seedlings({rect,oval,line,poly},season) {
+function seedlings4({rect,oval,line,poly},season,{lean,droop,closed,frost}) {
   const rand=random(1290)
-  const flower=['#ffe166','#ff798c','#b296ec','#eff7ff'][season]
+  const flower=colours[season]
   for(const [x,y] of [[28,101],[58,84],[85,97],[119,87],[149,100],[178,90]]) {
     for(let i=-1;i<=1;i++) {
-      const a=x+i*rand(8,14),b=y+(i?rand(6,16):0)
+      const base=x+i*rand(8,14),top=y+(i?rand(6,16):0)
+      const a=base+Math.round(lean*(125-top)/10)
+      const b=top+4*droop
       line(ink,x,125,a,b,3)
       line('#58602c',x+1,125,a+1,b)
-      for(let j=120;j>b;j-=rand(6,9)) {
-        const c=a+(x-a)*(j-b)/(125-b)
+      // Sample the same leaves in each pose, even as the stem bows.
+      for(let row=120;row>top;row-=rand(6,9)) {
+        const u=(125-row)/(125-top)
+        const c=x+(a-x)*u,j=row+4*droop*u
         const s=rand()?1:-1,d=c+s*rand(7,14),tip=j-rand(3,10)
         const mid=(c+d)/2
         poly('#172e2a',c,j+3,c,j-3,mid,tip-2,d,tip,d-s*2,tip+6,mid,j+3)
         oval(rand()?'#527843':'#30533c',mid,(j+tip)/2,4,3)
         line('#95ac55',c,j-1,d-s*2,tip+1)
-        rect('#d5ce6d',d-s*3,tip,3)
+        rect(frost>.4?'#d9edf0':'#d5ce6d',d-s*3,tip,3)
       }
       if(i && rand()) continue
-      oval('#762534',a,b,6,5)
-      for(const [dx,dy] of [[-4,-2],[0,-5],[4,-2],[1,2]]) oval(flower,a+dx,b+dy,3,2)
-      rect('#d1571e',a-2,b-2,5,4)
-      rect('#fff6a1',a-2,b-2,3,2)
+      const spread=4-Math.round(3*closed)
+      oval('#762534',a,b,spread+2,5)
+      for(const [dx,dy] of [[-spread,-2],[0,-5],[spread,-2],[1,2]]) oval(flower,a+dx,b+dy,closed>.5?2:3,2)
+      const radius=Math.round(2*(1-closed))
+      rect('#d1571e',a-radius,b-2,2*radius+1,4)
+      if(radius) rect('#fff6a1',a-radius,b-2,radius+1,2)
     }
   }
 }
 
-export function garden4(p,stage,building,season) {
+export function garden4(p,stage,building) {
   const {rect,line,oval}=p
   const glass=stage===2
   const rand=random(563)
@@ -158,8 +201,7 @@ export function garden4(p,stage,building,season) {
   rect(ink,4,119,205,33)
   rect('#432632',7,121,199,24)
   for(let i=0;i<100;i++) rect(rand()?'#975b3c':'#2c2029',rand(9,199),rand(119,132),rand(1,6),2)
-  if(stage) seedlings(p,season)
-  else {
+  if(!stage) {
     line('#614336',17,97,197,97,3)
     line('#ffdd99',17,96,197,96)
     for(let a=32;a<194;a+=31) {
@@ -185,4 +227,34 @@ export function garden4(p,stage,building,season) {
     rect('#72514a',x+1,130,2,18)
     for(const y of [133,144]) oval('#f8c071',x+4,y,1)
   }
+}
+
+// Cache only the small moving strip, independent of the house and its shadow.
+let canopy,stamp
+export function drawGarden(p,{x,y,layout},frame,stage,building) {
+  if(!stage) return
+  const scale=p.fine?4:1, glass=stage===2, season=frame.date.season
+  const pose=flowerPose(frame,glass)
+  const key=[scale,stage,building,season,...Object.values(pose)].join()
+  if(stamp!==key) {
+    if(canopy?.canvas.width!==54*scale) canopy=surface(54*scale,38*scale)
+    const {ctx,rect}=canopy
+    ctx.clearRect(0,0,54*scale,38*scale)
+    if(p.fine) seedlings4(canopy,season,pose)
+    else seedlings(canopy,season,pose)
+    if(pose.frost || pose.snow) {
+      ctx.globalAlpha=Math.max(pose.frost*.65,pose.snow)
+      for(let i=4;i<49;i+=5) {
+        const depth=1+Math.round(pose.snow*(i%3+1))
+        rect('#b1cdda',i*scale,(32-depth)*scale,5*scale,depth*scale)
+        rect('#f1fbff',i*scale,(32-depth)*scale,5*scale,scale)
+      }
+      ctx.globalAlpha=1
+    }
+    if(p.fine && (glass || building)) ribs(canopy,glass)
+    stamp=key
+  }
+  // Leave the roof and the timber lip on the static building layer.
+  const width=layout.compact?.78:1
+  p.ctx.drawImage(canopy.canvas,0,18*scale,54*scale,15*scale,x-154*width,y+2,54*width,15)
 }

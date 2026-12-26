@@ -1,7 +1,7 @@
 import { clearBehind, quarterGrid, random, surface } from './pixels.js'
 import { star } from './coast.js'
 import { sealRockX } from './anchors.js'
-import { wrap } from './wind.js'
+import { plantWind, wrap } from './wind.js'
 
 // Keep a clean copy of the cliffs. Hot air refracts only a few rows above
 // the waterline and leaves a warm, still veil with movement disabled.
@@ -36,7 +36,8 @@ const rose=['#fff2d6','#ffc4bf','#ffdfd3','#ffe8a3']
 
 // Petals stick to the wet planks. Leaves collect in the lee of the wall
 // until a gust carries the top layer down the steps.
-export function seasonalShore(p,{x,y,layout},{time,date,wind,rain,wet,seasonStrength,seasonal},garden=false) {
+export function seasonalShore(p,{x,y,layout},frame,garden=false) {
+  const {time,date,rain,wet,seasonStrength,seasonal}=frame
   const {ctx,rect,oval,line}=p
   if(date.season===3 || !seasonStrength) return
   ctx.save()
@@ -72,10 +73,11 @@ export function seasonalShore(p,{x,y,layout},{time,date,wind,rain,wet,seasonStre
       }
     }
   } else if(date.season===2) {
+    const breeze=plantWind(frame)
     for(let i=0;i<28;i++) {
       const u=(time*.32+i*.17)%1
-      const flight=i<10 ? Math.min(1,wind**2*1.7) : 0
-      const a=rand(-54,-24)+flight*u*67,b=rand(40,42)+flight*(u*u*37-8*Math.sin(u*Math.PI))
+      const flight=i<10 ? Math.min(1,breeze**2*1.7) : 0
+      const a=rand(-54,-24)+Math.sign(breeze)*flight*u*67,b=rand(40,42)+flight*(u*u*37-8*Math.sin(u*Math.PI))
       ctx.globalAlpha=seasonStrength*(1-flight*u**3)
       line(amber[i%4],a,b,a+2,b-1,1.5)
       rect('#ffbc5f',a+1,b,2,p.fine?.5:1)
