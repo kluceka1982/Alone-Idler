@@ -1,6 +1,11 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.40.20',
+    title: 'Der blaue Saum',
+    story: 'Ich habe das alte Segeltuch zusammengerollt und neben die Laterne gelegt. Die Katze hat sich gleich darauf eingerollt. Unter ihrer Pfote schaut noch der blau gestreifte Saum hervor.',
+  },
+  {
     version: '0.40.19',
     title: 'Der Plan der Kammer',
     story: 'Heute habe ich die Laternenkammer auf ein Blatt gezeichnet. Über jedes Fenster habe ich geschrieben, was ich draußen sehe, vom Felsbogen im Westen bis zu den Sandbänken im Süden.',

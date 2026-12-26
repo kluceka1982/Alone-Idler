@@ -1,4 +1,4 @@
-import { brushes, brass, edge, iron, towerPiece } from './lanternProps.js'
+import { brushes, brass, edge, iron, sailcloth, towerPiece } from './lanternProps.js'
 import { fresnel, halo } from './fresnel.js'
 import { towerFigures } from './lanternKeeper.js'
 import { floorboards, staircase } from './lanternFloor.js'
@@ -241,12 +241,10 @@ export function drawLantern(p,world,f,s,scene,cat,view) {
   const size=Math.min(1.09,w/445)
   place(spots.oil,()=>oilCan(c),size)
   place(spots.pad,()=>{
-    oval('#1d0e20b0',0,1,28,6)
-    if(shown('catPad')) towerPiece(c,'catPad',0,0)
-    else {
-      box('#c18e62',-20,-7,39,7)
-      for(const i of [-20,-8,10]) oval('#ebc48c',i,-4,3,5)
-    }
+    if(shown('catPad')) {
+      oval('#1d0e20b0',0,1,28,6)
+      towerPiece(c,'catPad',0,0)
+    } else sailcloth(c)
   },size)
   towerFigures(p,world,f,s,scene,cat,view,place,service,birds)
   for(const item of queue.sort((a,b)=>a.depth-b.depth)) item.draw()

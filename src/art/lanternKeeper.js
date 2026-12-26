@@ -190,7 +190,7 @@ export function towerFigures(p,world,f,s,scene,cat,view,place,service,birds) {
   const atStairs=!shown('catPad') && t%70<35
   const chasing=[light.dx*.38,light.dz*.38]
   const target=occupied?plan.seat:storm?[-.23,.31]:birds?[.66,.58]:chase?chasing:atStairs?plan.stairs:plan.pad
-  const height=occupied?(shown('paddedSeat')?28:23)*size:target===plan.pad?8*size:0
+  const height=occupied?(shown('paddedSeat')?28:23)*size:target===plan.pad?(shown('catPad')?8:12)*size:0
   const pose=approach(world,f,target,height)
   const location=project(pose.x,pose.z)
   const dir=pose.action?Math.sign(pose.dx)||1:location.x<lamp?1:-1

@@ -32,6 +32,53 @@ export function brushes(c) {
   return {box,oval,path,metal}
 }
 
+// A loose hem continues out of the roll and lies flat on the boards.
+export function sailcloth(c) {
+  const {path,oval}=brushes(c)
+  c.save()
+  c.translate(-1,-7)
+  c.rotate(-.14)
+  oval('#170e23a8',0,7,24,3.8)
+  path('#1b1226ac',0,-20,7,-9,13,9,12,17,13,29,11,20,5)
+  path(iron,0,-19,5,18,3,28,10,19,12,10,11,0,12,-10,11)
+  path('#e6c997',0,-18,5,18,4,26,9.5,19,11,10,10,0,11,-10,10)
+  path('#a68566',0,-18,5,18,4,21,6,9,7,3,9,-3,8,-11,9)
+  path('#fff0be',0,-10,10,1,8,7,9,0,10.5)
+  path('#fff3cb',.8,11,9.6,18,10.4,25,9)
+  for(let i=-9;i<18;i+=3) path('#765344',.55,i,9,i+1.6,9)
+  oval('#59362f',21,8.4,2.1,1.3)
+  oval(edge,21,8.1,1.8,1)
+  oval(iron,21,8.1,1,.6)
+
+  // Creases break up the silhouette and the two woven blue stripes.
+  path(iron,0,-17,-8,-10,-8.6,-4,-7.7,4,-8.2,12,-7.7,17,-8,
+    21,-6,23,-2,22,3,19,6,11,7,5,6.6,-7,7.6,-17,8)
+  path('#b39877',0,-17,-7,16,-7,20,-5,22,-1,21,3,18,5,9,6,4,5.4,-17,7)
+  path('#ead3a5',0,-17,-7,-10,-7.5,-4,-6.7,4,-7.2,12,-6.7,17,-7,
+    20,-5,21,-1,19,2,9,3,3,2,-3,4,-9,3,-17,4)
+  path('#fff3cd',0,-17,-6,-10,-7,-5,-6,4,-7,16,-6,19,-4,9,-4.5,4,-3,-5,-4,-17,-3)
+  path('#b5906a',0,-10,-6,0,-3,6,-3,-2,-2.5)
+  path('#fff1c7',0,-6,2,4,0,12,1,4,1,-1,2.5)
+  for(const x of [-10,14]) {
+    path('#305165',1.8,x-2,-7,x,-5,x+1,-1,x,3,x-2,6)
+    path('#83a4a4',.85,x-1,-6,x,-4,x+.5,-2)
+    path('#405969',.7,x+1,-7,x+3,-5,x+4,-1,x+3,3,x+1,5.6)
+  }
+  // Show the overlapping layers of the cut end, lit from the lantern.
+  oval(iron,-17,0,7.1,8.2)
+  oval('#fff1c6',-17,0,6.1,7.2)
+  oval('#d2ae80',-17,.7,5.7,6.1)
+  const spiral=[]
+  for(let i=0;i<=44;i++) {
+    const a=Math.PI*(.5+i/10),r=7-i*.146
+    spiral.push(-17+.82*r*Math.cos(a),r*Math.sin(a))
+  }
+  path('#775141',1.3,...spiral)
+  c.translate(0,-.8)
+  path('#fff3cd',.7,...spiral)
+  c.restore()
+}
+
 export function towerPiece(c,key,x,y) {
   c.save()
   c.translate(x,y)
