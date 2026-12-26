@@ -1,3 +1,4 @@
+import { lanternOpen } from './game/lantern.js'
 import { dioramaOptions, keeperRoom, watchCamera } from './game/diorama.js'
 import { needsLight } from './game/rest.js'
 import { cliffsOpen } from './game/cliffs.js'
@@ -82,7 +83,7 @@ export function setupDiorama(state,view,leisure,save) {
     // Wait until the game has accounted for the absence. Start a fresh
     // hold at that time rather than cutting on the first frame back.
     if(resuming) {
-      camera=watchCamera(state.diorama.camera,view.room,state.elapsed,destination(),hasBay,hasCliffs,()=>state.built.chartroom!==undefined)
+      camera=watchCamera(state.diorama.camera,view.room,state.elapsed,destination(),hasBay,hasCliffs,()=>state.built.chartroom!==undefined,()=>lanternOpen(state))
       resuming=false
     }
     warning.hidden=!needsLight(state)
@@ -113,7 +114,7 @@ export function setupDiorama(state,view,leisure,save) {
     exit.hidden=false
     exit.focus({preventScroll:true})
     leisure.input()
-    camera=watchCamera(options.camera,view.room,state.elapsed,destination(),hasBay,hasCliffs,()=>state.built.chartroom!==undefined)
+    camera=watchCamera(options.camera,view.room,state.elapsed,destination(),hasBay,hasCliffs,()=>state.built.chartroom!==undefined,()=>lanternOpen(state))
     step()
     if(!options.introduced) {
       message('Klicken, tippen oder Esc drücken, um die Bedienung einzublenden.')

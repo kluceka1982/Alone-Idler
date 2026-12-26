@@ -3,11 +3,12 @@ import { weatherLayer } from './weatherLayer.js'
 
 // A low, ragged shelf over the water. Keep its silhouette legible even
 // without flashes, motion or sound.
-function shelf(width,horizon,electric,fine=false) {
-  const p=fine?weatherSurface(width,horizon):surface(width,horizon)
+function shelf(width,horizon,electric,fine=false,seed=0,target) {
+  const p=target??(fine?weatherSurface(width,horizon):surface(width,horizon))
+  p.shelfSeed=seed
   const {oval}=p.fine??p
-  const rand=random(electric?637:941)
-  const fray=random(electric?129:871)
+  const rand=random((electric?637:941)+seed)
+  const fray=random((electric?129:871)+seed)
   p.rect(p.gradient(0,horizon,electric ? [
     [0,'#1d1b3a'],[0.65,'#493f68'],[0.9,'#a791b3'],[1,'#c7c1d9'],
   ] : [
@@ -17,7 +18,7 @@ function shelf(width,horizon,electric,fine=false) {
   for(let i=0;i<3;i++) {
     const base=horizon*(0.82-i*0.16)
     for(let x=-30;x<width+30;x+=rand(7,22)) {
-      const y=base+Math.sin(x/47+i*3)*11+Math.sin(x/19+i)*4+rand(-3,3)
+      const y=base+Math.sin(x/47+i*3+seed)*11+Math.sin(x/19+i+seed)*4+rand(-3,3)
       const w=rand(16,54),h=rand(5,15)
       oval(electric?'#28204465':'#10283866',x,y-h,w,h)
       oval('#11193055',x-3,y-h-3,w-3,h-2)
@@ -80,9 +81,25 @@ export function stormSky(layer,width,horizon,cache) {
   const gale=weatherLayer(layer,shelf(width,horizon,false),()=>cache.gale??=shelf(width,horizon,false,true))
   const clouds=weatherLayer(layer,shelf(width,horizon,true),()=>cache.thunder??=shelf(width,horizon,true,true))
   const lightning=weatherLayer(layer,surface(width,horizon),()=>weatherSurface(width,horizon))
-  return ({storm,thunderstorm,flash,strike,boltX},fine)=>{
-    gale(fine).sprite.alpha=storm*0.67
-    clouds(fine).sprite.alpha=thunderstorm*0.77
+  // All four windows sample the front in one frame. Keep their small
+  // silhouettes so switching bearings doesn't regenerate every billow.
+  const shelves=new Map()
+  function showShelf({sprite,pixels},electric,alpha,fine,seed) {
+    if(alpha && pixels.shelfSeed!==seed) {
+      if(fine) shelf(width,horizon,electric,true,seed,pixels)
+      else {
+        const key=electric?~seed:seed
+        if(!shelves.has(key)) shelves.set(key,shelf(width,horizon,electric,false,seed).canvas)
+        pixels.ctx.drawImage(shelves.get(key),0,0)
+        pixels.shelfSeed=seed
+      }
+      sprite.texture.source.update()
+    }
+    sprite.alpha=alpha
+  }
+  return ({storm,thunderstorm,flash,strike,boltX},fine,seed=0)=>{
+    showShelf(gale(fine),false,storm*0.67,fine,seed)
+    showShelf(clouds(fine),true,thunderstorm*0.77,fine,seed)
     const {sprite:light,pixels:bolt}=lightning(fine)
     if(flash && strike!==bolt.last) {
       strikePath(bolt,horizon,strike,boltX)

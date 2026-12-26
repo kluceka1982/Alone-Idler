@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { drift, sunlight } from '../src/art/weather.js'
+import { cloudField, cloudLayers, drift, sunlight } from '../src/art/weather.js'
 import { weatherAt, rainIntensity } from '../src/game/weather.js'
 import { calendar, DAY, yearEnd } from '../src/game/calendar.js'
 import { newGame } from '../src/game/state.js'
@@ -187,6 +187,32 @@ test('twilight never shows both discs and keeps every opacity within range', () 
     for (const alpha of [sky.daylight,sky.sunAlpha,sky.moonAlpha,sky.shadowAlpha,sky.mist]) {
       assert.ok(alpha >= 0 && alpha <= 1)
     }
+  }
+})
+
+test('panorama clouds have distinct silhouettes that persist across window changes',()=>{
+  for(const [w,horizon] of [[455,159],[276,305]]) {
+    function silhouette(direction) {
+      return cloudLayers(direction).map(bank=>{
+        const height=Math.round(horizon*bank.depth)
+        const shape=cloudField(w,height,bank)
+        const columns=[]
+        for(let x=0;x<w;x+=4) {
+          let filled=0
+          for(let y=0;y<height;y++) if(shape(x,y)>0) filled++
+          columns.push(filled)
+        }
+        return columns
+      })
+    }
+    const views=['north','east','south','west'].map(silhouette)
+    for(let i=0;i<3;i++) {
+      // Sorting removes the horizontal shift that used to disguise identical banks.
+      const profiles=views.map(v=>[...v[i]].sort((a,b)=>a-b).join())
+      assert.equal(new Set(profiles).size,4)
+    }
+    assert.deepEqual(silhouette('north'),views[0])
+    assert.deepEqual(cloudLayers('east').map(b=>b.speed),cloudLayers().map(b=>b.speed))
   }
 })
 

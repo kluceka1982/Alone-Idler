@@ -15,6 +15,9 @@ import { createReader } from './reader.js'
 import { addRibbons, setRibbon, timeline } from './notebook.js'
 import { archiveMatcher } from './archive.js'
 import { bayNotes } from './game/bay.js'
+import { lanternEntries, sightings, observeWindow, pinWindow, enterNote, lanternOpen } from './game/lantern.js'
+import { horizonPage } from './horizon.js'
+import { sightSketch } from './art/horizon.js'
 import { cliffNotes } from './game/cliffs.js'
 
 const firstCatches=[
@@ -29,6 +32,7 @@ const firstCatches=[
 ]
 
 const entries={
+  ...lanternEntries,
   chartroom:['Die erste Rolle','Ich habe die Karte an den vier Ecken mit Messinggewichten beschwert. Jetzt reicht das Fensterlicht von einer Küste bis zur anderen.'],
   breakwater:['Hinter den Steinen','Die letzte Reihe Steine liegt fest. Heute konnte ich vom Anleger aus die Muscheln am Grund zählen.'],
   ...cliffNotes,
@@ -161,7 +165,7 @@ function settlingIn(state) {
 }
 
 const tools=['timeline','bookmarks']
-const fromBooks=key=>key.startsWith('catch') || Object.hasOwn(findEntries,key) || Object.hasOwn(wonders,key)
+const fromBooks=key=>key.startsWith('catch') || Object.hasOwn(findEntries,key) || Object.hasOwn(wonders,key) || Object.hasOwn(sightings,key)
 const inArchive=(key,filters)=>entries[key][2] && (filters.includeBooks || !fromBooks(key))
 
 function article(key,at,archive,trace,folded=false) {
@@ -169,7 +173,7 @@ function article(key,at,archive,trace,folded=false) {
   const seen=trace??at
   const detail=archive?(folded?'':kind+' · '+place+' · ')+weatherLabel(seen)+'<br>'+conditions(seen)+'<br>':''
   const date=trace===undefined?stamp(at):'Spur · '+stamp(trace)+'<br>Nachgeholt · '+stamp(at)
-  let image=archive?drawing(key)||albumDrawing(key):''
+  let image=archive?sightSketch(key)||drawing(key)||albumDrawing(key):''
   if(archive && kind==='Karten') image=sketch(key)
   if(archive && kind==='Skizzen' && !image) image='<div class="comparison">'+sketch(key)+
     '<details id="compare-'+key+'"><summary>Seekarte danebenlegen</summary>'+sketch('map')+'</details></div>'
@@ -192,7 +196,8 @@ export function createJournal(state,{view,save,bell,fogSignal,openFeeding,relax,
   const reading=state.reading ?? readingState()
   const {filters}=reading
   let {year,season,slot,sheet,archiveSheet}=reading
-  if(reading.page==='volumes' && !state.workshop?.bound.includes(year) ||
+  if(reading.page==='horizon' && !lanternOpen(state) ||
+     reading.page==='volumes' && !state.workshop?.bound.includes(year) ||
      reading.page==='surveys' && state.journal?.coast===undefined) reading.page='diary'
   const reader=createReader(dialog,reading,markTabs,save)
   const story=()=>state.journal??{}
@@ -223,7 +228,10 @@ export function createJournal(state,{view,save,bell,fogSignal,openFeeding,relax,
     const unreadSeasons=seasons.map((_,i)=>album(journal,i,state.built).some(f=>unreadEntry(f.key)))
     const newSketches=surveySheets(state).some(id=>unread(sheetEntry(id)))
     const newWonders=Object.keys(wonders).some(unreadEntry)
-    if(unreadSeasons.some(Boolean) || newSketches || newWonders || unreadEntry('mistShip')) pages.add('album')
+    const horizon=Object.keys(sightings).some(unreadEntry)
+    const book=records.querySelector('[data-action=horizon]')
+    if(book) mark(book,horizon)
+    if(horizon || unreadSeasons.some(Boolean) || newSketches || newWonders || unreadEntry('mistShip')) pages.add('album')
     if(state.surveys.some((_,i)=>unread(sheetEntry(i)))) pages.add('archive')
     const sketches=records.querySelector('[data-action=surveys]')
     if(sketches) mark(sketches,newSketches)
@@ -413,8 +421,8 @@ export function createJournal(state,{view,save,bell,fogSignal,openFeeding,relax,
   }
 
   function archiveControls() {
-    const kinds=['Karten','Skizzen','Fundstücke','Muscheln','Pflanzen','Briefe','Träume','Sternbilder','Schiffe']
-    if(filters.includeBooks) kinds.push('Fische','Naturwunder','Bienen')
+    const kinds=['Karten','Skizzen','Fundstücke','Muscheln','Pflanzen','Briefe','Träume','Sternbilder','Schiffe','Katze']
+    if(filters.includeBooks) kinds.push('Fische','Naturwunder','Bienen','Horizontbeobachtungen')
     const locations=[...new Set(Object.values(entries).map(e=>e[3]).filter(Boolean))].sort()
     const conditions=[...seasons,...tides,...moons,'Regen','Trocken','Nebel','Schneefall','Frost']
     if(!kinds.includes(filters.category)) filters.category=''
@@ -542,11 +550,11 @@ export function createJournal(state,{view,save,bell,fogSignal,openFeeding,relax,
     $('reading-tools').hidden=!(books.includes(page) || tools.includes(page))
     for(const key of tools) $(key).setAttribute('aria-pressed',page===key)
     $('bookmark-count').textContent=reading.bookmarks.length || ''
-    const parent=['surveys','wonders'].includes(page)?'album':page==='volumes'?'log':page
+    const parent=['horizon','surveys','wonders'].includes(page)?'album':page==='volumes'?'log':page
     for(const tab of tabs) tab.setAttribute('aria-pressed',tab.dataset.page===parent)
     $('entries').hidden=!history
     records.hidden=history
-    const titles={'chart-table':'Am Zeichentisch',history:'Inselchronik',diary:'Geschichte',log:'Logbuch',archive:'Archiv',book:'Fangbuch',volumes:'Gebundene Jahrgänge',album:'Sammelbuch',wonders:'Wunder der Insel',surveys:'Küstenskizzen',timeline:'Kapitelübersicht',bookmarks:'Lesezeichen'}
+    const titles={'chart-table':'Am Zeichentisch',history:'Inselchronik',diary:'Geschichte',log:'Logbuch',archive:'Archiv',book:'Fangbuch',volumes:'Gebundene Jahrgänge',album:'Sammelbuch',horizon:'Beobachtungsbuch',wonders:'Wunder der Insel',surveys:'Küstenskizzen',timeline:'Kapitelübersicht',bookmarks:'Lesezeichen'}
     $('logbook-title').lastChild.textContent=titles[page]??'Beobachtung'
     if(page==='diary') {
       records.innerHTML=hint()+storyNotes()
@@ -568,6 +576,7 @@ export function createJournal(state,{view,save,bell,fogSignal,openFeeding,relax,
     }
     else if(page==='bookmarks') records.innerHTML=bookmarkList()
     else if(page==='album') records.innerHTML=collectionPage(state,view.inside,season,slot,article)
+    else if(page==='horizon') records.innerHTML=horizonPage(state,article)
     else if(page==='wonders') records.innerHTML=wonderPage(state,article)
     else if(page==='surveys') records.innerHTML=surveyPage(state,view.inside,sheet,view.chartroom,article)
     else if(page==='book') records.innerHTML=catchBook(state,firstCatches)
@@ -623,7 +632,7 @@ export function createJournal(state,{view,save,bell,fogSignal,openFeeding,relax,
     const storyReady=next ? !(next==='cat' && sleeping) : chapterReady(state,step)
     if(view.inside && next==='glass' && state.sound && !rang) rang=bell()
     const c=calendar(state.elapsed)
-    const key=[next,step?.key,storyReady,stepStart(state,step)<=state.elapsed,view.room,state.manualLeisure,sleeping,Object.keys(story()).length,Object.keys(state.built).length,c.day,c.tide,c.night,state.levels.pier,state.plot,isFull(state,'fish'),state.cutters,state.rafts,state.workshop?.active,state.workshop?.bound.length,state.surveys.length].join()
+    const key=[state.levels.lens,state.horizon.notch.length,Object.keys(state.horizon.pending).join(),state.horizon.watch,next,step?.key,storyReady,stepStart(state,step)<=state.elapsed,view.room,state.manualLeisure,sleeping,Object.keys(story()).length,Object.keys(state.built).length,c.day,c.tide,c.night,state.levels.pier,state.plot,isFull(state,'fish'),state.cutters,state.rafts,state.workshop?.active,state.workshop?.bound.length,state.surveys.length].join()
     if(key===last) return
     last=key
     const mapped=story().map!==undefined
@@ -657,7 +666,7 @@ export function createJournal(state,{view,save,bell,fogSignal,openFeeding,relax,
     const next=readyClue(state)
     if(!steps[next]?.[3]) return
     dialog.close()
-    if(view.bay || view.cliffs) view.showCoast()
+    if(view.bay || view.cliffs || view.lantern) view.showCoast()
     if(next==='return') return $('enter').click()
     if(next==='cat' && state.sleepSince!=null) return $('to-bedroom').click()
     const target=steps[next][3]
@@ -705,11 +714,54 @@ export function createJournal(state,{view,save,bell,fogSignal,openFeeding,relax,
   $('chart-table').onclick=()=>open('chart-table')
   $('wall-papers').onclick=()=>open('surveys',false)
   $('wall-books').onclick=()=>readVolume(state.workshop.bound.at(-1))
+  $('observation-book').onclick=()=>open('horizon',false)
+  function look(dir) {
+    if(state.horizon.watch===null || state.horizon.direction!==dir) {
+      if(!observeWindow(state,dir)) return
+      save()
+    }
+    dialog.close()
+    if(!view.lantern) view.showLantern()
+    view.showPanorama(true)
+  }
+  $('lantern-windows').onclick=e=>{
+    const dir=e.target.closest('button')?.dataset.window
+    if(!dir) return
+    if(view.panorama && state.horizon.pending[dir] && state.horizon.direction===dir) open('horizon',false)
+    else look(dir)
+  }
   $('journal').onclick=()=>open(reading.page)
   $('version').onclick=()=>open('history',!$('entries').contains($('update')))
   records.onclick=e=>{
     const target=e.target.closest('button')
     const {action,pin,chapter,filter,wonder}=target?.dataset??{}
+    if(page==='horizon' && action) {
+      const [verb,dir]=action.split('-')
+      if(verb==='observe') return look(dir)
+      if(action==='polish-frame') {
+        dialog.close()
+        if(view.panorama) view.showPanorama(false)
+        if(!state.task && relax('polish')) return
+        view.showLantern()
+        $('laterne').click()
+        return
+      }
+      if(verb==='pin' && pinWindow(state,dir)) {
+        save()
+        refreshPage(true)
+        return
+      }
+      const note=state.horizon.pending[dir]
+      if(verb==='keep' && enterNote(state,dir)) {
+        save()
+        refreshPage(true)
+        const entry=$('record-'+note.key)
+        entry.open=true
+        entry.querySelector('summary').focus()
+        entry.scrollIntoView({block:'center'})
+        return
+      }
+    }
     if(wonder && page==='wonders' && toggleWonder(state,wonder)) {
       target.setAttribute('aria-pressed',state.wonderRequests?.[wonder]!==undefined)
       save()
@@ -785,7 +837,7 @@ export function createJournal(state,{view,save,bell,fogSignal,openFeeding,relax,
       if(view.chartroom) $('from-chartroom').click()
       open('diary',false)
     }
-    else if(action==='surveys' || action==='wonders') {
+    else if(action==='surveys' || action==='wonders' || action==='horizon') {
       open(action)
       dialog.querySelector('[data-page=album]').focus({preventScroll:true})
     }

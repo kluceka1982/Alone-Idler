@@ -37,6 +37,8 @@ Der **Waldweg** führt zu den **oberen Klippen**, sobald du das Fernrohr in Kapi
 
 Ab Lagerstufe 5 kannst du die **Nebenglocke** bauen. Wenn ein Kutter oder Floß im dichten Nebel anlegt, erzählt der Wärter im Logbuch davon. Nach Kapitel VII und frühestens nach 210 Spielstunden beginnt **Ein Licht im Nebel** mit der nächsten Nebelbank. Verpasste Spuren bleiben im Tagebuch erhalten. Du kannst die Geschichte auch ohne Ton spielen.
 
+Nach der ersten Lampenwartung erreichst du die **Laternenkammer** über die verglaste Turmspitze, die Turmgalerie oder **Aussicht** auf den oberen Klippen. Ab Linsenstufe 3 gibt es einen Hocker und ein Beobachtungsbuch. Ab Kapitel VI kannst du an vier Fenstern jeweils zwölf Sekunden Ausschau halten. Eine vorgemerkte Richtung behält auch während angerechneter Abwesenheit eine Notiz, bis du sie ins Buch übernimmst. Deine Beobachtungen und die Vergleiche mit früheren Küstenskizzen findest du im **Sammelbuch**.
+
 Über **Aufgaben → Freizeit** oder direkt am jeweiligen Ort wählst du eine Pause. Auf der Bank liest der Wärter, am Steg lässt er die Beine baumeln. Von der Turmgalerie aus verfolgt er ein Schiff durchs Fernglas. Auf den Klippen spielt er Mundharmonika oder schaut in die Sterne. Am Waldweg kannst du spazieren gehen und schnitzen, im Garten die Blüten betrachten.
 
 Bei Regen führt ein Klick auf die Stufen vor der Haustür unter das Vordach. Die Tür selbst führt in die Stube zum Ofen, zum Schreibtisch und ans Fenster. Oben liest der Wärter im roten Sessel oder auf der Bettkante, wenn die Katze schon im Sessel schläft. Nach standardmäßig drei Minuten ohne Eingabe sucht sich der freie, wache Wärter selbst einen Platz. Unter **Freizeit** kannst du die Automatik abschalten und die Ansicht wechseln.
@@ -47,7 +49,7 @@ Die Katze sucht sich selbst einen Platz an der Küste oder im Haus. Unter **Frei
 
 Manche Geschichten ergeben sich, wenn beide am selben Ort sind. Kommt am Steg ein Schauer auf, läuft die Katze schon mal zur Tür voraus und wartet dort auf den Wärter. Am Feuer zieht er den Stiefel zurück, wenn sie sich davor eingerollt hat. Im Winter kannst du sie an den Stufen in den Schnee locken. Hat der Wärter gerade frei, kommt er von der Bank herüber.
 
-Die **Werkbank** braucht nach dem Gewächshaus eine Stunde auf einem Bauplatz. Danach läuft ein Fertigungsauftrag parallel zu beiden Baustellen. Je nach Stück dauert das fünf Minuten bis zwei Stunden. Die gemeinsame Vormerkung gilt auch für Möbel. Jahrgänge kannst du weiterhin sofort binden.
+Die **Werkbank** braucht nach dem Gewächshaus eine Stunde auf einem Bauplatz. Danach läuft ein Fertigungsauftrag parallel zu beiden Baustellen. Je nach Stück dauert das fünf Minuten bis vier Stunden. Die gemeinsame Vormerkung gilt auch für Möbel. Jahrgänge kannst du weiterhin sofort binden.
 
 An der **Werkbank** baust du zum Beispiel ein Grammophon, einen Schaukelstuhl oder eine Hängematte. Stücke für das Schlafzimmer stellst du dort unter **Einrichten** auf. Die passenden Pausen und Katzenspiele erscheinen unter **Freizeit**. Die Nutzung kostet nichts. Im Winter kommen die Vögel von allein ans Vogelhäuschen.
 
@@ -93,9 +95,9 @@ Verwende für technische Schlüssel englische Bezeichner in Kleinbuchstaben oder
 
 | Versionen | Meilensteine |
 | --- | --- |
+| 0.40 | Laternenkammer mit bewegter Fresnel-Linse, eigenem Mobiliar und zwölf Horizontbeobachtungen im Sammelbuch |
 | 0.30–0.39 | Deutsch und Englisch mit automatischer Sprachwahl, Startbildschirm, zwanzig Bauprojekte, parallele Fertigung, Aufgabenwechsel, Naturwunder, Bucht und Klippen, Kartenstube, Jahrgangsvergleich und zehn Kapitel |
-| 0.26–0.29 | Gemeinsame Geschichten, sechs neue Freizeitorte, Diorama mit Kamerawahl, einstellbarer Inselalltag, gemeinsame Zeit und manuelle Pause |
-| 0.21–0.25 | Freie Stunden, Möbel, Gewohnheiten und Spuren von Wärter und Katze, Nebelbänke und Winterfronten |
+| 0.21–0.29 | Freizeitorte, Möbel, gemeinsame Geschichten von Wärter und Katze, Nebelbänke und Winterfronten, Diorama mit Kamerawahl, gemeinsame Zeit und manuelle Pause |
 | 0.12–0.20 | Küstenstürme, Schnee, Jahreszeiten, Inselwunder, Lagerfeuer, Schlafzimmer mit Nachtmodus und Inselkalender |
 | 0.1–0.11 | Erste Wache, Angeln, Wärterstube, Tagebuch, Spielstandsicherung, Garten, Küstendienst, Werkbank und Sammelbuch |
 

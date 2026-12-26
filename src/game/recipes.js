@@ -1,6 +1,17 @@
 const minute=60000
 
+const lanternFurniture = {
+  paddedSeat: { name:'Gepolsterter Hocker', duration:20*minute, price:{wood:4000,coins:6000} },
+  lectern: { name:'Beobachtungspult', duration:60*minute, price:{wood:12000,coins:18000} },
+  scopeMount: { name:'Fernrohrhalterung', duration:120*minute, price:{wood:8000,coins:24000} },
+  wovenMat: { name:'Geflochtener Läufer', duration:30*minute, price:{wood:2000,fish:4000,coins:8000} },
+  catPad: { name:'Katzenpolster', duration:15*minute, price:{wood:2000,fish:1000,coins:4000} },
+  brassRail: { name:'Messinggeländer', duration:180*minute, price:{wood:10000,coins:30000} },
+}
+export const lanternPieces=Object.keys(lanternFurniture)
+
 export const recipes = {
+  ...lanternFurniture,
   bench: { name: 'Werkbank', duration:60*minute, price: { wood: 32000, coins: 48000 } },
   curtains: { name: 'Leinenvorhänge', duration:15*minute, price: { fish: 8000, coins: 24000 } },
   rug: { name: 'Blauer Webteppich', duration:30*minute, price: { fish: 16000, coins: 36000 } },
@@ -22,4 +33,4 @@ export const recipes = {
 export const furniture = ['curtains','rug','ship','flowers','gramophone','easel','feeder']
 export const outdoor = ['hammock']
 export const bedroomPieces = ['runner','drapes','lamp','picture','nightstand','rocker','basket']
-export const pieces = [...furniture,...outdoor,...bedroomPieces]
+export const pieces = [...furniture,...outdoor,...bedroomPieces,...lanternPieces]

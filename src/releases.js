@@ -1,6 +1,107 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.40.19',
+    title: 'Der Plan der Kammer',
+    story: 'Heute habe ich die Laternenkammer auf ein Blatt gezeichnet. Über jedes Fenster habe ich geschrieben, was ich draußen sehe, vom Felsbogen im Westen bis zu den Sandbänken im Süden.',
+  },
+  {
+    version: '0.40.18',
+    title: 'Mit ruhiger Hand',
+    story: 'Beim Nachfüllen halte ich den Ellenbogen dicht am Leib. Später drehe ich mit zwei Fingern am Fernrohr, bis ich die Klippen scharf vor mir sehe.',
+  },
+  {
+    version: '0.40.17',
+    title: 'Messing und Eiche',
+    story: 'Im letzten Licht glänzen die Messingringe am Fernrohr. Ich streiche über die Kante des Eichenpults und lege den Bleistift neben das offene Buch.',
+  },
+  {
+    version: '0.40.16',
+    title: 'Tee am Ostfenster',
+    story: 'Ich habe den Hocker ans Ostfenster gerückt. Heute Morgen fiel der erste Sonnenstrahl auf den Rand meiner Teetasse.',
+  },
+  {
+    version: '0.40.15',
+    title: 'In Griffweite',
+    story: 'Ich habe das Pult neben das Fernrohr gerückt. Ein Blick zur Seite genügt mir jetzt, um die letzte Zeile im aufgeschlagenen Buch zu lesen.',
+  },
+  {
+    version: '0.40.14',
+    title: 'Ein Streifen Holz',
+    story: 'Ich habe den Läufer ein Stück vom Sockel weggezogen. Abends fällt das Licht der Laterne auf den schmalen Streifen Holz dazwischen.',
+  },
+  {
+    version: '0.40.13',
+    title: 'Leise Schritte',
+    story: 'Ich habe den größeren Läufer vor der Laterne ausgebreitet. Auf dem Weg von der Treppe zum Pult höre ich nun kaum noch meine Schritte.',
+  },
+  {
+    version: '0.40.12',
+    title: 'Freie Dielen',
+    story: 'Heute habe ich die Schränke aus der Laternenkammer getragen. Auf den Dielen zeichnen sich noch die hellen Stellen ab, wo sie standen.',
+  },
+  {
+    version: '0.40.11',
+    title: 'Freier Blick nach Osten',
+    story: 'Heute habe ich den Werkzeugschrank vom Ostfenster weggerückt. Nun kann ich vom Hocker aus der Küste mit den Augen folgen, bis sie im Meer verschwindet.',
+  },
+  {
+    version: '0.40.10',
+    title: 'Vier Fenster',
+    story: 'Vom Schemel aus sehe ich im Westen den Felsbogen und im Norden die Spitzen der Klippen. Wenn ich mich ein wenig vorbeuge, sehe ich an der Laterne vorbei bis zu den Sandbänken im Süden.',
+  },
+  {
+    version: '0.40.9',
+    title: 'Wolken über der See',
+    story: 'Über den Klippen im Norden türmten sich die Wolken. Im Osten sah ich nur ein paar lange Streifen, so schmal, dass ich sie mit einem Finger verdecken konnte.',
+  },
+  {
+    version: '0.40.8',
+    title: 'Von Fenster zu Fenster',
+    story: 'Am Nordfenster zählte ich die weißen Kämme zwischen den Klippen. Als ich nach Süden hinübersah, kräuselte sich das Wasser über den Sandbänken kaum.',
+  },
+  {
+    version: '0.40.7',
+    title: 'Im Gleitflug',
+    story: 'Heute Morgen sah ich zwei Möwen dicht hintereinander über die See gleiten. Erst viel später zog ein kleiner Schwarm in einem schiefen Keil am Turm vorbei.',
+  },
+  {
+    version: '0.40.6',
+    title: 'Die Sonne im Rücken',
+    story: 'Nach dem Schauer wärmte mir die Abendsonne den Rücken. Am Ostfenster sah ich einen Regenbogen über der See.',
+  },
+  {
+    version: '0.40.5',
+    title: 'Wieder allein',
+    story: 'Lange habe ich nach Osten geschaut. Einmal zog ein Schiff am Horizont entlang. Als ich mit frischem Tee zurückkam, waren da nur noch die Wellen.',
+  },
+  {
+    version: '0.40.4',
+    title: 'Ein Segel in der Ferne',
+    story: 'Weit draußen im Osten habe ich ein einziges Schiff gesehen. Wenn ich blinzelte, verlor ich es zwischen den Schaumkronen.',
+  },
+  {
+    version: '0.40.3',
+    title: 'Das Meer vor mir',
+    story: 'Heute bin ich ans Ostfenster getreten. Hinter mir tickte das Uhrwerk, und vor mir lag die ganze Weite der See. Ein Segel zog langsam an der Landspitze vorbei.',
+  },
+  {
+    version: '0.40.2',
+    title: 'Ein Gang um das Licht',
+    story: 'Mit der Teetasse in der Hand bin ich einmal um die Laterne gegangen. Als ich nach Osten hinaussah, lag die Treppe zu meiner Rechten. Hinter mir rauschte das Meer am Felsbogen.',
+  },
+  {
+    version: '0.40.1',
+    title: 'Rund um die Laterne',
+    story: 'Mitten in der Kammer dreht sich das Licht. Ich habe das Bücherregal fest auf die Dielen gestellt und die Schrauben am Wandregal nachgezogen. Wenn der Schein über das Holz streicht, sehe ich jede Kerbe.',
+  },
+  {
+    version: '0.40.0',
+    title: 'Hoch über dem Meer',
+    recommendReset: true,
+    story: 'Heute bin ich nach der Arbeit noch eine Weile in der Laternenkammer geblieben. Zwischen zwei Streben zog ein weißes Segel vorbei. Ich habe es auf die erste Seite meines Beobachtungsbuchs gezeichnet.',
+  },
+  {
     version: '0.39.5',
     title: 'Mit jedem Atemzug',
     story: 'Kurz vor dem Einschlafen spürte ich noch, wie sich meine Hand auf der Steppdecke mit jedem Atemzug hob und senkte. Unten am Steg schlug das Wasser leise gegen die Pfähle.',

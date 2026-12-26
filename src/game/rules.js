@@ -5,6 +5,7 @@ import { buildQuote, startBuild, finishBuilds, slotFree, barrelFull, wateringCan
 export { cost, MAX_LEVEL, upgrades } from './construction.js'
 import { tally } from './workshop.js'
 import { dryTime } from './weather.js'
+import { advanceHorizon } from './lantern.js'
 import { calmAt, depotLimits } from './bay.js'
 import { validCliffNote } from './cliffs.js'
 import { accountTime, restStep, syncRest, wake } from './rest.js'
@@ -266,6 +267,7 @@ export function advance(state, now, report = {}) {
     syncRest(state, report)
   }
   report.tide = checkTide(state)
+  advanceHorizon(state,state.elapsed-report.duration)
   islandNotes(state)
   return gains
 }

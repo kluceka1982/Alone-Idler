@@ -4,6 +4,9 @@ import { drawSites, phase, woodShelter } from './art/construction.js'
 import { drawTerrace, terraceDiscoveries } from './art/terrace.js'
 import { bayLayout, drawBay, drawLanding } from './art/bay.js'
 import { chartLayout, drawChartroom } from './art/chartroom.js'
+import { drawLantern } from './art/lantern.js'
+import { lanternCamera, windows } from './art/lanternCamera.js'
+import { drawPanorama, panoramaSky, panoramaWeather } from './art/panorama.js'
 import { drawCliffs } from './art/cliffs.js'
 import { secondCupVisible, signals } from './game/watch.js'
 import { calendar } from './game/calendar.js'
@@ -96,9 +99,9 @@ export async function createScene(canvas, state, controls, ambience, observe, le
   const stepTracks = createTracks()
   const traces = createTraces()
   let lastOutside,wetBoots
-  let room, inside, chartroom, bearings, bedroom, upstairs, bay, cliffs
+  let room, inside, chartroom, bearings, bedroom, upstairs, bay, cliffs, lantern, panorama, towerView
   const { camera } = frame
-  const { layer, lightLayer, placeBeam, clear, showRoom, inSight } = createLayers(app.stage)
+  const { layer, lightLayer, placeBeam, clear, showRoom, windowWeather, inSight } = createLayers(app.stage)
   const game = canvas.parentElement
   game.addEventListener('pointermove', event => {
     if (event.pointerType !== 'mouse' || !state.motion || event.buttons || event.target !== canvas) return
@@ -114,15 +117,24 @@ export async function createScene(canvas, state, controls, ambience, observe, le
     if (!view) return
     const { w,h,horizon: y } = view
     const date=calendar(state.elapsed)
-    world = { ...view, roomLayout: roomLayout(w,h), bedLayout:bedroomLayout(w,h), waves: createWaves(w,h-y,view.layout.centre) }
+    world = { ...view, roomLayout: roomLayout(w,h), bedLayout:bedroomLayout(w,h),
+      waves: createWaves(w,h-y,view.layout.centre), panoramaWaves:{} }
     if(date.season===3) world.flakes=createSnow({w,h,y})
     else world.rain=createRain({w,h,y})
     app.renderer.resize(w,h)
     clear()
     if(background?.w!==w || background.h!==h) background={w,h}
     function skyLayer(day) {
-      return weatherLayer(p=>layer('sky',p),landscape(w,h,y,day),
+      const select=weatherLayer(p=>layer('sky',p),landscape(w,h,y,day),
         ()=>background[day]??=landscape(w,h,y,day,true))
+      return (fine,seed)=>{
+        const {pixels,sprite}=select(fine)
+        if(pixels.seaSeed!==seed) {
+          landscape(w,h,y,day,fine,seed,pixels)
+          sprite.texture.source.update()
+        }
+        return sprite
+      }
     }
     night=skyLayer(false)
     daylight=skyLayer(true)
@@ -284,6 +296,50 @@ export async function createScene(canvas, state, controls, ambience, observe, le
   resize.observe(canvas)
 
   rebuild()
+  function seaView(frame,direction) {
+    const sea=panoramaSky(panoramaWeather(frame,direction),direction)
+    sea.waves=world.panoramaWaves[direction]??=createWaves(world.w,world.h-world.horizon,
+      world.layout.centre,direction,world.waves.crests)
+    return sea
+  }
+
+  function drawWindowViews(front,sea,picture,resolution,sun,moon) {
+    const {w,h,horizon,lanternHorizon}=world
+    const c=front.ctx
+    for(const pane of windows) {
+      const {direction,left,span,skyLeft,skyRight}=pane
+      const view=seaView(picture,direction)
+      const {sky}=view
+      const scale=Math.min(.38,span*1.7)
+      c.save()
+      c.translate(left*w,lanternHorizon)
+      c.beginPath()
+      c.rect((skyLeft-left)*w,-lanternHorizon,(skyRight-skyLeft)*w,lanternHorizon+40)
+      c.clip()
+      for(const [sprite,alpha] of [[sun,sky.sunAlpha],[moon,sky.moonAlpha]]) {
+        if(!alpha) continue
+        const x=sprite.x*span,y=(sprite.y-horizon)*.65
+        c.globalAlpha=alpha*sky.direct
+        c.drawImage(sprite.texture.source.resource,x-34*scale,y-34*scale,68*scale,68*scale)
+      }
+      c.globalAlpha=1
+      const sight=updateWeather(view,resolution,direction,true)
+      windowWeather(c,world,pane,scale,sight)
+      c.beginPath()
+      c.rect(0,-lanternHorizon,w*span,lanternHorizon+40)
+      c.clip()
+      // The room only needs a small strip of the animated sea below the sill.
+      view.particleStep=Math.max(3,view.particleStep)
+      animate(sea,world,null,view)
+      bayFog(sea,world,view)
+      c.scale(span,scale)
+      c.translate(0,-horizon)
+      c.drawImage(sea.canvas,0,0,w,h)
+      drawPanorama(front,world,view,{...state.horizon,direction})
+      c.restore()
+    }
+  }
+
   document.getElementById('pause-dialog').addEventListener('close',()=>app.start())
   let lastProbe=-Infinity
   app.ticker.add(ticker => {
@@ -300,7 +356,9 @@ export async function createScene(canvas, state, controls, ambience, observe, le
     const { time, light, rain, sky } = current
     world.x = current.x
     world.y = current.y
-    if (chartroom!==controls.chartroom || inside !== controls.inside || upstairs !== controls.bedroom || bay!==controls.bay || cliffs!==controls.cliffs) {
+    if (lantern!==controls.lantern || panorama!==controls.panorama || chartroom!==controls.chartroom || inside !== controls.inside || upstairs !== controls.bedroom || bay!==controls.bay || cliffs!==controls.cliffs) {
+      lantern=controls.lantern
+      panorama=controls.panorama
       chartroom=controls.chartroom
       cliffs=controls.cliffs
       bay=controls.bay
@@ -314,7 +372,12 @@ export async function createScene(canvas, state, controls, ambience, observe, le
       const pane=charts?charts.pane:upstairs ? bedroom.pane : inside ? room.layout.pane : null
       bearings=signalLayout(world,pane)
       if(inside) controls.arrange(charts || (upstairs?bedroom.layout:room.layout),world,bearings)
-      showRoom(world,pane,upstairs,bay || cliffs || chartroom)
+      showRoom(world,pane,upstairs,lantern || bay || cliffs || chartroom,lantern && !panorama)
+      if(lantern && !panorama) {
+        towerView=lanternCamera(world)
+        controls.arrangeLantern(world,towerView)
+      }
+      delete world.towerCat
     }
     // Both resolutions share the same simulation, trajectories and camera.
     const resolution = controls.detailScale
@@ -348,15 +411,18 @@ export async function createScene(canvas, state, controls, ambience, observe, le
     glow.scale.set((0.7 + 0.45*light.power + 0.85*light.facing)/resolution)
     glow.alpha = light.power * (0.86 + 0.14*light.dz)
     tint(resolution===4).alpha = current.tintAlpha
-    night(resolution===4)
-    daylight(resolution===4).sprite.alpha = sky.daylight
-    moon.alpha = sky.moonAlpha*sky.direct
-    sun.alpha = sky.sunAlpha*sky.direct
+    const throughGlass=lantern && !panorama
+    const direction=panorama?state.horizon.direction:null
+    const seaFrame=panorama?seaView(current,direction):current
+    night(resolution===4,seaFrame.waves?.seed)
+    daylight(resolution===4,seaFrame.waves?.seed).alpha = sky.daylight
     sun.position.set(Math.round(world.w*sky.sunX),
       Math.round(world.horizon-16-(world.horizon-16-world.noonY)*sky.elevation))
-    const sight=updateWeather(picture,resolution)
+    sun.alpha=throughGlass?0:seaFrame.sky.sunAlpha*sky.direct
+    moon.alpha=throughGlass?0:seaFrame.sky.moonAlpha*sky.direct
+    const sight=throughGlass?null:updateWeather(panorama?panoramaWeather(picture,direction):picture,resolution,direction)
     if (!inside) updateGround(current)
-    const {pixels:sea,sprite:waterSprite}=water(resolution===4)
+    const {pixels:sea,sprite:waterSprite}=water(!throughGlass && resolution===4)
     const pose = keeperPose(state,world.layout,time,controls.feeding,current.fire,leisure.scene)
     const journal=state.journal??{}
     const pieces=state.workshop?.pieces
@@ -368,14 +434,34 @@ export async function createScene(canvas, state, controls, ambience, observe, le
       if(!diorama.active && !upstairs) chapterSpot(state,controls.room,world,discoveries)
       controls.positionDiscoveries(discoveries,world,controls.room)
     }
-    if(bay || cliffs || chartroom) {
+    if(lantern || bay || cliffs || chartroom) {
       world.skyInset = Math.ceil(controls.skyInset*world.h)
-      animate(sea,world,null,current)
-      seasonalLight(sea,world,current)
-      bayFog(sea,world,picture)
-      waterSprite.texture.source.update()
+      if(!throughGlass) {
+        animate(sea,world,null,seaFrame)
+        seasonalLight(sea,world,current)
+        bayFog(sea,world,picture)
+        waterSprite.texture.source.update()
+      }
       const {pixels:front,sprite:foreground}=particles(resolution===4)
       front.ctx.clearRect(0,0,world.w,world.h)
+      if(lantern) {
+        // Keep flights smooth between the island clock's 100 ms ticks.
+        const betweenTicks=picture.motion?Math.max(0,Math.min(100,Date.now()-state.savedAt)):0
+        const outlook={...picture,elapsed:picture.elapsed+betweenTicks}
+        if(panorama) {
+          drawPanorama(front,world,outlook,state.horizon)
+          for(let i=0;i<3;i++) {
+            drawRain(front,world,picture,i)
+            drawSnow(front,world,picture,i)
+          }
+        } else {
+          drawWindowViews(front,sea,outlook,resolution,sun,moon)
+          drawLantern(front,world,outlook,state,leisure.scene,roomCat,towerView)
+        }
+        foreground.texture.source.update()
+        ambience(current,pose,true,roomCat?.action,false,true)
+        return
+      }
       if(chartroom) {
         drawChartroom(front,world,picture,state,controls.wallPage)
         discoveryGlints(front,discoveries,current)

@@ -1,6 +1,9 @@
 import { surface } from './pixels.js'
 import { at } from './roomKeeper.js'
 import { easel, gramophone, homeIcon } from './home.js'
+import { lanternPieces } from '../game/recipes.js'
+import { towerPiece } from './lanternProps.js'
+import { lectern, telescope } from './lanternInstruments.js'
 import { roomGrid } from './roomArt.js'
 import { stud, oak } from './roomMaterials4.js'
 
@@ -330,7 +333,14 @@ export function furnishingSource(key) {
   const icons=fine?detailed:original
   if (!icons[key]) {
     const p=fine?roomGrid(36,32):surface(36,32)
-    if(key==='curtains' || key==='drapes') {
+    if(lanternPieces.includes(key)) {
+      const k=(fine?4:1)*(key==='scopeMount'?.31:key==='wovenMat'?.53:key==='lectern'?.54:.7)
+      p.ctx.translate(18*(fine?4:1),27*(fine?4:1))
+      p.ctx.scale(k,k)
+      if(key==='lectern') lectern(p.ctx)
+      else if(key==='scopeMount') telescope(p.ctx)
+      else towerPiece(p.ctx,key,0,0)
+    } else if(key==='curtains' || key==='drapes') {
       curtain(p,2,2,1,26)
       curtain(p,33,2,-1,26)
       p.rect(edge,0,1,36,2)

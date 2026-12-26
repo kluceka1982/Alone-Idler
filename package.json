@@ -2,7 +2,7 @@
   "name": "alone",
   "private": true,
   "type": "module",
-  "version": "0.39.5",
+  "version": "0.40.19",
   "scripts": {
     "dev": "vite",
     "build": "vite build --base=./",
@@ -11,6 +11,7 @@
     "check:start": "node checks/start.mjs",
     "check:language": "node checks/language.mjs",
     "check:construction": "node checks/construction.mjs",
+    "check:lantern": "node checks/lantern.mjs",
     "check:bay": "node checks/bay.mjs",
     "check:years": "node checks/years.mjs",
     "check:cliffs": "node checks/cliffs.mjs",

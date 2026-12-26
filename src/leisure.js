@@ -1,3 +1,4 @@
+import { lanternOpen } from './game/lantern.js'
 import { breaks, places, unavailable, builtForBreak } from './game/leisure.js'
 import { invitations, catRestriction } from './game/catLife.js'
 import { calendar } from './game/calendar.js'
@@ -10,6 +11,7 @@ import { furnishingIcon } from './art/furnishings.js'
 import { placed } from './game/workshop.js'
 
 export function pastimeIcon({action,place,piece}) {
+  if(place==='laterne') return icon(({polish:'lantern',gears:'lantern',storm:'lookout',aim:'binoculars'})[action]??action)
   if(piece) return furnishingIcon(piece)
   return icon(action==='sit' ? (place==='steg'?'pier':'seat') : action)
 }
@@ -37,6 +39,7 @@ export function leisureMenu(cards,state,actions,invite) {
     const options = Object.entries(breaks).filter(([,item])=>item.place===id && visible(item))
     if(!options.length) return ''
     return '<div class="pastimes" role="group" aria-label="'+places[id].name+'"><h3 data-place="'+id+'">'+places[id].name+'</h3>'+
+      (['galerie','hoehe'].includes(id) && lanternOpen(state)?'<button data-lantern>'+icon('lantern')+'Laternenkammer</button>':'')+
       (place==='steg'?'<button data-jetty></button>':'')+
       (id==='steg' && state.built.landing!==undefined?'<button data-bay>'+icon('landing')+'Zur kleinen Bucht</button>':'')+
       (id==='waldweg' && cliffsOpen(state)?'<button data-cliffs>'+icon('observatory')+'Zu den oberen Klippen</button>':'')+
@@ -138,7 +141,8 @@ export function leisureMenu(cards,state,actions,invite) {
       return true
     }
     if (data.break) return actions.relax(data.break)
-    if ('bay' in data) view.showBay()
+    if ('lantern' in data) view.showLantern()
+    else if ('bay' in data) view.showBay()
     else if ('cliffs' in data) view.showCliffs()
     else if ('boatFish' in data) actions.select('fish',true)
     else if ('jetty' in data) actions.select('fish')

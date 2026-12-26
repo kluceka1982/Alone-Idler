@@ -29,6 +29,7 @@ export function createAudio() {
   let sounds, hearth, stove, kettle, purr, glass, spatter, nextGull, nextCreak, nextShutter
   let whistle, roof, wood, water, eaves, lastThunder, nextGale, nextHorn
   let birds, crickets, rustle, howl, campfire, page
+  let gears, loadingGears=false
   let lastFrame, lastRoom, lastSeat, turning
   let calm=0, sleeping=false, nightSea, mutedCoast=false
 
@@ -213,9 +214,17 @@ export function createAudio() {
     param.setTargetAtTime(value,context.currentTime,seconds)
   }
 
-  function ambience(frame,pose,inside,catAction,bedroom=false) {
+  function ambience(frame,pose,inside,catAction,bedroom=false,lantern=false) {
     if(!loop || held) return
-    const listening=inside && !bedroom && pose.indoor?.action==='record'
+    if(lantern && !loadingGears) {
+      loadingGears=true
+      fetch(new URL('./art/clockwork.mp3',import.meta.url)).then(r=>r.arrayBuffer())
+        .then(bytes=>context.decodeAudioData(bytes))
+        .then(buffer=>{gears=noiseBand('lowpass',6200,room,buffer)})
+        .catch(()=>{ /* The room can still use the local weather mix. */ })
+    }
+    if(gears) fade(gears.gain,lantern && !sleeping ? .64 : 0,.28)
+    const listening=!lantern && inside && !bedroom && pose.indoor?.action==='record'
     if(record!==listening) {
       record=listening
       startTrack()
@@ -229,8 +238,8 @@ export function createAudio() {
     const catLevel=bedroom ? (sleeping?0.04:catAction==='sleep'?.065:0) : cat*study
     fade(stove.frequency,bedroom?1350:2400,0.35)
     fade(purr.frequency,bedroom?360:580,0.35)
-    fade(stove.gain,fireLevel,0.35)
-    fade(kettle.gain,bedroom?0:0.11,0.2)
+    fade(stove.gain,lantern?(frame.light.power ? .08 : 0):fireLevel,0.35)
+    fade(kettle.gain,lantern || bedroom?0:0.11,0.2)
     fade(purr.gain,catLevel,catAction==='startle'?0.06:0.4)
     fade(nightSea.gain,sleeping ? 0.058+0.018*Math.sin(context.currentTime*0.48) : 0,0.7)
     if (sleeping) {

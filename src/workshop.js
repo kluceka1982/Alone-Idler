@@ -1,6 +1,8 @@
 import { actionLabel, english, locale } from './language.js'
 import { DAYS_PER_YEAR, yearOf } from './game/calendar.js'
 import { HOUR, MAX_STORE } from './game/supplies.js'
+import { lanternPieces } from './game/recipes.js'
+import { lanternOpen } from './game/lantern.js'
 import { recipes, furniture, outdoor, bedroomPieces, canCraft, craft, furnish, volumeYears, goals, planTitle, startPlan, selectPlan, target } from './game/workshop.js'
 import { buildQuote, buildings, crafting, reserveBuild } from './game/construction.js'
 import { stamp } from './almanac.js'
@@ -9,7 +11,7 @@ import { furnishingIcon } from './art/furnishings.js'
 
 const number = n => n.toLocaleString(locale)
 const $ = id => document.getElementById(id)
-const tabs = ['room','bedroom','years','plans']
+const tabs = ['room','bedroom','lantern','years','plans']
 
 export function yearLabel(year) {
   return 'Jahr ' + year + (english ? ' · Tage ' : ' · Tag ') + ((year-1)*DAYS_PER_YEAR+1) + '–' + year*DAYS_PER_YEAR
@@ -73,19 +75,19 @@ export function createWorkshop(state,actions,prices,readVolume,timerText) {
       '<div class="offer"><span class="details"></span><button data-label="'+label+'" data-name="'+name+'" data-buy="'+key+'">'+label+'</button></div>'
   }
 
-  function room(w) {
+  function room(w, tower=false) {
     if (!w) return '<div class="blueprint">' + furnishingIcon('bench') +
       '<h3>Ein Platz zum Arbeiten</h3><p>An der Werkbank kann ich Stücke für die Stube und das Schlafzimmer anfertigen und nach jedem Winter meine Aufzeichnungen binden. Sobald der erste Band im Regal steht, will ich mir eigene Ziele setzen.</p></div>' +
       (state.plot < 2 ? '<p>Stelle zuerst unter „Insel &amp; Vorräte“ das Gewächshaus fertig.</p>' : '') +
       purchase('bench','Werkbank bauen')
-    return '<p>Die Hängematte kommt zwischen die Kiefern, das Vogelhäuschen vors Stubenfenster. Im Winter kommen die Vögel von selbst. Alle Stücke kannst du kostenlos wegräumen und wieder aufstellen.</p>' +
-      [...furniture,...outdoor].map(key => {
+    return (tower?'<p>Die schlichte Einrichtung bleibt im Turm. Die neuen Stücke kannst du jederzeit kostenlos aufstellen und wegräumen.</p>':'<p>Die Hängematte kommt zwischen die Kiefern, das Vogelhäuschen vors Stubenfenster. Im Winter kommen die Vögel von selbst. Alle Stücke kannst du kostenlos wegräumen und wieder aufstellen.</p>') +
+      (tower?lanternPieces:[...furniture,...outdoor]).map(key => {
         const shown = w.pieces[key]?.shown
         return '<article>' + furnishingIcon(key) + '<h3>' + recipes[key].name + '</h3>' +
           (shown === undefined ? purchase(key,'Herstellen') :
             '<button data-piece="' + key + '" aria-label="' + actionLabel(recipes[key].name, shown ? 'wegräumen' : 'aufstellen') +
             '">' + (shown ? 'Wegräumen' : 'Aufstellen') + '</button>') + '</article>'
-      }).join('') + '<button class="visit">Zur Wärterstube</button>'
+      }).join('') + (tower?'<button class="visit">Zur Laternenkammer</button>':'<button class="visit">Zur Wärterstube</button>')
   }
 
   function bedroom(w) {
@@ -146,7 +148,8 @@ export function createWorkshop(state,actions,prices,readVolume,timerText) {
     const w = state.workshop
     dialog.querySelector('.book-tabs').hidden = !w
     for (const tab of dialog.querySelectorAll('.book-tabs button')) tab.setAttribute('aria-pressed',tab.dataset.shop === page)
-    body.innerHTML = {room,bedroom,years,plans}[page](w)
+    dialog.querySelector('[data-shop=lantern]').hidden=!lanternOpen(state)
+    body.innerHTML = page==='lantern'?room(w,true):{room,bedroom,years,plans}[page](w)
     $('shop-result').textContent = message
     if ($('year')) $('year').onchange = e => {
       year = Number(e.target.value)
@@ -185,6 +188,7 @@ export function createWorkshop(state,actions,prices,readVolume,timerText) {
       dialog.querySelector('.book-tabs [aria-pressed=true]').focus()
     } else if (button.matches('.visit,[data-place]')) {
       dialog.close()
+      if (page==='lantern') return actions.view.showLantern()
       if (!actions.view.inside) $('enter').click()
       if (page === 'bedroom') {
         $('to-bedroom').click()
@@ -234,7 +238,7 @@ export function createWorkshop(state,actions,prices,readVolume,timerText) {
     const text=lines.join(' · ')
     status.hidden=!text
     if(status.textContent!==text) status.textContent=text
-    if(last?.order && !state.jobs[last.order] && (page==='room' || page==='bedroom')) {
+    if(last?.order && !state.jobs[last.order] && (page==='room' || page==='bedroom' || page==='lantern')) {
       const focused=document.activeElement===status
       const done=last.order
       render(page,recipes[done].name+' · fertig')
@@ -270,7 +274,7 @@ export function createWorkshop(state,actions,prices,readVolume,timerText) {
         b.textContent=offer?.queued?'Vormerkung aufheben':offer?.canQueue?'Vormerken':
           offer?.building?'In Arbeit':offer?.full?'Belegt':b.dataset.label
         b.setAttribute('aria-label',b.textContent===b.dataset.label?b.dataset.name:recipes[key].name+' · '+b.textContent)
-        b.previousElementSibling.innerHTML=offer?.building?'Bezahlt':prices(Object.entries(recipes[key].price),bedroomPieces.includes(key))
+        b.previousElementSibling.innerHTML=offer?.building?'Bezahlt':prices(Object.entries(recipes[key].price),bedroomPieces.includes(key) || lanternPieces.includes(key))
       }
     }
     if (!last || last.second !== Math.floor(state.elapsed/1000)) {

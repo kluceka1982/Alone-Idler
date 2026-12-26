@@ -152,6 +152,52 @@ header #update {
 :is(#bay-controls,#cliff-controls) button:hover { background:#36576c }
 :is(#to-bay,#to-cliffs)::after { white-space:nowrap }
 .watching :is(#bay-controls,#cliff-controls) { visibility:hidden }
+#lantern-controls { position:absolute; inset:0; pointer-events:none }
+#lantern-controls button { pointer-events:auto }
+.watching #lantern-controls { visibility:hidden }
+#tower-tools { position:absolute; bottom:2%; left:2%; right:2%; display:flex; gap:5px; align-items:center }
+#tower-tools button { min-height:36px; padding:6px 11px; font:400 clamp(18px,2vw,22px)/1 var(--display) }
+#tower-tools button:hover { background:#36576c }
+#observation-book { margin-left:auto; color:var(--gold) }
+#tower-stairs { left:19.5%; top:81%; width:17%; height:12% }
+#lantern-windows .spot { top:var(--top); width:18%; height:17% }
+#lantern-windows button span { position:absolute; left:50%; top:0; transform:translateX(-50%); display:block; width:max-content; margin:0 auto; padding:2px 6px; border:1px solid #bb8e58a8; background:#101e2bb8; border-radius:3px; font:400 18px var(--display) }
+#lantern-windows button[aria-pressed=true] span { color:var(--gold); border-color:currentColor }
+#lantern-windows .spot::after { display:none }
+.panorama :is(#tower-stairs,#from-lantern,#laterne,#tower-bench) { display:none }
+.panorama #lantern-windows {
+  position:absolute; top:calc(var(--sky-inset, 12%) + 12px); left:50%; transform:translateX(-50%);
+  display:flex; gap:3px; padding:4px; background:#0b1c2bde; border:1px solid #977447;
+  border-radius:7px; box-shadow:0 3px 8px #08112255
+}
+.panorama #lantern-windows .spot {
+  position:relative; inset:auto; transform:none; width:auto; height:36px;
+  min-width:clamp(62px,13vw,96px); border-radius:4px
+}
+.panorama #lantern-windows button span {
+  position:static; transform:none; border:none; background:none; padding:0;
+  font-size:clamp(17px,2.1vw,22px)
+}
+.panorama #lantern-windows button[aria-pressed=true] {
+  background:#355460; box-shadow:inset 0 -2px var(--gold)
+}
+.panorama #lantern-windows button:hover { background:#41616d }
+@media (max-width:560px) {
+  #lantern-windows button span { font-size:16px }
+}
+[data-window=west] { left:11.5% }
+[data-window=north] { left:33% }
+[data-window=east] { left:67% }
+[data-window=south] { left:88.5% }
+#records .horizon-list button { display:flex; font-size:20px; margin:7px 0 0; min-height:36px }
+#records .horizon-list [aria-pressed] { background:#19383e; border-color:#607a82 }
+#records .horizon-list [aria-pressed=true] { border-color:var(--gold); color:var(--gold) }
+#records img.sketch { width:100%; max-width:420px; display:block; margin:12px auto }
+#workshop .book-tabs { flex-wrap:wrap }
+@media (max-width:560px) {
+  #tower-tools { gap:3px; flex-wrap:wrap }
+  #tower-tools button { font-size:17px; padding:4px 5px }
+}
 #exit { position: absolute; bottom: 3%; right: 1.5%; padding: 8px 14px; white-space: nowrap; font: 400 21px var(--display) }
 .spot { position: absolute; transform: translate(-50%,-50%); min-width: 44px; min-height: 36px }
 .spot:hover, .spot:focus-visible { box-shadow: 0 0 12px #ffbd5b88, inset 0 0 8px #fabb5355; outline: 2px solid #ffc26b }
@@ -1348,7 +1394,7 @@ header, .toolbar, #bed-tools { transition: filter 1.4s ease }
 .dimmed :is(header, .toolbar, #bed-tools) { filter: brightness(.82) saturate(.78) }
 #view:has(#bedroom:not([hidden])) ~ #panel #toast { bottom: calc(100% + 100px) }
 @media (max-width: 760px) {
-  #view:has(:is(#bay-controls,#cliff-controls):not([hidden])) ~ #panel #toast { bottom: calc(100% + 68px) }
+  #view:has(:is(#bay-controls,#cliff-controls,#lantern-controls):not([hidden])) ~ #panel #toast { bottom: calc(100% + 68px) }
 }
 .asleep .card { transition: none }
 .asleep .card:enabled:hover { transform: none }
@@ -1542,7 +1588,7 @@ header, .toolbar, #bed-tools { transition: filter 1.4s ease }
   #view:has(#bedroom:not([hidden])) ~ #panel #toast { bottom:calc(100% + var(--bed-height,50px) + 2px) }
 }
 @media (orientation:landscape) and (max-height:740px) {
-  #view:has(:is(#bay-controls,#cliff-controls):not([hidden])) ~ #panel #toast:has(details:not([open])) {
+  #view:has(:is(#bay-controls,#cliff-controls,#lantern-controls):not([hidden])) ~ #panel #toast:has(details:not([open])) {
     bottom:calc(100% + 6px); max-width:42%; padding:4px; font-size:12px;
   }
 }

@@ -1,8 +1,9 @@
+import { newHorizon, validHorizon } from './lantern.js'
 import { validBuilds } from './construction.js'
 import { depotLimits } from './bay.js'
 import { cliffsOpen } from './cliffs.js'
 import { MAX_STORE, oilCapacity, plots, services, SERVICE_SHIFT, validSmoke } from './supplies.js'
-import { calendar, DAY } from './calendar.js'
+import { calendar, DAY, yearOf } from './calendar.js'
 import { restoreJournal, trialWatch } from './watch.js'
 import { restoreWonderRequests } from './wonders.js'
 import { tasks, MAX_LEVEL, isFull, limits } from './rules.js'
@@ -21,6 +22,41 @@ const SAVE_KEY = 'licht-ueber-der-see:v1'
 const coast = { buoys: 0, provisions: 0, cutters: 0, rafts: 0 }
 const base = { schema: 2, store: 0, oil: 0, plot: 0, workshop: null, ...coast }
 
+// The old cabinets were paid for when work began. Removing their records
+// makes the refund a one-off, even when a migrated watch is exported again.
+const retiredFittings={
+  smallShelf:{wood:8000,coins:12000,minutes:45},
+  toolChest:{wood:16000,coins:20000,minutes:120},
+  instrumentShelf:{wood:18000,coins:32000,minutes:240},
+}
+function retireCabinets(save) {
+  for(const [key,price] of Object.entries(retiredFittings)) {
+    if(save.queued===key) save.queued=null
+    const piece=save.workshop?.pieces?.[key]
+    const end=save.jobs?.[key]
+    if(piece===undefined && end===undefined) continue
+    if(piece!==undefined) {
+      if(end!==undefined || !Number.isSafeInteger(piece?.at) || typeof piece.shown!=='boolean' ||
+         piece.at<save.workshop.built || piece.at>save.elapsed || !save.workshop.years) return false
+      // The completion date may be the only record for a bound year.
+      const {pieces,years}=save.workshop
+      const year=yearOf(piece.at)
+      save.workshop={...save.workshop,pieces:{...pieces},years:{...years}}
+      save.workshop.years[year]??={wood:0,fish:0,lit:0,ships:0}
+      delete save.workshop.pieces[key]
+    } else {
+      const start=end-price.minutes*60000
+      if(!Number.isSafeInteger(end) || end<=save.elapsed || start>save.elapsed ||
+         !(start>=save.workshop?.built)) return false
+      save.jobs={...save.jobs}
+      delete save.jobs[key]
+    }
+    save.wood+=price.wood
+    save.coins+=price.coins
+  }
+  return true
+}
+
 // Original local saves and exported backups had no schema field.
 export function migrate(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return null
@@ -31,6 +67,7 @@ export function migrate(data) {
   if (data.campfire === undefined) data = { ...data, campfire: 0 }
   // Older watches used a single deadline for the garden or greenhouse.
   const { readyAt, ...save } = data
+  if(!retireCabinets(save)) return null
   // Only observations already in an older backup may use the former pacing.
   // Keep the cutoff when this watch is exported again on the current version.
   if (data.journal?.cup !== undefined && newer('0.31.1',data.gameVersion ?? '0.0.0')) {
@@ -48,7 +85,7 @@ export function migrate(data) {
 }
 
 const constructionDefaults = () => ({ jobs:{}, built:{}, queued:null, alternateWork:false, rainWater:0, watered:0, smoked:0, smokeUntil:0,
-  depot:{wood:0,fish:0}, chartroom:false, wall:[], boatFishing:false, bay:false, cliffs:false })
+  depot:{wood:0,fish:0}, chartroom:false, wall:[], lantern:false, horizon:newHorizon(), boatFishing:false, bay:false, cliffs:false })
 
 export function newGame(now) {
   return {
@@ -122,7 +159,7 @@ export function importProgress(text, trial) {
      progress.chartroom && (!progress.journal?.inside || progress.bedroom) ||
      !Array.isArray(progress.surveys) || new Set(progress.wall).size!==progress.wall.length ||
      progress.wall.some(i=>!hasSheet(progress,i))) return null
-  return restoreWonderRequests(progress,data) && validSurveys(progress) && validWorkshop(progress) ? stopFullTask(progress) : null
+  return restoreWonderRequests(progress,data) && validSurveys(progress) && validWorkshop(progress) && validHorizon(progress) ? stopFullTask(progress) : null
 }
 
 export function replacement(state, now, trial, imported) {
@@ -187,6 +224,10 @@ export function readSlot(trial=false) {
         for(const key of pieces) delete data.jobs[key]
         if(pieces.includes(data.queued)) data.queued=null
         if(data.journal?.oldBooks!==undefined) restoreJournal(data)
+      }
+      if (!validHorizon(data)) {
+        data.lantern=false
+        data.horizon=newHorizon()
       }
       return { state:stopFullTask(data), occupied:true }
     }

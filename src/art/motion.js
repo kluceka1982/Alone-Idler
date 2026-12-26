@@ -95,24 +95,41 @@ function breaker4(peak) {
   return canvas
 }
 
-export function createWaves(w, depth, centre) {
-  const rand = random(253)
+// Short breakers by the cliffs, long offshore swells, sheltered shallows
+// and a cross-current at the arch. The weather still drives all four views.
+const seas={
+  north:{seed:731, span:.76, spacing:.78, steepness:1.36, speed:1.21, drift:-.26},
+  east: {seed:1543,span:1.34,spacing:1.32,steepness:.83,  speed:.74,  drift:.08},
+  south:{seed:2081,span:.88, spacing:1.15,steepness:.48,  speed:.88,  drift:.16},
+  west: {seed:3917,span:1.08,spacing:.96, steepness:1.1,  speed:1.04, drift:.44},
+}
+
+export function createWaves(w, depth, centre, direction, crests) {
+  const {seed=253,span=1,spacing=1,steepness=1,speed=1,drift=.19}=seas[direction]??{}
+  const rand = random(seed)
   const ripples=Array.from({ length: Math.ceil(w*depth/72) }, () => ({
     phase: rand(0,999)/1000,
-    speed: rand(12,24)/100,
+    speed: rand(12,24)/100*speed,
     start: rand(2,depth),
     offset: rand(0,w) - centre,
-    size: rand(2,7),
+    size: rand(2,7)*span,
   }))
-  const crests=Array.from({length:6},()=>breaker(rand))
+  crests??=Array.from({length:6},()=>breaker(rand))
   const swells=[]
-  for(let row=10;row<depth;row+=Math.min(24,7+row/6)) {
-    const width=Math.round(Math.min(130,24+row*0.9))
-    for(let x=rand(-width,0);x<w;x+=width) {
-      swells.push({row,width,x,crest:crests[rand(0,5)],phase:rand(0,99)/100})
+  for(let row=10*spacing;row<depth;) {
+    const gap=Math.min(24,7+row/6)*spacing
+    const spanAtDepth=Math.round(Math.min(130,24+row*0.9)*span)
+    for(let x=rand(-spanAtDepth,0);x<w+(drift<0?spanAtDepth:0);) {
+      const width=direction?Math.round(spanAtDepth*rand(82,118)/100):spanAtDepth
+      // Stagger neighbouring crests, with a stronger slant in the west.
+      const slope=direction==='west'?.75*((x+width/2)/w-.5):0
+      const stagger=direction?gap*(slope+rand(-30,30)/100):0
+      swells.push({row:row+stagger,width,x,crest:crests[rand(0,5)],phase:rand(0,99)/100})
+      x+=width
     }
+    row+=gap
   }
-  return {ripples,swells}
+  return {ripples,swells,crests,seed,steepness,speed,drift}
 }
 
 function waves(p, world, frame) {
@@ -133,18 +150,18 @@ function waves(p, world, frame) {
     }
     p.ctx.restore()
   }
-  for (const {row,width,x:left,crest,phase} of world.waves.swells) {
-    const age=(phase+t*(0.14+row*0.00036))%1
+  const {swells,ripples,steepness=1,speed=1,drift=.19}=frame.waves??world.waves
+  for (const {row,width,x:left,crest,phase} of swells) {
+    const age=(phase+t*speed*(0.14+row*0.00036))%1
     const lift=Math.sin(age*Math.PI)
     const top=horizon+row+age*row*0.13+phase*6+shift.y
-    const height=Math.round(width*(0.13+0.12*wind+0.21*storm+0.05*thunderstorm)*lift)+2
-    const a=left+Math.round(age*width*0.19+shift.x), b=Math.round(top-height*0.68)
+    const height=Math.round(width*steepness*(0.13+0.12*wind+0.21*storm+0.05*thunderstorm)*lift)+2
+    const a=left+Math.round(age*width*drift+shift.x), b=Math.round(top-height*0.68)
     if(windowBounds && (a>windowBounds.right || b>windowBounds.bottom)) continue
     p.ctx.globalAlpha=lift*(0.18+0.82*wind)*Math.min(1,0.35+row/27)
     const image=p.fine?(crest.detail??=breaker4(crest.peak)):crest.canvas
     p.ctx.drawImage(image,a,b,width,height)
   }
-  const ripples=world.waves.ripples
   for (let i=0;i<ripples.length;i+=step) {
     const crest=ripples[i]
     // Each crest travels a short distance towards us before dissolving.
@@ -161,7 +178,7 @@ function waves(p, world, frame) {
     const shine = reflectedLight(light,offset,row)*light.exposure
     const moon = Math.abs(x+offset-(world.moonPath ?? w*moonFraction))<12+row*0.13
     const sun = Math.abs(x+offset-reflection)<12+row*0.13
-    const warm = (moon && moonlight>crest.phase) || (sun && sunlight>crest.phase) || Math.abs(offset-world.layout.end)<8
+    const warm = (moon && moonlight>crest.phase) || (sun && sunlight>crest.phase) || (!frame.openSea && Math.abs(offset-world.layout.end)<8)
     const width = Math.max(1, Math.round(crest.size * Math.min(3,waveScale(row)) * (1+shine+wind*0.55)))
     const left = x + offset - width/2
     if(windowBounds && left-Math.max(4,width/3)>windowBounds.right) continue

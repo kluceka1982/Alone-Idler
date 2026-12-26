@@ -13,13 +13,14 @@ export function dioramaOptions(value) {
 
 export function keeperRoom(state,scene) {
   if(state.sleepSince!=null) return 'bedroom'
+  if(state.task==='light' && state.journal?.light!==undefined) return 'lantern'
   if(state.task) return state.boatFishing?'bay':'coast'
   return scene?.room ?? 'coast'
 }
 
 // Only consider the current destination. A long step cannot queue cuts,
 // and moving the camera by hand restarts the full minimum viewing time.
-export function watchCamera(mode,initial,now,keeper,hasBay=()=>false,hasCliffs=()=>false,hasChartroom=()=>false) {
+export function watchCamera(mode,initial,now,keeper,hasBay=()=>false,hasCliffs=()=>false,hasChartroom=()=>false,hasLantern=()=>false) {
   let room=initial, since=now, destination=keeper, arrived=now
   function move(next,time) {
     room=next
@@ -30,6 +31,7 @@ export function watchCamera(mode,initial,now,keeper,hasBay=()=>false,hasCliffs=(
     const rooms=hasBay()?['coast','bay','study','bedroom']:['coast','study','bedroom']
     if(hasCliffs()) rooms.push('cliffs')
     if(hasChartroom()) rooms.push('chartroom')
+    if(hasLantern()) rooms.push('lantern')
     return move(rooms[(rooms.indexOf(room)+direction+rooms.length)%rooms.length],time)
   }
   function step(time,target) {

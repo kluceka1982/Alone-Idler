@@ -1,4 +1,5 @@
 import { calendar, nextWindow, seasons, yearOf } from './game/calendar.js'
+import { hasBook, sightings } from './game/lantern.js'
 import { chapterStep } from './game/chapters.js'
 import { album, albumStatus, completePage, findEntries, firstTrace, pendingFinds } from './game/collections.js'
 import { plates, hasSheet, surveyChoices, surveySubject } from './game/surveys.js'
@@ -97,6 +98,7 @@ export function collectionPage(state,inside,season,slot,article) {
     article('mistShip',j.mistShip,true,j.mistShipTrace)+button('remember-ship','Zur Erinnerung auf die Klippen')+'</details>'
   return '<div class="album-status"><strong>'+total+' / '+(4*slots.length)+' gefunden'+
     (ready?' · '+ready+(ready===1?' Spur':' Spuren'):'')+'</strong>'+
+    (hasBook(state)?button('horizon','Horizontbeobachtungen · '+Object.keys(sightings).filter(k=>j[k]!==undefined).length+' / 12'):'')+
     button('wonders','Wunder der Insel · '+wonderKeys.filter(key=>j[key]!==undefined).length+' / '+wonderKeys.length)+sketches+'</div>'+
     ship+'<div class="season-tabs">'+picker+'</div>'+detail+
     '<p class="album-note">'+note+'</p><div class="specimens">'+cells+'</div>'

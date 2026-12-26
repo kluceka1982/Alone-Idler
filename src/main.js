@@ -9,6 +9,7 @@ import { load, save as persist, replacement } from './game/state.js'
 import { calendar } from './game/calendar.js'
 import { clearWonderRequest, rememberWonder, startWonderReplay, visibleWonder, wonders } from './game/wonders.js'
 import { advance, selectTask, takeFish, addFirewood, unloadDepot } from './game/rules.js'
+import { sightings } from './game/lantern.js'
 import { bayNotes } from './game/bay.js'
 import { cliffNotes, denseFog } from './game/cliffs.js'
 import { weatherAt } from './game/weather.js'
@@ -80,13 +81,15 @@ function tick() {
   const wasLit = state.light > 0
   const sleepSince = state.sleepSince
   const report = {}
+  const horizon=state.horizon
+  const wasLooking=horizon.watch!==null, marks=horizon.notch.length
   const gains = advance(state, now, report)
   // When the camera follows, the keeper can also choose another room.
   const preferred=diorama.following && leisure.current ? null : view.room
   const covered=!!document.querySelector('dialog[open], #cards:not([hidden]), #decor:not([hidden])')
   leisure.step(covered,report,preferred)
   diorama.step()
-  if((state.wonderRequests || state.wonderReplay) && !view.bedroom && !view.chartroom && !view.bay && !view.cliffs && !document.hidden && !covered) {
+  if((state.wonderRequests || state.wonderReplay) && !view.bedroom && !view.chartroom && !view.bay && !view.cliffs && !view.lantern && !document.hidden && !covered) {
     startWonderReplay(state)
   }
   // A travelling camera keeps watch over the whole island. Sample only
@@ -99,6 +102,18 @@ function tick() {
   if (report.switched) {
     save(state)
     if (!offline && state.task) ui.showMessage(state.task==='fish'?'Holzlager voll · Weiter am Steg':'Fischkorb voll · Weiter am Waldweg',3000)
+  }
+  if(wasLooking && horizon.watch===null) {
+    save(state)
+    if(!offline && view.lantern && !covered && !diorama.active) {
+      const note=horizon.pending[horizon.direction]
+      ui.showMessage(horizon.notch.length>marks?'Eine Kerbe im Messing · Sieh ins Beobachtungsbuch':
+        note?'Neue Notiz · '+sightings[note.key][1]:'Nichts Neues am Horizont',3800)
+    }
+  }
+  if(report.anchor) {
+    save(state)
+    ui.showMessage('Ein kleiner Anker · Sieh ins Beobachtungsbuch',4000)
   }
   if(report.cliffNote) {
     save(state)
@@ -143,9 +158,10 @@ const ui = createUI(state, {
     if (state.task) selectTask(state,state.task,state.boatFishing)
     if (!leisure.start(key)) return false
     if(key==='listenBell') audio.effect(state.journal?.mistShip!==undefined && denseFog(weatherAt(state.elapsed))?'answer':'fogBell')
-    if (leisure.current.room==='bay') view.showBay()
+    if (leisure.current.room==='lantern') view.showLantern()
+    else if (leisure.current.room==='bay') view.showBay()
     else if (leisure.current.room==='cliffs') view.showCliffs()
-    else if ((view.bay || view.cliffs) && leisure.current.room==='coast') view.showCoast()
+    else if ((view.bay || view.cliffs || view.lantern) && leisure.current.room==='coast') view.showCoast()
     save(state)
     return true
   },
@@ -219,7 +235,7 @@ const ui = createUI(state, {
     tick()
     if (!selectTask(state,key,boat)) return
     if (boat) view.showBay()
-    else if(view.bay || view.cliffs) view.showCoast()
+    else if(view.bay || view.cliffs || (view.lantern && key!=='light')) view.showCoast()
     leisure.step(true)
     audio.effect('select')
     save(state)

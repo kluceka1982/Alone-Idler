@@ -60,22 +60,26 @@ export function createLayers(stage) {
     }
   }
   // Reframe the existing sea and sky through the transparent opening in the wall.
-  function showRoom(view,pane,bedroom=false,outlook=false) {
+  function showRoom(view,pane,bedroom=false,outlook=false,lantern=false) {
     planes.room.visible=!!pane && !bedroom && !outlook
     planes.bedroom.visible=bedroom
     // In the chartroom the wall is on the foreground plane. Only the
     // sky and water behind its opening use the small side-window camera.
     const side=outlook && pane
+    // Leave room beneath the runner for the two rows of controls in portrait.
+    const lift=lantern?Math.round(Math.max(.06*view.h,.1*view.h-.24*Math.max(0,view.h-view.w))):0
+    view.lanternHorizon=view.horizon-lift
     const scale=side ? .48 : pane ? windowScale(view,pane) : 1
     const dx=pane ? pane.x : 0
     const dy=pane ? Math.round(pane.y+pane.height*0.72-view.horizon*scale) : 0
     for(const [name,plane] of Object.entries(planes)) {
       if(name==='room' || name==='bedroom') continue
-      plane.visible=outlook ? ['sky','weather','water','foreground'].includes(name)
+      plane.visible=lantern ? name==='sky' || name==='foreground'
+        : outlook ? ['sky','weather','water','foreground'].includes(name)
         : !pane || ['sky','weather','water','nearBeam','farBeam'].includes(name)
       const fixed=side && name==='foreground'
       plane.scale.set(fixed?1:scale)
-      plane.position.set(fixed?0:dx,fixed?0:dy)
+      plane.position.set(fixed?0:dx,lantern && name!=='foreground'?-lift:fixed?0:dy)
     }
     // Both walls are opaque outside their pane. Allow for the rounded
     // translation and nearest-neighbour sampling at the edges of the glass.
@@ -84,6 +88,34 @@ export function createLayers(stage) {
       top:Math.floor((pane.y-dy)/scale)-1,
       bottom:Math.ceil((pane.y+pane.height-dy)/scale)+1,
     } : null
+  }
+
+  // Project the same weather sprites as the open panorama. The clouds
+  // extend beyond the posts, while the land fits inside the window.
+  function windowWeather(ctx,world,{direction,left,span,skyLeft,skyRight},scale,sight) {
+    const {w,horizon}=world
+    ctx.save()
+    for(const sprite of planes.weather.children) {
+      if(!sprite.visible || !sprite.alpha) continue
+      let sx=skyRight-skyLeft,sy=world.lanternHorizon/horizon,offset=skyLeft-left
+      if(sprite.label==='cloud') {
+        sx=.46
+        sy=.65
+        offset=(span-sx)*(direction==='west'?.75:.5)
+      } else if(sprite.label==='headland') {
+        sx=scale*.9
+        sy=scale
+        offset=0
+      } else if(sprite===sight) {
+        sx=span*1.35
+        sy=.42
+        offset=0
+      }
+      ctx.globalAlpha=sprite.alpha
+      ctx.drawImage(sprite.texture.source.resource,
+        sprite.x*sx+offset*w,(sprite.y-horizon)*sy,sprite.width*sx,sprite.height*sy)
+    }
+    ctx.restore()
   }
 
   // Only probe a new, unfaded sighting. Work on a separate alpha mask at
@@ -133,5 +165,5 @@ export function createLayers(stage) {
     return false
   }
 
-  return { layer, lightLayer, placeBeam, clear, showRoom, inSight }
+  return { layer, lightLayer, placeBeam, clear, showRoom, windowWeather, inSight }
 }

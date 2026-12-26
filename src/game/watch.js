@@ -4,12 +4,13 @@ import { bayNotes, validBayNote } from './bay.js'
 import { cliffNotes, validCliffNote, constellations } from './cliffs.js'
 import { followUpDelay, lateObservation, restoreChapters } from './chapters.js'
 import { restoreFinds } from './collections.js'
+import { sightings, catStories, matchesSight } from './lantern.js'
 import { wonders, validMemory } from './wonders.js'
 
 const order=['map','three','tide','glass','shore','cat','return','cup']
 const work=['wood','fish','light','axe','pier','lens','garden','greenhouse']
 const milestones=['birthday','pawprints','honey','plank']
-export const everyday=[...work,'glove','drySeat',...milestones,...Object.keys(bayNotes),...Object.keys(cliffNotes)]
+export const everyday=[...work,'glove','drySeat',...milestones,...Object.keys(bayNotes),...Object.keys(cliffNotes),...Object.keys(catStories)]
 
 // Date seasonal memories from the finished site, even on a later return.
 function memoryDate(s,key) {
@@ -147,6 +148,12 @@ export function restoreJournal(state) {
   for(const key of Object.keys(cliffNotes)) {
     if(Object.hasOwn(constellations,key) && state.journal.scope===undefined) continue
     if(valid(saved?.[key]) && validCliffNote(state,key,saved[key])) record(state,key,saved[key])
+  }
+  for(const key of Object.keys(sightings)) {
+    if(valid(saved?.[key]) && matchesSight(state,key,saved[key])) record(state,key,saved[key])
+  }
+  for(const key of Object.keys(catStories)) {
+    if(valid(saved?.[key]) && state.journal.light<=saved[key]) record(state,key,saved[key])
   }
   restoreFinds(state.journal,saved,valid,state.built)
   for(const key of Object.keys(wonders)) {

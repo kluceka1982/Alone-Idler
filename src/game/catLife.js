@@ -15,6 +15,7 @@ export function catAtWindow(state) {
   return clue==='glass' || clue==='cat' || state.trial===true
 }
 export const invitations = {
+  tower: {name:'Auf die Stufe klopfen',where:'Laternenkammer',near:'laterne'},
   meadow: {name:'Grashalm bewegen',where:'Wiese',near:'bank'},
   bench: {name:'Auf die Bank klopfen',where:'Bank',near:'bank'},
   pier: {name:'Auf die Bohle klopfen',where:'Steg',near:'steg'},
@@ -32,6 +33,7 @@ export const invitations = {
 const habits=Object.keys(invitations).filter(k=>invitations[k].piece)
 
 export function catRestriction(place,date,weather,state) {
+  if(place==='tower' && state?.journal?.light===undefined) return 'Erst die Lampe warten'
   const piece=invitations[place]?.piece
   if(piece && !placed(state,piece)) return 'Erst aufstellen'
   if(place==='feeder' && date.season!==3) return 'Im Winter'
@@ -50,7 +52,7 @@ export function catRestriction(place,date,weather,state) {
 
 const coast=new Set(['meadow','bench','pier','door','camp','arbor','bees'])
 const bedroom=new Set(['nap','sleep','yarn','knee','quilt','basket','runner','drapes'])
-export const catRoom = place => place==='dock'?'bay':coast.has(place)?'coast':bedroom.has(place)?'bedroom':'study'
+export const catRoom = place => place==='tower'?'lantern':place==='dock'?'bay':coast.has(place)?'coast':bedroom.has(place)?'bedroom':'study'
 
 // Only island time, never a camera change, can advance the itinerary.
 // A frozen watch can save the current visit and an outstanding invitation.
@@ -86,7 +88,8 @@ export function createCatLife(state,roll) {
     if (state.built?.arbor!==undefined) options.push('arbor')
     if (state.built?.hive!==undefined) options.push('bees')
     if (state.built?.boathouse!==undefined) options.push('dock')
-    const friends={bank:'bench',laube:'arbor',steg:'pier',bucht:'dock',haustuer:'door',sessel:scene?.bedside?'quilt':'knee',fenster:'window',
+    if(state.journal?.light!==undefined) options.push('tower')
+    const friends={laterne:'tower',bank:'bench',laube:'arbor',steg:'pier',bucht:'dock',haustuer:'door',sessel:scene?.bedside?'quilt':'knee',fenster:'window',
       tisch:['write','chart','letters'].includes(scene?.action)?'paper':'window'}
     const together=state.boatFishing?'dock':state.task==='fish'?'pier':friends[scene?.place]
     if(together && state.elapsed>=nextMeeting) {
@@ -130,6 +133,14 @@ export function createCatLife(state,roll) {
     else if(now>=visit.until && visit.place!=='camp') settle(choose(scene,date,weather),scene)
     else if(pending && now>=pending.at) {
       settle(pending.place,scene,false,true)
+    }
+    if(visit.place==='tower' && now-visit.since>=12000 && state.journal?.light!==undefined) {
+      const together=scene?.room==='lantern' && now-scene.since>=12000
+      if(together && scene.action==='read') record(state,'takenSeat')
+      else if(together && (scene.action==='storm' || scene.action==='tea') && Math.max(weather.storm,weather.thunderstorm)>.35)
+        record(state,'stormPaws')
+      else if(state.light && now-visit.since>=28000 && !['read','tea','write','storm'].includes(scene?.action))
+        record(state,'chaseSpark')
     }
     if(visit.place==='yarn' && now-visit.since>41000 && chairBusy(scene) && scene.action==='read') settle('knee',scene)
     if(visit.place==='paper' && now-visit.since>48000) settle('window',scene)

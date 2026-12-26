@@ -17,10 +17,26 @@ const cloudBanks = [
     dusk:['#4b6079','#3a4b63','#24354a','#162434'], day:['#e6f4f4','#c7dce5','#a5c4db','#8aadc9'] },
 ]
 
+// From the horizon upwards. Each window has its own cloud silhouettes,
+// while the island's wind, cloud cover and daylight still drive all three layers.
+const skies={
+  north:{seed:1273, altitude:[.71,.49,.13],depth:[.52,.68,.63],stretch:1.55,cover:.41,wander:.16},
+  east: {seed:3031, altitude:[.69,.43,.12],depth:[.26,.34,.45],stretch:4.1, cover:.15,wander:.13,size:.66},
+  south:{seed:4729, altitude:[.70,.47,.19],depth:[.33,.42,.49],stretch:1.55,cover:.16,wander:.19,size:.58},
+  west: {seed:6197, altitude:[.76,.46,.17],depth:[.36,.62,.75],stretch:3.1, cover:.37,wander:.18},
+}
+
+export function cloudLayers(direction) {
+  const sky=skies[direction]
+  if(!sky) return cloudBanks
+  return cloudBanks.map((bank,i)=>({...bank,seed:bank.seed+sky.seed,
+    altitude:sky.altitude[i],depth:sky.depth[i],stretch:sky.stretch,cover:sky.cover,wander:sky.wander,size:sky.size}))
+}
+
 // Periodic value noise. Stretch the coarser shapes along the wind and
 // keep the fine breaks in the silver edges on the pixel grid.
-function field(width,rows,scale,rand) {
-  const cols=Math.ceil(width/(scale*2.35))
+function field(width,rows,scale,rand,stretch=2.35) {
+  const cols=Math.ceil(width/(scale*stretch))
   const grid=Array.from({length:Math.ceil(rows/scale)+1},()=>
     Array.from({length:cols},()=>rand(-100,100)/100))
   const smooth=t=>t*t*(3-2*t)
@@ -40,12 +56,14 @@ function repeat(p,width) {
   return p
 }
 
-function cloudField(width,height,bank) {
+export function cloudField(width,height,bank) {
   const rand=random(bank.seed)
-  const fields=[32,14,6,2].map(size=>field(width,height,size,rand))
+  const fields=[32,14,6,2].map(size=>field(width,height,Math.max(2,size*(bank.size??1)),rand,bank.stretch))
+  const {cover=.35,wander=.14}=bank
+  const edge=bank.stretch?Math.min(14,height*.2):14
   return (x,y)=>{
-    const centre=0.5+0.14*Math.sin(2*Math.PI*x/width*2+bank.seed)
-    return 0.35-2*Math.abs(y/height-centre)-Math.max(0,1-Math.min(y,height-1-y)/14)
+    const centre=0.5+wander*Math.sin(2*Math.PI*x/width*2+bank.seed)
+    return cover-2*Math.abs(y/height-centre)-Math.max(0,1-Math.min(y,height-1-y)/edge)
       +fields[0](x,y)*0.56+fields[1](x,y)*0.3+fields[2](x,y)*0.15+fields[3](x,y)*0.08
   }
 }
@@ -79,8 +97,8 @@ export function clouds(width,height,bank) {
 
 // Sample the same billows as the small atlas. A short and a longer
 // upwind sample separate the silver lip from the shadow below each fold.
-function clouds4(width,height,bank) {
-  const w=4*width,h=4*height
+function detailedClouds(width,height,bank,scale) {
+  const w=scale*width,h=scale*height
   const shape=cloudField(width,height,bank)
   const curls=field(width,height,1.1,random(bank.seed+74))
   function sheet(colors) {
@@ -101,15 +119,17 @@ function clouds4(width,height,bank) {
     }
   }
   const day=sheet(bank.day),dusk=sheet(bank.dusk)
-  const depth=new Float32Array(w*25)
+  const rows=6*scale+1
+  const depth=new Float32Array(w*rows)
+  const nearX=Math.round(.75*scale),farX=Math.round(3.25*scale)
   for(let y=0;y<h;y++) {
-    const row=y%25*w,near=(y+20)%25*w,far=(y+1)%25*w
+    const row=y%rows*w,near=(y+rows-Math.round(1.25*scale))%rows*w,far=(y+1)%rows*w
     for(let x=0;x<w;x++) {
-      const d=shape(x/4,y/4)+.052*curls(x/4,y/4)
+      const d=shape(x/scale,y/scale)+.052*curls(x/scale,y/scale)
       depth[row+x]=d
       if(d<0) continue
-      const slope=d-depth[near+(x+w-3)%w]
-      const cover=depth[far+(x+w-13)%w]
+      const slope=d-depth[near+(x+w-nearX)%w]
+      const cover=depth[far+(x+w-farX)%w]
       const exposed=cover<0
       const shade=exposed?3+cover*16:7+Math.min(4,cover*10)
       const tone=Math.max(0,Math.min(12,Math.round(shade-18*slope+(d<.045 && slope<0?1:0))))
@@ -285,17 +305,39 @@ export function atmosphere(layer, {w:width,h:height,horizon,moonX,moonY}, mapped
     [[0,'#a4b9c3'],[0.27,'#557384cf'],[1,'#213d52ad']])
   const dark=veil([[0,'#111d30'],[0.65,'#304056'],[1,'#58697a']],
     [[0,'#485c6f'],[0.25,'#25394ebd'],[1,'#0c182aaa']])
-  const banks = cloudBanks.map((bank,i) => {
-    const height=Math.round(horizon*bank.depth)
-    const y=Math.round(horizon*bank.altitude-height/2)
-    const atlas=clouds(width,height,bank)
-    const detailed=()=>tiles[i]??=clouds4(width,height,bank)
-    return {
-      speed: bank.speed,
-      dusk:weatherLayer(layer,atlas.dusk,()=>detailed().dusk,0,y),
-      day:weatherLayer(layer,atlas.day,()=>detailed().day,0,y),
+  // Build only visited views. Two samples per pixel keep the four sets
+  // of panorama clouds within the texture budget of one detailed coast.
+  const views=new Map()
+  let activeBanks
+  function selectBanks(direction,detailed,backdrop) {
+    const scale=detailed?(direction?2:4):1
+    const key=(direction??'coast')+scale
+    if(!views.has(key)) {
+      let previous=backdrop
+      function place(pixels,y) {
+        const sprite=layer(pixels,0,y)
+        sprite.label='cloud'
+        sprite.scale.set(1/scale)
+        sprite.parent.setChildIndex(sprite,sprite.parent.getChildIndex(previous)+1)
+        previous=sprite
+        return sprite
+      }
+      const banks=cloudLayers(direction).map((bank,i)=>{
+        const h=Math.round(horizon*bank.depth)
+        const y=Math.round(horizon*bank.altitude-h/2)
+        const atlas=detailed?(tiles[key+i]??=detailedClouds(width,h,bank,scale)):clouds(width,h,bank)
+        return {speed:bank.speed,dusk:place(atlas.dusk,y),day:place(atlas.day,y)}
+      })
+      views.set(key,banks)
     }
-  })
+    const banks=views.get(key)
+    if(activeBanks!==banks) {
+      for(const bank of activeBanks??[]) bank.day.visible=bank.dusk.visible=false
+      for(const bank of banks) bank.day.visible=bank.dusk.visible=true
+      activeBanks=banks
+    }
+    return banks
+  }
   const squall=stormSky(layer,width,horizon,tiles)
   const wonderSky=createWonderSky(layer,width,horizon,moonX,moonY)
   // Insert the detailed shoreline between the same moving mist banks. A
@@ -322,7 +364,7 @@ export function atmosphere(layer, {w:width,h:height,horizon,moonX,moonY}, mapped
   const close=weatherLayer(layer,mist(width,true),()=>tiles.near??=mist4(width,true),0,horizon-6)
   const illuminate=fogLight(layer,width,horizon)
   let fine
-  return (frame,resolution) => {
+  return (frame,resolution,direction,throughGlass=false) => {
     if(resolution===4 && !fine) {
       fine=shoreline(4,original)
       const rocks=fine.rocks=layer(offshoreRocks4(width),0,horizon)
@@ -330,25 +372,28 @@ export function atmosphere(layer, {w:width,h:height,horizon,moonX,moonY}, mapped
       rocks.parent.setChildIndex(rocks,rocks.parent.getChildIndex(original.rocks)+1)
     }
     const {coast,rocks,shimmer}=resolution===4?fine:original
+    coast.label=rocks.label='headland'
     original.coast.visible=original.rocks.visible=resolution!==4
     if(fine) fine.coast.visible=fine.rocks.visible=resolution===4
     const {driftTime,sky,shift,wind,rain,clouds,fog}=frame
     const detailed=resolution===4
-    squall(frame,detailed)
+    squall(frame,detailed && !throughGlass,skies[direction]?.seed)
     const sight=wonderSky(frame,detailed)
     grey(detailed).alpha=sky.daylight*clouds**2*0.85
     const autumn=season===2 ? frame.seasonStrength : 0
-    dark(detailed).alpha=clouds**2*(1-sky.daylight*(0.88-0.14*autumn-rain*0.38))
-    for (const [i,bank] of banks.entries()) {
+    const backdrop=dark(detailed)
+    backdrop.alpha=clouds**2*(1-sky.daylight*(0.88-0.14*autumn-rain*0.38))
+    const banks=selectBanks(direction,detailed,backdrop)
+    for (const [i,{speed,day,dusk}] of banks.entries()) {
       const cover=Math.min(1,Math.max(0,clouds*2.35-i*0.48))
-      const day=bank.day(detailed).sprite,dusk=bank.dusk(detailed).sprite
-      day.x = dusk.x = drift(driftTime,bank.speed,width,shift.x*bank.speed*0.12)-width
+      day.x = dusk.x = drift(driftTime,speed,width,shift.x*speed*0.12)-width
       day.alpha = cover*sky.daylight*(0.86-0.34*clouds-0.35*rain)
       dusk.alpha = cover*(0.85-0.64*sky.daylight*(1-clouds))
     }
     if(shimmer) shimmer(frame)
     const squallVeil=frame.snow**2*(.35+.55*frame.meanWind)
     const highFog=fog-.84*frame.lowFog
+    if(direction && direction!=='west') coast.visible=rocks.visible=false
     coast.alpha=(1-highFog)*(1-squallVeil)
     blanket(detailed).alpha=Math.max(highFog,frame.seasonal.haze,squallVeil)*(.62+.38*sky.daylight)
     const far=distant(detailed).sprite,near=close(detailed).sprite

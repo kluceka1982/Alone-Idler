@@ -3,6 +3,7 @@ import { actionLabel } from './language.js'
 import { door, LAMP_Y } from './art/anchors.js'
 import { glyph } from './art/icons.js'
 import { feedingAt } from './art/gulls.js'
+import { lanternOpen } from './game/lantern.js'
 import { cliffsOpen } from './game/cliffs.js'
 
 export function clampPan(value,size,zoom) {
@@ -17,27 +18,48 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
   let zoom=1, x=0, y=0, drag, onChange
   let feedingStart = 0, fish = 0
   function showCoast(amount = 0) {
-    if (!$('bay-controls').hidden || !$('cliff-controls').hidden) setOutside('coast')
+    if (!$('lantern-controls').hidden || !$('bay-controls').hidden || !$('cliff-controls').hidden) setOutside('coast')
     if (!$('entry').hidden) $('exit').click()
     if (zoom !== 1) $('zoom').click()
     fish = amount
     feedingStart = now()
   }
   let shipSince
+  function showPanorama(open) {
+    $('lantern-controls').classList.toggle('panorama',open)
+    $('from-panorama').hidden=!open
+    canvas.setAttribute('aria-label',open?'Meerblick':'Laternenkammer')
+  }
   function setOutside(room,remember=true) {
-    const bay=room==='bay', cliffs=room==='cliffs'
+    const bay=room==='bay', cliffs=room==='cliffs', lantern=room==='lantern'
     if (bay && state?.built.landing===undefined || cliffs && !cliffsOpen(state)) return
+    if(lantern && !lanternOpen(state)) return
+    if(!$('from-panorama').hidden) showPanorama(false)
+    $('lantern-controls').hidden=!lantern
     $('bay-controls').hidden=!bay
     $('cliff-controls').hidden=!cliffs
-    world.inert=bay || cliffs || !$('entry').hidden
+    world.inert=lantern || bay || cliffs || !$('entry').hidden
     for (const id of ['plus','minus','zoom']) $(id).hidden=world.inert
-    canvas.setAttribute('aria-label',bay?'Die kleine Bucht':cliffs?'Obere Klippen':'Küste – bei Zoom mit Pfeiltasten oder Ziehen verschieben')
-    if (remember && state && (state.bay!==bay || state.cliffs!==cliffs)) {
+    canvas.setAttribute('aria-label',lantern?'Laternenkammer':bay?'Die kleine Bucht':cliffs?'Obere Klippen':'Küste – bei Zoom mit Pfeiltasten oder Ziehen verschieben')
+    if (remember && state && (state.lantern!==lantern || state.bay!==bay || state.cliffs!==cliffs)) {
+      state.lantern=lantern
       state.bay=bay
       state.cliffs=cliffs
       onChange?.(false)
     }
   }
+  function showLantern() {
+    if(!lanternOpen(state)) return
+    if (!$('entry').hidden) $('exit').click()
+    setOutside('lantern')
+    $('laterne').focus({preventScroll:true})
+  }
+  $('to-lantern').onclick=showLantern
+  $('from-panorama').onclick=()=>{
+    showPanorama(false)
+    $('lantern-windows').querySelector('[data-window="'+state.horizon.direction+'"]').focus({preventScroll:true})
+  }
+  $('tower-stairs').onclick=$('from-lantern').onclick=()=>{showCoast();$('to-lantern').focus({preventScroll:true})}
   function showBay() {
     if (!$('entry').hidden) $('exit').click()
     setOutside('bay')
@@ -94,6 +116,7 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
     viewHeight=height
     inventoryInset=Math.max(0,wallet.getBoundingClientRect().bottom-top)/height
     skyInset=Math.max(inventoryInset,(clock.getBoundingClientRect().bottom-top)/height)
+    $('lantern-windows').style.setProperty('--sky-inset',skyInset*100+'%')
   })
   for(const node of [clock,wallet,view]) measure.observe(node)
   // The return of the night-mode button and longer activity names can
@@ -166,7 +189,7 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
     $('to-bedroom').focus({preventScroll:true})
   }
   function changeView(inside,remember=true) {
-    if (!$('bay-controls').hidden || !$('cliff-controls').hidden || (remember && (state?.bay || state?.cliffs))) setOutside('coast',remember)
+    if (!$('lantern-controls').hidden || !$('bay-controls').hidden || !$('cliff-controls').hidden || (remember && (state?.bay || state?.cliffs || state?.lantern))) setOutside('coast',remember)
     if (!inside) {
       showBedroom(false,remember)
       showChartroom(false,remember)
@@ -185,6 +208,8 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
     $($('entry').hidden?'enter':'exit').focus({preventScroll:true})
   }
   document.addEventListener('keydown',e=>{
+    if(e.key==='Escape' && !$('lantern-controls').hidden && $('cards').hidden && !document.querySelector('dialog[open]') &&
+        !document.querySelector('.watching')) return $($('from-panorama').hidden?'from-lantern':'from-panorama').click()
     if(e.key==='Escape' && !$('cliff-controls').hidden && $('cards').hidden && !document.querySelector('dialog[open]') &&
         !document.querySelector('.watching')) return $('from-cliffs').click()
     if(e.key==='Escape' && !$('bay-controls').hidden && $('cards').hidden && !document.querySelector('dialog[open]') &&
@@ -197,7 +222,7 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
     }
   },true)
   changeView(startInside || startBedroom,false)
-  if((state?.bay || state?.cliffs) && !startInside && !startBedroom) setOutside(state.cliffs?'cliffs':'bay',false)
+  if((state?.bay || state?.cliffs || state?.lantern) && !startInside && !startBedroom) setOutside(state.lantern?'lantern':state.cliffs?'cliffs':'bay',false)
   showBedroom(startBedroom)
   if(state?.chartroom) showChartroom(true,false)
   apply()
@@ -248,7 +273,8 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
     spot('kiefern',layout.hammock.x,layout.hammock.y,layout.hammock.width,26)
     spot('steg',layout.end+20,81,43,25)
     spot('to-bay',layout.end+69,103,40,17)
-    spot('galerie',0,LAMP_Y+8,54,24)
+    spot('galerie',0,LAMP_Y+11,54,18)
+    spot('to-lantern',0,LAMP_Y-7,23,17)
     spot('klippen',layout.camp.x+11,layout.camp.y-4,51,29)
     spot('waldweg',layout.clearing.x+6,layout.clearing.y+3,34,21)
     spot('to-cliffs',layout.sign.x,layout.sign.y,29,25)
@@ -314,7 +340,16 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
     return [Math.round(left),Math.round(top),Math.round(w/zoom),Math.round(h/zoom)]
   }
   return {
-    positionDoor,positionDiscoveries,positionWool,arrange,visibleArea,showCoast,showBay,showCliffs,
+    positionDoor,positionDiscoveries,positionWool,arrange,visibleArea,showCoast,showBay,showCliffs,showLantern,showPanorama,
+    get panorama(){return !$('from-panorama').hidden},
+    arrangeLantern({w,h,lanternHorizon},{k,spots:{stairs}}) {
+      const style=$('tower-stairs').style
+      style.left=stairs.x*k/w*100+'%'
+      style.top=(lanternHorizon+stairs.y*k)/h*100+'%'
+      style.width=82*k*stairs.zoom/w*100+'%'
+      style.height=38*k*stairs.zoom/h*100+'%'
+      $('lantern-windows').style.setProperty('--top',lanternHorizon*.64/h*100+'%')
+    },
     showShip(){ showCliffs(); shipSince=state.elapsed },
     get shipSince(){return shipSince},
     get skyInset(){
@@ -330,7 +365,7 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
         showBedroom(room==='bedroom',false)
         showChartroom(room==='chartroom',false)
       }
-      if(room==='bay' || room==='cliffs') setOutside(room,false)
+      if(room==='lantern' || room==='bay' || room==='cliffs') setOutside(room,false)
     },
     get feeding(){ return feedingAt((now()-feedingStart)/1000,fish) },
     onChange(fn){onChange=fn},
@@ -341,7 +376,8 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
     get bedroom(){ return !$('bedroom').hidden },
     get bay(){return !$('bay-controls').hidden},
     get cliffs(){return !$('cliff-controls').hidden},
-    get room(){ return this.chartroom ? 'chartroom' : this.bedroom ? 'bedroom' : this.inside ? 'study' : this.bay?'bay':this.cliffs?'cliffs':'coast' },
+    get lantern(){return !$('lantern-controls').hidden},
+    get room(){ return this.lantern?'lantern':this.chartroom ? 'chartroom' : this.bedroom ? 'bedroom' : this.inside ? 'study' : this.bay?'bay':this.cliffs?'cliffs':'coast' },
     get detailScale(){ return preview.value==='1'?1:4 },
   }
 }

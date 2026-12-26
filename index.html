@@ -44,11 +44,23 @@
           <button id="steg" class="spot respite" title="Steg" aria-label="Am Steg" aria-controls="cards"></button>
           <button id="to-bay" hidden class="spot" title="Die kleine Bucht" aria-label="Zur kleinen Bucht"></button>
           <button id="galerie" class="spot respite" title="Turmgalerie" aria-label="Freizeit auf der Turmgalerie" aria-controls="cards"></button>
+          <button id="to-lantern" class="spot" hidden title="Laternenkammer" aria-label="Zur Laternenkammer"></button>
           <button id="klippen" class="spot respite" title="Klippen" aria-label="Freizeit auf den Klippen" aria-controls="cards"></button>
           <button id="waldweg" class="spot respite" title="Waldweg" aria-label="Freizeit am Waldweg" aria-controls="cards"></button>
           <button id="to-cliffs" hidden class="spot" title="Obere Klippen" aria-label="Zu den oberen Klippen"></button>
           <button id="garten" hidden class="spot respite" title="Garten" aria-label="Blüten im Garten" aria-controls="cards"></button>
           <button id="haustuer" class="spot respite" title="Vordach" aria-label="Dem Regen unter dem Vordach lauschen" aria-controls="cards"></button>
+        </div>
+        <div id="lantern-controls" hidden>
+          <div id="lantern-windows"></div>
+          <button id="tower-stairs" class="spot" title="Zurück zum Steg" aria-label="Wendeltreppe hinunter"></button>
+          <div id="tower-tools">
+            <button id="from-lantern" class="frame">Zum Steg</button>
+            <button id="from-panorama" class="frame" hidden>Zur Laternenkammer</button>
+            <button id="laterne" class="frame respite" aria-controls="cards">Freizeit</button>
+            <button id="tower-bench" class="frame">Werkbank</button>
+            <button id="observation-book" class="frame">Aussicht</button>
+          </div>
         </div>
         <div id="bay-controls" hidden>
           <button id="bucht" class="frame respite" aria-controls="cards">Am Anleger</button>
@@ -319,6 +331,7 @@
           <section id="help" role="tabpanel" aria-labelledby="help-tab" hidden>
             <p>Alone ist ein ruhiger Diorama-Idler-Companion für den Browser. Wähle unter „Aufgaben“ zum Beispiel „Fischen“. Der Wärter angelt weiter, während du dich anderen Dingen widmest. Wenn du wieder zum Steg schaust, ist vielleicht schon die Flut gekommen.</p>
             <p>Unter „Aufgaben → Freizeit“ oder direkt an Bank, Steg, Schreibtischstuhl, Stubenfenster und Sessel kannst du eine Pause wählen. Das offene Buch am Tisch führt zum Tagebuch. Schläft die Katze im Sessel, weicht der Wärter auf die Bettkante aus. Auch beim Dösen bleibt er wach.</p>
+            <p>Nach der ersten Lampenwartung erreichst du die Laternenkammer über die Turmspitze, die Turmgalerie oder die Aussicht auf den oberen Klippen. Ab Linsenstufe 3 liegt das Beobachtungsbuch bereit. Ab Kapitel VI kannst du am Fenster zwölf Sekunden Ausschau halten und Richtungen für deine Abwesenheit vormerken.</p>
             <p>Von der Turmgalerie kannst du bei guter Sicht ein Schiff durchs Fernglas verfolgen. Auf den Klippen spielt der Wärter Mundharmonika oder schaut in den klaren Nachthimmel. Am Waldweg kannst du spazieren gehen und schnitzen, am Gartenbeet die Blüten betrachten. Schnitzen kostet kein Holz.</p>
             <p>Tippe bei Regen auf die Stufen vor der Haustür, um unter dem Vordach zu lauschen. Die Tür selbst führt wie gewohnt in die Stube. Am Ofen links kannst du dir die Hände wärmen.</p>
             <p>Unter „Freizeit → Katze einladen“ kannst du die Katze auch bei der Arbeit locken. Im Schlafzimmer genügt ein Tipp auf das rote Wollknäuel. Sie kommt gleich, später oder schläft weiter. Sie sucht sich auch bei ausgeschaltetem Inselalltag eigene Plätze.</p>
@@ -369,7 +382,7 @@
               <p>Ab Lagerstufe 5 kannst du das Küstenlager bauen. Es nimmt bis zu 6.000 Holz und 3.000 Fisch auf, wenn eine Lieferung das Hauptlager überfüllen würde. Hole die Vorräte unter „Ausbau“ → „Küste“ ab, sobald wieder Platz ist. Der Rest bleibt an Bord. Im Logbuch zählt jede Ankunft. Ins Fangbuch kommen nur Fische, die du selbst geangelt hast.</p>
             </details>
             <details><summary>Werkbank und eigene Vorhaben</summary>
-              <p>Sobald das Gewächshaus steht, kannst du unter „Ausbau“ → „Werkbank“ deinen Arbeitsplatz einrichten. Der Bau der Werkbank belegt eine Stunde lang einen Bauplatz. Danach hat sie einen eigenen Fertigungsplatz. Möbel brauchen 5 Minuten bis 2 Stunden. Du kannst einen Auftrag für die Werkbank oder eine Baustelle vormerken. Jahrgänge lassen sich jederzeit binden.</p>
+              <p>Sobald das Gewächshaus steht, kannst du unter „Ausbau“ → „Werkbank“ deinen Arbeitsplatz einrichten. Der Bau der Werkbank belegt eine Stunde lang einen Bauplatz. Danach hat sie einen eigenen Fertigungsplatz. Möbel brauchen 5 Minuten bis 4 Stunden. Du kannst einen Auftrag für die Werkbank oder eine Baustelle vormerken. Jahrgänge lassen sich jederzeit binden.</p>
               <p>Jedes Stück für die Stube stellst du einmal her. Danach kannst du es beliebig oft wegräumen und wieder aufstellen.</p>
               <p>Ein Inseljahr dauert 20 Inseltage. Nach dem Winter kannst du an der Werkbank abgeschlossene Jahrgänge binden. Die Bände findest du im Logbuch.</p>
               <p>Nach dem ersten Band kannst du dir eigene Ziele setzen. Nur dein aktives Vorhaben zählt weiter, auch wenn du fort bist. Deine jüngsten Erfolge erkennst du an den Wimpeln am Fenster.</p>
@@ -443,6 +456,7 @@
         <div class="book-tabs" role="group" aria-label="Werkbank">
           <button data-shop="room">Stube</button>
           <button data-shop="bedroom">Schlafzimmer</button>
+          <button data-shop="lantern">Laternenkammer</button>
           <button data-shop="years">Jahrgänge</button>
           <button data-shop="plans">Vorhaben</button>
         </div>

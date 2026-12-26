@@ -19,6 +19,7 @@ import { DAY, isNight } from './game/calendar.js'
 import { depotLimits } from './game/bay.js'
 import { cliffsOpen, cliffNotes } from './game/cliffs.js'
 import { activity, energyPercent, needsLight } from './game/rest.js'
+import { setupLantern } from './horizon.js'
 import { bedroomPieces, furnish, placed, planTitle, recipes } from './game/workshop.js'
 import { furnishingIcon } from './art/furnishings.js'
 
@@ -78,6 +79,7 @@ export function createUI(state, actions) {
   $('#about').onclick = () => $('#project').showModal()
   const { refresh: refreshJournal, readVolume, openDream } = createJournal(state,{...actions,showMessage,openFeeding:()=>openStock('fish')})
   const shop = createWorkshop(state,actions,prices,readVolume,timerText)
+  const refreshLantern=setupLantern(state,actions,shop)
   $('#to-bedroom').insertAdjacentHTML('afterbegin',glyph('moon'))
   $('#bed-bench').insertAdjacentHTML('afterbegin',glyph('hammer'))
   $('#bed-bench').onclick = () => shop.open('bedroom')
@@ -468,6 +470,7 @@ export function createUI(state, actions) {
   }
 
   function update() {
+    refreshLantern()
     $('#to-bay').hidden=state.built.landing===undefined
     $('#to-cliffs').hidden=!cliffsOpen(state)
     $('#garten').hidden=!state.plot

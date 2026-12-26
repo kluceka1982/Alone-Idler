@@ -432,6 +432,7 @@ test('one continuous route per invitation at both scales, no trip on changing vi
   for(const world of [island(320,480),island(1440,845)]) {
     for(const place of Object.keys(invitations)) {
       const s=noon()
+      if(place==='tower') s.journal={light:0}
       if(place==='feeder') s.elapsed=22590000
       if(invitations[place].piece) s.workshop={pieces:{[place]:{shown:true}}}
       const cat=createCatLife(s,()=>.8)

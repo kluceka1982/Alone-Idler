@@ -51,6 +51,7 @@ function path(place,world,local,quiltX) {
       {...coast(l.arbor.x+12,l.arbor.y-8,'sit',-1),perch:place}]
     case 'bees': return [doorstep,coast(l.benchX+16,21,'gaze',-1)]
     case 'bench': return [doorstep,coast(l.benchX+27,21),{...coast(l.benchCatX,14,'sit',-1),perch:place}]
+    case 'tower': return [point('lantern',0,0,'curl')]
     case 'dock': {
       const {x,y}=bayLayout(world)
       return [point('bay',world.w+14,y+2),point('bay',x+33,y+2,'sleep',-1)]

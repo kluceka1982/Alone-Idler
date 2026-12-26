@@ -1,0 +1,252 @@
+import { random } from '../random.js'
+import { brushes } from './lanternProps.js'
+import { drawSight } from './horizon.js'
+import { halo } from './fresnel.js'
+
+const sunBearing=hour=>hour<9?'east':hour<15?'south':'west'
+const opposite={east:'west',south:'north',west:'east'}
+
+export function panoramaWeather(frame,direction) {
+  if(frame.wonder?.key!=='rainbow') return frame
+  if(frame.sky.sunAlpha>0 && direction===opposite[sunBearing(frame.hour)]) return frame
+  return {...frame,wonder:undefined}
+}
+
+// Keep the celestial discs and their paths on the water on the same bearing.
+export function panoramaSky(frame,direction) {
+  const {hour,sky,light}=frame
+  const sun=direction===sunBearing(hour)
+  const moon=direction==='west'
+  return {...frame,openSea:true,light:{...light,power:0},sky:{...sky,
+    sunAlpha:sun?sky.sunAlpha:0,moonAlpha:moon?sky.moonAlpha:0,moonlight:moon?sky.moonlight:0}}
+}
+
+function waterline(p,x,y,r) {
+  const {box,rand,t}=p
+  for(let i=0;i<r*1.6;i++) {
+    const u=rand(-100,100)/100,d=rand(1,16)*(1-u*u)
+    const dx=u*r+Math.sin(d*3+t*1.4)*3
+    box(i%3?'#1a2e445c':'#0d1d3163',x+dx-3,y+d,rand(1,10),rand(1,2))
+    if(i%2) box(i%5?'#b0d1d7':'#f3f5de',x+dx-2,y+d*.18+Math.sin(t+u*5),rand(1,6),.65)
+  }
+}
+
+// A stack is a series of broken vertical faces, each catching a different
+// amount of light. Its reflection follows the swell below the rock.
+function rock(p,x,y,r,h,grass=false) {
+  const {box,rand,t,day,storm}=p
+  waterline(p,x,y,r)
+  const stone=day?['#243448','#344256','#404d61','#495768','#68727c']:['#101b2c','#172539','#213042','#27374b','#38465b']
+  let face=0,jag=0
+  const lean=rand(-15,15)/100
+  for(let i=-Math.floor(r);i<=r;i++) {
+    const u=i/r
+    if(rand(0,4)===0) face=rand(0,2)
+    jag=jag*.68+rand(-2,2)*.7
+    const slope=Math.max(0,1-Math.abs(u)**1.85)
+    const rise=Math.floor(h*slope**.7*(.79+.14*Math.sin(6*u+x)+.07*Math.cos(17*u+x))+jag)
+    if(rise<1) continue
+    const v=y-rise
+    const lit=Math.min(4,face+(u>.16?1:0))
+    const top=x+i+lean*rise
+    p.path(stone[lit],0,top,v,top+1.6,v,x+i+1.6,y+1,x+i,y+1)
+    const cut=rise*rand(2,5)/10
+    p.path(stone[Math.max(0,lit-1)],0,x+i,y+1,x+i+lean*cut,y-cut,x+i+lean*cut+1.5,y-cut,x+i+1.5,y+1)
+    if(i%3===0) p.path(stone[4],.65,top,v,top-lean*cut,v+cut)
+    if(grass) {
+      box(day?'#5c6447':'#233438',top,v-2,1.5,4)
+      box(day?'#a6985f':'#51594c',top,v-2,1.5,1)
+    }
+    if(i%4===0) box('#edf9f7ab',x+i,y-1-Math.max(0,Math.sin(t*2+u*8))*(2+10*storm),2,.9)
+  }
+}
+
+function north(p) {
+  const {w,path,box,rand,day}=p
+  for(const [x,r,h] of [[.06,.22,29],[.3,.09,13],[.93,.26,20]]) {
+    const a=w*x,b=w*r
+    path(day?'#687789':'#364554',0,a-b,0,a-b*.68,-h*.4,a-b*.58,-h,a+b*.37,-h*.7,a+b*.42,-h*.24,a+b,0)
+    for(let i=0;i<b;i+=2) box('#36445b77',a-b*.57+i,-h*rand(2,6)/10,1,h*.2)
+  }
+  for(const [x,y,r,h] of [[.02,12,39,55],[.17,7,24,52],[.245,11,14,24],[.33,9,10,9],
+    [.735,5,21,24],[.83,11,17,50],[.925,17,31,76],[1,19,23,39],[.76,25,11,8]]) {
+    rock(p,w*x,y,r,h)
+  }
+}
+
+// Use island time so changing windows or reloading never starts a new crossing.
+export function easternPassage(elapsed) {
+  const interval=600000
+  const slot=Math.floor(elapsed/interval)
+  const rand=random(Math.imul(slot,0x9e3779b1)^0x714ac5)
+  const start=slot*interval+rand(180,360)*1000
+  const progress=(elapsed-start)/60000
+  return progress>=0 && progress<1?progress:null
+}
+
+function distantShip(p,note,progress) {
+  const {c,box,path,oval,day,t}=p
+  const x=p.w*(.44+.62*progress),y=2+Math.sin(t*1.13)*.14
+  // An eastern sighting is the ship on the horizon itself.
+  if(note) {
+    drawSight(c,note.key,x,y,.48,t)
+    return
+  }
+  const ink='#192237',sail=day?'#f5ddb1':'#9ba6ac',shade=day?'#bfa17e':'#586676'
+  c.save()
+  c.globalAlpha*=.73
+  c.translate(x,y)
+  c.scale(.19,.19)
+  c.rotate(.012*Math.sin(1.45*t))
+  path(ink,0,-43,-13,-32,-10,40,-11,48,-15,37,-2,28,0,-32,0,-40,-5)
+  path('#854032',0,-39,-9,41,-10,34,-4,-34,-3)
+  for(let i=-32;i<35;i+=5) box(day?'#3d2831':'#ffce79',i,-8,2.4,2)
+  path('#e6aa61',1,-42,-11,-32,-9,40,-10,53,-16)
+  path(ink,1.3,36,-10,57,-19)
+  for(const [u,h] of [[-25,46],[-4,62],[20,54]]) {
+    path(ink,1.5,u,-10,u,-h)
+    path(ink,.55,u-15,-9,u,-h+4,u+15,-10)
+    path('#b4442d',0,u,-h,-9+u,-h+Math.sin(t*3+u)*1.3,u,-h+3)
+    for(let j=0;j<3;j++) {
+      const top=-h+7+j*(h-21)/3,b=(h-21)/3-1,r=5+j*2
+      path(ink,1,u-r-2,top,u+r+2,top)
+      path(shade,0,u-r,top+1,u+r,top+1,u+r+3,top+b,u-r,top+b-1)
+      path(sail,0,u-r,top+1,u+r-1,top+1,u+r+1,top+b-2,u-r+2,top+b-2,u-r-1,top+b*.45)
+      path(shade,.5,u-2,top+2,u-1,top+b-2)
+    }
+  }
+  path(ink,.7,20,-53,56,-19)
+  path(sail,0,32,-40,51,-19,33,-16)
+  path(shade,0,33,-16,51,-19,49,-17)
+  box(ink,-38,-15,10,5)
+  oval('#ffe091',-35,-13,1)
+  c.restore()
+}
+
+function east(p,note,frame) {
+  const {c,w,path,box,rand,day}=p
+  for(let i=0;i<w*.46;i++) {
+    const u=i/(w*.46)
+    const ridge=(1-u)*(34+9*Math.sin(11*u)+4*Math.cos(28*u)+2*Math.sin(63*u))+rand(0,2)
+    box(day?'#6c7d8b':'#354658',i,-ridge,1.25,ridge)
+    box(day?'#475e6c':'#233848',i,-ridge*.7,1.25,ridge*.7)
+  }
+  for(let i=0;i<w*.34;i++) {
+    const u=i/(w*.34),y=-Math.floor((1-u)*(19+7*Math.sin(9*u)))
+    box(day?'#364f58':'#192e3d',i,y,1.1,1-y)
+    if(i%2===0) {
+      const h=rand(3,14)*(1-u)
+      path(day?'#2b424e':'#112330',0,i-2,y+2,i,y-h,i+2,y+1)
+    }
+  }
+  rock(p,w*.1,6,40,9,true)
+  const progress=easternPassage(frame.elapsed)
+  if(progress!==null) {
+    c.save()
+    c.globalAlpha*=Math.min(1,progress*10,(1-progress)*10)
+    distantShip(p,note,frame.motion?progress:.5)
+    c.restore()
+  }
+}
+
+function south(p,drop) {
+  const {w,box,path,rand,day,t}=p
+  for(let i=0;i<3;i++) {
+    const x=[-.06,.43,.84][i]*w,r=[.56,.36,.33][i]*w,y=[30,8,47][i]
+    const shore=u=>y+Math.sin(u*5+i)*6+u*4+Math.sin(17*u)*1.3
+    const sand=u=>Math.sin(u*Math.PI)**.8*(7+drop*2.7)*(i===1?.4:1)
+    for(const [a,b,col] of [[-.8,1.9,day?'#328b92a8':'#24455599'],[-.27,1.35,'#84ccc366'],
+      [0,1,day?'#bc915c':'#59545b'],[.04,.71,day?'#f2cd88':'#8c8282']]) {
+      const points=[]
+      for(let j=0;j<=60;j++) points.push(x+r*j/60,shore(j/60)+a*sand(j/60))
+      for(let j=60;j>=0;j--) points.push(x+r*j/60,shore(j/60)+b*sand(j/60))
+      path(col,0,...points)
+    }
+    for(let j=0;j<r;j++) {
+      const u=rand(1,99)/100,v=shore(u),h=sand(u)
+      box('#71452f59',x+u*r,v+rand(1,9)*h/10,rand(1,6),.5)
+      if(rand(0,2)) box('#e2fff4ba',x+u*r,v+h+Math.sin(u*12+t*1.5),rand(1,6),.75)
+    }
+  }
+  for(let i=0;i<25;i++) {
+    const x=rand(0,Math.floor(.26*w)),y=rand(37,40)
+    box('#6e634e',x,y,rand(1,5),1)
+    if(i%3===0) {
+      path('#342f38',.7,x,y,x,y-3,x+1,y-4)
+      box('#fff1cd',x-1,y-3,3,1.5)
+    }
+  }
+  rock(p,w*.94,53,20,7)
+}
+
+// Offsets behind the leading gull, in the flock's own flight direction.
+const flocks=[
+  [[0,0],[22,7]],
+  [[0,0],[17,-7],[38,-12]],
+  [[0,0],[16,8],[32,-4],[52,3]],
+  [[0,0],[15,-8],[20,9],[32,-15],[41,14]],
+  [[0,0],[18,4],[33,11],[43,-5],[61,-9],[74,3]]
+]
+const bearings=['north','east','south','west']
+
+// One flight for the whole tower. Changing windows never rerolls the flock.
+export function gullFlight(elapsed) {
+  const interval=72000
+  const slot=Math.floor(elapsed/interval)
+  const rand=random(Math.imul(slot,0x9e3779b1)^0x5ea61)
+  const age=elapsed-slot*interval-rand(6,34)*1000
+  const progress=age/(rand(23,32)*1000)
+  if(progress<0 || progress>=1) return null
+  return {progress,direction:bearings[rand(0,3)],sign:rand()?1:-1,
+    formation:flocks[rand(0,flocks.length-1)],height:rand(41,81),scale:rand(68,100)/100}
+}
+
+function drawGulls({w,c,path,t},frame,direction) {
+  const flight=gullFlight(frame.elapsed)
+  if(!flight || direction!==flight.direction || !frame.sky.daylight) return
+  const {progress,sign,formation,height,scale}=flight
+  const tail=formation.at(-1)[0]*scale
+  const u=frame.motion?progress:.5
+  const distance=(w+tail+24)*u-12
+  const lead=sign===1?distance:w-distance
+  const rise=Math.sin(u*Math.PI)*8+Math.sin(13*u)*3
+  c.globalAlpha=(1-.8*frame.fog)*frame.sky.daylight*Math.min(1,progress*10,(1-progress)*10)
+  for(const [i,[behind,offset]] of formation.entries()) {
+    const phase=t*(.72+i*.03)+i*2.4
+    const x=lead-sign*(behind+Math.sin(phase)*2)*scale
+    const y=-height-rise+offset*scale+Math.sin(phase*.8)*2
+    const glide=Math.max(0,Math.sin(phase))
+    const tip=scale*(3.3*Math.sin(t*5.2+i*1.6)*glide-.8)
+    const r=6*scale
+    path(i%3?'#213045':'#ffebc1',1.25*scale,x-r,y+tip,x-r*.5,y-scale,x,y+scale,x+r*.5,y-scale,x+r,y+tip)
+  }
+}
+
+export function drawPanorama({ctx:c},world,frame,horizon) {
+  const {w,h,horizon:y}=world
+  const {sky,time:t,storm,fog,date}=frame
+  const {direction,pending}=horizon
+  const k=Math.min(w/355,h/300)
+  const p={c,...brushes(c),w:w/k,rand:random(1729),t,day:sky.daylight>.4,storm}
+  c.save()
+  c.translate(0,y)
+  c.scale(k,k)
+  c.globalAlpha=(1-.92*fog)*(.74+.26*sky.daylight)
+  if(direction==='north') north(p)
+  if(direction==='east') east(p,pending.east,frame)
+  if(direction==='south') south(p,date.drop)
+  if(direction==='west') {
+    rock(p,p.w*.91,38,28,23,true)
+    rock(p,p.w*.84,42,12,9)
+    rock(p,p.w*.055,60,27,19)
+  }
+  const note=pending[direction]
+  if(note && direction!=='east') {
+    const x=p.w*.51
+    c.globalAlpha=1
+    halo(c,x,9,33,'#ffde8a77')
+    drawSight(c,note.key,x,20+Math.sin(t)*.5,1.27,t)
+  }
+  drawGulls(p,frame,direction)
+  c.restore()
+}

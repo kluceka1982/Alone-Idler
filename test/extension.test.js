@@ -54,7 +54,8 @@ test('the project catalogue follows the island calendar and the duration tables'
   for(const [key,times] of Object.entries({pier:[5,15,45,120,300],store:[10,30,60,180,480],lens:[5,15,45,120,240]}))
     times.forEach((n,i)=>assert.equal(buildTime({levels:{[key]:i},store:i},key),n*minute,key))
   for(const [key,item] of Object.entries(recipes)) if(key!=='binding')
-    assert.ok(item.duration>=5*minute && item.duration<=2*HOUR,key)
+    if(key==='brassRail') assert.equal(item.duration,3*HOUR)
+    else assert.ok(item.duration>=5*minute && item.duration<=2*HOUR,key)
 })
 
 test('an old pier order keeps its deadline, a new one takes five hours',()=>{

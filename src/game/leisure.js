@@ -1,3 +1,4 @@
+import { hasBook, lanternOpen, observationTime } from './lantern.js'
 import { weatherAt } from './weather.js'
 import { wouldSleep } from './rest.js'
 import { createCatLife } from './catLife.js'
@@ -12,6 +13,7 @@ export const places = {
   laube: { room:'coast', name:'Überdachte Sitzbank', project:'arbor' },
   steg: { room:'coast', name:'Am Steg' },
   bucht: { room:'bay', name:'Die kleine Bucht', project:'landing' },
+  laterne: { room:'lantern', name:'Laternenkammer' },
   galerie: { room:'coast', name:'Turmgalerie' },
   klippen: { room:'coast', name:'Auf den Klippen' },
   waldweg: { room:'coast', name:'Waldweg' },
@@ -45,6 +47,15 @@ export const breaks = {
   salvage: { place:'bucht', project:'rowboat', action:'rowboat', name:'Treibgut bergen', status:'Sucht Treibgut' },
   lookBack: { place:'bucht', project:'rowboat', action:'rowboat', name:'Zur Insel schauen', status:'Blick zum Turm' },
   sunsetRow: { place:'bucht', project:'rowboat', action:'rowboat', name:'Im Abendrot rudern', status:'Rudert im Abendrot' },
+  seaWatch: { place:'laterne', action:'lookout', name:'Über das Meer schauen', status:'Am Geländer' },
+  polish: { place:'laterne', action:'polish', name:'Das Glas polieren', status:'Poliert das Glas' },
+  gears: { place:'laterne', action:'gears', name:'Dem Uhrwerk zusehen', status:'Am Uhrwerk', book:true },
+  towerRead: { place:'laterne', action:'read', name:'Im Turm lesen', status:'Liest im Turm', seat:true },
+  towerTea: { place:'laterne', action:'tea', name:'Tee bei der Laterne trinken', status:'Tee bei der Laterne', seat:true },
+  stormWatch: { place:'laterne', action:'storm', name:'Im Sturm wachen', status:'Sturmwache' },
+  towerStars: { place:'laterne', action:'stars', name:'Sterne durch das Glas betrachten', status:'Blick zum Sternenhimmel' },
+  towerWrite: { place:'laterne', action:'write', name:'Beobachtungen eintragen', status:'Schreibt im Beobachtungsbuch', book:true },
+  aimScope: { place:'laterne', action:'aim', name:'Das Fernrohr ausrichten', status:'Richtet das Fernrohr aus', piece:'scopeMount', fallback:'seaWatch' },
   lookout: { place:'galerie', action:'lookout', name:'Ausschau halten', status:'Auf der Galerie' },
   binoculars: { place:'galerie', action:'binoculars', name:'Ein Schiff durchs Fernglas verfolgen', status:'Am Fernglas' },
   stars: { place:'klippen', action:'stars', name:'Sterne betrachten', status:'Schaut zu den Sternen' },
@@ -83,6 +94,10 @@ function exposed({rain,storm,thunderstorm}) {
 }
 
 export function builtForBreak(state,item) {
+  if(item.place==='laterne' || item.room==='lantern' || item.near==='laterne') {
+    if(item.seat && placed(state,'paddedSeat')) return lanternOpen(state)
+    return item.book || item.seat?hasBook(state):lanternOpen(state)
+  }
   if((item.place==='hoehe' || item.room==='cliffs') && !cliffsOpen(state)) return false
   const ready=key=>!key || state.built?.[key]!==undefined
   return ready(item.project) && ready(places[item.place]?.project)
@@ -94,6 +109,8 @@ export function unavailable(state, key, weather = weatherAt(state.elapsed)) {
   if (!builtForBreak(state,breaks[key])) return 'Erst bauen'
   if (piece && !placed(state,piece)) return 'Erst aufstellen'
   if (key==='lamplight' && calendar(state.elapsed).hours<17) return 'Ab 17 Uhr'
+  if (key==='stormWatch' && Math.max(weather.storm??0,weather.thunderstorm??0)<.35) return 'Bei Sturm'
+  if (key==='towerStars' && !nightSky(calendar(state.elapsed),weather)) return 'Bei klarem Nachthimmel'
   if (place==='hoehe') {
     if(key==='telescope') return nightSky(calendar(state.elapsed),weather)?'':'In klaren Nächten · 21–5 Uhr'
     return weather.storm>.5 || weather.thunderstorm>.5?'Nach dem Sturm':''
@@ -230,6 +247,11 @@ export function createLeisure(state, random = Math.random) {
         return
       }
       current.badWeather = undefined
+      if(current.key==='polish' && state.horizon.notch.length===2 &&
+        now-Math.max(current.since,state.horizon.notch[1])>=observationTime) {
+        state.horizon.notch.push(now)
+        report.anchor=true
+      }
       if(current.key==='telescope' && now-current.since>=12000) {
         const key=starAt(calendar(now))
         state.journal??={}

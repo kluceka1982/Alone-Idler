@@ -22,6 +22,8 @@ test('the furnished house survives a backup and every optional break needs its o
   assert.equal(craft(state,'hammock'),false)
   const plain=newGame(0)
   assert.equal(Object.values(breaks).filter(item=>!item.piece && builtForBreak(plain,item)).length,23)
+  state.journal={light:0}
+  state.workshop.pieces.scopeMount={at:0,shown:true}
   const leisure=createLeisure(state)
   const before=structuredClone(state)
   for(const [key,item] of Object.entries(breaks)) {

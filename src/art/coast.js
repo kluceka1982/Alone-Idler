@@ -68,10 +68,11 @@ export function star(p,x,y,color,bright) {
   }
 }
 
-export function landscape(width, height, horizon, day = false, fine=false) {
-  const p = fine?weatherSurface(width,height):surface(width,height)
+export function landscape(width, height, horizon, day = false, fine=false, seaSeed, target) {
+  const p = target??(fine?weatherSurface(width,height):surface(width,height))
+  p.seaSeed=seaSeed
   const { rect } = p
-  const rand = random(2356)
+  let rand = random(2356)
   const sky = day ? [
     [0,'#1b406c'],[0.4,'#5089bc'],[0.7,'#89c7de'],[1,'#ffe1ac'],
   ] : [
@@ -92,6 +93,7 @@ export function landscape(width, height, horizon, day = false, fine=false) {
   }
 
   // Bands of reflected sky break up into cooler, longer ripples in the foreground.
+  if(seaSeed!==undefined) rand=random(seaSeed)
   rect(p.gradient(horizon, height, day ? [
     [0,'#8bc2cd'],[0.08,'#5795b0'],[0.32,'#285773'],[1,'#102842'],
   ] : [

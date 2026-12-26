@@ -1,4 +1,4 @@
-import { recipes, bedroomPieces, pieces } from './recipes.js'
+import { recipes, bedroomPieces, lanternPieces, pieces } from './recipes.js'
 import { record } from './watch.js'
 
 export const HOUR = 3600000
@@ -84,6 +84,7 @@ export function buildTime(s,key) {
 
 function requirement(s,key) {
   if(key==='bench') return s.workshop ? 'Fertig' : s.plot<2 && 'Erst Gewächshaus bauen'
+  if(lanternPieces.includes(key) && s.journal?.light===undefined) return 'Erst die Lampe warten'
   if(pieces.includes(key)) return !s.workshop?.pieces ? 'Erst Werkbank bauen' :
     Object.hasOwn(s.workshop.pieces,key) && 'Fertig'
   if (Object.hasOwn(projects,key)) return s.built[key] !== undefined ? 'Fertig' : projects[key].needs(s)
