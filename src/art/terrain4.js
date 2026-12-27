@@ -2,7 +2,7 @@ import { clearBehind, detailSurface, quarterGrid, random, surface } from './pixe
 import { drift4, paintOverSnow, winterDepth, winterPlane } from './winter.js'
 import { seasonalVerge } from './seasons.js'
 import { jetty4, moorings4, pathLamp4 } from './jetty4.js'
-import { pierLamp, stairLamp, stairway } from './anchors.js'
+import { pierLamp, pierLedge, stairLamp, stairway } from './anchors.js'
 
 const ink='#0b1522'
 const granite=['#202d3f','#273546','#2d3b4d','#39495a']
@@ -404,7 +404,7 @@ function woodland(layout,pines,winter) {
 function foreground(p,layout,right,bottom) {
   const {inlet}=layout
   const rand=random(7723)
-  bluff(p,-109,right,x=>Math.max(33,93-x*.32+4*Math.sin(x/22)),bottom,965)
+  bluff(p,-109,right,pierLedge,bottom,965)
   if(inlet!==null) {
     p.poly('#142739',inlet-58,132,inlet+13,81,inlet+22,108,inlet+19,135)
     for(let i=0;i<68;i++) {

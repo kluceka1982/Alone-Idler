@@ -6,6 +6,8 @@ export const stairLamp = [15,45]
 export const pierLamp = [-19,83]
 // The traps and the lamp post reach row 84. The front plank ends at 87.
 export const pierWalkY = 86
+// The near cliff hides the inner ends of the supports below the pier.
+export const pierLedge = x=>Math.max(33,93-x*.32+4*Math.sin(x/22))
 // Cross the planks in front of the foot lamp before turning up the steps.
 export const stairRoute = [...stairway.slice(0,-1),[pierLamp[0]+4,pierWalkY]]
 // The path to the arbor runs along the foot of the herb terrace.
@@ -40,7 +42,7 @@ export function coastLayout(w,h,horizon,pier,centre = Math.round(w*0.67+Math.max
     benchX:Math.round(-71*gardenScale),
     // The cottage narrows in portrait, but the cat still needs nine pixels for her tail.
     benchCatX:Math.floor(-56*gardenScale)-9,
-    end, lampPost, pierCatX, coilX, waterline: 102,
+    end, endLamp:pier ? end+3 : null, lampPost, pierCatX, coilX, waterline: 102,
     inlet:h-horizon<136?Math.min(88,w-centre-22):null,
   }
 }

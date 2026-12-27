@@ -1,6 +1,46 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.40.56',
+    title: 'Nebel am Kap',
+    story: 'Von der kleinen Bucht aus sah ich nur noch einen matten Schein im Nebel. Auf dem Rückweg trieb mir der Wind die letzten Tropfen vom Vordach in den Kragen.',
+  },
+  {
+    version: '0.40.55',
+    title: 'Ein Blitz im Westen',
+    story: 'Über dem Felsbogen fuhr ein Blitz ins Wasser. Für einen Augenblick sah ich sein Licht in allen vier Fenstern. Dann zogen die dunklen Wolken weiter.',
+  },
+  {
+    version: '0.40.54',
+    title: 'Das Fenster im Messing',
+    story: 'Mit dem Ärmel habe ich den Knauf am Bettpfosten blank gerieben. Jetzt passt mein ganzes Fenster in die kleine Messingkugel.',
+  },
+  {
+    version: '0.40.53',
+    title: 'Vier Knöpfe',
+    story: 'Beim Bettenmachen bin ich mit der Hand über den Rand der Matratze gefahren. Unter dem Kopfkissen sitzen vier Knöpfe. Um jeden legt sich der Stoff in kleine Falten.',
+  },
+  {
+    version: '0.40.52',
+    title: 'Die kühle Seite',
+    story: 'Ich habe das Kissen umgedreht und die Wange auf die kühle Seite gelegt. Die Mütze zog ich bis an die Brauen. Durch die Wolle hörte ich noch eine Weile die See.',
+  },
+  {
+    version: '0.40.51',
+    title: 'Die alten Stiefel',
+    story: 'Als ich die Stiefel auszog, strich ich mit dem Daumen über die Falten im Leder. Wo die Schnürsenkel an den Ösen reiben, glänzt das Messing.',
+  },
+  {
+    version: '0.40.50',
+    title: 'Am Fußende',
+    story: 'Heute Abend habe ich die Fransen der Decke glatt gestrichen. Der goldene Faden im Saum läuft hinter meinen Stiefeln bis zum Bettpfosten.',
+  },
+  {
+    version: '0.40.49',
+    title: 'Am Rand der Bucht',
+    story: 'Bei Ebbe fand ich am Rand der Bucht einen dunklen Streifen Sand und ein paar blanke Kiesel. Draußen flog die Gischt über die Steine. Hinter dem Wellenbrecher kräuselte sich das Wasser kaum.',
+  },
+  {
     version: '0.40.48',
     title: 'Ein ruhiger Blick',
     story: 'Ich habe das Fernglas auf die Fensterbank gestützt. Nun steht der Pfahl am Steg ganz still im Glas, während das Wasser an ihm steigt und fällt.',

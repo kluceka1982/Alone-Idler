@@ -97,12 +97,12 @@ function cornice(p,x,y,width,height) {
 // The wind reaches the walls just after the treetops. At rest the shape
 // of the drift still shows which side of the stones is sheltered.
 function powder(p,frame,cover) {
-  const {time,drifting,particleStep}=frame
+  const {time,drifting,particleStep,crosswind=0}=frame
   if(!drifting) return
   const rand=random(898)
   for(let i=0;i<42;i++) {
     const u=(time*rand(5,12)/10+rand(0,100)/100)%1
-    const x=(i%2?-97:-66)+rand(0,47)+u*rand(13,38)
+    const x=(i%2?-97:-66)+rand(0,47)+u*rand(13,38)*crosswind
     const y=(i%2?40:62)-Math.sin(u*Math.PI)*rand(1,9)
     if(i%particleStep) continue
     p.ctx.globalAlpha=cover*drifting*Math.sin(u*Math.PI)
@@ -110,7 +110,7 @@ function powder(p,frame,cover) {
   }
 }
 
-function bough(p,{time,motion,snow},cover) {
+function bough(p,{time,motion,snow,wind,crosswind=0},cover) {
   const t=motion?time%83:0
   const release=t>61 ? Math.max(0,1-snow*3.5) : 0
   const lift=release*Math.min(1,(t-61)/1.4,(83-t)/8)
@@ -127,7 +127,7 @@ function bough(p,{time,motion,snow},cover) {
     const u=(t-61-i*.035)/2
     if(u<0 || u>1) continue
     p.ctx.globalAlpha=cover*release*(1-u*u)
-    p.oval('#e1f3ff',x-2-i+u*5,-55+u*u*48+i*.22,1+i%3,1)
+    p.oval('#e1f3ff',x-2-i+u*wind*crosswind*9,-55+u*u*48+i*.22,1+i%3,1)
   }
 }
 

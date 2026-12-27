@@ -324,7 +324,7 @@ async function verifyWonders(page) {
 }
 
 async function verifyWeather(page) {
-  await page.evaluate(()=>{
+  await page.evaluate(async()=>{
     const {ticker,stage,canvas}=stageApp
     const choice=document.querySelector('#art-preview')
     const group=name=>stage.children.find(g=>g.label===name)
@@ -360,6 +360,29 @@ async function verifyWeather(page) {
     tick()
     if(JSON.stringify(frame)!==before || canvas.toDataURL()!==pixels ||
        banks.some((tile,i)=>tiles()[i]!==tile)) throw Error('Weather changed across switch')
+
+    const {stormShelf}=await import('/src/art/squall.js')
+    const {createWonderSky}=await import('/src/art/wonders.js')
+    const {w,horizon,moonX,moonY}=sceneWorld
+    const layer=p=>({texture:{source:{resource:p.canvas,update(){}}},scale:{set(){}},
+      parent:{getChildIndex(){return 0},setChildIndex(){}}})
+    const sky=createWonderSky(layer,w,horizon,moonX,moonY)
+    for(const fine of [false,true]) {
+      for(const electric of [false,true]) {
+        const p=stormShelf(w,horizon,electric,fine)
+        const {width,height}=p.canvas
+        const data=new Uint32Array(p.ctx.getImageData(0,0,width,height).data.buffer)
+        for(let i=0;i<data.length;i+=width) for(let x=0;x<width/2;x++)
+          if(data[i+x]!==data[i+x+width/2]) throw Error('Seam in the moving storm clouds')
+      }
+      for(const motion of [false,true]) {
+        const shower={motion,wonder:{key:'meteors',alpha:1,age:4.7}}
+        const pane=dir=>sky(shower,fine,dir).texture.source.resource.toDataURL()
+        const trails=['north','east','south','west'].map(pane)
+        if(new Set(trails).size!==4 || trails[0]!==pane('north'))
+          throw Error('Meteor trails duplicated or changed when returning to the same window')
+      }
+    }
   })
   console.log('OK',page.viewportSize(),'4× cloud and fog tiles, sea, foreground and frozen weather')
 }
@@ -843,7 +866,7 @@ async function verifyShore(page) {
 
 async function verifyBayAndCliffs(page) {
   await page.evaluate(async()=>{
-    const {drawBay,bayLayout}=await import('/src/art/bay.js')
+    const {drawBay,bayLayout,shelteredWater}=await import('/src/art/bay.js')
     const {drawCliffs}=await import('/src/art/cliffs.js')
     const {drawRain,drawSnow}=await import('/src/art/particles.js')
     const {surface,weatherSurface}=await import('/src/art/pixels.js')
@@ -872,7 +895,30 @@ async function verifyBayAndCliffs(page) {
 
         // Changing only the water strokes must leave every opaque surface intact.
         const bay={...sceneWorld,skyInset:28}
-        const {x}=bayLayout(bay)
+        const {x,y,tip}=bayLayout(bay)
+        // Compare the same stretch of dry shore at both tidal extremes.
+        let dry
+        for(const drop of [0,6]) {
+          const c={...frame,date:{...frame.date,drop}}
+          actual.ctx.clearRect(0,0,w,h)
+          drawBay(actual,bay,c,state)
+          const bank=actual.ctx.getImageData(0,(horizon+63)*scale,25*scale,44*scale).data
+          if(dry && bank.some((v,i)=>v!==dry[i])) throw Error('Tide moved the bank at '+[scale,elapsed])
+          dry=bank
+
+          // A solid test wave should survive outside the wall but be faint
+          // in the harbour. The boat and weather are on separate layers.
+          actual.rect('#fff',0,horizon,w,h-horizon)
+          shelteredWater(actual,bay,c)
+          function opacity(left) {
+            const data=actual.ctx.getImageData(left*scale,(y+drop+12)*scale,24*scale,18*scale).data
+            let sum=0
+            for(let i=3;i<data.length;i+=4) sum+=data[i]
+            return sum/(data.length/4)
+          }
+          if(opacity(tip-48)!==255 || opacity(tip+28)>65)
+            throw Error('Misplaced breakwater shelter at '+[scale,elapsed,drop])
+        }
         const crop=[x-118,horizon+14,w-x+118,85].map(n=>n*scale)
         for(const [time,age,drop] of [[3.85,1000,0],[7.9,2500,6],[14.65,6000,0]]) {
           const c={...frame,time,date:{...frame.date,drop}}
@@ -906,8 +952,9 @@ async function verifyBayAndCliffs(page) {
           clear.ctx.clearRect(0,0,w,h)
           if(room==='bay') drawBay(clear,sceneWorld,frame,state)
           else drawCliffs(clear,sceneWorld,frame,state)
-          drawRain(clear,sceneWorld,frame,2)
-          drawSnow(clear,sceneWorld,frame,2)
+          const offshore={...frame,openSea:true,light:{...frame.light,power:0}}
+          drawRain(clear,sceneWorld,offshore,2)
+          drawSnow(clear,sceneWorld,offshore,2)
           const area=[0,0,w*scale,(horizon+10)*scale]
           const a=foreground().getImageData(...area).data,b=clear.ctx.getImageData(...area).data
           if(!(frame.rain || frame.snow) || b.some((v,i)=>i%4===3 && Math.abs(a[i]-v)>1))

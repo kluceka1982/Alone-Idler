@@ -1,12 +1,21 @@
 import { random, surface, weatherSurface } from './pixels.js'
-import { weatherLayer } from './weatherLayer.js'
+import { skyWash, weatherLayer } from './weatherLayer.js'
+import { wrap } from './wind.js'
 
 // A low, ragged shelf over the water. Keep its silhouette legible even
 // without flashes, motion or sound.
-function shelf(width,horizon,electric,fine=false,seed=0,target) {
-  const p=target??(fine?weatherSurface(width,horizon):surface(width,horizon))
+export function stormShelf(width,horizon,electric,fine=false,seed=0,target) {
+  const p=target??(fine?weatherSurface:surface)(width*2,horizon)
   p.shelfSeed=seed
-  const {oval}=p.fine??p
+  const brush=p.fine??p
+  // Wrap the individual billows before duplicating the tile. The two
+  // edges then meet even for a strong wind blowing from the right.
+  function oval(color,x,y,w,h) {
+    x=wrap(x,width)
+    brush.oval(color,x,y,w,h)
+    if(x<w) brush.oval(color,x+width,y,w,h)
+    if(x+w>=width) brush.oval(color,x-width,y,w,h)
+  }
   const rand=random((electric?637:941)+seed)
   const fray=random((electric?129:871)+seed)
   p.rect(p.gradient(0,horizon,electric ? [
@@ -17,8 +26,10 @@ function shelf(width,horizon,electric,fine=false,seed=0,target) {
   // Long billows overlap above a few torn wisps on the leading edge.
   for(let i=0;i<3;i++) {
     const base=horizon*(0.82-i*0.16)
-    for(let x=-30;x<width+30;x+=rand(7,22)) {
-      const y=base+Math.sin(x/47+i*3+seed)*11+Math.sin(x/19+i+seed)*4+rand(-3,3)
+    for(let x=0;x<width;x+=rand(7,22)) {
+      const angle=2*Math.PI*x/width
+      const y=base+Math.sin(angle*Math.round(width/295)+i*3+seed)*11+
+        Math.sin(angle*Math.round(width/119)+i+seed)*4+rand(-3,3)
       const w=rand(16,54),h=rand(5,15)
       oval(electric?'#28204465':'#10283866',x,y-h,w,h)
       oval('#11193055',x-3,y-h-3,w-3,h-2)
@@ -33,7 +44,13 @@ function shelf(width,horizon,electric,fine=false,seed=0,target) {
       }
     }
   }
+  const scale=fine?4:1
+  p.ctx.drawImage(p.canvas,0,0,width*scale,horizon*scale,width,0,width,horizon)
   return p
+}
+
+export function shelfOffset(driftTime,width,electric,scale) {
+  return wrap(Math.round(driftTime*(electric?1.12:.84)*scale),width*scale)/scale-width
 }
 
 function strikePath(p,horizon,strike,boltX) {
@@ -78,18 +95,23 @@ function strikePath(p,horizon,strike,boltX) {
 }
 
 export function stormSky(layer,width,horizon,cache) {
-  const gale=weatherLayer(layer,shelf(width,horizon,false),()=>cache.gale??=shelf(width,horizon,false,true))
-  const clouds=weatherLayer(layer,shelf(width,horizon,true),()=>cache.thunder??=shelf(width,horizon,true,true))
+  const gale=weatherLayer(layer,stormShelf(width,horizon,false),()=>cache.gale??=stormShelf(width,horizon,false,true))
+  const clouds=weatherLayer(layer,stormShelf(width,horizon,true),()=>cache.thunder??=stormShelf(width,horizon,true,true))
   const lightning=weatherLayer(layer,surface(width,horizon),()=>weatherSurface(width,horizon))
+  const afterglow=skyWash(layer,width,horizon,(p,w)=>{
+    p.rect(p.gradient(0,horizon,[[0,'#a8b6ff22'],[.65,'#d7e2ffac'],[1,'#e1f4ff77']]),0,0,w,horizon)
+  })
   // All four windows sample the front in one frame. Keep their small
   // silhouettes so switching bearings doesn't regenerate every billow.
   const shelves=new Map()
-  function showShelf({sprite,pixels},electric,alpha,fine,seed) {
+  function showShelf({sprite,pixels},electric,alpha,fine,seed,driftTime) {
+    sprite.visible=alpha>0
+    sprite.x=shelfOffset(driftTime,width,electric,fine?4:1)
     if(alpha && pixels.shelfSeed!==seed) {
-      if(fine) shelf(width,horizon,electric,true,seed,pixels)
+      if(fine) stormShelf(width,horizon,electric,true,seed,pixels)
       else {
         const key=electric?~seed:seed
-        if(!shelves.has(key)) shelves.set(key,shelf(width,horizon,electric,false,seed).canvas)
+        if(!shelves.has(key)) shelves.set(key,stormShelf(width,horizon,electric,false,seed).canvas)
         pixels.ctx.drawImage(shelves.get(key),0,0)
         pixels.shelfSeed=seed
       }
@@ -97,36 +119,37 @@ export function stormSky(layer,width,horizon,cache) {
     }
     sprite.alpha=alpha
   }
-  return ({storm,thunderstorm,flash,strike,boltX},fine,seed=0)=>{
-    showShelf(gale(fine),false,storm*0.67,fine,seed)
-    showShelf(clouds(fine),true,thunderstorm*0.77,fine,seed)
+  return ({storm,thunderstorm,flash,strike,boltX,driftTime},fine,seed=0)=>{
+    showShelf(gale(fine),false,storm*.67,fine,seed,driftTime)
+    showShelf(clouds(fine),true,thunderstorm*.77,fine,seed,driftTime)
+    afterglow(fine).alpha=boltX==null?flash:0
     const {sprite:light,pixels:bolt}=lightning(fine)
-    if(flash && strike!==bolt.last) {
+    if(flash && boltX!=null && strike!==bolt.last) {
       strikePath(bolt,horizon,strike,boltX)
       light.texture.source.update()
       bolt.last=strike
     }
-    light.alpha=flash
+    light.alpha=boltX==null?0:flash
   }
 }
 
 // Successive waves fan up over the two faces of the outcrop. The wind
-// carries the fine drops further inland than the heavy core of the spray.
-export function spray(p,x,y,{time,storm,wind,particleStep=1}) {
+// carries the fine drops farther downwind than the heavy core.
+export function spray(p,x,y,{time,particleStep=1},{gale,drift,foam}) {
   const rand=random(801)
   for(let i=0;i<112;i++) {
     const side=i%3, fine=rand(0,3)===0
     const age=(time*0.51+side*0.32+rand(0,16)/100)%1
     const a=rand(-12,10)-side*16
-    const vx=rand(-19,22)+wind*(fine?46:26)
+    const vx=rand(-20,20)+drift*(fine?46:26)
     const height=rand(14,32)+(fine?19:0)
     if(i%particleStep) continue
     const left=x+a+vx*age
-    const top=y+side*6-4*age*(1-age)*height*storm
-    p.ctx.globalAlpha=storm*(1-age**2)
+    const top=y+side*6-4*age*(1-age)*height*gale
+    p.ctx.globalAlpha=foam*gale*(1-age**2)
     if(p.fine) {
       const {rect,line}=p.fine
-      const trail=wind*age*3
+      const trail=drift*age*3
       if(fine) line('#ebfcff',left,top,left+trail,top+.25,.5)
       else {
         line('#73a0b7',left,top+1,left+3,top,1)
@@ -144,7 +167,8 @@ export function spray(p,x,y,{time,storm,wind,particleStep=1}) {
 
 // Local coordinates follow the same stone courses, lamp and planks as
 // the island. Water in the hollows lingers after the roof stops dripping.
-export function wetShore(p,{end,lampPost,compact},{wet,drips,wind,sky,time,flash}) {
+export function wetShore(p,{end,lampPost,compact},{wet,drips,wind,crosswind=0,sky,time,flash}) {
+  const drift=wind*crosswind
   const {ctx,rect,line}=p
   const rand=random(460)
   const sun=sky.daylight*sky.direct
@@ -194,18 +218,19 @@ export function wetShore(p,{end,lampPost,compact},{wet,drips,wind,sky,time,flash
       p.fine.rect('#e8faff',x,-20.5,span*.6,.25)
     } else rect('#badee7',x,-22,span)
     // As the rain stops, only the deepest pockets keep dripping.
-    ctx.globalAlpha=0.84*Math.max(0,Math.min(1,drips*3-i/6))
+    const flow=Math.max(0,Math.min(1,drips*3-i/6))
+    ctx.globalAlpha=.84*flow*flow*(3-2*flow)
     if(p.fine) {
       const fall=Math.max(0,(age-.44)/.56)**2
-      const a=x+wind*fall*6,b=-20+fall*40
+      const a=x+drift*fall*6,b=-20+fall*40
       const r=fall ? .55 : age*1.6
-      p.fine.line('#b8def4ac',a-wind*fall*.5,b-1-fall*3,a,b,.5)
+      p.fine.line('#b8def4ac',a-drift*fall*.5,b-1-fall*3,a,b,.5)
       p.fine.oval('#7caacb',a,b,r,r+.25)
       p.fine.rect('#f2fdff',a-.25,b-.25,.5,.5)
     } else if(age<0.44) rect('#c9eeff',x,-21,1,1+age*3)
     else {
       const fall=((age-0.44)/0.56)**2
-      line('#c4e6f4',x+wind*fall*6,-21+fall*37,x+wind*fall*6,-20+fall*40)
+      line('#c4e6f4',x+drift*fall*5.5,-21+fall*37,x+drift*fall*6,-20+fall*40)
     }
   }
   ctx.globalAlpha=1

@@ -30,7 +30,7 @@ export function seasonalEffects({season,hours},sky,weather) {
     leaves:autumn?strength*(0.34+0.66*wind)*(1-0.8*rain):0,
     rustle:autumn?strength*Math.sqrt(wind)*(1-0.85*rain):0,
     howl:autumn?strength*clamp((wind-0.26)/0.6)**2:0,
-    stars:winter?strength*(1-sky.daylight)*sky.direct*(1-snow):0,
+    stars:winter?strength*(sky.stars??0):0,
     hush:winter?strength*Math.max(0.24+0.14*(1-sky.daylight),0.58*snow,0.46*snowCover,0.38*frost):0,
   }
 }

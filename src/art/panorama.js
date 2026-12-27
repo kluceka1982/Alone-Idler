@@ -5,11 +5,21 @@ import { halo } from './fresnel.js'
 import { windView } from './wind.js'
 import { matchesSight, observationTime, sightAt } from '../game/lantern.js'
 import { pennant, reef } from './navigation.js'
+import { seaState } from './sea.js'
+import { fade, moonlightAt } from './weather.js'
 
 const sunBearing=hour=>hour<9?'east':hour<15?'south':'west'
 const opposite={east:'west',south:'north',west:'east'}
 
 export function panoramaWeather(frame,direction) {
+  // Only the west window faces the lightning over the arch. The flash
+  // still lights up the clouds and water on the other bearings.
+  if(frame.flash && direction!=='west') frame={...frame,boltX:undefined,flash:frame.flash*.46}
+  if(frame.wonder?.key==='heatLightning' && direction!=='west') return {...frame,wonder:undefined}
+  if(frame.wonder?.key==='redSky' && direction!=='west') {
+    const strength=direction==='east'?.17:.46
+    return {...frame,wonder:{...frame.wonder,alpha:frame.wonder.alpha*strength}}
+  }
   if(frame.wonder?.key==='halo' && (direction!=='west' || !frame.sky.moonAlpha))
     return {...frame,wonder:undefined}
   if(frame.wonder?.key!=='rainbow') return frame
@@ -24,29 +34,40 @@ export function coastalSky(frame) {
   return {...frame,sky:{...frame.sky,sunAlpha:0}}
 }
 
+// Carry the rim just behind the posts at the two changes of bearing.
+function paneSun(hour,extension=0) {
+  const first=5-extension,last=19+extension
+  const u=hour<9?(hour-first)/(9-first):hour<15?(hour-9)/6:(hour-15)/(last-15)
+  const edge=Math.min(Math.abs(hour-9),Math.abs(hour-15))
+  return u+(u>.5?1:-1)*.09*fade(1-edge/.25)
+}
+
 // Keep the celestial discs and their paths on the water on the same bearing.
 export function panoramaSky(frame,direction) {
   const {hour,sky,light}=frame
   const sun=direction===sunBearing(hour)
   const moon=direction==='west'
+  const moonAlpha=moon?sky.settingMoon??sky.moonAlpha:0
+  const moonlight=moon && sky.settingMoon!=null
+    ?moonlightAt(frame.date.phase,moonAlpha):moon?sky.moonlight:0
   return {...frame,...windView(frame,direction),openSea:true,light:{...light,power:0},sky:{...sky,
-    sunAlpha:sun?sky.sunAlpha:0,moonAlpha:moon?sky.moonAlpha:0,moonlight:moon?sky.moonlight:0}}
+    sunX:sun?paneSun(hour,frame.date?.extension):sky.sunX,sunAlpha:sun?sky.sunAlpha:0,moonAlpha,moonlight}}
 }
 
 function waterline(p,x,y,r) {
-  const {box,rand,t}=p
+  const {box,rand,t,sea}=p
   for(let i=0;i<r*1.6;i++) {
     const u=rand(-100,100)/100,d=rand(1,16)*(1-u*u)
-    const dx=u*r+Math.sin(d*3+t*1.4)*3
+    const dx=u*r+Math.sin(d*3+t*1.4)*3*sea.energy
     box(i%3?'#1a2e445c':'#0d1d3163',x+dx-3,y+d,rand(1,10),rand(1,2))
-    if(i%2) box(i%5?'#b0d1d7':'#f3f5de',x+dx-2,y+d*.18+Math.sin(t+u*5),rand(1,6),.65)
+    if(i%2) p.foam(i%5?'#b0d1d7':'#f3f5de',x+dx-2,y+d*.18+Math.sin(t+u*5)*sea.energy,rand(1,6),.65)
   }
 }
 
 // A stack is a series of broken vertical faces, each catching a different
 // amount of light. Its reflection follows the swell below the rock.
 function rock(p,x,y,r,h,grass=false) {
-  const {box,rand,t,day,storm}=p
+  const {box,rand,t,day,sea}=p
   waterline(p,x,y,r)
   const stone=day?['#243448','#344256','#404d61','#495768','#68727c']:['#101b2c','#172539','#213042','#27374b','#38465b']
   let face=0,jag=0
@@ -69,7 +90,10 @@ function rock(p,x,y,r,h,grass=false) {
       box(day?'#5c6447':'#233438',top,v-2,1.5,4)
       box(day?'#a6985f':'#51594c',top,v-2,1.5,1)
     }
-    if(i%4===0) box('#edf9f7ab',x+i,y-1-Math.max(0,Math.sin(t*2+u*8))*(2+10*storm),2,.9)
+    if(i%4===0) {
+      const height=Math.max(0,Math.sin(t*2+u*8))*(2*sea.energy+10*sea.gale)
+      p.foam('#edf9f7ab',x+i+height*sea.drift*.6,y-1-height,2,.9)
+    }
   }
 }
 
@@ -204,7 +228,7 @@ function south(p,date) {
       const u=rand(1,99)/100,v=shore(u),h=shoal(u)*exposed
       const grain=v+rand(1,9)*h/10,size=rand(1,6)
       if(h>1) box('#71452f59',x+u*r,grain,size,.5)
-      if(rand(0,2)) box('#e2fff4ba',x+u*r,v+h+Math.sin(u*12+t*1.5),rand(1,6),.75)
+      if(rand(0,2)) p.foam('#e2fff4ba',x+u*r+p.sea.drift*2,v+h+Math.sin(u*12+t*1.5)*p.sea.energy,rand(1,6),.75)
     }
     if(i===0 && exposed>.4) {
       const birds=random(1730)
@@ -264,12 +288,18 @@ function drawGulls({w,c,path,t},frame,direction) {
   }
 }
 
-export function drawPanorama({ctx:c},world,frame,horizon) {
+export function drawPanorama({ctx:c},world,frame,state,direction=state.horizon.direction) {
   const {w,h,horizon:y}=world
-  const {sky,time:t,storm,fog,date}=frame
-  const {direction,pending}=horizon
+  const {sky,time:t,fog,date}=frame
   const k=Math.min(w/355,h/300)
-  const p={c,...brushes(c),w:w/k,rand:random(1729),t,day:sky.daylight>.4,storm}
+  const sea=seaState(frame)
+  const p={c,...brushes(c),w:w/k,rand:random(1729),t,day:sky.daylight>.4,sea}
+  p.foam=(colour,x,y,w,h)=>{
+    const alpha=c.globalAlpha
+    c.globalAlpha=alpha*sea.foam
+    p.box(colour,x,y,w,h)
+    c.globalAlpha=alpha
+  }
   c.save()
   c.translate(0,y)
   c.scale(k,k)
@@ -282,11 +312,13 @@ export function drawPanorama({ctx:c},world,frame,horizon) {
     rock(p,p.w*.84,42,12,9)
     rock(p,p.w*.055,60,27,19)
   }
-  const note=pending[direction]
-  if(note && direction!=='east') {
+  // A note stays in the book even after the tide or weather has turned.
+  const note=state.horizon.pending[direction]
+  if(note && direction!=='east' && matchesSight(state,note.key,state.elapsed)) {
     const x=p.w*.51
     c.globalAlpha=1
     halo(c,x,9,33,'#ffde8a77')
+    c.globalAlpha=1-.82*fog
     drawSight(c,note.key,x,20+Math.sin(t)*.5,1.27,t)
   }
   drawGulls(p,frame,direction)

@@ -173,7 +173,6 @@ function planks(p,{end,waterline}) {
     line('#624032',x+1.5,99,x+12,88,1.5)
     line('#bb8452',x+2,99,x+12,89,.5)
     rect('#273947',x,waterline-2,6,2)
-    rect('#a4b7b4',x-2,waterline,7,.75)
   }
   rect(ink,end,86,-end-14,7)
   rect('#603625',end+.5,88,-end-15,3.5)

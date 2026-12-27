@@ -165,7 +165,14 @@ function drawStars(p,stars,x,y) {
   }
 }
 
-export function floatingPost(p,world,{time},state,spots,raftWaterline) {
+// The target, cork and glint share a waterline. Distant bottles follow
+// less of the vertical tide on screen than the one at the end post.
+function bottleLift({date:{drop=0},time,swell=.5,wind=0,stillness=0},phase=0,depth=1) {
+  const amplitude=(.65+.7*swell+wind*.65)*(1-.75*stillness)
+  return Math.round(drop*depth)+Math.round(Math.sin(time*2+phase)*amplitude)
+}
+
+export function floatingPost(p,world,frame,state,spots,raftWaterline) {
   const {rect}=p, grid=p.fine??p
   const x=world.x+world.layout.end, y=world.y+world.layout.waterline
   // Keep the letters clear of the stones, even with four seasons outstanding.
@@ -177,7 +184,7 @@ export function floatingPost(p,world,{time},state,spots,raftWaterline) {
     // Compare depths from the horizon before camera movement and wave animation.
     const offset=20+(i%2)*4+Math.floor(i/columns)*24
     if(raftWaterline!==undefined && world.layout.waterline-offset>raftWaterline) continue
-    const top=y-offset+Math.round(Math.sin(time*2+i))
+    const top=y-offset+bottleLift(frame,i,1-offset/world.layout.waterline)
     bottle(p,left,top,spots,post.key,post.name)
     if(raftWaterline!==undefined) spots.get(post.key).behindRaft=true
     rect(['#e4ad55','#bd5247','#997ab1','#76aacf'][post.season],left-4,top-13,9,2)
@@ -189,13 +196,13 @@ export function floatingPost(p,world,{time},state,spots,raftWaterline) {
 }
 
 export function strand(p, world, frame, state, spots) {
-  const {date,time}=frame
+  const {date}=frame
   const j = state.journal ?? {}
   const {rect, oval, line} = p
   const grid=p.fine??p
   const x = world.x + world.layout.end, y = world.y + world.layout.waterline
   if (readyStep(state,'bottle')) {
-    bottle(p,x-10,y+Math.round(Math.sin(time*2)),spots,'bottle')
+    bottle(p,x-10,y+bottleLift(frame),spots,'bottle')
   }
   floatingPost(p,world,frame,state,spots)
   const white=readyStep(state,'shell')

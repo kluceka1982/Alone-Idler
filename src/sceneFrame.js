@@ -3,8 +3,8 @@ import { calendar } from './game/calendar.js'
 import { wonderAt } from './game/wonders.js'
 import { seasonalEffects } from './seasons.js'
 import { wildlifeAt } from './art/wildlife.js'
-import { coastalWeather, sunlight } from './art/weather.js'
-import { createWindDrift } from './art/wind.js'
+import { coastalWeather, moonlightAt, sunlight } from './art/weather.js'
+import { createWindDrift, rainSlope } from './art/wind.js'
 import { coastLayout, LAMP_X, LAMP_Y, moonFraction } from './art/anchors.js'
 
 export function viewport(width, height, pier = 0) {
@@ -40,7 +40,8 @@ export function createSceneFrame(initialTime = 0) {
       }
       time += deltaMS / 1000
     }
-    const windMotion=drift(state.elapsed,state.motion?deltaMS/1000*(.32+2.2*wind):0)
+    const dt=state.motion?deltaMS/1000:0
+    const windMotion=drift(state.elapsed,dt*(.32+2.2*wind),dt*rainSlope({...weather,time}))
     const shift = camera.step(deltaMS,view.w,motion && state.parallax !== false)
     const x = view.layout.centre+shift.x, y = view.horizon+shift.y
     const light = projectBeacon(time,view.w,state.light,state.levels.lens)
@@ -55,7 +56,7 @@ export function createSceneFrame(initialTime = 0) {
     sky.direct = (1-clouds**2)*(1-fog+.92*lowFog)
     sky.starClarity = (1-clouds**2)*Math.max(0,1-1.6*Math.max(fog,rain,snow))
     sky.stars = (1-sky.daylight)*sky.starClarity
-    sky.moonlight = sky.moonAlpha * [0.45,0,0.45,1][date.phase]
+    sky.moonlight = moonlightAt(date.phase,sky.moonAlpha)
     const seasonal=seasonalEffects(date,sky,weather)
     sky.mist = Math.min(1,sky.mist+rain*0.36+snow*0.48+fog+seasonal.haze)
     light.exposure=beaconExposure(sky,1-sky.direct)

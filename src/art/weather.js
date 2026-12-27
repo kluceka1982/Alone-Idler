@@ -141,7 +141,7 @@ function detailedClouds(width,height,bank,scale) {
   return {day:day.finish(),dusk:dusk.finish()}
 }
 
-function mist4(width,near) {
+export function mist4(width,near) {
   const w=width*4
   const p=surface(2*w,192)
   const rand=random(near?658:941)
@@ -163,7 +163,7 @@ function mist4(width,near) {
   return repeat(p,w)
 }
 
-function mist(width, near) {
+export function mist(width, near) {
   const p = surface(width*2,48)
   const rand = random(near ? 658 : 941)
   const billow=field(width,48,13,rand), wisp=field(width,48,4,rand)
@@ -174,6 +174,30 @@ function mist(width, near) {
     p.rect(near?'#b4d2e886':'#c3d3decd',x,y,Math.min(2,width-x))
   }
   return repeat(p,width)
+}
+
+export function horizonVeil(p,w,h,horizon) {
+  p.rect(p.gradient(horizon-115,horizon+82,[
+    [0,'#d7e8ee00'],[0.34,'#c0d3dcb0'],[0.56,'#d1e0e6ff'],[0.65,'#bacee0db'],[1,'#93b7cd00'],
+  ]),0,0,w,h)
+}
+
+// The preview and the moving scene use the same layered mist and whiteout.
+export function positionMist(frame,width,horizon,far,near) {
+  const {driftTime,sky,shift,wind,fog,lowFog}=frame
+  const squallVeil=frame.snow**2*(.35+.55*frame.meanWind)
+  const highFog=fog-.84*lowFog
+  far.x=drift(driftTime,1.1,width,shift.x*.2)-width
+  far.y=horizon-33+Math.round(11*lowFog)
+  far.alpha=Math.min(1,.22+sky.mist)
+  near.x=drift(driftTime,3.8,width,shift.x*.7)-width
+  near.y=horizon-6+Math.round(shift.y*.7)
+  near.alpha=Math.min(1,sky.mist*(.85+wind*.25))
+  return {
+    coast:(1-highFog)*(1-squallVeil),
+    veil:Math.max(highFog,frame.seasonal.haze,squallVeil)*(.62+.38*sky.daylight),
+    rocks:1-Math.max(fog*.91,squallVeil*.7),
+  }
 }
 
 // In sea fog, wisps rise as high as the lantern. Mask the warm shaft by
@@ -246,8 +270,48 @@ export function sunlight(hour, extension=0) {
   }
 }
 
+export function fade(u) {
+  const t=Math.max(0,Math.min(1,u))
+  return t*t*(3-2*t)
+}
+
+export const moonlightAt=(phase,alpha)=>alpha*[.45,0,.45,1][phase]
+
+// Keep a blue hour under the first summer sun. The clock, sightings and
+// soundscape continue to use the original frame, including the 05:00 boundary.
+export function dawnView(frame) {
+  const {date:{season,hours},sky}=frame
+  if(season!==1 || hours<=3.5 || hours>=5.75) return frame
+  const morning=fade(hours-4.75)
+  const daylight=sky.daylight*(.52+.48*morning)
+  const sunAlpha=sky.sunAlpha*(.25+.75*morning)
+  return {...frame,sky:{...sky,daylight,sunAlpha,
+    stars:(1-daylight)*sky.starClarity,
+    settingMoon:Math.max(sky.moonAlpha,.74*(1-daylight)),
+    shadowAlpha:sky.shadowAlpha*(.25+.75*morning)}}
+}
+
 export function drift(time, speed, width, offset=0) {
   return (Math.round(time*speed+offset) % width + width) % width
+}
+
+export function cloudOpacity({clouds,rain,sky},i) {
+  const cover=Math.min(1,Math.max(0,clouds*2.35-i*.48))
+  return {
+    day:cover*sky.daylight*(.86-.34*clouds-.35*rain),
+    dusk:cover*(.85-.64*sky.daylight*(1-clouds)),
+  }
+}
+
+export const overcastDay=[[0,'#556881'],[.6,'#93a7b5'],[1,'#c6d1d1']]
+export const overcastNight=[[0,'#111d30'],[.65,'#304056'],[1,'#58697a']]
+
+export function coverOpacity({sky,clouds,rain,date,seasonStrength}) {
+  const autumn=date.season===2?seasonStrength:0
+  return {
+    grey:sky.daylight*clouds**2*.85,
+    dark:clouds**2*(1-sky.daylight*(.88-.14*autumn-rain*.38)),
+  }
 }
 
 // Draw between the shipping lane and the watch signals. The low bank
@@ -302,9 +366,9 @@ export function atmosphere(layer, {w:width,h:height,horizon,moonX,moonY}, mapped
       p.rect(p.gradient(horizon,height,water),0,horizon,w,height-horizon)
     })
   }
-  const grey=veil([[0,'#556881'],[0.6,'#93a7b5'],[1,'#c6d1d1']],
+  const grey=veil(overcastDay,
     [[0,'#a4b9c3'],[0.27,'#557384cf'],[1,'#213d52ad']])
-  const dark=veil([[0,'#111d30'],[0.65,'#304056'],[1,'#58697a']],
+  const dark=veil(overcastNight,
     [[0,'#485c6f'],[0.25,'#25394ebd'],[1,'#0c182aaa']])
   // Build only visited views. Two samples per pixel keep the four sets
   // of panorama clouds within the texture budget of one detailed coast.
@@ -357,9 +421,7 @@ export function atmosphere(layer, {w:width,h:height,horizon,moonX,moonY}, mapped
     return {coast,shimmer}
   }
   const original=shoreline(1)
-  const blanket=skyWash(layer,width,height,(p,w)=>p.rect(p.gradient(horizon-115,horizon+82,[
-    [0,'#d7e8ee00'],[0.34,'#c0d3dcb0'],[0.56,'#d1e0e6ff'],[0.65,'#bacee0db'],[1,'#93b7cd00'],
-  ]),0,0,w,height))
+  const blanket=skyWash(layer,width,height,(p,w)=>horizonVeil(p,w,height,horizon))
   const distant=weatherLayer(layer,mist(width,false),()=>tiles.far??=mist4(width,false),0,horizon-33)
   original.rocks = layer(offshoreRocks(width),0,horizon)
   const close=weatherLayer(layer,mist(width,true),()=>tiles.near??=mist4(width,true),0,horizon-6)
@@ -376,36 +438,29 @@ export function atmosphere(layer, {w:width,h:height,horizon,moonX,moonY}, mapped
     coast.label=rocks.label='headland'
     original.coast.visible=original.rocks.visible=resolution!==4
     if(fine) fine.coast.visible=fine.rocks.visible=resolution===4
-    const {driftTime,sky,shift,wind,rain,clouds,fog}=frame
+    const {driftTime,shift}=frame
     const detailed=resolution===4
     squall(frame,detailed && !throughGlass,skies[direction]?.seed)
-    const sight=wonderSky(frame,detailed)
-    grey(detailed).alpha=sky.daylight*clouds**2*0.85
-    const autumn=season===2 ? frame.seasonStrength : 0
+    const sight=wonderSky(frame,detailed,direction)
+    const cover=coverOpacity(frame)
+    grey(detailed).alpha=cover.grey
     const backdrop=dark(detailed)
-    backdrop.alpha=clouds**2*(1-sky.daylight*(0.88-0.14*autumn-rain*0.38))
+    backdrop.alpha=cover.dark
     const banks=selectBanks(direction,detailed,backdrop)
     for (const [i,{speed,day,dusk}] of banks.entries()) {
-      const cover=Math.min(1,Math.max(0,clouds*2.35-i*0.48))
+      const opacity=cloudOpacity(frame,i)
       day.x = dusk.x = drift(driftTime,speed,width,shift.x*speed*0.12)-width
-      day.alpha = cover*sky.daylight*(0.86-0.34*clouds-0.35*rain)
-      dusk.alpha = cover*(0.85-0.64*sky.daylight*(1-clouds))
+      day.alpha=opacity.day
+      dusk.alpha=opacity.dusk
     }
     if(shimmer) shimmer(frame)
-    const squallVeil=frame.snow**2*(.35+.55*frame.meanWind)
-    const highFog=fog-.84*frame.lowFog
     if(direction && direction!=='west') coast.visible=rocks.visible=false
-    coast.alpha=(1-highFog)*(1-squallVeil)
-    blanket(detailed).alpha=Math.max(highFog,frame.seasonal.haze,squallVeil)*(.62+.38*sky.daylight)
     const far=distant(detailed).sprite,near=close(detailed).sprite
-    far.x = drift(driftTime,1.1,width,shift.x*0.2)-width
-    far.y = horizon-33+Math.round(11*frame.lowFog)
+    const opacity=positionMist(frame,width,horizon,far,near)
+    coast.alpha=opacity.coast
+    blanket(detailed).alpha=opacity.veil
     rocks.position.set(Math.round(shift.x*0.55),horizon+Math.round(shift.y*0.55))
-    rocks.alpha=1-Math.max(fog*.91,squallVeil*.7)
-    near.x = drift(driftTime,3.8,width,shift.x*0.7)-width
-    near.y = horizon-6+Math.round(shift.y*0.7)
-    far.alpha = Math.min(1,0.22+sky.mist)
-    near.alpha = Math.min(1,sky.mist*(0.85+wind*0.25))
+    rocks.alpha=opacity.rocks
     illuminate(frame,far,near,detailed)
     return sight
   }

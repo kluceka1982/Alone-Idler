@@ -1,6 +1,7 @@
 import { random, surface, weatherSurface } from './pixels.js'
 import { beamLight } from './perspective.js'
-import { wrap } from './wind.js'
+import { rainSlope, wrap } from './wind.js'
+export { rainSlope }
 
 // Measure delivered frames, including drawing, before Pixi caps the simulation delta.
 // Nested subsets keep the surviving particles on their original trajectories.
@@ -77,10 +78,6 @@ export function snowCrystal({rect},x,y,index,branched,color) {
   }
 }
 
-export function rainSlope({wind,time,storm=0,crosswind=1}) {
-  return crosswind*(.12+.32*wind+.025*Math.sin(time*.6)+storm*wind*1.6)
-}
-
 export function drawRain(p,world,frame,index) {
   const {time:t,rain:amount,particleStep:step=1,light,lampX,lampY,sky}=frame
   if (!amount) return
@@ -88,6 +85,10 @@ export function drawRain(p,world,frame,index) {
   const plane = planes[index]
   const length = Math.max(1,Math.round(plane.length*amount))
   const wind = rainSlope(frame)
+  const drift = frame.rainDrift??t*wind
+  const tide = frame.date?.drop??0
+  const horizon = world.horizon??world.y
+  const depth = world.layout?.waterline??planes[2].to
   const opacity = plane.alpha*Math.min(1,1.35*Math.sqrt(amount))
   p.ctx.globalAlpha = opacity
   const drops=world.rain[index]
@@ -96,13 +97,14 @@ export function drawRain(p,world,frame,index) {
     const drop=drops[i]
     const fall = drop.end/drop.speed
     const age = (t + drop.phase*(fall+0.32)) % (fall+0.32)
-    const height = Math.max(0,drop.end-age*drop.speed)
-    const x = ((drop.x - height*wind) % world.w + world.w) % world.w
+    // Keep the horizon and the drop's phase fixed as the near water recedes.
+    const end=drop.end+Math.round(tide*Math.min(1,(drop.end-horizon)/depth))
+    const y=end*Math.min(1,age/fall)
+    const x=wrap(drop.x+drop.speed*(drift-Math.max(0,age-fall)*wind),world.w)
     // Include the slanted tail and the splash at the end of a drop.
-    if(bounds && (x>bounds.right+length*Math.max(0,wind)+6 || drop.end-height<bounds.top-2 ||
-      drop.end-height>bounds.bottom+length+2)) continue
+    if(bounds && (x>bounds.right+length*Math.max(0,wind)+6 || y<bounds.top-2 ||
+      y>bounds.bottom+length+2)) continue
     if (age < fall) {
-      const y = drop.end-height
       const lit=beam ? beam(x-length*wind/2,y-length/2)*(1-sky.daylight) : 0
       if(lit) p.ctx.globalAlpha=Math.min(1,opacity+lit*Math.sqrt(amount))
       if(p.fine) streak(p,x,y,length,wind,index,lit>.1)
@@ -113,13 +115,13 @@ export function drawRain(p,world,frame,index) {
       const spread=(age-fall)*index*8
       if(p.fine) {
         p.ctx.globalAlpha*=1-(age-fall)/.32
-        p.fine.oval('#b8e4ff8c',x,drop.end,spread,spread*.23)
-        p.fine.rect('#deefff',x-spread,drop.end,1.5,.5)
-        p.fine.rect('#deefff',x+spread,drop.end,1,.5)
+        p.fine.oval('#b8e4ff8c',x,end,spread,spread*.23)
+        p.fine.rect('#deefff',x-spread,end,1.5,.5)
+        p.fine.rect('#deefff',x+spread,end,1,.5)
       } else {
         const radius=Math.round(spread)
-        p.rect('#deefff',x-radius,drop.end,2)
-        p.rect('#deefff',x+radius,drop.end,2)
+        p.rect('#deefff',x-radius,end,2)
+        p.rect('#deefff',x+radius,end,2)
       }
       p.ctx.globalAlpha = opacity
     }
@@ -145,7 +147,7 @@ export function drawSnow(p,world,frame,index) {
     const sway=Math.sin(phase+time*0.86)*(2+index)+Math.sin(time*1.7+phase)*1.5
     const x=wrap(flake.x+driftTime*flake.speed*0.09+sway,world.w)
     if(bounds && x>bounds.right+3) continue
-    const lamp=near && !bounds ? Math.max(0,1-Math.hypot(x-frame.x-world.layout.lampPost+13,y-frame.y-54)/19) : 0
+    const lamp=near && !bounds && !frame.openSea ? Math.max(0,1-Math.hypot(x-frame.x-world.layout.lampPost+13,y-frame.y-54)/19) : 0
     const shaft=beam(x,y)
     const lit=Math.max(shaft,lamp*(1-frame.sky.daylight*.8))
     // Thin out a light flurry while retaining a few bright flakes.

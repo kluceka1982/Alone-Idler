@@ -1,7 +1,7 @@
 import { buildingPlot } from '../game/construction.js'
 import { tasks } from '../game/rules.js'
 import { coastLayout } from './anchors.js'
-import { plantWind, wrap } from './wind.js'
+import { plantWind } from './wind.js'
 import { drawPierFront, drawShore, revealEdge } from './shore.js'
 import { drawCamp } from './campfire.js'
 import { disc, headlands, headlands4, landscape, nightSkyColours, star } from './coast.js'
@@ -10,7 +10,9 @@ import { drawKeeper, drawWoodcutter, keeperPose } from './keeper.js'
 import { animate, beam, createWaves } from './motion.js'
 import { createRain, createSnow, drawRain, drawSnow } from './particles.js'
 import { random, surface, weatherGrid, weatherSurface } from './pixels.js'
-import { bayFog, clouds, pierFog } from './weather.js'
+import { bayFog, cloudLayers, cloudOpacity, clouds, coverOpacity, dawnView, drift,
+  horizonVeil, mist, mist4, overcastDay, overcastNight, pierFog, positionMist } from './weather.js'
+import { shelfOffset, stormShelf } from './squall.js'
 
 // Frame the sky between the lettering and the tower. Keep the corresponding
 // path of sunlight or moonlight on the same bearing in the water.
@@ -43,9 +45,14 @@ function paintSky(world, frame, fine) {
   p.rect('#0c1a32',0,0,w,h)
   const sun = sky.sunAlpha > 0
   const altitude = sun ? .23+.29*sky.elevation : w <= h ? .43 : .76
-  ctx.globalAlpha = (sun ? sky.sunAlpha : sky.moonAlpha)*(.35+.65*sky.direct)
+  ctx.globalAlpha = (sun ? sky.sunAlpha : sky.moonAlpha)*sky.direct
   const orb = disc(!sun,date.phase,fine ? weatherSurface(68,68) : undefined)
   ctx.drawImage(orb.canvas,moonPath-38,Math.round(horizon*(1-altitude))-38,76,76)
+  const cover=coverOpacity(frame)
+  ctx.globalAlpha=cover.grey
+  p.rect(p.gradient(0,horizon,overcastDay),0,0,w,horizon)
+  ctx.globalAlpha=cover.dark
+  p.rect(p.gradient(0,horizon,overcastNight),0,0,w,horizon)
   ctx.globalAlpha = 1
   return p
 }
@@ -108,7 +115,7 @@ export function startCoast(canvas, resolution, state, scene) {
   const world = { w,h,x,y,horizon:y,layout,moonPath,waves:createWaves(w,h-y,x) }
   // Only the animation clock moves. No ticking, offline gains or discoveries.
   const watch = { ...state, motion:true, lightning:false, autoLeisure:false }
-  const first = scene.step(0,world,watch)
+  const first = dawnView(scene.step(0,world,watch))
   if (first.rain) world.rain = createRain(world)
   if (first.snow) world.flakes = createSnow(world)
   const fine = resolution === 4
@@ -116,11 +123,15 @@ export function startCoast(canvas, resolution, state, scene) {
   if (fine) weatherGrid(p)
   const { ctx } = p
   const sky = paintSky(world,first,fine)
-  const bank = clouds(w,Math.round(y*.45),{
-    seed:640, day:['#fff3d4','#e6e5e9','#c9d7ed','#97adcd'],
-    dusk:['#f4af92','#a7778b','#62597d','#414466'],
+  const banks=cloudLayers().map((bank,i)=>{
+    const h=Math.round(y*bank.depth)
+    return {...clouds(w,h,bank),opacity:cloudOpacity(first,i),speed:bank.speed,top:Math.round(y*bank.altitude-h/2)}
   })
+  const electric=first.thunderstorm>0
+  const shelf=(first.storm || electric) && stormShelf(w,y,electric,fine)
   const coast = (fine ? headlands4 : headlands)(w,state.journal?.coast!==undefined)
+  const mistLayer=fine?mist4:mist
+  const far=mistLayer(w,false),near=mistLayer(w,true)
   const {shore,front,cover} = paintIsland(layout,first,state,fine)
   const sea = (fine ? weatherSurface : surface)(w,h)
   // Keep the buildings in the reflection, without baking the moving
@@ -137,22 +148,40 @@ export function startCoast(canvas, resolution, state, scene) {
   }
   const ray = state.light ? beam(resolution).canvas : null
   return delta => {
-    const frame = scene.step(delta,world,watch)
+    const frame = dawnView(scene.step(delta,world,watch))
     frame.sky.sunX = moonPath/w
     frame.particleStep = 2
-    const { time, driftTime, sky:{ daylight } } = frame
+    const { time, driftTime } = frame
     ctx.drawImage(sky.canvas,0,0,w,h)
-    const left = wrap(Math.floor(driftTime*1.6*resolution),w*resolution)/resolution-w
-    for (const [layer,alpha] of [[bank.dusk,1-daylight],[bank.day,daylight]]) {
-      ctx.globalAlpha = alpha*frame.clouds*(1-frame.fog)
-      if (ctx.globalAlpha) ctx.drawImage(layer.canvas,left,Math.round(y*.56))
+    for (const bank of banks) {
+      const left=drift(driftTime,bank.speed,w)-w
+      ctx.globalAlpha=bank.opacity.dusk
+      if(ctx.globalAlpha) ctx.drawImage(bank.dusk.canvas,left,bank.top)
+      ctx.globalAlpha=bank.opacity.day
+      if(ctx.globalAlpha) ctx.drawImage(bank.day.canvas,left,bank.top)
     }
-    ctx.globalAlpha = 1
+    if(shelf) {
+      ctx.globalAlpha=electric?first.thunderstorm*.77:first.storm*.67
+      ctx.drawImage(shelf.canvas,shelfOffset(driftTime,w,electric,resolution),0,2*w,y)
+    }
+    const opacity=positionMist(frame,w,y,far,near)
+    ctx.globalAlpha=opacity.coast
     ctx.drawImage(coast.canvas,0,y-50,w,56)
+    if(opacity.veil) {
+      ctx.globalAlpha=opacity.veil
+      horizonVeil(p,w,h,y)
+    }
+    for(const layer of [far,near]) {
+      ctx.globalAlpha=layer.alpha
+      ctx.drawImage(layer.canvas,layer.x,layer.y,2*w,48)
+    }
+    ctx.globalAlpha=1
     animate(sea,world,mirror,frame)
     bayFog(sea,world,frame)
-    drawRain(sea,world,frame,0)
-    drawSnow(sea,world,frame,0)
+    for(let i=0;i<2;i++) {
+      drawRain(sea,world,frame,i)
+      drawSnow(sea,world,frame,i)
+    }
     ctx.drawImage(sea.canvas,0,0,w,h)
     if (ray && frame.light.dz < 0) drawBeam(p,ray,frame)
     ctx.drawImage(shore,frame.landX,frame.landY,layout.width,layout.height)

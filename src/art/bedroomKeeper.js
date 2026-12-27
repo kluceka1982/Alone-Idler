@@ -1,6 +1,79 @@
 import { at, arm, boot, hand, indoorLight, ink, linen, portrait } from './roomKeeper.js'
 import { drawCat } from './cat.js'
 
+// The keeper lies on his side with his cheek turned towards the stove.
+export function sleepingPortrait({oval,poly,line,rect,density}) {
+  const fine=density===4, thin=fine ? .5 : 1
+  oval(ink,33,-43,14,11)
+  oval('#625766',32,-43,12,10)
+  poly('#a3968d',21,-47,30,-49,29,-38,26,-35,26,-38,22,-40)
+  oval('#814535',36,-43,10,8)
+  oval('#d68559',37,-43,9,6)
+  poly('#f6b77a',29,-44,37,-45,44,-43,44,-40,34,-38,30,-40)
+  oval('#8c483a',26,-41,3,3)
+  oval('#eea56b',26,-41,2,2)
+  line('#ae5b40',25,-41,26,-42,thin)
+  oval('#e58257',32,-40,2,1)
+  oval('#e58257',43,-40,2,1)
+
+  // Silver locks flatten against the pillow and curl up at the chin.
+  poly('#504653',27,-46,30,-44,30,-40,37,-39,45,-40,48,-37,47,-31,39,-31,30,-33,26,-37)
+  poly('#958886',27,-45,29,-44,30,-39,34,-38,39,-39,45,-39,47,-36,45,-32,41,-33,40,-32,32,-34,27,-37)
+  poly('#d4c6ad',28,-42,31,-38,36,-38,39,-37,45,-39,46,-35,44,-33,43,-35,41,-33,34,-35,35,-34,30,-37)
+  poly('#ffebc1',32,-38,38,-36,45,-38,44,-35,42,-36,40,-34,37,-36,37,-35)
+  if(fine) {
+    for(const [x,y,a,b] of [[22,-46,23,-42],[24,-47,25,-44],[28,-40,30,-36],
+      [31,-37,35,-34],[35,-36,39,-33],[39,-36,42,-33],[45,-37,44,-34]]) {
+      line('#594d5877',x,y,a,b,.5)
+      line('#fff0c8cc',x+.5,y,a+.5,b,.5)
+    }
+  }
+  // Closed lids, pale brows and the two halves of the moustache.
+  for(const [x,y,w] of [[30,-43,5],[40,-42,4]]) {
+    line('#934f40',x,y-2,x+w-1,y-2)
+    line('#ffebbf',x,y-2,x+2,y-3,thin)
+    line('#ffebbf',x+2,y-3,x+w-1,y-2,thin)
+    const lid=fine ? .75 : 1
+    line('#392332',x,y,x+1,y+1,lid)
+    line('#392332',x+1,y+1,x+w-2,y+1,lid)
+    line('#392332',x+w-2,y+1,x+w-1,y,lid)
+  }
+  line('#7d4d40',37,-37.5,38,-37,thin)
+  line('#7d4d40',38,-37,40,-37,thin)
+  line('#7d4d40',40,-37,41,-37.5,thin)
+  poly('#fff1cd',38,-41,39,-39,36,-37,31,-38,34,-39)
+  poly('#eed4ab',39,-40,42,-40,45,-38,42,-37,39,-38)
+  oval('#a95540',38,-40,3,2)
+  oval('#f5a46d',38,-41,2,2)
+  rect('#ffe1a0',37,-42,2)
+
+  // A soft knitted cap folds back towards the pillow.
+  poly(ink,17,-47,19,-54,27,-60,34,-62,41,-60,46,-55,47,-45,25,-47,21,-50)
+  poly('#a13e25',18,-48,20,-54,28,-59,35,-61,41,-59,45,-54,46,-47,26,-49,22,-52)
+  poly('#dc652b',20,-52,27,-58,34,-60,40,-59,44,-54,44,-49,26,-51,28,-55)
+  poly('#f58f36',24,-55,31,-59,37,-59,41,-57,34,-57,28,-54)
+  line('#ffbd62',27,-57,34,-60,thin)
+  line('#9a3823',24,-52,30,-56)
+  poly('#682b28',23,-52,28,-53,43,-51,47,-49,47,-44,38,-45,29,-46,23,-47)
+  poly('#d5622d',24,-51,28,-52,43,-50,46,-49,46,-46,25,-48)
+  line('#ffb353',25,-49,45,-47)
+  if(fine) {
+    for(let i=0;i<14;i++) {
+      const x=25+i*1.5,y=-51+i*.16
+      line('#923724',x,y,x-.5,y+3,.5)
+      line('#ffc267',x+.5,y,x,y+2.5,.25)
+    }
+    for(let i=0;i<7;i++) {
+      const x=29+2*i
+      line('#a537225e',x,-53+(i*.25),x+(3-i)*.8,-56-i%2,.5)
+    }
+  }
+  oval('#936045',18,-47,3)
+  oval('#f6ce92',18,-48,3)
+  oval('#fff1bd',17,-49,2)
+  if(fine) for(const [x,y] of [[15,-48],[17,-50],[19,-50],[20,-48],[17,-46]]) oval('#ffe8b2',x,y,.75)
+}
+
 function blanket(p,kick) {
   const {poly,line,rect}=p
   boot(p,11,3,true)

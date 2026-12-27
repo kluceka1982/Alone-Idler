@@ -2,6 +2,7 @@ import { clearBehind, quarterGrid, random, surface } from './pixels.js'
 import { star } from './coast.js'
 import { sealRockX } from './anchors.js'
 import { plantWind, wrap } from './wind.js'
+import { tideDrop } from '../game/calendar.js'
 
 // Keep a clean copy of the cliffs. Hot air refracts only a few rows above
 // the waterline and leaves a warm, still veil with movement disabled.
@@ -396,9 +397,12 @@ export function driftwood(p,world,{time,date,motion,swell,sky,seasonStrength}) {
   const seconds=date.hours*60+120
   const phase=seconds%180/180
   if(phase>=0.55) return
+  // The actual turn is halfway through the high/low observation window.
+  // Each passage starts on a three-hour boundary and fades before the next.
+  const rising=tideDrop(date.hours+.5)<tideDrop(date.hours-.5)
   const u=motion?phase/0.55:0.66
   const reach=world.x+world.layout.end+35
-  const x=(date.tide===1 || date.tide===2?1-u:u)*(reach+16)-16
+  const x=(rising?u:1-u)*(reach+16)-16
   const y=world.y+world.layout.waterline+date.drop+8+Math.round(swell*2)
   const roll=Math.sin(time*1.6)
   p.ctx.save()

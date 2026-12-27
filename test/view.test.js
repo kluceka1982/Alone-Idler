@@ -117,7 +117,7 @@ test('the raft passes in front of the summer letter at low water, preserving its
       assert.equal(marks.filter(c=>c===color).length,1)
       assert.equal(marks.indexOf(color)<raft,drop===6)
     }
-    assert.equal(spots.get('post1').y,world.horizon+70+Math.round(Math.sin(time*2+1)))
+    assert.equal(spots.get('post1').y,world.horizon+70+Math.round(drop*78/102)+Math.round(1.35*Math.sin(time*2+1)))
   }
 })
 
@@ -167,6 +167,10 @@ test('the floating target follows the cork and can be retrieved after high tide'
   const s={elapsed:12*DAY,levels:{pier:1},journal:{cup:0,pier:0,fish:0,catch0:0}}
   const first=coastSpots(s).get('bottle')
   assert.equal(coastSpots(s,calendar(s.elapsed),Math.PI/4).get('bottle').y,first.y+1)
+  const high=coastSpots(s,calendar(150000)).get('bottle')
+  const low=coastSpots(s,calendar(870000)).get('bottle')
+  assert.equal(low.y-high.y,6)
+  assert.equal(low.x,high.x)
   s.elapsed+=6*60000
   assert.ok(coastSpots(s).has('bottle'))
   assert.ok(investigate(s,'bottle',false))

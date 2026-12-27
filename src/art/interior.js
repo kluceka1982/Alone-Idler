@@ -42,7 +42,7 @@ export function glass(p,{width,height},frame,drawDrops) {
     for(let i=0;i<width*height/320/particleStep;i++) {
       const speed=rand(80,138), len=Math.max(1,Math.round(rand(4,12)*rain))
       const y=(rand(0,height)+time*speed)%(height+12)
-      const x=wrap(rand(0,width)+y*slope,width)
+      const x=wrap(rand(0,width)+speed*(frame.rainDrift??time*slope),width)
       if(p.fine) streak(p,x,y,len,slope,1)
       else line('#bed5e6',x,y,x-len*slope,y-len)
     }

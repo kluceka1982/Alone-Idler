@@ -8,6 +8,15 @@ export function winterDepth({snowCover,frost,sky}) {
   return {cover,rime}
 }
 
+// Blend the two opaque pixel colours at the same steps as the cached terrain.
+export function snowTint(bare,white,cover) {
+  if(!cover) return bare
+  if(cover===1) return white
+  const a=parseInt(bare.slice(1),16),b=parseInt(white.slice(1),16)
+  const channel=shift=>Math.round((a>>shift&255)*(1-cover)+(b>>shift&255)*cover)
+  return '#'+((channel(16)<<16)+(channel(8)<<8)+channel(0)).toString(16).padStart(6,'0')
+}
+
 // Only when building the winter terrain, trace the solid artwork without
 // its glow. Remove older deposits before painting the object's own snow.
 export function paintOverSnow(p,scale,x,y,width,height,paint) {

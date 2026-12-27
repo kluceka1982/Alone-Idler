@@ -1,7 +1,7 @@
 import { landscapeBuffer, random } from './pixels.js'
-import { plantWind } from './wind.js'
+import { plantWind, wrap } from './wind.js'
 import { distantLighthouse } from './buildings.js'
-import { winterDepth } from './winter.js'
+import { snowTint, winterDepth } from './winter.js'
 import { LAMP_Y } from './anchors.js'
 import { boards, phase, post } from './construction.js'
 import { patterns } from '../game/chapters.js'
@@ -63,6 +63,7 @@ function dome(p,open,snow) {
       line('#ffcf7c',0,-30,0,-6)
     }
     if(snow) {
+      ctx.globalAlpha*=snow
       poly('#f2e7d8',0,-34,11,-32,21,-27,25,-21,14,-26,7,-25,0,-28)
       rect('#e9e9d8',0,-5,31,2)
     }
@@ -142,8 +143,8 @@ function belfry(p,x,y,n,angle,snow,grip) {
         rect('#64707a',-a,-59+j*4,a*2,1)
         for(let i=-a;i<a;i+=6) rect(ink,i,-58+j*4,1,3)
       }
-      line(snow?'#ffeedb':gold,-28,-46,0,-62,snow?3:2)
-      line(snow?'#ffeedb':brass,0,-62,28,-46,snow?3:2)
+      line(snowTint(gold,'#ffeedb',snow),-28,-46,0,-62,2+snow)
+      line(snowTint(brass,'#ffeedb',snow),0,-62,28,-46,2+snow)
       rect(ink,-28,-45,57,3)
     }
     if(n===5) {
@@ -296,7 +297,7 @@ function pine(p,x,y,h,snow,bend) {
     const b=y-h+i*h*.15,r=Math.round(h*(.09+i*.031))
     const tip=x+lean*(1-i*.15),a=tip-lean*.26
     p.poly('#192c35',tip,b,a-r,b+h*.32,a,b+h*.26,a+r,b+h*.32)
-    p.poly(snow?'#c9d4cb':'#3e5a44',tip,b,a-r,b+h*.28,a-1,b+h*.2)
+    p.poly(snowTint('#3e5a44','#c9d4cb',snow),tip,b,a-r,b+h*.28,a-1,b+h*.2)
   }
 }
 
@@ -307,11 +308,11 @@ function stone(p,x,y,r,snow) {
   poly(ink,x-r,y,x-r+2,y-a*.5,x-2,y-a,x+a,y-a+1,x+r,y-2,x+a,y)
   poly('#565263',x-r+2,y-1,x-1,y-a+1,x+a-1,y-a+2,x+r-2,y-2)
   poly('#8c7980',x-r+2,y-1,x-1,y-a+1,x+a-2,y-a+2,x,y-2)
-  line(snow?'#e1ded6':'#b59c7d',x-r+3,y-a*.5,x-1,y-a+1)
+  line(snowTint('#b59c7d','#e1ded6',snow),x-r+3,y-a*.5,x-1,y-a+1)
   line('#47434e',x+2,y-2,x+a-2,y-a+2)
 }
 
-function headland(p,lx,ly,snow,lit,cover,bend) {
+function headland(p,lx,ly,snow,lit,bend) {
   const {ctx,poly,rect,line}=p,rand=random(322)
   ctx.save()
   ctx.translate(lx,ly)
@@ -320,7 +321,7 @@ function headland(p,lx,ly,snow,lit,cover,bend) {
     const y=Math.round(10+Math.max(0,-i-22,i-58)*.84)
     poly(i%3?'#4a4550':'#665760',i,y,i+6,y,i+10,58,i-7,59)
     line('#968075',i,y,i-4,y+11)
-    rect(snow?'#ebdfce':'#798847',i,y,7,3)
+    rect(snowTint('#798847','#ebdfce',snow),i,y,7,3)
   }
   for(let i=-76;i<94;i+=8) {
     if(i<-22 || i>59) pine(p,i,Math.round(20+Math.max(0,-i-28,i-62)*.63),rand(16,44),snow,bend)
@@ -329,7 +330,7 @@ function headland(p,lx,ly,snow,lit,cover,bend) {
   // The steps start in front of the threshold. The nearer pines frame both.
   ctx.save()
   ctx.scale(-.47,.47)
-  distantLighthouse(p,lit,cover)
+  distantLighthouse(p,lit,snow)
   ctx.restore()
   for(let j=0;j<13;j++) {
     const a=3+j*3,b=11+2*j
@@ -344,20 +345,19 @@ function headland(p,lx,ly,snow,lit,cover,bend) {
 
 // Only repaint the ridge when the crowns move another pixel.
 let terrain,stamp
-function ridge(p,world,c,x,y,bx,by,lit) {
-  const {w,h,horizon}=world, season=c.date.season, snow=c.snowCover>.12
-  const {cover}=winterDepth(c)
+function ridge(p,world,c,x,y,bx,by,lit,snow) {
+  const {w,h,horizon}=world, season=c.date.season
   const bend=Math.round(3*plantWind(c))
-  const key=[w,h,!!p.fine,season,snow,cover,lit,bend].join()
+  const key=[w,h,!!p.fine,season,snow,lit,bend].join()
   if(key!==stamp) {
     stamp=key
     const q=terrain=landscapeBuffer(terrain,w,h,p.fine)
     const {rect,poly,line,oval}=q, rand=random(832)
-    const grass=snow?'#c3d2d2':['#799046','#778139','#a07036','#65684c'][season]
-    const edge=snow?'#f7f0dc':season===2?'#e4b54d':'#bbbc51'
+    const grass=snowTint(['#799046','#778139','#a07036','#65684c'][season],'#c3d2d2',snow)
+    const edge=snowTint(season===2?'#e4b54d':'#bbbc51','#f7f0dc',snow)
     const ground=a=>Math.round(by-3-(by-y)*Math.max(0,Math.min(1,(a-bx-25)/(x-bx-55)))+
       Math.min(12,Math.max(0,bx-a-23)*.16))
-    headland(q,Math.round(.19*w),horizon+23,snow,lit,cover,bend)
+    headland(q,Math.round(.19*w),horizon+23,snow,lit,bend)
     for(let i=0;i<26;i++) {
       const a=rand(0,w)
       if(a<bx-19 || a>x+36) pine(q,a,ground(a)+12,rand(21,a>x?84:52),snow,bend)
@@ -376,12 +376,14 @@ function ridge(p,world,c,x,y,bx,by,lit) {
     for(let i=0;i<w*2;i++) {
       const a=rand(0,w),b=rand(ground(a),h)
       const n=rand(1,4)
-      if(i%6===0 && !snow) {
+      if(i%6===0 && snow<1) {
+        q.ctx.globalAlpha=1-snow
         oval('#40382538',a,b,5,1)
         for(let j=-2;j<=2;j++) line(j%2?'#38442786':edge,a+j,b,a+j+1,b-n-2+Math.abs(j))
+        q.ctx.globalAlpha=1
       }
       line(i%4?'#20352f66':edge,a,b,a+1,b-n)
-      if(i%11===0) oval(snow?'#fbf2df':i%2?'#ebbf5d':'#d99582',a+1,b-n,1)
+      if(i%11===0) oval(snowTint(i%2?'#ebbf5d':'#d99582','#fbf2df',snow),a+1,b-n,1)
     }
     const start=Math.round(w*.4)
     poly('#654a40',start-38,h,start+8,by+11,bx,by+6,x-27,y+6,x+8,y+5,x-23,y+18,start+29,by+16,start+3,h)
@@ -504,13 +506,13 @@ export function drawCliffs(p,world,c,s,scene,shipSince,beat=Infinity) {
   const {w,h,horizon}=world,{ctx,rect,poly,oval,line}=p
   const x=Math.round(.78*w), y=horizon+32
   const bx=Math.round(.33*w),by=horizon+69
-  const snow=c.snowCover>.12, dark=1-c.sky.daylight
+  const snow=winterDepth(c).cover, dark=1-c.sky.daylight
   const domeStage=phase(s,'observatory'), bellStage=phase(s,'fogBell')
   const active=scene?.key==='telescope' && scene.badWeather==null && nightSky(c.date,c)
   const progress=active && c.motion?Math.max(0,Math.min(1,(s.elapsed-scene.since)/2200)):1
   const open=active?1-(1-progress)**2:0
   const lx=Math.round(.19*w),ly=horizon+23
-  ridge(p,world,c,x,y,bx,by,s.light>0)
+  ridge(p,world,c,x,y,bx,by,s.light>0,snow)
   const lamp=ly+LAMP_Y*.47
   if(s.light) {
     const reach=Math.cos(c.light.rotation)*w
@@ -524,7 +526,10 @@ export function drawCliffs(p,world,c,s,scene,shipSince,beat=Infinity) {
     ctx.globalAlpha=haze*.67
     const fog=p.gradient(horizon-75,horizon+66,[[0,'#b3c5ce00'],[.35,'#b3c5ce'],[.59,'#bec9d0'],[1,'#b3c5ce00']])
     rect(fog,0,horizon-75,w,141)
-    for(let i=0;i<12;i++) oval('#c9d3d888',Math.round(i*w/10+Math.sin(i+c.time*.22)*14),horizon-24+Math.sin(i)*17,74,14)
+    for(let i=0;i<12;i++) {
+      const x=wrap((i+.5)*(w+160)/12+c.driftTime*3.8,w+160)-80
+      oval('#c9d3d888',Math.round(x),horizon-24+Math.sin(i)*17+11*c.lowFog,74,14)
+    }
     ctx.restore()
   }
   if(visible) ship(p,bx+31,x-39,horizon+8,age,!c.motion)

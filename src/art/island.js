@@ -4,7 +4,7 @@ import { detailSurface, quarterGrid, random, surface, weatherGrid } from './pixe
 import { paintPierGear, winch4 } from './jetty4.js'
 import { tower, gallery, galleryRail, cottage, lantern, houseShade } from './buildings.js'
 import { tower4, gallery4, galleryRail4, cottage4 } from './buildings4.js'
-import { LAMP_Y, pierLamp, stairLamp, stairway } from './anchors.js'
+import { LAMP_Y, pierLamp, pierLedge, stairLamp, stairway } from './anchors.js'
 import { wrap } from './wind.js'
 import { paintOverSnow, winterDepth, winterPlane, snowCap, snowyRoof, snowyGallery, snowyJetty } from './winter.js'
 import { mooringMask, railMask, stairMasks, terrain4 } from './terrain4.js'
@@ -239,7 +239,6 @@ function jetty(p,layout,pier) {
     rect(ink,x,86,6,waterline-85)
     rect('#774c39',x+1,88,2,11)
     line(ink,x,99,x+12,88,2)
-    rect('#9da6a1',x-2,waterline,7)
   }
   rect(ink,end,86,-end-14,7)
   rect('#714638',end,88,-end-15,2)
@@ -394,7 +393,7 @@ export function island(layout,lit,pier,plot,building,season) {
   front.moorings=mooringMask(layout,1,winter,moorings)
   for(const [x,y] of [[61,13],stairLamp,pierLamp]) pathLamp(front,x,y)
   jetty(front,layout,pier)
-  cliff(front,-109,right,x=>Math.max(33,93-x*0.32+4*Math.sin(x/22)),bottom,rand)
+  cliff(front,-109,right,pierLedge,bottom,rand)
   // An inlet between two outcrops below the path.
   const {inlet}=layout
   if(inlet!==null) {

@@ -3,6 +3,7 @@ import { capacity } from '../game/supplies.js'
 import { cliffsOpen } from '../game/cliffs.js'
 import { windBearing } from '../game/weather.js'
 import { weatherBuffer } from './weatherLayer.js'
+import { snowTint } from './winter.js'
 
 const ink='#191b28', timber='#89462b', edge='#e6a959', dark='#492a28'
 const brass='#e49739', slate='#384352', gleam='#ffe49d'
@@ -86,14 +87,20 @@ export function outbuilding(p,x,y,h,stage,snow,logs) {
   }
   if (stage>=4) {
     poly(ink,x-15,roof+2,x,roof-9,x+16,roof+2)
+    const tile=snowTint('#788389','#e1eff0',Number(snow))
     for (let i=0;i<4;i++) {
       const w=2+3*i,b=roof-6+2*i
       rect(slate,x-w,b,2*w+1,2)
-      rect(snow?'#e1eff0':'#788389',x-w,b,2*w+1,1)
+      rect(tile,x-w,b,2*w+1,1)
       for(let a=x-w+2;a<x+w;a+=5) rect(ink,a,b,1,2)
     }
     rect('#b8753c',x-13,roof+1,27,1)
-    if (snow) for(const sign of [-1,1]) line('#f4fbff',x,roof-9,x+sign*14,roof)
+    if(snow) {
+      p.ctx.save()
+      p.ctx.globalAlpha*=snow
+      for(const sign of [-1,1]) line('#f4fbff',x,roof-9,x+sign*14,roof)
+      p.ctx.restore()
+    }
   }
   // Split boards, nails, slate edges and window bars use the finer brush.
   if (p.fine) {

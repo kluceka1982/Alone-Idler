@@ -46,7 +46,10 @@ function aurora(p,w,y,t) {
   }
 }
 
-function meteors(p,w,y,t) {
+// A single shower with different trails in each window. The low trails
+// stay over the arch and the fixed coastal view keeps its original sky.
+const shower=['north','west','south','east','north','west','south','east']
+function meteors(p,w,y,t,direction) {
   const rand=random(9237)
   for(let i=0;i<8;i++) {
     const phase=(t*0.34+i*0.375)%1
@@ -54,6 +57,7 @@ function meteors(p,w,y,t) {
     const low=i===1 || i===5
     const x=low?w*(i===1?0.21:0.09)+18-42*phase:rand(20,94)*w/100-42*phase
     const top=(low?y-54:rand(24,56)*y/100)+26*phase
+    if(direction && shower[i]!==direction) continue
     p.ctx.globalAlpha=Math.sin(phase*Math.PI)**3
     if(p.fine) {
       const {glow,rect}=p.fine
@@ -97,14 +101,14 @@ function halo(p,x,y,r) {
   }
 }
 
-function horizonLight(p,w,y,t,red,flash) {
+function horizonLight(p,w,y,t,red,flash,direction) {
   const grid=p.fine??p
-  const rand=random(825)
+  const rand=random(825+({north:23,south:41,east:65}[direction]??0))
   const colors=red?[[0,'#96184300'],[0.58,'#b5275d98'],[0.88,'#ff5532fa'],[1,'#ffce67']]:
     [[0,'#24234500'],[0.58,'#342450b8'],[0.88,'#9066bde3'],[1,'#efa9fd']]
   grid.rect(grid.gradient(y*0.15,y,colors),0,0,w,y)
   const pulse=flash?Math.max(0,Math.sin(t*0.94))**10:0
-  grid.glow(w*0.24,y-12,94,red?'#ffba5399':'#efbcffaf')
+  if(!direction || direction==='west') grid.glow(w*0.24,y-12,94,red?'#ffba5399':'#efbcffaf')
   if(pulse) {
     p.ctx.globalAlpha=pulse*0.72
     grid.glow(w*0.24,y-15,82,'#fff6ff')
@@ -122,7 +126,7 @@ function horizonLight(p,w,y,t,red,flash) {
 
 export function createWonderSky(layer,w,y,moonX,moonY) {
   const buffer=weatherLayer(layer,surface(w,y),()=>weatherSurface(w,y))
-  return ({wonder,motion,lightning},fine=false)=>{
+  return ({wonder,motion,lightning},fine=false,direction)=>{
     const key=wonder?.key
     if(!['rainbow','aurora','meteors','halo','redSky','heatLightning'].includes(key)) {
       buffer(false).sprite.visible=false
@@ -132,15 +136,16 @@ export function createWonderSky(layer,w,y,moonX,moonY) {
     sky.alpha=wonder.alpha
     const animated=motion && (key==='aurora' || key==='meteors' || key==='heatLightning' && lightning)
     const t=animated?wonder.age:0
-    if(!animated && p.lastWonder===key) return sky
-    p.lastWonder=animated?null:key
+    const picture=key==='meteors' || key==='redSky'?key+(direction??'coast'):key
+    if(!animated && p.lastWonder===picture) return sky
+    p.lastWonder=animated?null:picture
     p.ctx.clearRect(0,0,w,y)
     p.ctx.save()
     if(key==='rainbow') rainbow(p,w,y)
     else if(key==='aurora') aurora(p,w,y,t)
-    else if(key==='meteors') meteors(p,w,y,t)
+    else if(key==='meteors') meteors(p,w,y,t,direction)
     else if(key==='halo') halo(p,moonX,moonY,Math.round((y-moonY)*0.63))
-    else horizonLight(p,w,y,t,key==='redSky',animated)
+    else horizonLight(p,w,y,t,key==='redSky',animated,direction)
     p.ctx.restore()
     sky.texture.source.update()
     return sky

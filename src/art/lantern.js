@@ -15,10 +15,14 @@ export function lanternWindows(c,f,{w,top}) {
     const rand=random(721+index)
     const width=w*(skyRight-skyLeft)
     const wind=windView(f,direction)
-    const slope=rainSlope({...f,...wind}),length=6+storm*12
+    const slope=rainSlope({...f,...wind}),length=6+Math.max(storm,f.thunderstorm)*12
+    c.save()
+    c.beginPath()
+    c.rect(w*skyLeft,-top,width,top+60)
+    c.clip()
     for(let i=0;i<Math.round(width*(rain*.44+snow*.55));i++) {
       const speed=rand(7,52), u=(t*speed+rand(1,370))%(top+60)
-      const drift=snow?wind.driftTime*speed*.09+2*Math.sin(i+t):u*slope
+      const drift=snow?wind.driftTime*speed*.09+2*Math.sin(i+t):wind.rainDrift*speed
       const x=w*skyLeft+wrap(rand(0,Math.ceil(width))+drift,width)
       const y=u-top
       if(snow) oval('#f4fbffce',x,y,i%3?.7:1.6)
@@ -27,6 +31,7 @@ export function lanternWindows(c,f,{w,top}) {
         oval('#d3eff68c',x,y,1,1.5)
       }
     }
+    c.restore()
   }
   if(frost) {
     const rand=random(722),cold=Math.sqrt(frost)
@@ -144,9 +149,12 @@ function structure(c,view,f,s,lamp) {
         halo(c,x,-5,40,'#ffb03d76')
         c.restore()
       }
-      if(sky.daylight) {
+      if(sky.shadowAlpha) {
         const shift=sky.shadowX*(bottom-45)
+        c.save()
+        c.globalAlpha*=2*sky.shadowAlpha*sky.daylight
         path('#170f234a',0,x-3,a,x+4,a,x+shift+10,bottom,x+shift-8,bottom)
+        c.restore()
       }
     }
   }

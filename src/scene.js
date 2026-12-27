@@ -2,7 +2,7 @@ import { arborRoute, door, signalLayout } from './art/anchors.js'
 import { buildingPlot, crafting } from './game/construction.js'
 import { phase, woodShelter } from './art/construction.js'
 import { terraceDiscoveries } from './art/terrace.js'
-import { bayLayout, drawBay } from './art/bay.js'
+import { bayLayout, drawBay, shelteredWater } from './art/bay.js'
 import { drawShore, drawPierFront, revealEdge } from './art/shore.js'
 import { chartLayout, drawChartroom } from './art/chartroom.js'
 import { drawLantern } from './art/lantern.js'
@@ -31,7 +31,7 @@ import { landscape, disc, nightSkyColours } from './art/coast.js'
 import { fineBuildings, fineTerrain, island, islandShadows } from './art/island.js'
 import { houseShade, facadeLight } from './art/buildings.js'
 import { surfaceLight } from './art/lighting.js'
-import { atmosphere, bayFog, pierFog } from './art/weather.js'
+import { atmosphere, bayFog, dawnView, pierFog } from './art/weather.js'
 import { skyWash, weatherBuffer, weatherLayer } from './art/weatherLayer.js'
 import { drawWonder } from './art/wonders.js'
 import { baskingSeal, driftLeaves, driftwood, seasonalLight } from './art/seasons.js'
@@ -333,7 +333,7 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
       c.clip()
       for(const [sprite,alpha] of [[sun,sky.sunAlpha],[moon,sky.moonAlpha]]) {
         if(!alpha) continue
-        const x=sprite.x*span,y=(sprite.y-horizon)*.65
+        const x=(sprite===sun?w*sky.sunX:sprite.x)*span,y=(sprite.y-horizon)*.65
         c.globalAlpha=alpha*sky.direct
         c.drawImage(sprite.texture.source.resource,x-34*scale,y-34*scale,68*scale,68*scale)
       }
@@ -350,7 +350,7 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
       c.scale(span,scale)
       c.translate(0,-horizon)
       c.drawImage(sea.canvas,0,0,w,h)
-      drawPanorama(front,world,view,{...state.horizon,direction})
+      drawPanorama(front,world,view,state,direction)
       c.restore()
     }
   }
@@ -367,8 +367,8 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
     if (appearance() !== lastAppearance) rebuild()
     const current = frame.step(state.paused ? 0 : ticker.deltaMS,world,state)
     current.particleStep = current.sleeping ? 4 : particleStep(state.motion && ticker.started && !document.hidden ? ticker.elapsedMS : 0)
-    const picture=weatherPicture(current,state.diorama?.weather)
-    const { time, light, sky } = current
+    const lighting=dawnView(current)
+    const { time, light, sky } = lighting
     world.x = current.x
     world.y = current.y
     if (lantern!==controls.lantern || panorama!==controls.panorama || chartroom!==controls.chartroom || inside !== controls.inside || upstairs !== controls.bedroom || bay!==controls.bay || cliffs!==controls.cliffs) {
@@ -412,7 +412,7 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
       sun.anchor.set(.5)
       sun.texture.source.update()
     }
-    const active=showIsland(resolution,current)
+    const active=showIsland(resolution,lighting)
     if(upstairs) bedroom.showDetail(resolution)
     else if(inside && !chartroom) room.showDetail(resolution)
     const {ray,glow}=beacon(resolution)
@@ -428,17 +428,21 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
     tint(resolution===4).alpha = current.tintAlpha
     const throughGlass=lantern && !panorama
     const direction=panorama?state.horizon.direction:null
-    const seaFrame=panorama?seaView(current,direction):coastalSky(current)
+    // The bay and the cliffs paint their own distant tower. The pier lamp
+    // and the coast's full-size beam don't reach these foregrounds.
+    const outside=bay || cliffs || chartroom ? {...lighting,openSea:true,light:{...light,power:0}} : lighting
+    const picture=weatherPicture(outside,state.diorama?.weather)
+    const seaFrame=panorama?seaView(lighting,direction):coastalSky(outside)
     night(resolution===4,seaFrame.waves?.seed)
     starVeil(resolution===4).alpha=1-sky.starClarity
     daylight(resolution===4,seaFrame.waves?.seed).alpha = sky.daylight
-    sun.position.set(Math.round(world.w*sky.sunX),
+    sun.position.set(Math.round(world.w*seaFrame.sky.sunX),
       Math.round(world.horizon-16-(world.horizon-16-world.noonY)*sky.elevation))
     sun.alpha=throughGlass?0:seaFrame.sky.sunAlpha*sky.direct
     moon.alpha=throughGlass?0:seaFrame.sky.moonAlpha*sky.direct
     const weatherView=panorama?weatherPicture(seaFrame,state.diorama?.weather):picture
     const sight=throughGlass?null:updateWeather(weatherView,resolution,direction)
-    if (!inside) updateGround(current)
+    if (!inside) updateGround(lighting)
     const {pixels:sea,sprite:waterSprite}=water(!throughGlass && resolution===4)
     const pose = keeperPose(state,world.layout,time,controls.feeding,current.fire,leisure.scene)
     const journal=state.journal??{}
@@ -456,6 +460,7 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
       world.skyInset = Math.ceil(controls.skyInset*world.h)
       if(!throughGlass) {
         animate(sea,world,null,seaFrame)
+        if(bay && state.built.breakwater!==undefined) shelteredWater(sea,world,current)
         seasonalLight(sea,world,current)
         bayFog(sea,world,picture)
         if(bay || cliffs) distantPrecipitation(sea,world,picture)
@@ -470,7 +475,7 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
         const elapsed=picture.elapsed+betweenTicks
         const outlook={...(panorama?weatherView:picture),elapsed,eastShip:easternSighting(state,elapsed)}
         if(panorama) {
-          drawPanorama(front,world,outlook,state.horizon)
+          drawPanorama(front,world,outlook,state)
           for(let i=0;i<3;i++) {
             drawRain(front,world,weatherView,i)
             drawSnow(front,world,weatherView,i)

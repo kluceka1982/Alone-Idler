@@ -6,11 +6,11 @@ import { createWindowGlass } from './interior.js'
 import { bedroomWall, candle } from './bedroomWall.js'
 import { hearth, firelight, yarnBall } from './hearth.js'
 import { bedroomPieces } from '../game/workshop.js'
-import { bedDetail } from './bedDetail.js'
+import { bedDetail, boots, frameDetails, mattress, pillow, restingHand } from './bedDetail.js'
 import { inset, roomActor, roomArt, roomGrid } from './roomArt.js'
 import { roomPose } from './roomKeeper.js'
 import { mothAt, drawMoth } from './seasons.js'
-import { drawBedroomKeeper, openBook } from './bedroomKeeper.js'
+import { drawBedroomKeeper, openBook, sleepingPortrait } from './bedroomKeeper.js'
 import { basket, rocker } from './home.js'
 import { looseThread } from './traces.js'
 import { rug4 } from './roomMaterials4.js'
@@ -51,39 +51,13 @@ function cot(p,sleeping) {
     oval(ink,a+4,top-3,6)
     oval('#b96938',a+4,top-3,4)
     rect(honey,a+2,top-6,3,2)
-    for(const b of [top+2,top+6,-5]) rect('#d08042',a,b,9,2)
   }
   rect(ink,8,-33,136,24)
-  rect('#c79468',10,-31,132,14)
+  if(p.density!==4) mattress(p,sleeping)
   plank(p,8,-16,136,7)
-  for(const a of [14,135]) oval(honey,a,-13,1)
-  poly('#a56f55',9,-30,9,-45,15,-51,44,-45,54,-31)
-  poly(cream,10,-33,11,-45,15,-49,41,-44,50,-32)
-  line('#fff5cc',15,-48,32,-45,2)
-  rect('#daa16d',12,-35,31,3)
-  if(sleeping) {
-    // The keeper's silver beard rests above the turned edge of the quilt.
-    oval(ink,33,-42,14,12)
-    oval('#716263',32,-43,12,10)
-    oval('#231d2e',36,-43,10,8)
-    poly('#c9b698',28,-48,37,-52,32,-45,29,-39,23,-40)
-    oval('#9e8d7e',41,-36,10,6)
-    oval('#dbc8a1',41,-38,7,3)
-    poly(ink,17,-43,18,-54,28,-61,41,-59,46,-52,47,-42,29,-45)
-    poly('#bd572b',19,-47,21,-54,30,-59,40,-57,44,-51,45,-44,29,-47)
-    line('#ee9742',20,-49,40,-57,2)
-    line('#87352b',26,-49,44,-46,3)
-    line('#ffbb66',26,-49,44,-46)
-    oval(cream,16,-45,3)
-    if(p.density===4) {
-      for(let i=0;i<9;i++) {
-        line('#f5ca91',28+i,-44,24+i,-41,.5)
-        line('#edcda0',34+i,-39,38+i,-34-i%3,.5)
-        line('#762e21',22+i*2,-52-i/2,23+i*2,-50-i/2,.5)
-      }
-      for(let i=0;i<9;i++) line('#e88c4b',27+2*i,-48+i/3,27+2*i,-46+i/3,.5)
-    }
-  }
+  if(p.density!==4) frameDetails(p)
+  pillow(p,sleeping)
+  if(sleeping) sleepingPortrait(p)
   const top=sleeping ? -47 : -39
   poly(ink,49,top,68,top-2,96,-40,133,-38,143,-33,143,-14,46,-14)
   poly('#255269',50,top+1,68,top,96,-38,133,-36,142,-32,142,-16,48,-16)
@@ -102,11 +76,7 @@ function cot(p,sleeping) {
   poly('#9b6849',46,top,56,top-2,61,-15,51,-13,45,-22)
   poly(cream,47,top,55,top-1,58,-18,52,-16,47,-22)
   line('#fff9dc',47,top+1,50,-23,2)
-  if(sleeping) {
-    oval('#82452c',56,top+6,6,4)
-    oval('#f3b179',56,top+5,5,3)
-    rect('#ffd69a',54,top+3,4)
-  }
+  if(sleeping && p.density!==4) restingHand(p)
 }
 
 function runner({rect,line,poly,density},x,y,radius) {
@@ -273,27 +243,6 @@ function furniture(p,l,shown,sleeping) {
   hearth(p,l)
 }
 
-function boots(p) {
-  const {rect,oval}=p
-  for(const [a,b] of [[135,1],[146,5]]) {
-    oval('#0a0c1b9c',a-5,b,13,3)
-    rect(ink,a-6,b-18,12,18)
-    oval(ink,a-6,b-4,9,4)
-    rect('#593124',a-5,b-16,9,12)
-    rect('#945332',a-6,b-16,11,3)
-    rect('#d48644',a-6,b-16,10)
-    oval('#653426',a-7,b-5,7,3)
-    rect('#b66535',a-12,b-7,4)
-    rect('#33202b',a-14,b-3,18)
-    if(p.density===4) {
-      rect('#f6a857',a-5.5,b-15.5,10,.5)
-      rect('#3d2429',a+2.75,b-13,.75,9)
-      for(let i=0;i<5;i++) rect('#eab174',a-11+2*i,b-3.75,1,.5)
-      p.line('#a9693e',a-6,b-8,a,b-5,.75)
-    }
-  }
-}
-
 // A shorter intake of breath, then a slow release into the pillow.
 export function sleepBreath(seconds) {
   const t=seconds%4.8
@@ -321,7 +270,7 @@ function sleepingBed(layer,layout,local,sx,sy) {
       p.ctx.translate(left,base)
       if(fine) p.ctx.scale(sx,sy)
       cot(p,true)
-      boots(p)
+      if(!fine) boots(p)
       p.ctx.restore()
       if(fine) {
         sprite.position.set(x,y)
@@ -339,12 +288,12 @@ function sleepingBed(layer,layout,local,sx,sy) {
     const X=a=>Math.round(left+a*dx)
     const Y=b=>Math.round(base+b*dy)
     const top=Y(-65),fold=Y(-37),hem=Y(-21)
-    const start=X(31),end=X(101)
+    const start=X(45),end=X(101)
     ctx.clearRect(start,top,end-start,hem-top)
     let from=start,rise=0
     for(let i=start;i<=end;i++) {
       const a=(i-left)/dx
-      const u=Math.min(1,(a-31)/27,(101-a)/37)
+      const u=Math.min(1,(a-45)/11,(101-a)/37)
       const next=Math.round(lift*u*u*(3-2*u))
       if(next===rise && i<end) continue
       const width=i-from
