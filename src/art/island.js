@@ -7,7 +7,7 @@ import { tower4, gallery4, galleryRail4, cottage4 } from './buildings4.js'
 import { LAMP_Y, pierLamp, pierLedge, stairLamp, stairway } from './anchors.js'
 import { wrap } from './wind.js'
 import { paintOverSnow, winterDepth, winterPlane, snowCap, snowyRoof, snowyGallery, snowyJetty } from './winter.js'
-import { mooringMask, railMask, stairMasks, terrain4 } from './terrain4.js'
+import { inletBank, mooringMask, railMask, stairMasks, terrain4 } from './terrain4.js'
 
 const ink = '#0c1624'
 const pines = [[41,9,64],[68,-4,108],[91,-9,82],[115,-22,106],[149,-33,94],[166,-35,105]]
@@ -404,7 +404,8 @@ export function island(layout,lit,pier,plot,building,season) {
       if((135-y)*1.3>61+x-inlet) continue
       front.rect('#385267',x,y,rand(3,14))
     }
-    cliff(front,inlet+15,right,x=>Math.max(60,102-(x-inlet)*0.55),bottom,rand)
+    const settleBank=inletBank(front,inlet,right,bottom,1,(...args)=>cliff(...args,rand))
+    if(settleBank) coats.push(settleBank)
   }
   // Sloping foreground ledges continue past the lower edge in portrait views.
   for(let y=149;y<bottom;y+=rand(29,48)) {

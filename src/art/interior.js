@@ -1,12 +1,12 @@
 import { clearBehind, random } from './pixels.js'
 import { createGlassRain, createWinterGlass, fogGlass } from './glass.js'
-import { study } from './study.js'
+import { stove, study } from './study.js'
 import { drawCat } from './cat.js'
 import { discoveryGlints, keepsakes } from './discoveries.js'
 import { createCurtains, workInProgress } from './furnishings.js'
 import { deskLight, reflectedLight, roomLight, roomShadows } from './studyLight.js'
 import { surfaceLight } from './lighting.js'
-import { roomActor, roomArt } from './roomArt.js'
+import { roomActor, roomArt, roomMask } from './roomArt.js'
 import { at, roomPose } from './roomKeeper.js'
 import { backrest, drawStudyKeeper } from './studyKeeper.js'
 import { weatherBuffer } from './weatherLayer.js'
@@ -91,6 +91,13 @@ export function fire(p,x,y,time) {
     const age=(i*0.31+time*0.75)%1
     rect('#fff4ab',10*Math.sin(i*3+age),-6-age*21,p.fine ? .5 : 1,1)
   }
+  p.ctx.globalAlpha=0.82+flare
+  for(let i=0;i<5;i++) {
+    const age=(time*0.42+i*0.2)%1
+    rect('#ffbf56',-11+5*i+Math.sin(i+time*3),-7-age*18)
+  }
+  // Both showers of sparks rise behind the ironwork.
+  p.ctx.globalAlpha=1
   for(const a of [-9,0,9]) {
     rect('#201620',a,-30,2,31)
     rect('#be6628',a+2,-25,1,25)
@@ -105,10 +112,6 @@ export function fire(p,x,y,time) {
   p.ctx.globalAlpha=0.82+flare
   p.glow(0,-11,49,'#ff751740')
   p.glow(0,-11,18,'#ffb1344e')
-  for(let i=0;i<5;i++) {
-    const age=(time*0.42+i*0.2)%1
-    rect('#ffbf56',-11+5*i+Math.sin(i+time*3),-7-age*18)
-  }
   p.ctx.translate(-2,38)
   p.ctx.scale(1,0.28)
   p.glow(0,0,63,'#ff9b398a')
@@ -176,7 +179,7 @@ export function createInterior(layout,layer,lightLayer) {
   const outside=roomActor(layer,'room',72,56,52,52)
   const drawGlass=createWindowGlass(layout.pane,layer,'room')
   const art=roomArt('room',layout,layer)
-  const curtains=[]
+  const curtains=[],kettles=[]
   const lighting=weatherBuffer(layer,'room',layout.w,layout.h)
   // Both lighting textures stay above the two moving strips of cloth.
   const hems=[1,-1].map(()=>roomActor(layer,'room',52,height+8,0,0,lighting(false).sprite))
@@ -193,7 +196,7 @@ export function createInterior(layout,layer,lightLayer) {
       if(horn && action==='write') hornAt=elapsed
       const appearance=workshop ? [Object.values(workshop.pieces).map(p=>p.shown),workshop.bound.length,workshop.plans.length,workshop.active].join() : ''
       const key=[appearance,art.fine && second,art.fine && Object.keys(journal),journal.herb,action,order,stage].join()
-      const {deskMask}=art.paint(key,walls=>{
+      const furniture=art.paint(key,walls=>{
         study(layout,workshop,walls,action,stage)
         if(stage) workInProgress(walls,layout.station,order,stage)
         if(art.fine) {
@@ -201,6 +204,7 @@ export function createInterior(layout,layer,lightLayer) {
           if(second) enamel(walls,layout.second,layout.desk,1)
         }
       })
+      const {deskMask}=furniture
       const levels=roomLight(frame)
       const fine=art.fine && surfaceLight(frame)
       const {pixels:front,sprite:warmth}=lighting(art.fine)
@@ -245,15 +249,21 @@ export function createInterior(layout,layer,lightLayer) {
       const draped=workshop?.pieces.curtains?.shown
       const n=art.fine?4:1
       if(draped) curtains[n]??=createCurtains(layout.pane,n)
+      let rightHem
       hems.forEach((show,i)=>{
         const left=i?x+width-40:x-12
-        show(draped,art.fine,left,y-4,1,p=>{
+        const canvas=show(draped,art.fine,left,y-4,1,p=>{
           p.ctx.translate(-n*left,-n*(y-4))
           curtains[n](p,frame,i && workshop.pieces.flowers?.shown,i?-1:1)
           if(i) clearBehind(p,deskMask,n)
+          else if(layout.narrow) {
+            kettles[n]??=roomMask(n,layout.stove,layout.floor-130,34,40,q=>stove(q,layout))
+            clearBehind(p,kettles[n],n)
+          }
         })
+        if(i && canvas) rightHem={canvas,x:left,y:y-4}
       })
-      reflectedLight(front,layout,frame,levels)
+      reflectedLight(front,layout,frame,levels,backrest(furniture))
       fireAndLamp(front,layout,frame.time,art.fine,action)
       light(art.fine,p=>deskLight(p,layout,frame,fine,action))
       if(!art.fine) keepsakes(front,layout,journal)
@@ -281,6 +291,7 @@ export function createInterior(layout,layer,lightLayer) {
         if(sill || cat.behindDesk && cat.y<desk-4) {
           p.ctx.translate(-cat.x*n,-cat.y*n)
           clearBehind(p,deskMask,n)
+          if(cat.action==='tail' && rightHem) clearBehind(p,rightHem,n)
           // The flame moves inside the transparent chimney.
           p.ctx.globalCompositeOperation='destination-out'
           at(p,lamp,desk,()=>p.poly('#000',-4,-52,4,-52,4,-43,9,-33,7,-25,-7,-25,-9,-33,-4,-43))

@@ -105,7 +105,12 @@ test('the outer lamp warms only ripples in front of the extended pier',()=>{
   assert.equal(colour(1,null,100),'#98bfd6')
 })
 
-test('a change in tide or weather hides the sighting but preserves the original note',()=>{
+test('a change in tide or weather hides the sighting but preserves the original note',t=>{
+  // The north stacks are composited together before fog is applied.
+  globalThis.document={createElement:()=>({getContext:()=>({
+    ...canvas(()=>{}).ctx,beginPath(){},moveTo(){},lineTo(){},stroke(){},fillRect(){},fill(){},
+  })})}
+  t.after(()=>{delete globalThis.document})
   for(const [dir,key,from,to] of [['south','paleSand',870000,1590000],['north','whaleBack',244000,3400000]]) {
     const s={levels:{lens:4},journal:{keel:0,light:0},elapsed:from-observationTime,horizon:newHorizon()}
     observeWindow(s,dir)

@@ -7,8 +7,12 @@ const cos=[1,diagonal,0,-diagonal,-1,-diagonal,0,diagonal]
 
 // The frame already includes gusts and the wind projected onto the view.
 // Wind blowing straight towards the viewer has no sideways component.
-export function plantWind({wind,crosswind=0,storm=0,thunderstorm=0}) {
-  return crosswind*wind*(1+Math.max(storm,thunderstorm))
+export function sideWind({wind,crosswind=0}) {
+  return crosswind*wind
+}
+
+export function plantWind(frame) {
+  return sideWind(frame)*(1+Math.max(frame.storm??0,frame.thunderstorm??0))
 }
 
 export function rainSlope({wind,time,storm=0,thunderstorm=0,crosswind=1}) {

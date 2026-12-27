@@ -2,7 +2,7 @@ import { tasks } from '../game/rules.js'
 import { LAMP_Y } from './anchors.js'
 import { drawFeeding } from './gulls.js'
 import { keeper4, chop4, tackle4 } from './keeper4.js'
-import { leisurePose, drawPastime } from './leisure.js'
+import { leisurePose, drawPastime, drawPastimeSmoke } from './leisure.js'
 import { siteVisit, stance } from './outings.js'
 import { winterCoat } from './snowfall.js'
 
@@ -156,6 +156,7 @@ export function drawKeeper(p,world,frame,pose) {
   // At the tower the waist-high rail is about ten world units tall.
   if(task==='light') ctx.scale(.625,.625)
   else if(pose.scale) ctx.scale(pose.scale,pose.scale)
+  if(pose.action==='pipe' || pose.action==='tea') drawPastimeSmoke(p,pose,frame)
   if(pose.jetty) oval('#080d1a96',0,-6+6*rise,9,1)
   else if(pose.atFire) oval('#080d1a96',2,-5,8,1)
   else oval('#080d1a96',0,0,11,2)

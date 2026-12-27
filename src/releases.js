@@ -1,6 +1,36 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.40.62',
+    title: 'Der Saum am Fenster',
+    story: 'Beim Teekochen habe ich die Katze entdeckt. Nur die Spitze ihres Schwanzes schaute unter dem Vorhang hervor. Draußen zupfte der Wind an den Netzen.',
+  },
+  {
+    version: '0.40.61',
+    title: 'Ein Funke im Wind',
+    story: 'Am Feuer habe ich einem Funken nachgesehen. Der Wind trug ihn mit dem Rauch ein Stück über die Klippen, bis er verglomm.',
+  },
+  {
+    version: '0.40.60',
+    title: 'Minze im Wind',
+    story: 'Auf dem Weg zum Steg blieb ich am Kräuterbeet stehen. Bei jeder Böe verschwand die Spitze eines Minzstängels hinter dem Bienenstock und kam gleich wieder zum Vorschein.',
+  },
+  {
+    version: '0.40.59',
+    title: 'Schaum am Fels',
+    story: 'Bei Ebbe sah ich vom Steg aus zu, wie sich ein schmaler Streifen Schaum um den Fels legte. Mit der nächsten Welle war er fort.',
+  },
+  {
+    version: '0.40.58',
+    title: 'Das zweite Bootshaus',
+    story: 'Vom Steg aus sah ich heute Abend zwei Bootshäuser. Das eine stand still, das andere wiegte sich mit dem Ruderboot auf den Wellen.',
+  },
+  {
+    version: '0.40.57',
+    title: 'Kreise um die Angelschnur',
+    story: 'Ich saß mit der Katze am Steg. Zwischen den Pfählen trieb der Nebel, und um meine Angelschnur zog der Regen kleine Kreise.',
+  },
+  {
     version: '0.40.56',
     title: 'Nebel am Kap',
     story: 'Von der kleinen Bucht aus sah ich nur noch einen matten Schein im Nebel. Auf dem Rückweg trieb mir der Wind die letzten Tropfen vom Vordach in den Kragen.',

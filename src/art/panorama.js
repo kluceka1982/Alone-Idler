@@ -1,4 +1,5 @@
 import { random } from '../random.js'
+import { landscapeBuffer } from './pixels.js'
 import { brushes } from './lanternProps.js'
 import { drawSight } from './horizon.js'
 import { halo } from './fresnel.js'
@@ -104,8 +105,9 @@ function north(p) {
     path(day?'#687789':'#364554',0,a-b,0,a-b*.68,-h*.4,a-b*.58,-h,a+b*.37,-h*.7,a+b*.42,-h*.24,a+b,0)
     for(let i=0;i<b;i+=2) box('#36445b77',a-b*.57+i,-h*rand(2,6)/10,1,h*.2)
   }
-  for(const [x,y,r,h] of [[.02,12,39,55],[.17,7,24,52],[.245,11,14,24],[.33,9,10,9],
-    [.735,5,21,24],[.83,11,17,50],[.925,17,31,76],[1,19,23,39],[.76,25,11,8]]) {
+  // Back to front by waterline. The stacks overlap in narrow views.
+  for(const [x,y,r,h] of [[.735,5,21,24],[.17,7,24,52],[.33,9,10,9],[.245,11,14,24],
+    [.83,11,17,50],[.02,12,39,55],[.925,17,31,76],[1,19,23,39],[.76,25,11,8]]) {
     rock(p,w*x,y,r,h)
   }
 }
@@ -157,10 +159,10 @@ function distantShip(p,note,progress,frame) {
   path('#e6aa61',1,-42,-11,-32,-9,40,-10,53,-16)
   path(ink,1.3,36,-10,57,-19)
   for(const [u,h] of [[-25,46],[-4,62],[20,54]]) {
-    path(ink,1.5,u,-10,u,-h)
-    path(ink,.55,u-15,-9,u,-h+4,u+15,-10)
     const [dx,dy]=pennant(frame,10,u)
     path('#b4442d',0,u,-h,u+dx,-h+dy+1,u,-h+3)
+    path(ink,1.5,u,-10,u,-h)
+    path(ink,.55,u-15,-9,u,-h+4,u+15,-10)
     for(let j=0;j<3;j++) {
       const top=-h+7+j*(h-21)/3,b=((h-21)/3-1)*(1-rough*.8),r=5+j*2
       path(ink,1,u-r-2,top,u+r+2,top)
@@ -288,23 +290,40 @@ function drawGulls({w,c,path,t},frame,direction) {
   }
 }
 
-export function drawPanorama({ctx:c},world,frame,state,direction=state.horizon.direction) {
-  const {w,h,horizon:y}=world
-  const {sky,time:t,fog,date}=frame
-  const k=Math.min(w/355,h/300)
+function panoramaBrush(c,w,frame) {
   const sea=seaState(frame)
-  const p={c,...brushes(c),w:w/k,rand:random(1729),t,day:sky.daylight>.4,sea}
+  const p={c,...brushes(c),w,rand:random(1729),t:frame.time,day:frame.sky.daylight>.4,sea}
   p.foam=(colour,x,y,w,h)=>{
     const alpha=c.globalAlpha
     c.globalAlpha=alpha*sea.foam
     p.box(colour,x,y,w,h)
     c.globalAlpha=alpha
   }
+  return p
+}
+
+export function drawPanorama(front,world,frame,state,direction=state.horizon.direction) {
+  const {ctx:c}=front
+  const {w,h,horizon:y}=world
+  const {sky,time:t,fog,date}=frame
+  const k=Math.min(w/355,h/300)
+  const p=panoramaBrush(c,w/k,frame)
   c.save()
   c.translate(0,y)
   c.scale(k,k)
   c.globalAlpha=(1-.92*fog)*(.74+.26*sky.daylight)
-  if(direction==='north') north(p)
+  if(direction==='north') {
+    // Fade the complete group into the mist. Fading individual strokes
+    // lets the rear reflections show through the nearest rock at dusk.
+    const top=Math.ceil(90*k),height=top+Math.ceil(48*k)
+    const stacks=front.stacks=landscapeBuffer(front.stacks,w,height,front.fine)
+    stacks.ctx.save()
+    stacks.ctx.translate(0,top)
+    stacks.ctx.scale(k,k)
+    north(panoramaBrush(stacks.ctx,p.w,frame))
+    stacks.ctx.restore()
+    c.drawImage(stacks.canvas,0,-top/k,p.w,height/k)
+  }
   if(direction==='east') east(p,frame.eastShip,frame)
   if(direction==='south') south(p,date)
   if(direction==='west') {

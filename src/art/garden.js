@@ -35,22 +35,38 @@ export function flowerPose(frame,glass=false) {
 export function garden(p, stage, building = false, season = 0) {
   const { rect, oval, line, glow } = p
   const glass = stage === 2
-  if (glass || (building && stage === 1)) {
-    if (glass) {
-      oval(ink,26,19,25,17)
-      oval('#47707b',26,19,23,15)
-      oval('#94b2a1',26,20,22,14)
-      oval('#e3ab61',26,21,21,12)
-      rect(ink,1,18,51,15)
-      rect('#537677',3,18,47,13)
-      rect('#ac8050',5,18,43,12)
-      rect('#ffd57c',9,18,35,12)
-      glow(26,21,23,'#fff59caa')
-      for (const x of [7,15,34,41]) line('#d6fff5bb',x,14,x+4,10,2)
-      line('#fff0bc',17,6,25,4)
-      rect('#baf6ff',5,20,1,5)
-      rect('#ffe7ac',43,20,2,4)
-    }
+  if (glass) {
+    oval(ink,26,19,25,17)
+    oval('#47707b',26,19,23,15)
+    oval('#94b2a1',26,20,22,14)
+    oval('#e3ab61',26,21,21,12)
+    rect(ink,1,18,51,15)
+    rect('#537677',3,18,47,13)
+    rect('#ac8050',5,18,43,12)
+    rect('#ffd57c',9,18,35,12)
+    glow(26,21,23,'#fff59caa')
+    for (const x of [7,15,34,41]) line('#d6fff5bb',x,14,x+4,10,2)
+    line('#fff0bc',17,6,25,4)
+    rect('#baf6ff',5,20,1,5)
+    rect('#ffe7ac',43,20,2,4)
+  }
+  rect(ink,1,30,51,8)
+  rect('#402736',3,30,47,5)
+  if (stage) {
+    // Icons include their flowers. In the scene they have a moving layer.
+    if(season!==null) seedlings(p,season)
+  } else {
+    for (let x=10;x<48;x+=8) rect('#84553c',x,31,4)
+    line('#efd59c',5,24,49,24)
+  }
+  gardenFront(p,glass || (building && stage===1))
+  rect('#ad6038',2,33,49,3)
+  rect('#efb667',2,33,49)
+  for (const x of [4,24,47]) rect('#542f31',x,34,2,2)
+}
+
+function gardenFront({rect,line},framed) {
+  if (framed) {
     for (const x of [2,13,26,39,50]) {
       const knee = 26 + Math.round((x-26)*0.82)
       const top = 26 + Math.round((x-26)*0.44)
@@ -66,22 +82,10 @@ export function garden(p, stage, building = false, season = 0) {
     rect(ink,0,16,54,3)
     rect('#da9651',1,16,52)
   }
-  rect(ink,1,30,51,8)
-  rect('#402736',3,30,47,5)
   for (const x of [4,49]) {
     rect(ink,x-1,21,3,16)
     rect('#c7814e',x,22,1,14)
   }
-  if (stage) {
-    // Icons include their flowers. In the scene they have a moving layer.
-    if(season!==null) seedlings(p,season)
-  } else {
-    for (let x=10;x<48;x+=8) rect('#84553c',x,31,4)
-    line('#efd59c',5,24,49,24)
-  }
-  rect('#ad6038',2,33,49,3)
-  rect('#efb667',2,33,49)
-  for (const x of [4,24,47]) rect('#542f31',x,34,2,2)
 }
 
 function seedlings({rect,oval,line},season,{lean=0,droop=0,closed=0,frost=0}={}) {
@@ -193,6 +197,16 @@ function seedlings4({rect,oval,line,poly},season,{lean,droop,closed,frost}) {
   }
 }
 
+function gardenFront4(p,framed,glass) {
+  if(framed) ribs(p,glass)
+  for(const x of [13,193]) {
+    p.rect(ink,x,84,10,62)
+    p.rect('#9c5331',x+2,86,6,55)
+    p.rect('#ffc171',x+2,86,2,52)
+    p.rect('#dca66c',x+1,84,8,3)
+  }
+}
+
 export function garden4(p,stage,building) {
   const {rect,line,oval}=p
   const glass=stage===2
@@ -209,13 +223,7 @@ export function garden4(p,stage,building) {
       rect('#eebd83',a,111,5,2)
     }
   }
-  if(glass || (stage===1 && building)) ribs(p,glass)
-  for(const x of [13,193]) {
-    rect(ink,x,84,10,62)
-    rect('#9c5331',x+2,86,6,55)
-    rect('#ffc171',x+2,86,2,52)
-    rect('#dca66c',x+1,84,8,3)
-  }
+  gardenFront4(p,glass || (stage===1 && building),glass)
   for(const y of [130,140]) {
     rect('#8c4629',7,y,198,9)
     rect('#e89754',7,y,196,2)
@@ -251,10 +259,17 @@ export function drawGarden(p,{x,y,layout},frame,stage,building) {
       }
       ctx.globalAlpha=1
     }
-    if(p.fine && (glass || building)) ribs(canopy,glass)
+    // Reveal the original timber and braces through the moving strip.
+    // This also keeps frost and snow on the plants behind the frame.
+    ctx.save()
+    ctx.globalCompositeOperation='destination-out'
+    if(p.fine) gardenFront4(canopy,glass || building,glass)
+    else gardenFront(canopy,glass || building)
+    ctx.restore()
     stamp=key
   }
   // Leave the roof and the timber lip on the static building layer.
   const width=layout.compact?.78:1
-  p.ctx.drawImage(canopy.canvas,0,18*scale,54*scale,15*scale,x-154*width,y+2,54*width,15)
+  const height=p.fine?14.25:15
+  p.ctx.drawImage(canopy.canvas,0,18*scale,54*scale,height*scale,x-154*width,y+2,54*width,height)
 }

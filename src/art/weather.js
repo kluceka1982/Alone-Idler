@@ -349,6 +349,19 @@ export function pierFog(p,{x,y,layout},{fog,sky,driftTime}) {
   ctx.restore()
 }
 
+// Mask only the sea pass. A faded rock still stops a wave, while mist,
+// ships and birds can pass in front. Use the bare coast without heat haze.
+export function maskSea({ctx},{w,horizon},{cliffs,rocks}) {
+  if(!cliffs) return
+  ctx.save()
+  ctx.globalAlpha=1
+  ctx.globalCompositeOperation='destination-out'
+  const {canvas}=cliffs,scale=canvas.width/w
+  ctx.drawImage(canvas,0,50*scale,canvas.width,6*scale,0,horizon,w,6)
+  if(rocks) ctx.drawImage(rocks.texture.source.resource,rocks.x,rocks.y,rocks.width,rocks.height)
+  ctx.restore()
+}
+
 export function atmosphere(layer, {w:width,h:height,horizon,moonX,moonY}, mapped,season,cache={}) {
   // Only a new viewport changes the periodic textures. Reuse them across
   // seasons, building work and extinguishing or relighting the beacon.
@@ -418,7 +431,7 @@ export function atmosphere(layer, {w:width,h:height,horizon,moonX,moonY}, mapped
     const cliffs=scale===4?headlands4(width,mapped):headlands(width,mapped)
     const shimmer=season===1?summerCoast(place,cliffs,width,horizon,scale):null
     if(!shimmer) place(cliffs,0,horizon-50)
-    return {coast,shimmer}
+    return {coast,shimmer,cliffs}
   }
   const original=shoreline(1)
   const blanket=skyWash(layer,width,height,(p,w)=>horizonVeil(p,w,height,horizon))
@@ -434,7 +447,7 @@ export function atmosphere(layer, {w:width,h:height,horizon,moonX,moonY}, mapped
       rocks.scale.set(.25)
       rocks.parent.setChildIndex(rocks,rocks.parent.getChildIndex(original.rocks)+1)
     }
-    const {coast,rocks,shimmer}=resolution===4?fine:original
+    const {coast,rocks,shimmer,cliffs}=resolution===4?fine:original
     coast.label=rocks.label='headland'
     original.coast.visible=original.rocks.visible=resolution!==4
     if(fine) fine.coast.visible=fine.rocks.visible=resolution===4
@@ -462,6 +475,6 @@ export function atmosphere(layer, {w:width,h:height,horizon,moonX,moonY}, mapped
     rocks.position.set(Math.round(shift.x*0.55),horizon+Math.round(shift.y*0.55))
     rocks.alpha=opacity.rocks
     illuminate(frame,far,near,detailed)
-    return sight
+    return {sight,cliffs:coast.visible?cliffs:null,rocks}
   }
 }

@@ -1,4 +1,5 @@
 import { at, ink } from './roomKeeper.js'
+import { slingDrop } from './anchors.js'
 
 const brass='#e69e45', light='#ffe5a0', oak='#8b4328'
 const clamp=t=>Math.max(0,Math.min(1,t))
@@ -186,16 +187,19 @@ export function basket(p,front) {
   }
 }
 
-export function sling(p,occupied,t,width=50,sitUp=0) {
+export function sling(p,occupied,t,width=50,sitUp=0,wind=0) {
   const {line,poly,oval,rect}=p
   const span=width/2
-  const swing=Math.sin(t*1.35)*(1-sitUp)
+  const swing=Math.sin(t*1.35)*Math.abs(wind)*(1-sitUp)
+  const shift=Math.round(wind*(occupied?1:2)*(1-sitUp)*(.7+.3*Math.sin(t*1.35)))
   const sag=(occupied?8:5)+swing
   for(const d of [-1,1]) {
-    line(ink,d*span,-12,d*17,-5,2)
-    line(light,d*span,-12,d*17,-5)
-    rect(brass,d*span-1,-13,3,3)
+    line(ink,d*span,-slingDrop,d*17+shift,-5,2)
+    line(light,d*span,-slingDrop,d*17+shift,-5)
+    rect(brass,d*span-1,-slingDrop-1,3,3)
   }
+  p.ctx.save()
+  p.ctx.translate(shift,0)
   poly(ink,-18,-6,0,sag-6,18,-6,14,sag-1,0,sag+2,-14,sag-1)
   if(occupied) {
     const y=sag-13
@@ -252,6 +256,7 @@ export function sling(p,occupied,t,width=50,sitUp=0) {
     line(ink,8,sag+3,12+swing,sag+4,3)
     line('#a87449',9,sag+3,13+swing,sag+4)
   }
+  p.ctx.restore()
 }
 
 export function homeIcon(p,key) {

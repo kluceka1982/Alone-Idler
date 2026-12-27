@@ -114,6 +114,9 @@ export function fresnel(c,f,level,service) {
     path('#ff851d',0,-6,9,-9,0,bend-2,-12,bend,-23+2*Math.cos(time*7),8,-1,5,9)
     oval('#ffdd58',0,0,6,11)
     oval('#fffde3',0,3,4,8)
+    // The bright core is inside the rotating cage. Only its glow reaches the viewer.
+    c.globalAlpha=intensity
+    oval('#fff8c6',.4*Math.sin(time*5),1,3.2,8+Math.sin(time*6))
     c.restore()
   }
   if(level) {
@@ -199,7 +202,6 @@ export function fresnel(c,f,level,service) {
     }
     halo(c,0,0,r*2.7,'#ff982480')
     halo(c,light.dx*r*.45,1,29+level*3,'#ffde6fc0')
-    oval('#fff8c6',.4*Math.sin(time*5),1,3.2,8+Math.sin(time*6))
     c.restore()
   }
   const flap=service==null?0:Math.min(1,service,6-service)

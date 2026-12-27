@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createParticleStep, createRain, createSnow, drawRain, drawSnow } from '../src/art/particles.js'
+import { createParticleStep, createRain, createSnow, drawRain, drawRainSplashes, drawSnow } from '../src/art/particles.js'
 import { createGlassRain } from '../src/art/glass.js'
 import { shoreline, shoreLights } from '../src/art/motion.js'
 import { roomLayout } from '../src/art/study.js'
@@ -12,7 +12,10 @@ test('still drizzle has short visible beads and no splash, steady rain has long 
   function still(amount) {
     const lines=[], splashes=[]
     const p={ctx:{},line:(_,x,y,endX,endY)=>lines.push(y-endY),rect:()=>splashes.push(1)}
-    drawRain(p,world,{time:0,rain:amount,wind:0.3},2)
+    const frame={time:0,rain:amount,wind:0.3}
+    drawRain(p,world,frame,2)
+    assert.equal(splashes.length,0)
+    drawRainSplashes(p,world,frame)
     return { lines,splashes }
   }
   const drizzle=still(0.36), rain=still(1)
@@ -161,7 +164,9 @@ test('rain and foam use stable subsets and leave the lights and reeds in place',
       const pixels=[]
       const draw=(...args)=>pixels.push(JSON.stringify(args))
       const p={rect:draw,line:draw,glow:draw,poly:draw,ctx:{save(){},restore(){},translate(){},scale(){}}}
-      for(let i=0;i<3;i++) drawRain(p,world,{time:7,rain:1,wind:0.55,particleStep:step},i)
+      const frame={time:7,rain:1,wind:0.55,particleStep:step}
+      drawRainSplashes(p,world,frame)
+      for(let i=0;i<3;i++) drawRain(p,world,frame,i)
       const rain=pixels.splice(0)
       glass(p,7,1,step)
       const drops=pixels.splice(0)

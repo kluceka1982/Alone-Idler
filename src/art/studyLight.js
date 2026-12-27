@@ -1,5 +1,6 @@
 import { pool } from './lighting.js'
 import { clearsDesk } from './detail4.js'
+import { landscapeBuffer } from './pixels.js'
 
 // The window and the hearth are opposing light sources. Even at noon
 // a snow squall can leave the back of the room in blue shadow.
@@ -137,7 +138,7 @@ export function bedroomLight(p,l,frame,levels,pieces) {
   }
 }
 
-function sunlight(p,l,frame,{sun,glint}) {
+function sunlight(p,l,frame,{sun,glint},table) {
   const {ctx,poly,rect}=p
   const {pane,desk,floor}=l
   const {sky,time}=frame
@@ -151,11 +152,11 @@ function sunlight(p,l,frame,{sun,glint}) {
     x+width+slant,l.h,x-width+slant,l.h)
   p.glow(edge,desk-4,84,'#fff0be52')
   // A thin mullion shadow splits the reflection on the tabletop.
-  ctx.globalAlpha=glint
-  poly('#fff1af72',edge-width,desk-16,edge-2,desk-16,edge+slant*0.16,desk+2,edge-width+slant*0.16,desk+2)
-  poly('#ffedac52',edge+2,desk-16,edge+width/2,desk-16,edge+width/2+slant*0.16,desk+2,edge+3+slant*0.16,desk+2)
-  rect('#fffac5',edge-width+slant*0.16,desk,width)
-  rect('#ffec9985',edge-width+slant*0.16,desk+3,width,2)
+  table.ctx.globalAlpha=glint
+  table.poly('#fff1af72',edge-width,desk-16,edge-2,desk-16,edge+slant*0.16,desk+2,edge-width+slant*0.16,desk+2)
+  table.poly('#ffedac52',edge+2,desk-16,edge+width/2,desk-16,edge+width/2+slant*0.16,desk+2,edge+3+slant*0.16,desk+2)
+  table.rect('#fffac5',edge-width+slant*0.16,desk,width)
+  table.rect('#ffec9985',edge-width+slant*0.16,desk+3,width,2)
   for(let i=0;i<9;i++) {
     const t=(time*0.08+i*0.37)%1
     ctx.globalAlpha=glint*Math.sin(t*Math.PI)
@@ -168,19 +169,25 @@ function sunlight(p,l,frame,{sun,glint}) {
   }
 }
 
-export function reflectedLight(p,l,frame,levels) {
+export function reflectedLight(p,l,frame,levels,back) {
   const {ctx,rect,poly,glow}=p
   const {pane,desk,floor,stove,lamp,chair,book,left}=l
   const {x,bottom,width}=pane
   const {silver,warmth,sun}=levels
   const {flash,time}=frame
+  // Only surface reflections stop at the spindles and blanket. Leave
+  // the diffuse light and floating dust in the room's lighting layer.
+  const tableWidth=l.right-left
+  const table=p.table=landscapeBuffer(p.table,tableWidth,23,p.fine)
+  table.ctx.save()
+  table.ctx.translate(-left,16-desk)
   // Sky reflected from the sill, the brass edge of the scope and the paper.
   ctx.globalAlpha=silver
   rect('#b3ddff99',x,bottom,width)
   rect('#e1faff',l.scope-16,bottom-6,32)
   poly('#78b8f22b',x,bottom,x+width,bottom,x+width+27,desk+5,x-8,desk+5)
   glow(book,desk-9,69,'#99cbff4c')
-  if(sun) sunlight(p,l,frame,levels)
+  if(sun) sunlight(p,l,frame,levels,table)
 
   // Pool the firelight low around the chair, and the lamplight higher
   // over the log and the map. The two flames flicker independently.
@@ -193,8 +200,9 @@ export function reflectedLight(p,l,frame,levels) {
   ctx.globalAlpha=warmth*(0.94+0.06*Math.sin(3*time))
   glow(lamp-18,desk-28,80,'#ff982e40')
   glow(book+16,desk-5,39,'#ffb03d2c')
-  rect('#ffe398a8',book+3,desk-2,21)
-  rect('#ffca69a8',lamp-32,desk,61)
+  table.ctx.globalAlpha=ctx.globalAlpha
+  table.rect('#ffe398a8',book+3,desk-2,21)
+  table.rect('#ffca69a8',lamp-32,desk,61)
   if(flash) {
     ctx.globalAlpha=flash
     const wash=p.gradient(bottom,l.h,[[0,'#c7e5ff66'],[0.4,'#a3c7ff39'],[1,'#93b7ff12']])
@@ -205,7 +213,13 @@ export function reflectedLight(p,l,frame,levels) {
     }
     glow(x+width/2,bottom,125,'#b1ceff84')
     rect('#f1fbff',x,bottom,width,2)
-    rect('#ccefff',left,desk,l.right-left)
+    table.ctx.globalAlpha=flash
+    table.rect('#ccefff',left,desk,tableWidth)
   }
+  table.ctx.globalAlpha=1
+  table.ctx.globalCompositeOperation='destination-out'
+  table.ctx.drawImage(back,chair-35,desk-14,62,78)
+  table.ctx.restore()
   ctx.globalAlpha=1
+  ctx.drawImage(table.canvas,left,desk-16,tableWidth,23)
 }

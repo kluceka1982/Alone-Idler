@@ -1,4 +1,5 @@
 import { surface } from './pixels.js'
+import { sideWind } from './wind.js'
 import { at } from './roomKeeper.js'
 import { easel, gramophone, homeIcon } from './home.js'
 import { lanternPieces } from '../game/recipes.js'
@@ -170,8 +171,9 @@ export function createCurtains(pane,density=1) {
   const {x,y,width,height}=pane
   const cloth=density===4?roomGrid(20,height+3):surface(20,height+3)
   curtain(cloth,0,0,1,height)
-  return (p,{storm,thunderstorm,wind,time,motion,seasonal},withFlowers,side)=>{
-    const draft=motion ? Math.max(storm,.65*thunderstorm,seasonal?.leaves??0)*wind : 0
+  return (p,frame,withFlowers,side)=>{
+    const {storm,thunderstorm,time,motion,seasonal}=frame
+    const draft=motion ? Math.max(storm,.65*thunderstorm,seasonal?.leaves??0)*sideWind(frame) : 0
     const ctx=p.ctx
     for(const dir of [1,-1]) {
       if(side && side!==dir) continue
@@ -182,7 +184,7 @@ export function createCurtains(pane,density=1) {
       else for(let row=0;row<height+3;row+=3) {
         const t=row/height
         const loose=t<0.64 ? 2*Math.sin(Math.PI*t/0.64) : 11*(t-0.64)
-        const wave=0.46+0.54*Math.sin(3.1*time-4*t+dir)+0.26*Math.sin(5.3*time-7*t)
+        const wave=.65+.4*Math.sin(3.1*time-4*t+dir)+.2*Math.sin(5.3*time-7*t)
         const offset=Math.round(dir*loose*draft*wave*density)
         ctx.drawImage(cloth.canvas,0,row*density,20*density,3*density,offset,row*density,20*density,3*density)
       }

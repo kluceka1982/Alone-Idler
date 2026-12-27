@@ -401,7 +401,26 @@ function woodland(layout,pines,winter) {
   return {pixels,sway}
 }
 
-function foreground(p,layout,right,bottom) {
+// The inlet itself is opaque blue. Keep just the nearer bank as a cutout
+// for the breakers, including the turf and the overhanging winter cap.
+export function inletBank(front,inlet,right,bottom,scale,paint) {
+  const x=inlet-56,y=40
+  const bank=detailSurface(x,y,right-x,bottom-y,scale)
+  bank.ctx.translate(-x*scale,-y*scale)
+  const {width,height}=bank.canvas
+  const settle=front.snow && winterPlane(bank,{width,height,originX:-x*scale,originY:-y*scale},true)
+  const grid=p=>scale===4 && p?quarterGrid(p):p
+  paint({...grid(bank),snow:grid(bank.snow),frost:grid(bank.frost)},inlet+15,right,
+    u=>Math.max(60,102-(u-inlet)*.55),bottom)
+  for(const key of ['snow','frost']) {
+    if(settle) front[key].ctx.drawImage(bank[key].canvas,x*scale,y*scale)
+  }
+  front.ctx.drawImage(bank.canvas,x*scale,y*scale)
+  front.bank=bank
+  return settle
+}
+
+function foreground(p,layout,right,bottom,coats) {
   const {inlet}=layout
   const rand=random(7723)
   bluff(p,-109,right,pierLedge,bottom,965)
@@ -412,7 +431,8 @@ function foreground(p,layout,right,bottom) {
       if((135-y)*1.3>61+x-inlet) continue
       p.rect('#385267',x,y,rand(2,11),.5)
     }
-    bluff(p,inlet+15,right,x=>Math.max(60,102-(x-inlet)*.55),bottom,755)
+    const settle=inletBank(p,inlet,right,bottom,4,(...args)=>bluff(...args,755))
+    if(settle) coats.push(settle)
   }
   for(let y=149;y<bottom;y+=rand(29,48)) {
     const start=-100+Math.floor((y-128)*.58)
@@ -484,7 +504,7 @@ export function terrain4(layout,pier,season,pines) {
   front.moorings=mooringMask(layout,4,winter,moorings4)
   for(const [x,y] of [[61,13],stairLamp,pierLamp]) pathLamp4(front,x,y)
   jetty4(front,layout,pier)
-  foreground(front,layout,right,bottom)
+  foreground(front,layout,right,bottom,coats)
   const flowers=seasonalVerge(front,season,4,layout)
   let cover=0,rime=0
   function settle(frame) {

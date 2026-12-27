@@ -2,6 +2,7 @@ import { gestureAge } from '../game/diorama.js'
 import { pipeDuration, retreatDelay } from '../game/leisure.js'
 import { arborRoute, pierWalkY, stairRoute } from './anchors.js'
 import { drawOuting, gait, outingPose, stance } from './outings.js'
+import { sideWind } from './wind.js'
 
 const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
 
@@ -147,6 +148,26 @@ function smoke(p,x,y,age,wind) {
   }
 }
 
+function pipeBowl({lower=0,jetty,breath,look}) {
+  const stem=-10+Math.round(7*lower)
+  return {stem,x:stem-(jetty?13:9),y:-15+breath-look+Math.round(5*lower)}
+}
+
+// Keep drifting smoke and steam behind the keeper's profile in either pose.
+export function drawPastimeSmoke(p,pose,frame) {
+  if(!frame.motion) return
+  const wind=sideWind(frame)*(pose.right?-1:1)
+  if(pose.action==='pipe') {
+    const {x,y}=pipeBowl(pose)
+    p.ctx.save()
+    p.ctx.globalAlpha=pose.ember??1
+    smoke(p.fine??p,x,y-2,pose.age,wind)
+    p.ctx.restore()
+  } else if(pose.action==='tea' && pose.lift<.2) {
+    smoke(p.fine??p,pose.handX-2,pose.handY-2,pose.age%12,wind*.55)
+  }
+}
+
 // In profile the spine slopes down towards the knees. The leaf turns
 // behind the near cover, leaving only the page edges facing the keeper.
 function readingBook(p,{handX,handY,turn,close=0}) {
@@ -177,28 +198,23 @@ function readingBook(p,{handX,handY,turn,close=0}) {
 }
 
 export function drawPastime(p,pose,frame) {
-  const { action, breath, look, handX, handY, age, lift }=pose
+  const { action, handX, handY, lift }=pose
   const { rect, oval, line, glow }=p
   const ink='#111322', paper='#ffe0a2'
   if (action==='pipe') {
-    const lower=pose.lower??0, ember=pose.ember??1
+    const {x,y,stem}=pipeBowl(pose)
     p.ctx.save()
-    p.ctx.translate(Math.round(7*lower),Math.round(5*lower))
-    const y=-15+breath-look
     // Let the bowl project past the end post while the stem passes behind it.
-    const extension=pose.jetty?4:0
-    line(ink,-10,y,-17-extension,y+2,1.5)
-    line('#854d32',-11,y,-17-extension,y+2,.75)
-    p.ctx.translate(-extension,0)
-    oval(ink,-19,y+2,2,2)
-    rect(ink,-21,y-1,5,4)
-    rect('#a04b26',-20,y,3,3)
-    rect('#f6a142',-20,y,1,2)
-    p.ctx.globalAlpha=ember
-    glow(-19,y-1,2+lift*2,'#ff934649')
-    rect('#ff6929',-20,y-1,3,1)
-    if (p.fine) p.fine.line('#ffdfa0',-20,y-1,-18,y-1,.5)
-    if (frame.motion) smoke(p.fine??p,-19,y-2,age,frame.wind)
+    line(ink,stem,y,x+2,y+2,1.5)
+    line('#854d32',stem-1,y,x+2,y+2,.75)
+    oval(ink,x,y+2,2,2)
+    rect(ink,x-2,y-1,5,4)
+    rect('#a04b26',x-1,y,3,3)
+    rect('#f6a142',x-1,y,1,2)
+    p.ctx.globalAlpha=pose.ember??1
+    glow(x,y-1,2+lift*2,'#ff934649')
+    rect('#ff6929',x-1,y-1,3,1)
+    if (p.fine) p.fine.line('#ffdfa0',x-1,y-1,x+1,y-1,.5)
     p.ctx.restore()
   } else if (action==='tea') {
     const x=handX-4,y=handY-2
@@ -210,7 +226,6 @@ export function drawPastime(p,pose,frame) {
       p.fine.rect('#78301a',x+.5,y,4,.5)
       p.fine.rect('#fff8d5',x+4.5,y+1,1.25,2)
     }
-    if (frame.motion && lift<.2) smoke(p.fine??p,x+2,y,age%12,frame.wind*.55)
   } else if (action==='read') {
     readingBook(p,pose)
   } else if(action!=='sit') drawOuting(p,pose,frame)

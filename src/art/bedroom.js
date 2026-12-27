@@ -1,13 +1,13 @@
-import { random, surface, weatherSurface } from './pixels.js'
+import { clearBehind, random, surface, weatherSurface } from './pixels.js'
 import { weatherBuffer, weatherLayer } from './weatherLayer.js'
 import { masonry, plank, windowFrame } from './study.js'
 import { bedsideLamp, curtain, nightstand } from './furnishings.js'
 import { createWindowGlass } from './interior.js'
 import { bedroomWall, candle } from './bedroomWall.js'
-import { hearth, firelight, yarnBall } from './hearth.js'
+import { armchair, hearth, firelight, yarnBall } from './hearth.js'
 import { bedroomPieces } from '../game/workshop.js'
 import { bedDetail, boots, frameDetails, mattress, pillow, restingHand } from './bedDetail.js'
-import { inset, roomActor, roomArt, roomGrid } from './roomArt.js'
+import { inset, roomActor, roomArt, roomGrid, roomMask } from './roomArt.js'
 import { roomPose } from './roomKeeper.js'
 import { mothAt, drawMoth } from './seasons.js'
 import { drawBedroomKeeper, openBook, sleepingPortrait } from './bedroomKeeper.js'
@@ -334,6 +334,7 @@ export function createBedroom({w,h},layer,lightLayer) {
   const thread=roomActor(layer,'bedroom',38,15,0,1)
   const wool=roomActor(layer,'bedroom',52,38,12,12)
   const pet=roomActor(layer,'bedroom',60,60,30,44)
+  const hems=[]
   let lastTime,lastFine,lastTravel,lastLift
   return {
     pane,layout,
@@ -457,6 +458,21 @@ export function createBedroom({w,h},layer,lightLayer) {
       pet(cat && !byHand && !nested,art.fine,cat?.x,cat?.y,scale,p=>{
         if(cat.action==='curl') dozingCat(p,time)
         else drawCat(p,{...cat,x:0,y:0},time)
+        if(cat.action==='tail' && pieces?.drapes?.shown) {
+          const n=p.density??1
+          const x=pane.x-4
+          // On low windows the armchair also reaches across the hem.
+          hems[n]??=roomMask(n,x,pane.bottom-12,36,32,q=>{
+            curtain(q,x,pane.y-4,1,pane.height+5)
+            q.ctx.scale(sx,sy)
+            q.ctx.translate(local.chair*n,local.seat*n)
+            armchair(q)
+          })
+          // The drape belongs to the wall, the cat to the scaled furniture.
+          p.ctx.scale(1/scale,1/scale)
+          p.ctx.translate(-cat.x*n,-cat.y*n)
+          clearBehind(p,hems[n],n)
+        }
         if(cat.basket) {
           const n=p.density??1
           // The knitting basket stays put while the paws rise and fall.
@@ -464,7 +480,7 @@ export function createBedroom({w,h},layer,lightLayer) {
           const left=(layout.woolX-cat.x)/scale-29-20
           p.ctx.clearRect(Math.round(left*n),Math.round(rim*n),41*n,18*n)
         }
-      },cat?.onBed?1:4)
+      },cat?.onBed || cat?.action==='tail'?1:4)
     },
   }
 }

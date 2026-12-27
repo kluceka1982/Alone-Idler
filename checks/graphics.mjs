@@ -61,15 +61,17 @@ const server=await createServer({
       if(id.endsWith('/src/main.js')) return code+'\nwindow.sample={state,view,ui}'
       if(id.endsWith('/art/shore.js')) return code
         .replace('seasonalShore(front,', 'if(!window.historicalShore) seasonalShore(front,')
-        .replace('shoreLights(front,','window.checkShore?.(front,terrain); shoreLights(front,')
+        .replace('shoreLights(front,world,frame)','window.checkShore?.(front,terrain); shoreLights(front,world,frame)')
         .replace('drawTerrace(front,','window.checkFixtures?.(front); drawTerrace(front,')
         .replace('pierBands(p,','window.checkPosts?.(p,moorings); pierBands(p,')
       if(id.endsWith('/src/scene.js')) return code
+        .replace('pierFog(front,world,picture)','if(!window.skipPierFog) pierFog(front,world,picture)')
         .replace('const app = new Application()', 'const app = window.stageApp = new Application()')
         .replace('app.init({ canvas','app.init({ autoStart:false, canvas')
         .replace('const current = frame.step(', 'const current = window.frame = frame.step(')
         .replace('world.x = current.x', 'window.sceneWorld = world; world.x = current.x')
-        .replace('const sight=throughGlass?', 'const sight=window.sight=throughGlass?')
+        .replace('if (!inside) updateGround(lighting)', 'window.sight=weather?.sight; if (!inside) updateGround(lighting)')
+        .replace('baskingSeal(sea,world,current)', 'window.checkSea?.(sea,weather); baskingSeal(sea,world,current)')
         .replace('animate(sea,world,mirror,', 'window.mirror=mirror; animate(sea,world,mirror,')
         .replace('const pose = keeperPose(', 'const pose = window.pose = keeperPose(')
         .replace('const visit=leisure.cat.step(', 'const visit=window.catVisit??leisure.cat.step(')
@@ -262,7 +264,7 @@ async function verifyWonders(page) {
     const {drawCamp}=await import('/src/art/campfire.js')
     const {driftwood,driftLeaves,seasonalLight}=await import('/src/art/seasons.js')
     const {strand,west}=await import('/src/art/discoveries.js')
-    const {drawSignals}=await import('/src/art/motion.js')
+    const {drawSignals,signalReflection}=await import('/src/art/motion.js')
     const {ticker}=stageApp
     const {state}=sample
     const choice=document.querySelector('#art-preview')
@@ -304,6 +306,8 @@ async function verifyWonders(page) {
       tick()
       if(window.sight && window.sight.scale.x!==.25) throw Error('Sky did not switch back')
     }
+    // Keep the firelight out of the subsequent snow and railing checks.
+    const campfire=state.campfire
     for(const seconds of [90,990,16755]) {
       state.elapsed=seconds*1000
       state.campfire=60000
@@ -311,8 +315,12 @@ async function verifyWonders(page) {
       if(seconds===16755) checkArt('driftwood',driftwood)
       else checkArt(frame.fire?'fire':'wet stones',drawCamp)
     }
+    state.campfire=campfire
     checkArt('autumn leaves',(p,w,f)=>driftLeaves(p,w,f,true))
-    checkArt('green lights',(p,w)=>drawSignals(p,w,{x:40,rows:[7,16,25]},3,1))
+    checkArt('green lights',(p,w)=>{
+      drawSignals(p,w,{x:40,rows:[7,16,25]},3)
+      signalReflection(p,w,{x:40},1)
+    })
     checkArt('summer light',(p,w,f)=>seasonalLight(p,w,{...f,seasonal:{heat:1}}))
     checkArt('constellation',(p,w)=>west(p,w,{date:{night:true,phase:1}},{journal:{scope:0,ladder:0}}))
     checkArt('western gate',(p,w,f)=>west(p,w,f,{journal:{echo:0,ruins:0}}))
@@ -642,11 +650,16 @@ async function verifyBuildings(page) {
 
 async function verifyShore(page) {
   await page.evaluate(async()=>{
+    const {drawKeeper}=await import('/src/art/keeper.js')
+    const {drawCoastCat}=await import('/src/art/cat.js')
+    const {shipping}=await import('/src/art/shipping.js')
     const {stairLamp,pierLamp}=await import('/src/art/anchors.js')
-    const {drawFixtures}=await import('/src/art/construction.js')
+    const {drawFixtures,post}=await import('/src/art/construction.js')
     const {drawLanding}=await import('/src/art/bay.js')
-    const {drawShore}=await import('/src/art/shore.js')
-    const {drawArbor}=await import('/src/art/terrace.js')
+    const {drawShore,landingView}=await import('/src/art/shore.js')
+    const {maskPierWater,shoreline}=await import('/src/art/motion.js')
+    const {drawArbor,drawTerrace}=await import('/src/art/terrace.js')
+    const {drawGarden}=await import('/src/art/garden.js')
     const {drawWonder}=await import('/src/art/wonders.js')
     const {surface,weatherSurface}=await import('/src/art/pixels.js')
     const {ticker,stage,renderer}=stageApp
@@ -676,7 +689,7 @@ async function verifyShore(page) {
         shores++
         exposed(p,terrain.stairs,'Stair or lamp')
         exposed(p,terrain.gear,'Pier gear')
-        // Check the posts independently of the shape of the cutout, before the light comes on.
+        // The pools already lie on the boards. Only the glass and halo are still to come.
         for(const [x,y,h] of [...lamps.map(([x,y])=>[x,y-16,16]),[scale===1?4:5,21,1],[27,38,1]]) {
           const post=p.ctx.getImageData((frame.x+x)*scale,(frame.y+y)*scale,scale,h*scale).data
           if(post.some((v,i)=>i%4===3 && v)) throw Error('Obscured post at '+[x,y]+' at '+scale+'x')
@@ -752,10 +765,77 @@ async function verifyShore(page) {
         checkFixture(layout.lampPost+28,60,3,7)
       }
       const times=[890000,3845000,11100000,8160000,14120000,16790000,20590000,26820000]
+      const bed=(scale===4?weatherSurface:surface)(64,48)
+      const box=layout.arbor.x+32
+      function checkPlants(crosswind) {
+        const c={...frame,wind:1,storm:1,crosswind,x:12-box,y:0}
+        const {ctx}=bed
+        // Inspect the moving strip alone. Even in portrait the posts must
+        // be clear at the native pixel centres of the static garden.
+        const width=layout.compact?.78:1
+        const origin={layout,x:Math.ceil(154*width),y:16}
+        for(const [stage,building] of [[1,false],[1,true],[2,false]]) {
+          ctx.clearRect(0,0,64,48)
+          drawGarden(bed,origin,c,stage,building)
+          const columns=scale===1?[[3,6],[48,51]]:[[13,23],[193,203]]
+          if(building || stage===2) {
+            if(scale===1) for(const x of [2,13,26,39,50]) columns.push([x,x+2])
+            else for(const x of [8,31,63,106,149,181,204]) columns.push([x-2,x+3])
+          }
+          const pixels=ctx.getImageData(0,21*scale,64*scale,9*scale).data
+          if(!pixels.some((v,i)=>i%4===3 && v)) throw Error('Missing garden plants')
+          for(let i=3;i<pixels.length;i+=4) if(pixels[i]) {
+            const x=((i>>2)%(64*scale)+.5-(origin.x-154*width)*scale)/width
+            if(columns.some(([a,b])=>x>=a && x<b))
+              throw Error('Plant over garden frame at '+[scale,state.elapsed,stage,building,crosswind,x])
+          }
+        }
+        // Compare the hive and both posts to the same wood without herbs.
+        function terrace(built) {
+          ctx.clearRect(0,0,64,48)
+          drawTerrace(bed,{...state,built,jobs:{},store:0},layout,c)
+          if(!built.herbs) for(const x of [24,44]) post(bed,x,41,6)
+          return [[5,27,15,13],[23,35,3,7],[43,35,3,7]].flatMap(rect=>
+            [...ctx.getImageData(...rect.map(v=>v*scale)).data])
+        }
+        const bare=terrace({hive:1}),grown=terrace({hive:1,herbs:1})
+        if(bare.some((v,i)=>v!==grown[i])) throw Error('Herbs over hive or posts at '+[scale,state.elapsed,crosswind])
+      }
+      const water=(scale===4?weatherSurface:surface)(w,h)
+      let seaChecks=0
+      window.checkSea=({ctx},{rocks})=>{
+        const image=rocks.texture.source.resource
+        const {width,height}=image
+        const solid=image.getContext('2d').getImageData(0,0,width,height).data
+        const sea=ctx.getImageData(rocks.x*scale,rocks.y*scale,width,height).data
+        if(!sea.some((a,i)=>i%4===3 && a)) throw Error('Empty sea')
+        if(solid.some((a,i)=>i%4===3 && a===255 && sea[i])) throw Error('Wave over offshore rock')
+        seaChecks++
+      }
       for(const elapsed of times) {
         state.elapsed=elapsed
         ticker.update(ticker.lastTime+100)
         const {front,settle}=window.testTerrain
+        for(const wind of [-1,0,1]) checkPlants(wind)
+        // Include both extremes of the tide and wind blowing into the bank.
+        for(const drop of [0,6]) {
+          const c={...frame,time:.86,wind:1,crosswind:1,storm:1,surf:1,wet:0,date:{...frame.date,drop}}
+          water.ctx.clearRect(0,0,w,h)
+          shoreline(water,sceneWorld,c,front)
+          if(front.bank) exposed(water,front.bank,'Inlet bank')
+          function checkLedge(ctx,x,y,left,top,width,height) {
+            const solid=front.ctx.getImageData((x-(front.x??-layout.originX))*scale,
+              (y-(front.y??-layout.originY))*scale,width*scale,height*scale).data
+            const moving=ctx.getImageData(left*scale,top*scale,width*scale,height*scale).data
+            if(!moving.some((a,i)=>i%4===3 && a)) throw Error('Missing water or landing')
+            if(solid.some((a,i)=>i%4===3 && a===255 && moving[i]))
+              throw Error('Water or landing over ledge at '+[scale,elapsed,drop,x])
+          }
+          const x=layout.end-10
+          checkLedge(water.ctx,x,103,c.x+x,c.y+103,-x,65)
+          const boat=landingView(water,{...state,built:{...state.built,landing:0,rowboat:0}},layout,c,front)
+          checkLedge(boat.canvas.getContext('2d'),boat.x,103,0,103-boat.y,boat.width,boat.y+boat.height-103)
+        }
         if(frame.date.season===0 || frame.date.season===2) {
           // The verge may change beside the rails, never on their wood.
           for(const mask of [front.stairs,front.gear]) {
@@ -772,6 +852,8 @@ async function verifyShore(page) {
         }
       }
       delete window.checkFixtures
+      delete window.checkSea
+      if(seaChecks!==times.length) throw Error('Missing offshore samples')
       if(checked!==times.length) throw Error('Missing shore samples')
       state.built={...state.built,landing:0,boathouse:0}
       for(const elapsed of [3845000,11100000,16790000,26820000]) {
@@ -786,6 +868,8 @@ async function verifyShore(page) {
           if(!house) {
             const expected=(scale===4?weatherSurface:surface)(w,h)
             drawLanding(expected,state,layout,frame)
+            expected.ctx.translate(frame.x,frame.y)
+            maskPierWater(expected,layout,testTerrain.front)
             house=expected.ctx.getImageData(...crop).data
             if(!house.some((v,i)=>i%4===3 && v===255)) throw Error('Missing boathouse')
           }
@@ -839,6 +923,61 @@ async function verifyShore(page) {
         }
         unchanged(bench,terrace(state.built),terrace({...state.built,hive:0}),'Arbor')
       }
+      // The wisps should move between the pilings, behind both occupants.
+      Object.assign(state,{task:'fish',motion:false})
+      window.catVisit={place:'pier',since:0}
+      for(const elapsed of [530000,42015000,20390000,20430000]) {
+        state.elapsed=elapsed
+        const area=[layout.centre+layout.end,sceneWorld.horizon+55,52,43]
+        const pier=skip=>{
+          window.skipPierFog=skip
+          ticker.update(ticker.lastTime+100)
+          return crop(sprite('foreground').texture.source.resource.getContext('2d'),...area)
+        }
+        const bare=pier(true),mist=pier(false)
+        if(!pose.onPier || !petPose.onPier || !mist.some((v,i)=>v!==bare[i])) throw Error('Missing pier mist or occupants')
+        expected.ctx.clearRect(0,0,w,h)
+        drawKeeper(expected,sceneWorld,frame,pose)
+        drawCoastCat(expected,sceneWorld,petPose,frame.time)
+        unchanged(crop(expected.ctx,...area),bare,mist,'Keeper or cat in fog')
+      }
+      delete window.skipPierFog
+      // Place a dense band of far precipitation across the mast and a line
+      // of water impacts through the gate. Both must disappear on solid art.
+      Object.assign(state,{task:null,buoys:288000,journal:{ruins:0}})
+      for(const elapsed of [75000,10265000,43360000,23220000]) {
+        state.elapsed=elapsed
+        ticker.update(ticker.lastTime+100)
+        const {horizon}=sceneWorld
+        const area=[0,horizon,Math.ceil(w*.32),39]
+        const key=frame.snow?'flakes':'rain',original=sceneWorld[key]
+        const sea=layers=>{
+          sceneWorld[key]=layers
+          ticker.update(ticker.lastTime+100)
+          return crop(sprite('water').texture.source.resource.getContext('2d'),...area)
+        }
+        function band(row,offset) {
+          const end=horizon+row
+          const age=frame.snow?(end+offset-frame.time*16)/end:(end+offset-frame.time*100)/(end+32)
+          return Array.from({length:w},(_,x)=>({x,end,speed:100,phase:age-Math.floor(age)}))
+        }
+        // Row 28 crosses the masonry, clear of the cutter's translucent wake.
+        const far=band(14,-2),rings=band(28,10)
+        const bare=sea([[],[],[]]),wet=sea([far,frame.snow?[]:rings,[]])
+        sceneWorld[key]=original
+        if(!wet.some((v,i)=>v!==bare[i])) throw Error('Missing far precipitation')
+        expected.ctx.clearRect(0,0,w,h)
+        shipping(expected,sceneWorld,frame,state)
+        // Avoid antialiased edges where the rolling hull and the sail
+        // are rasterised differently on the GPU and the readback canvas.
+        const mask=crop(expected.ctx,...area),stride=4*area[2]*scale
+        const solid=mask.slice()
+        for(let i=3;i<mask.length;i+=4) {
+          if(mask[i-4]!==255 || mask[i+4]!==255 || mask[i-stride]!==255 || mask[i+stride]!==255) solid[i]=0
+        }
+        unchanged(solid,bare,wet,'Cutter or western gate')
+      }
+      Object.assign(state,{motion:true,buoys:saved.buoys})
       // Natural whale and migration crossings. Compare with the lights off
       // at exactly the same instant, on the shared sea outside both windows.
       for(const elapsed of [60031737,38430320,14188499,49720634,w<360?57266593:57260442,75827329]) {
@@ -866,6 +1005,7 @@ async function verifyShore(page) {
 
 async function verifyBayAndCliffs(page) {
   await page.evaluate(async()=>{
+    const {projectBeacon}=await import('/src/art/perspective.js')
     const {drawBay,bayLayout,shelteredWater}=await import('/src/art/bay.js')
     const {drawCliffs}=await import('/src/art/cliffs.js')
     const {drawRain,drawSnow}=await import('/src/art/particles.js')
@@ -874,7 +1014,7 @@ async function verifyBayAndCliffs(page) {
     const {state,view}=sample, saved=structuredClone(state)
     const choice=document.querySelector('#art-preview'),previous=choice.value
     const foreground=()=>stage.children.find(g=>g.label==='foreground').children.find(s=>s.visible).texture.source.resource.getContext('2d')
-    const water=new Set(['#13193370','#c2e9e9a1','#ffcd79a1','#df7a3988'])
+    const water=new Set(['#13193370','#c2e9e9a1','#ffcd79a1','#df7a3988','#cae5e2a8','#74a9bacc'])
     Object.assign(state,{motion:true,store:5,task:null,light:90,built:{...state.built,landing:0,boathouse:0,rowboat:0,breakwater:0,fogBell:0,observatory:0}})
     for(const scale of [1,4]) {
       choice.value=String(scale)
@@ -882,6 +1022,9 @@ async function verifyBayAndCliffs(page) {
       const make=scale===4?weatherSurface:surface
       const actual=make(w,h),clear=make(w,h)
       const noWater={...clear,rect:(color,...args)=>{if(!water.has(color)) clear.rect(color,...args)}}
+      const noBeam={...clear,poly:(color,...args)=>{
+        if(color!=='#ffdf862b' && color!=='#ffe89e38') clear.poly(color,...args)
+      }}
       for(const elapsed of [890000,11100000,14120000,26820000]) {
         view.frameRoom('cliffs')
         state.elapsed=elapsed
@@ -896,6 +1039,30 @@ async function verifyBayAndCliffs(page) {
         // Changing only the water strokes must leave every opaque surface intact.
         const bay={...sceneWorld,skyInset:28}
         const {x,y,tip}=bayLayout(bay)
+        // Remove only the shaft, retaining the glow. On the return sweep
+        // the tower hides it. The near trees hide it in both directions.
+        for(const draw of [drawBay,drawCliffs]) {
+          const cliff=draw===drawCliffs
+          const top=cliff?horizon-53:bayLayout(bay).capeY-133
+          for(const time of cliff?[21.03,26.5,1.5]:[21.03,26.5]) {
+            const light=projectBeacon(time,w,90,3)
+            const c={...frame,light,fog:0,lowFog:0}
+            const left=light.dz>0?Math.floor(w*.7):0
+            const area=[left,top,w-left,54].map(n=>n*scale)
+            for(const p of [actual,noBeam]) {
+              p.ctx.clearRect(0,0,w,h)
+              draw(p,bay,c,state)
+            }
+            const a=actual.ctx.getImageData(...area).data,b=clear.ctx.getImageData(...area).data
+            let visible=false
+            for(let i=0;i<b.length;i+=4) {
+              if(Math.abs(a[i]-b[i])<=3) continue
+              if(b[i+3]===255) throw Error('Beam crosses solid scenery at '+[draw.name,scale,elapsed,time,i])
+              visible=true
+            }
+            if(time!==21.03 && !visible) throw Error('Missing distant beam at '+[draw.name,scale,elapsed,time])
+          }
+        }
         // Compare the same stretch of dry shore at both tidal extremes.
         let dry
         for(const drop of [0,6]) {

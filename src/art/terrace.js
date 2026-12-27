@@ -3,7 +3,7 @@ import { DAY } from '../game/calendar.js'
 import { readyStep } from '../game/chapters.js'
 import { pendingFinds } from '../game/collections.js'
 import { flowers } from './garden.js'
-import { plantWind } from './wind.js'
+import { plantWind, sideWind } from './wind.js'
 import { winterDepth } from './winter.js'
 
 const ink='#191b28', wood='#96512f', sun='#e9aa5a', cream='#ffe09a'
@@ -76,9 +76,7 @@ function plants(p,x,y,n,season,sway=0,watered=true,{cover=0,rime=0}={}) {
   p.rect(ink,x-12,y-4,25,5)
   p.rect(wood,x-11,y-3,23,3)
   p.rect(sun,x-11,y-3,23,1)
-  if(n>=3) for(const a of [x-10,x+10]) post(p,a,y,6)
-  if(n<4) return
-  for(let i=-8;i<=8;i+=4) {
+  if(n>=4) for(let i=-8;i<=8;i+=4) {
     const b=y-(n===4?6:9+Math.abs(i)%3)+Math.round(cover),tip=x+i+sway
     p.line('#324630',x+i,y-4,tip,b)
     for(const d of [-1,1]) {
@@ -93,12 +91,13 @@ function plants(p,x,y,n,season,sway=0,watered=true,{cover=0,rime=0}={}) {
     }
     if(n===5 && (watered || i%8===0)) p.oval(season===3?'#e6f4ff':i<0?'#cdacf8':'#fff3b7',tip,b,1)
   }
-  if(cover) {
+  if(n>=4 && cover) {
     p.ctx.globalAlpha=cover
     p.rect('#a6c4df',x-11,y-5,23,2)
     p.rect('#edfaff',x-10,y-5-Math.round(cover),20,1+Math.round(cover))
     p.ctx.globalAlpha=1
   }
+  if(n>=3) for(const a of [x-10,x+10]) post(p,a,y,6)
 }
 
 function wall(p,x,y,n,season,width,{cover=0,rime=0}={}) {
@@ -134,6 +133,17 @@ function wall(p,x,y,n,season,width,{cover=0,rime=0}={}) {
 }
 
 function smokehouse(p,x,y,n,c,burning) {
+  if(n===5 && burning) {
+    const drift=sideWind(c)*17
+    // Let the first puff rise behind the lip of the chimney.
+    for(let i=0;i<7;i++) {
+      const u=((c.time+i*.58)%7)/5
+      if(u>1) continue
+      p.ctx.globalAlpha=.38*(1-u)
+      p.oval('#ede6cf',x-7+u*drift+Math.sin(7*u),y-31-u*16,1+Math.round(2*u),1)
+    }
+    p.ctx.globalAlpha=1
+  }
   if(n>=3) {
     p.rect(ink,x-10,y-29,6,15)
     for(let i=0;i<5;i++) p.rect(i%2?'#755047':'#88553c',x-9,y-28+3*i,4,2)
@@ -149,22 +159,17 @@ function smokehouse(p,x,y,n,c,burning) {
   }
   p.oval(ink,x+7,y-4,4,4)
   if(!burning) return
-  p.rect('#d44d20',x+4,y-4,7,3)
+  // Follow the lower curve of the round opening on the quarter grid.
+  p.rect('#d44d20',x+4,y-4,p.fine?6.5:7,2)
+  p.rect('#d44d20',x+4,y-2,p.fine?6:7,1)
   p.rect('#ffd066',x+6,y-4,3,2)
   p.glow(x+7,y-3,8,'#ff912a88')
-  for(let i=0;i<7;i++) {
-    const u=((c.time+i*.58)%7)/5
-    if(u>1) continue
-    p.ctx.globalAlpha=.38*(1-u)
-    p.oval('#ede6cf',x-7+u*c.wind*17+Math.sin(7*u),y-31-u*16,1+Math.round(2*u),1)
-  }
-  p.ctx.globalAlpha=1
 }
 
 export function netShed(p,x,y,n,c) {
   outbuilding(p,x,y,15,n,c.snowCover>.12,0)
   if(n<4) return
-  const sway=n===5?Math.round(3*c.wind*Math.sin(c.time*2)):0
+  const sway=n===5?Math.round(3*sideWind(c)*(.7+.3*Math.sin(c.time*2))):0
   for(let i=-8;i<=8;i+=4) {
     const b=y-3-Math.round(i*i*.04)
     const a=x+i+sway
@@ -269,12 +274,13 @@ export function drawTerrace(p,s,layout,c) {
     p.rect(c.snowCover>.12?'#c3d6e5':'#859153',left,40,width)
     p.rect('#564636',left,42,width)
   }
-  if(stage('hive')) hive(p,box,41,stage('hive'),c.snowCover>.12)
   const depth=c.date.season===3 ? winterDepth(c) : {cover:0,rime:0}
   if(stage('herbs')) {
     const sway=stage('wall')===5 ? 0 : 3*plantWind(c)*(1-.5*depth.cover)
     plants(p,box+22,41,stage('herbs'),c.date.season,sway,s.watered && s.elapsed-s.watered<DAY,depth)
   }
+  // The wind can bend the outer sprig behind the hive.
+  if(stage('hive')) hive(p,box,41,stage('hive'),c.snowCover>.12)
   if(stage('wall')) wall(p,box-9,45,stage('wall'),c.date.season,layout.compact?40:48,depth)
   if(stage('smokehouse')) {
     p.ctx.save()

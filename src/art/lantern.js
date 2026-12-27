@@ -80,6 +80,20 @@ function structure(c,view,f,s,lamp) {
   const roofX=x=>lamp+(x-lamp)*.82
   floorboards(c,view,s.workshop?.pieces.wovenMat?.shown)
   halo(c,lamp,76,108,'#ffb54e4b')
+  // The passing shaft is visible through the panes. The metalwork
+  // catches its own highlights, including when the lens turns away.
+  if(lit) {
+    c.save()
+    c.globalAlpha=lit
+    const dx=light.dx*w*(.65-.39*f.fog),dy=light.dz*95
+    const g=c.createLinearGradient(lamp,0,lamp+dx,dy)
+    g.addColorStop(0,'#ffd6809f')
+    g.addColorStop(1,'rgba(255,198,75,'+(.2*(1-f.fog))+')')
+    path(g,0,lamp,-10,lamp+dx,dy-41,lamp+dx,dy+39,lamp,10)
+    oval('#ffd27591',lamp+light.dx*56,91+light.dz*14,13,2)
+    halo(c,lamp+light.dx*61,73+light.dz*18,61,'#ffb0428c')
+    c.restore()
+  }
   // Carry the boards past the cropped corners of the roof.
   box('#39262e',0,-top,w,top*.2)
   for(let i=0;i<posts.length-1;i++) {
@@ -198,18 +212,6 @@ function structure(c,view,f,s,lamp) {
     const dx=sky.shadowX*135
     for(const [i,col] of ['#ff6c7f','#ffac67','#fadd7e','#82dad4'].entries())
       path(col,2.4,lamp+dx*.2,57+i*2,lamp+dx,95+i*2)
-    c.restore()
-  }
-  if(lit) {
-    c.save()
-    c.globalAlpha=lit
-    const dx=light.dx*w*(.65-.39*f.fog),dy=light.dz*95
-    const g=c.createLinearGradient(lamp,0,lamp+dx,dy)
-    g.addColorStop(0,'#ffd6809f')
-    g.addColorStop(1,'rgba(255,198,75,'+(.2*(1-f.fog))+')')
-    path(g,0,lamp,-10,lamp+dx,dy-41,lamp+dx,dy+39,lamp,10)
-    oval('#ffd27591',lamp+light.dx*56,91+light.dz*14,13,2)
-    halo(c,lamp+light.dx*61,73+light.dz*18,61,'#ffb0428c')
     c.restore()
   }
 }

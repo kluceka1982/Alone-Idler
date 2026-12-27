@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createSceneFrame, viewport } from '../src/sceneFrame.js'
-import { drawRain, drawSnow, rainSlope } from '../src/art/particles.js'
+import { drawRain, drawRainSplashes, drawSnow, precipitationLayer, rainSlope } from '../src/art/particles.js'
 import { wetShore } from '../src/art/squall.js'
 import { winterShore } from '../src/art/snowfall.js'
 import { drawLanding } from '../src/art/bay.js'
@@ -56,11 +56,29 @@ test('sea splashes follow the tide in perspective without changing the fall cycl
   const world={...view,horizon:100,rain:[[],[],drops]}
   function impacts(drop) {
     const rows=[]
-    drawRain({ctx:{},rect:(_,x,y)=>rows.push(y)},world,{time:0,rain:1,wind:0,date:{drop}},2)
+    drawRainSplashes({ctx:{},rect:(_,x,y)=>rows.push(y)},world,{time:0,rain:1,wind:0,date:{drop}})
     return rows
   }
   assert.deepEqual(impacts(0),[102,102,151,151,202,202])
   assert.deepEqual(impacts(6),[102,102,154,154,208,208])
+})
+
+test('impacts stay on the water even when the drops fall on different foreground layers',()=>{
+  const rain=[110,125,170].map(end=>[{x:40,end,speed:100,phase:(end+10)/(end+32)}])
+  const world={...view,horizon:100,rain}
+  const frame={time:0,rain:1,wind:0}
+  for(const fine of [false,true]) {
+    const rows=[]
+    const p={ctx:{},rect:(_,x,y)=>rows.push(y),oval(){}}
+    if(fine) p.fine=p
+    for(let i=0;i<3;i++) precipitationLayer(p,world,frame,i)
+    assert.deepEqual(rows,[])
+    drawRainSplashes(p,world,frame)
+    assert.deepEqual(rows.splice(0),[125,125,170,170])
+    drawRainSplashes(p,{...world,windowBounds:{right:100,top:0,bottom:200}},frame)
+    assert.deepEqual(rows,[125,125])
+    assert.equal(p.ctx.globalAlpha,1)
+  }
 })
 
 test('eaves, loose snow and falling clumps follow the projected wind',()=>{

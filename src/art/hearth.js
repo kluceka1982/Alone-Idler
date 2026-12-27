@@ -3,7 +3,7 @@ import { stud } from './roomMaterials4.js'
 const ink='#100e1d', gold='#ffc069', piping='#e88a47'
 
 // The feet, padded back and arms share a centre line with the wool seat.
-function armchair(p) {
+export function armchair(p) {
   const {rect,line,poly,oval,gradient}=p
   oval('#0809188c',3,0,53,7)
   for(const x of [-32,26]) {
@@ -268,6 +268,8 @@ export function firelight(p,{stove:x,floor},time) {
     for(const d of [-1,1]) {
       line('#391723',-7,5+d,6,5-d,2)
       line('#fc7521',-7,5+d,6,5-d,p.fine?.5:1)
+    }
+    for(const d of [-1,1]) {
       rect(ink,5*d,-9,1,19)
       rect('#d37b38',5*d+1,-7,p.fine?.5:1,15)
     }

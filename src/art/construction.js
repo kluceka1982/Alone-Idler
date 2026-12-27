@@ -4,6 +4,7 @@ import { cliffsOpen } from '../game/cliffs.js'
 import { windBearing } from '../game/weather.js'
 import { weatherBuffer } from './weatherLayer.js'
 import { snowTint } from './winter.js'
+import { slingDrop } from './anchors.js'
 
 const ink='#191b28', timber='#89462b', edge='#e6a959', dark='#492a28'
 const brass='#e49739', slate='#384352', gleam='#ffe49d'
@@ -150,7 +151,7 @@ function trailSign(p,x,y) {
 
 // Keep the sign and hammock supports behind the shelter and the moving axe.
 export function woodShelter(layer,{clearing,sign,hammock}) {
-  const left=hammock.x-hammock.width/2-3,top=clearing.y-54
+  const left=hammock.x-hammock.width/2-3,top=Math.min(clearing.y-54,hammock.y-slingDrop-5)
   const w=sign.x+15-left,h=5-top
   const select=weatherBuffer(layer,'woodcutter',w,h)
   return (s,c,fine)=>{
@@ -174,7 +175,7 @@ export function woodShelter(layer,{clearing,sign,hammock}) {
       // In portrait the near ring is fastened directly to the tower.
       if(x<25) continue
       const foot=Math.abs(x-clearing.x)<=21?clearing.y:0
-      const ring=hammock.y-Math.round(12*Math.min(1,hammock.width/40))
+      const ring=hammock.y-slingDrop
       p.oval('#14172388',x,foot,4,1)
       post(p,x,foot,foot-ring+4)
       p.rect(brass,x-2,ring-1,5,2)
@@ -221,12 +222,14 @@ function weatherVane(p,x,stage,elapsed) {
   p.rect(ink,x-4,-49,9,3)
   p.rect(brass,x-3,-49,7,1)
   if (stage<2) return
-  post(p,x,-49,stage===2?7:16)
+  // Keep the finial clear of the far tip when the vane points west.
+  post(p,x,-49,stage===2?7:stage===5?22:16)
   if (stage<3) return
   p.rect(edge,x-6,-55,13,1)
   if (stage<4) return
   // Project the eight compass bearings onto the shallow plane of the roof.
-  const angle=windBearing(elapsed)*Math.PI/4
+  // Facing west, north lies to the right and east towards the viewer.
+  const angle=windBearing(elapsed)*Math.PI/4+Math.PI/2
   const dx=Math.round(12*Math.sin(angle)),dy=-Math.round(5*Math.cos(angle))
   const a=x+dx,b=-62+dy,u=x-dx,v=-62-dy
   p.line(ink,u,v,a,b,2)
@@ -243,8 +246,8 @@ function weatherVane(p,x,stage,elapsed) {
       p.fine.line('#963e24',x-6,-54,x+6,-54,.5)
       p.fine.line('#ffc874',u-w,v-h,x-fx-w,-62-fy-h,.5)
     }
-    p.oval(brass,x,-67,2)
-    p.rect(gleam,x-1,-68,2,1)
+    p.oval(brass,x,-71,2)
+    p.rect(gleam,x-1,-72,2,1)
   }
 }
 

@@ -19,5 +19,7 @@ export function reef({storm=0,thunderstorm=0,snow=0,meanWind=0}) {
 export function pennant({crosswind=1,wind=.35,time=0},length,phase=0) {
   const stream=Math.min(1,wind*2)
   const flutter=Math.sin(time*5+phase+wind*2)
+  // Seen end-on, the folded cloth still hangs alongside the mast.
+  if(!crosswind || !wind) return [length*.4,length*(.55-.25*stream+.08*stream*flutter)]
   return [length*crosswind*(.3+.7*stream),length*(.45*(1-stream)+.15*stream*flutter)]
 }

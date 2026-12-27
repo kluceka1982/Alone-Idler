@@ -1,4 +1,5 @@
 import { windowScale } from './art/anchors.js'
+import { headlandScale } from './art/lanternCamera.js'
 import { detailSurface, quarterGrid, surface } from './art/pixels.js'
 import { drawWonder } from './art/wonders.js'
 import { Container, Sprite, Texture } from 'pixi.js'
@@ -103,7 +104,7 @@ export function createLayers(stage) {
         sy=.65
         offset=(span-sx)*(direction==='west'?.75:.5)
       } else if(sprite.label==='headland') {
-        sx=scale*.9
+        sx=scale*headlandScale
         sy=scale
         offset=0
       } else if(sprite===sight && wonder==='halo') {

@@ -78,10 +78,21 @@ export function snowCrystal({rect},x,y,index,branched,color) {
   }
 }
 
+// A ring belongs to the water surface even when its falling drop passes
+// in front of a boat. Both passes use the same phase, wind and tide.
+export function drawRainSplashes(p,world,frame) {
+  if(!(frame.rain>0.4)) return
+  rainPass(p,world,frame,1,true)
+  if(!world.windowBounds) rainPass(p,world,frame,2,true)
+}
+
 export function drawRain(p,world,frame,index) {
+  if(frame.rain) rainPass(p,world,frame,index,false)
+}
+
+function rainPass(p,world,frame,index,splashes) {
   const {time:t,rain:amount,particleStep:step=1,light,lampX,lampY,sky}=frame
-  if (!amount) return
-  const beam=light?.power && sky.daylight<1 ? beamLight(light,lampX,lampY) : null
+  const beam=!splashes && light?.power && sky.daylight<1 ? beamLight(light,lampX,lampY) : null
   const plane = planes[index]
   const length = Math.max(1,Math.round(plane.length*amount))
   const wind = rainSlope(frame)
@@ -97,6 +108,7 @@ export function drawRain(p,world,frame,index) {
     const drop=drops[i]
     const fall = drop.end/drop.speed
     const age = (t + drop.phase*(fall+0.32)) % (fall+0.32)
+    if((age>=fall)!==splashes) continue
     // Keep the horizon and the drop's phase fixed as the near water recedes.
     const end=drop.end+Math.round(tide*Math.min(1,(drop.end-horizon)/depth))
     const y=end*Math.min(1,age/fall)
@@ -104,13 +116,13 @@ export function drawRain(p,world,frame,index) {
     // Include the slanted tail and the splash at the end of a drop.
     if(bounds && (x>bounds.right+length*Math.max(0,wind)+6 || y<bounds.top-2 ||
       y>bounds.bottom+length+2)) continue
-    if (age < fall) {
+    if (!splashes) {
       const lit=beam ? beam(x-length*wind/2,y-length/2)*(1-sky.daylight) : 0
       if(lit) p.ctx.globalAlpha=Math.min(1,opacity+lit*Math.sqrt(amount))
       if(p.fine) streak(p,x,y,length,wind,index,lit>.1)
       else p.line(lit>0.1?'#fff5b9':'#c9e6ff',x,y,x-length*wind,y-length)
       if(lit) p.ctx.globalAlpha=opacity
-    } else if (index > 0 && amount > 0.4) {
+    } else {
       p.ctx.globalAlpha = plane.alpha*(amount-0.4)/0.6
       const spread=(age-fall)*index*8
       if(p.fine) {
@@ -123,10 +135,14 @@ export function drawRain(p,world,frame,index) {
         p.rect('#deefff',x-radius,end,2)
         p.rect('#deefff',x+radius,end,2)
       }
-      p.ctx.globalAlpha = opacity
     }
   }
   p.ctx.globalAlpha = 1
+}
+
+export function precipitationLayer(p,world,frame,index) {
+  drawRain(p,world,frame,index)
+  drawSnow(p,world,frame,index)
 }
 
 // Reuse the seeded depth planes. Drift time integrates the wind so gusts

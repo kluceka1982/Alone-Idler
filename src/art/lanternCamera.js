@@ -6,6 +6,7 @@ export const plan={
 
 export const posts=[0,.2192,.4096,.5904,.7808,1]
 export const railTop=15
+export const headlandScale=.9
 
 // The narrow central pane sits behind the lens, between north and east.
 export const windows=['west','north',null,'east','south'].flatMap((direction,i)=>

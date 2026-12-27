@@ -172,7 +172,7 @@ function cape(p,{w,h},x,y,c,lit,snow) {
       if(row===2) line('#a2c6bb',i-12,bottom+1,i+5,bottom+1)
     }
   }
-  p.ctx.drawImage(headland.canvas,0,0,w,h)
+  return headland.canvas
 }
 
 function boathouse(p,x,y,n,snow,print) {
@@ -342,16 +342,16 @@ function breakwater(p,w,{tip:x,base:y,count,seat},stage,snow,c) {
     boards(p,w-36,y+12,21)
   }
   if(stage===1) return
+  if(stage>=4) for(let i=0;i<=count;i++) {
+    p.rect('#bee6de9c',x+i*14-7,y+Math.round(i/count*22)+6,10)
+  }
   for(let i=0;i<=count;i++) {
     const a=x+i*14,b=y+Math.round(i/count*22)
     if(i<count*(4-stage)*.36) continue
     p.oval('#191931a8',a,b+3,15,4)
     boulder(p,a,b,12+i%4,snow)
     if(stage>=3) boulder(p,a-4,b+5,9+i%3,snow)
-    if(stage>=4) {
-      p.rect('#a6a668',a-4,b-7,4,2)
-      p.rect('#bee6de9c',a-7,b+6,10)
-    }
+    if(stage>=4) p.rect('#a6a668',a-4,b-7,4,2)
   }
   if(stage===5) post(p,x,y-7,15)
   if(stage!==5) return
@@ -527,21 +527,35 @@ export function drawBay(p,world,c,s,scene,cat) {
   const shelter=phase(s,'breakwater')
   const {underway,returning,distance,rowing}=boatTrip(s,scene,c.motion)
   const beaconY=capeY-44+LAMP_Y*.62
+  // Low morning fog still leaves the upper tower in the light.
+  const visibility=1-.91*(c.fog-.7*c.lowFog)
+  const land=cape(p,world,lighthouse,capeY,c,lit,snow)
+  function beam() {
+    const b=beaconY, reach=Math.cos(c.light.rotation)*w
+    poly('#ffdf862b',lighthouse,b-2,lighthouse+reach,b-17,lighthouse+reach,b+32,lighthouse,b+3)
+  }
+  if(lit && c.light.dz<=0) {
+    ctx.save()
+    ctx.globalAlpha=visibility
+    beam()
+    // Cut out the opaque silhouette before fading it into the fog.
+    if(visibility<1) {
+      ctx.globalAlpha=1
+      ctx.globalCompositeOperation='destination-out'
+      ctx.drawImage(land,0,0,w,h)
+    }
+    ctx.restore()
+  }
   for(let i=0;i<52;i++) {
     const a=rand(x-87,w), b=y+rand(-28,44)+drop
     const calm=shelter===5 && a>tip && b>y+drop
     rect('#13193370',a+Math.sin(t+i)*sea.energy*(calm?1:3),b,rand(6,31))
   }
-  // Low morning fog still leaves the upper tower in the light.
-  const visibility=1-.91*(c.fog-.7*c.lowFog)
   ctx.save()
   ctx.globalAlpha=visibility
-  cape(p,world,lighthouse,capeY,c,lit,snow)
-  if(lit) {
-    const b=beaconY, reach=Math.cos(c.light.rotation)*w
-    poly('#ffdf862b',lighthouse,b-2,lighthouse+reach,b-17,lighthouse+reach,b+32,lighthouse,b+3)
-    p.glow(lighthouse,b,22,'#ffb3298a')
-  }
+  ctx.drawImage(land,0,0,w,h)
+  if(lit && c.light.dz>0) beam()
+  if(lit) p.glow(lighthouse,beaconY,22,'#ffb3298a')
   ctx.restore()
   // The wake passes behind the piles even while the boat is in front of them.
   const bob=Math.sin(t*1.6)*(shelter===5 && !underway ? .3:1+c.swell)
@@ -620,7 +634,6 @@ export function drawBay(p,world,c,s,scene,cat) {
   }
   if(boat) hull(p,bx,boat===5?by:y-3,boat)
   if(boat===5 && (!s.boatFishing || returning)) oar(p,bx,by,stroke,rowing)
-  if(shelter) breakwater(p,w,layout,shelter,snow,c)
   ctx.globalAlpha=sea.foam
   if(shelter===5) for(let i=0;i<8;i++) {
     const u=i/8,a=tip+u*(w-tip),b=base+7+drop+u*22
@@ -628,6 +641,7 @@ export function drawBay(p,world,c,s,scene,cat) {
     rect('#74a9bacc',a-4+sea.energy*Math.sin(t+i),b+2+drop*.3,5)
   }
   ctx.globalAlpha=1
+  if(shelter) breakwater(p,w,layout,shelter,snow,c)
   if(scene?.key==='breakwaterWatch') drawKeeper(p,origin,c,{...seated,...seat})
   // The dry bank stays fixed. The retreating sea exposes a darker strip
   // of wet sand with its own stones below the snow line.

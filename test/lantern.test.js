@@ -21,6 +21,28 @@ import { lanternOpen, canObserve, hasBook, directions, sightings, observeWindow,
 
 const restore=s=>importProgress(exportProgress(s,false),false)
 
+test('during service the long shadow lies under the lens mount while the boots stay in front',()=>{
+  const world={w:456,h:284,lanternHorizon:124}
+  const view=lanternCamera(world)
+  const s=newGame(0)
+  s.levels.lens=3
+  for(const power of [0,1]) {
+    const frame={time:0,light:{power,dx:1}}
+    const spots=[],marks=[]
+    const ctx={beginPath(){},moveTo(){},lineTo(){},ellipse(){},fill(){marks.push(this.fillStyle)}}
+    towerFigures({ctx},world,frame,s,null,null,view,(spot,draw)=>{
+      if(Object.values(view.spots).includes(spot)) return
+      spots.push(spot)
+      if(spot.depth<0) draw()
+    },2)
+    const [shadow,keeper]=spots
+    assert.ok(shadow.depth<0 && keeper.depth>0)
+    assert.equal(shadow.x,keeper.x)
+    assert.equal(shadow.y,keeper.y)
+    assert.equal(marks.length,1+power)
+  }
+})
+
 test('the lantern room keeps its furniture and staircase in the same position for every direction',()=>{
   for(const [w,h] of [[284,570],[456,284],[680,284]]) {
     const world={w,h,lanternHorizon:h*.46}
@@ -136,7 +158,7 @@ test('both hands stay on the rail of the selected window throughout the watch',(
         const ctx={save(){},restore(){},beginPath(){},ellipse(){},fill(){}}
         const p={ctx,rect(){},oval(){},line(){},poly(){}}
         const place=(spot,paint)=>{
-          if(Object.values(view.spots).includes(spot)) return
+          if(Object.values(view.spots).includes(spot) || spot.depth===-Infinity) return
           let scale=spot.zoom
           ctx.scale=(x,y)=>{scale*=y}
           ctx.translate=(x,y)=>{

@@ -41,10 +41,15 @@ export function raft({rect, line, oval, poly, fine}, x, y,frame) {
     }
   }
   for (const dx of [-8,5]) line(ink,x+dx,y-6,x+dx+6,y+3,2)
-  rect(ink,x-2,y-16,2,15)
   const [dx,dy]=frame?pennant(frame,10):[9,0]
-  poly('#d85a36',x,y-16,x+dx,y-14+dy,x,y-11)
-  line('#ffe0a2',x,y-15,x+dx*.5,y-15+dy*.5)
+  const hoist=dx<0?x-2:x
+  poly('#d85a36',hoist,y-16,hoist+dx,y-14+dy,hoist,y-11)
+  line('#ffe0a2',hoist,y-15,hoist+dx*.5,y-15+dy*.5)
+  if(fine) {
+    fine.poly('#9d3831',hoist,y-13,hoist+dx*.7,y-14+dy*.7,hoist,y-11)
+    fine.line('#ffb15c',hoist,y-16,hoist+dx,y-14+dy,.5)
+  }
+  rect(ink,x-2,y-16,2,15)
   rect(ink,x+2,y-9,6,5)
   rect('#ce8445',x+3,y-8,4,3)
   rect('#ffdc94',x+3,y-8,4)
@@ -53,27 +58,18 @@ export function raft({rect, line, oval, poly, fine}, x, y,frame) {
       fine.line('#d2a572',x+a+i*1.25,y-5+i*2,x+a+1.5+i*1.25,y-6+i*2,.5)
     }
     fine.line('#b17a50',x-1.5,y-16,x-1.5,y-2,.5)
-    fine.poly('#9d3831',x,y-13,x+dx*.7,y-14+dy*.7,x,y-11)
-    fine.line('#ffb15c',x,y-16,x+dx,y-14+dy,.5)
     fine.line('#72402d',x+3,y-6,x+6,y-8,.75)
   }
 }
 
 function fishingBoat({rect, poly, line, glow, fine,ctx}, x, y, lit, frame) {
-  line(ink,x-1,y-5,x-1,y-21)
-  const [dx,dy]=pennant(frame,6)
-  poly('#b85a31',x-1,y-21,x+dx-1,y-20+dy,x-1,y-19)
-  if(fine) {
-    fine.line('#fdd491',x-1,y-21,x+dx-1,y-20+dy,.5)
-    fine.line('#d0904e',x-1,y-18,x-1,y-5,.5)
-    fine.line('#665050',x-1,y-19,x+10,y-5,.25)
-  }
   const rough=reef(frame)
   ctx.save()
   if(rough) {
-    ctx.translate(x-1,y-7)
+    // Reef towards the right edge of the mast where the jib is fastened.
+    ctx.translate(x,y-7)
     ctx.scale(1-.38*rough,1-.75*rough)
-    ctx.translate(1-x,7-y)
+    ctx.translate(-x,7-y)
   }
   poly('#c08058',x-2,y-20,x-2,y-7,x-10,y-7)
   poly('#ffd99c',x-3,y-18,x-3,y-9,x-9,y-8)
@@ -87,6 +83,15 @@ function fishingBoat({rect, poly, line, glow, fine,ctx}, x, y, lit, frame) {
     }
   }
   ctx.restore()
+  const [dx,dy]=pennant(frame,6)
+  const hoist=dx<0?x-1:x
+  poly('#b85a31',hoist,y-21,hoist+dx,y-20+dy,hoist,y-19)
+  if(fine) {
+    fine.line('#fdd491',hoist,y-21,hoist+dx,y-20+dy,.5)
+    fine.line('#665050',x-1,y-19,x+10,y-5,.25)
+  }
+  rect(ink,x-1,y-21,1,17)
+  if(fine) fine.line('#d0904e',x-1,y-18,x-1,y-5,.5)
   poly(ink,x-11,y-5,x+12,y-5,x+7,y+1,x-8,y+1)
   rect('#c45f39',x-8,y-3,16,2)
   rect('#ffce80',x-10,y-5,20)

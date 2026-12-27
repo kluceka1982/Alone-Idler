@@ -6,6 +6,14 @@ export function roomGrid(w,h) {
   return {...logicalBrush(quarterGrid(surface(4*w,4*h))),density:4}
 }
 
+// Crop a fixed foreground silhouette using the same brush as the room.
+export function roomMask(n,x,y,w,h,paint) {
+  const p=n===4?roomGrid(w,h):surface(w,h)
+  p.ctx.translate(-x*n,-y*n)
+  paint(p)
+  return {canvas:p.canvas,x,y}
+}
+
 // Keep a small, transparent actor texture in the same grid as the furniture.
 export function roomActor(layer,name,w,h,cx,cy,before) {
   const buffers=new Map()

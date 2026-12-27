@@ -344,9 +344,9 @@ function headland(p,lx,ly,snow,lit,bend) {
 }
 
 // Only repaint the ridge when the crowns move another pixel.
-let terrain,stamp
-function ridge(p,world,c,x,y,bx,by,lit,snow) {
-  const {w,h,horizon}=world, season=c.date.season
+let terrain,cape,stamp
+function prepareRidge(p,world,c,x,y,bx,by,lit,snow) {
+  const {w,h}=world, season=c.date.season
   const bend=Math.round(3*plantWind(c))
   const key=[w,h,!!p.fine,season,snow,lit,bend].join()
   if(key!==stamp) {
@@ -357,7 +357,9 @@ function ridge(p,world,c,x,y,bx,by,lit,snow) {
     const edge=snowTint(season===2?'#e4b54d':'#bbbc51','#f7f0dc',snow)
     const ground=a=>Math.round(by-3-(by-y)*Math.max(0,Math.min(1,(a-bx-25)/(x-bx-55)))+
       Math.min(12,Math.max(0,bx-a-23)*.16))
-    headland(q,Math.round(.19*w),horizon+23,snow,lit,bend)
+    // Keep the distant shore separate from the pines at the lookout.
+    cape=landscapeBuffer(cape,224,168,p.fine)
+    headland(cape,88,84,snow,lit,bend)
     for(let i=0;i<26;i++) {
       const a=rand(0,w)
       if(a<bx-19 || a>x+36) pine(q,a,ground(a)+12,rand(21,a>x?84:52),snow,bend)
@@ -423,7 +425,6 @@ function ridge(p,world,c,x,y,bx,by,lit,snow) {
     // A knee-high rock at the lookout stays in place when the keeper leaves.
     stone(q,bx+42,by+7,11,snow)
   }
-  p.ctx.drawImage(terrain.canvas,0,0,w,h)
 }
 
 function ship(p,left,right,y,age,still) {
@@ -512,13 +513,18 @@ export function drawCliffs(p,world,c,s,scene,shipSince,beat=Infinity) {
   const progress=active && c.motion?Math.max(0,Math.min(1,(s.elapsed-scene.since)/2200)):1
   const open=active?1-(1-progress)**2:0
   const lx=Math.round(.19*w),ly=horizon+23
-  ridge(p,world,c,x,y,bx,by,s.light>0,snow)
   const lamp=ly+LAMP_Y*.47
+  prepareRidge(p,world,c,x,y,bx,by,s.light>0,snow)
+  ctx.drawImage(cape.canvas,lx-88,ly-84,224,168)
   if(s.light) {
     const reach=Math.cos(c.light.rotation)*w
+    ctx.save()
+    if(c.light.dz<=0) ctx.globalCompositeOperation='destination-over'
     poly('#ffe89e38',lx,lamp-2,lx+reach,lamp-20,lx+reach,lamp+23,lx,lamp+2)
+    ctx.restore()
     p.glow(lx,lamp,19,'#ffbe3488')
   }
+  ctx.drawImage(terrain.canvas,0,0,w,h)
   const age=(s.elapsed-shipSince)/1000, visible=age>=0 && age<26
   const haze=visible?Math.max(.7,c.fog):c.fog
   if(haze) {

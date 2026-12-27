@@ -274,12 +274,16 @@ export function towerFigures(p,world,f,s,scene,cat,view,place,service,birds) {
   }
   const spot=occupied?stairs:seated?seat:standing
   const pet=cat && storm?(1-lower)*Math.max(0,Math.sin(t*.72)):0
-  if(item) place(spot,()=>{
+  const keeperSize=seated || action==='aim'?size:1
+  // Both shadows lie on the boards beneath the mounting and furniture.
+  if(item) place({...spot,depth:-Infinity},()=>{
     if(light.power) {
       const shift=light.dx*42
       path('#190f2470',0,-11,0,12,0,shift+20,36,shift-22,36)
     }
     oval('#130e219c',3,0,23,4)
+  },keeperSize)
+  if(item) place(spot,()=>{
     const pose=roomPose(item,s.elapsed,f.motion)
     pose.lower=lower
     const scale=.67
@@ -291,7 +295,7 @@ export function towerFigures(p,world,f,s,scene,cat,view,place,service,birds) {
       c.scale(flip?-scale:scale,scale)
       keeper(p,pose,service,pet,tilt)
     }
-  },seated || action==='aim'?size:1)
+  },keeperSize)
   if(!cat) {
     delete world.towerCat
     return

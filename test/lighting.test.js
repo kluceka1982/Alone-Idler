@@ -9,6 +9,34 @@ import { MAX_LEVEL } from '../src/game/rules.js'
 const view=viewport(1440,900)
 const scene=(elapsed,motion=true)=>createSceneFrame().step(500,view,{elapsed,motion,light:100,levels:{lens:2}})
 
+test('the landing reflects below its own tide line with the same ripples as the jetty',()=>{
+  const frame=scene(270000)
+  const world={...view,x:frame.x,y:frame.y,waves:{swells:[],ripples:[]}}
+  for(const scale of [1,4]) for(const drop of [0,6]) {
+    const landing={x:view.layout.end+37,y:64,width:64,canvas:{width:64*scale},waterline:111+drop}
+    const shore={width:view.layout.width*scale}
+    const shifts=new Map(),rows=[]
+    const ctx={clearRect(){},save(){},restore(){},scale(){},
+      drawImage(source,sx,sy,sw,sh,x,y,w,h) {
+        if(source===shore) shifts.set(y,x-world.x+view.layout.originX)
+        if(source!==landing.canvas) return
+        assert.equal(x-world.x-landing.x,shifts.get(y))
+        assert.equal(h,1/scale)
+        assert.equal(sh,1)
+        assert.ok(sy>=0 && sy<(landing.waterline-landing.y)*scale)
+        rows.push(y)
+      }}
+    const p={ctx,fine:scale===4,rect(){},line(){},glow(){},oval(){},poly(){}}
+    if(p.fine) p.fine=p
+    const current={...frame,date:{...frame.date,drop}}
+    animate(p,world,shore,current)
+    assert.equal(rows.length,0)
+    animate(p,world,shore,current,landing)
+    assert.equal(rows[0],world.y+landing.waterline)
+    assert.ok(rows.length>scale)
+  }
+})
+
 test('surface lighting follows the lunar disc, cloud cover, flash and drying wood',()=>{
   const night=scene(270000)
   const sky={...night.sky,direct:1}

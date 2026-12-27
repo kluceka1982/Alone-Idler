@@ -6,7 +6,7 @@ import { beamAxis, reflectedLight, waveScale } from './perspective.js'
 import { spray, wetShore } from './squall.js'
 import { lowerSteps, walls4 } from './terrain4.js'
 import { pool } from './lighting.js'
-import { plantWind } from './wind.js'
+import { plantWind, sideWind } from './wind.js'
 
 export function beam(scale=1) {
   const length = 320
@@ -236,7 +236,7 @@ function waves(p, world, frame, sea, shore) {
   p.ctx.globalAlpha = 1
 }
 
-export function animate(p, world, shore, frame) {
+export function animate(p, world, shore, frame, landing) {
   const {time:t, sky, shift, wind, date, storm, thunderstorm, flash, boltX}=frame
   const { w, h, x, y, horizon } = world
   const { rect, ctx, line } = p
@@ -255,6 +255,14 @@ export function animate(p, world, shore, frame) {
     ctx.globalAlpha = 0.62 * (1-row/103)
     ctx.drawImage(shore, 0, (originY+waterline)*scale-Math.floor(row*1.44*scale),shore.width,1,
       x-originX+shift,y+reflectionRow+row,shore.width/scale,1/scale)
+    if(landing) {
+      const depth=reflectionRow+row-landing.waterline
+      const source=(landing.waterline-landing.y)*scale-1-Math.floor(depth*1.44*scale)
+      if(depth>=0 && source>=0) {
+        ctx.drawImage(landing.canvas,0,source,landing.canvas.width,1,
+          x+landing.x+shift,y+reflectionRow+row,landing.width,1/scale)
+      }
+    }
   }
   if(storm || thunderstorm) {
     ctx.globalAlpha=0.36*storm+0.48*thunderstorm
@@ -301,12 +309,16 @@ export function animate(p, world, shore, frame) {
   ctx.globalAlpha = 1
   if(!shore) return
 
-  for (let i=0; i<8; i++) {
+  // The right pot rises five pixels above the masonry. Let smoke clear
+  // its rim before the gust carries it sideways.
+  const source=x+(chimney.x+3.25)*(world.layout.compact?.78:1)
+  const breeze=sideWind(frame)
+  const rise=5-Math.abs(breeze)*(1+2*storm)
+  if(!world.windowBounds) for (let i=0; i<8; i++) {
     const age = (i*0.625+t*0.66)%5
-    const drift = age*age*(0.62+wind)+age*wind*(4+8*storm)
-    const source = x+Math.round(chimney.x*(world.layout.compact?0.78:1))
+    const drift = breeze*age*(1.6*age+4+8*storm)*Math.min(1,age)
     ctx.globalAlpha = (1-age/5)*0.63
-    const top=y+chimney.y-age*(5-wind-3*storm)
+    const top=y+chimney.y-5.5-age*rise
     if(p.fine) {
       const r=2+age*(1+storm)
       p.oval('#ddc4c9ba',source+drift,top,r,1.75+age*.3)
@@ -466,7 +478,19 @@ export function landingLight(p,{end,lampPost},{sky,time},{lamp,twilight,moon,sun
   }
 }
 
-export function shoreline(p,world,frame) {
+// Below the last dry plank both the moving water and the landing recede
+// behind the same ledge. Use the actual seasonal edge at either density.
+export function maskPierWater(p,layout,front) {
+  const {ctx}=p,scale=p.fine?4:1
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(-layout.originX,layout.waterline+1,layout.originX,layout.height-layout.originY-layout.waterline-1)
+  ctx.clip()
+  clearBehind(p,{canvas:front.canvas,x:front.x??-layout.originX,y:front.y??-layout.originY},scale)
+  ctx.restore()
+}
+
+export function shoreline(p,world,frame,front) {
   const {time,swell,sky,rain,date,particleStep=1}=frame
   const sea=seaState(frame)
   const {wind,surf,foam,drift,energy}=sea
@@ -477,10 +501,10 @@ export function shoreline(p,world,frame) {
   ctx.translate(world.x,world.y)
   const rand=random(721)
   const {inlet}=world.layout
-  if(frame.wet) wetShore(p,world.layout,frame)
   const rocks=inlet??-107, base=world.layout.waterline+(inlet===null?39:0)
   breakers(p,rocks,base,frame,sea)
   if(sea.gale) spray(p,rocks,base+date.drop,frame,sea)
+  if(front?.bank) clearBehind(p,front.bank,p.fine?4:1)
   // Both rows are fixed to the jetty. Stop the wet timber at the cliff
   // where it hides the inner piles, even at the lowest water.
   function piling(x,top) {
@@ -548,6 +572,9 @@ export function shoreline(p,world,frame) {
       p.fine.rect('#ffe593',x+width*.3,waterline+i+.5,width*.47,.25)
     } else rect('#ffb14f',x,waterline+i,width)
   }
+  ctx.globalAlpha=1
+  if(front) maskPierWater(p,world.layout,front)
+  if(frame.wet) wetShore(p,world.layout,frame)
   const lean=plantWind(frame), scale=p.fine?4:1
   for(const [x,y] of [[-98,43],[-67,65],[48,30]]) {
     for(let i=0;i<12;i++) {
@@ -591,8 +618,9 @@ export function shoreline(p,world,frame) {
   ctx.restore()
 }
 
-// The glass and its glow are in front of the wet masonry.
-export function shoreLights(p,world,frame) {
+// Paint the pools on the planks before cutting out the posts and rails.
+// The glass and its halo still shine in front of the masonry.
+export function shoreLights(p,world,frame,ground=false) {
   const {ctx,rect}=p
   const {sky,time}=frame
   const lamp=world.layout.lampPost-13
@@ -601,6 +629,14 @@ export function shoreLights(p,world,frame) {
   const warmth=(1-sky.daylight*0.78)*(0.85+0.15*Math.sin(time*3))
   ctx.globalAlpha=warmth
   for(const [x,y] of [[lamp,54],[15,22],[-19,60],[9,-2],[61,-10]]) {
+    if(ground) {
+      ctx.save()
+      ctx.translate(x,y+(x===lamp?30:22))
+      ctx.scale(1,0.25)
+      p.glow(0,0,30,'#ffb75577')
+      ctx.restore()
+      continue
+    }
     if(frame.fog) {
       ctx.globalAlpha=warmth*frame.fog
       p.glow(x,y,39,'#ffd99166')
@@ -614,17 +650,12 @@ export function shoreLights(p,world,frame) {
       p.fine.oval('#fff8d5',x,y,.75,2)
       rect('#fffcdf',x-.75,y-3,1.5,.5)
     } else rect('#fff8d5',x-1,y-2,3,5)
-    ctx.save()
-    ctx.translate(x,y+(x===lamp?30:22))
-    ctx.scale(1,0.25)
-    p.glow(0,0,30,'#ffb75577')
-    ctx.restore()
   }
   ctx.restore()
 }
 
 
-export function drawSignals(p,{horizon},{x,rows},count,time) {
+export function drawSignals(p,{horizon},{x,rows},count) {
   for(const [index,row] of rows.entries()) {
     if(index===1 && count===2) continue
     const y=horizon-row
@@ -635,6 +666,9 @@ export function drawSignals(p,{horizon},{x,rows},count,time) {
       p.fine.rect('#acffd9',x-2,y,4)
     } else p.rect('#edfff0',x,y)
   }
+}
+
+export function signalReflection(p,{horizon},{x},time) {
   for(let i=0;i<18;i++) {
     const dx=Math.sin(time*1.6+i*2.7)*(1+i/6)
     p.ctx.globalAlpha=(1-i/18)*0.75

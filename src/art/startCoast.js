@@ -2,15 +2,15 @@ import { buildingPlot } from '../game/construction.js'
 import { tasks } from '../game/rules.js'
 import { coastLayout } from './anchors.js'
 import { plantWind } from './wind.js'
-import { drawPierFront, drawShore, revealEdge } from './shore.js'
+import { drawPierFront, drawShore, landingView, revealEdge } from './shore.js'
 import { drawCamp } from './campfire.js'
 import { disc, headlands, headlands4, landscape, nightSkyColours, star } from './coast.js'
 import { fineBuildings, fineTerrain, island } from './island.js'
 import { drawKeeper, drawWoodcutter, keeperPose } from './keeper.js'
 import { animate, beam, createWaves } from './motion.js'
-import { createRain, createSnow, drawRain, drawSnow } from './particles.js'
+import { createRain, createSnow, drawRainSplashes, precipitationLayer } from './particles.js'
 import { random, surface, weatherGrid, weatherSurface } from './pixels.js'
-import { bayFog, cloudLayers, cloudOpacity, clouds, coverOpacity, dawnView, drift,
+import { bayFog, cloudLayers, cloudOpacity, clouds, coverOpacity, dawnView, drift, maskSea,
   horizonVeil, mist, mist4, overcastDay, overcastNight, pierFog, positionMist } from './weather.js'
 import { shelfOffset, stormShelf } from './squall.js'
 
@@ -77,8 +77,7 @@ function paintIsland(layout, frame, state, fine) {
   layer(walls.house)
   layer(walls.glass)
   layer(terrain.front)
-  const {stairs,rail,gear,moorings}=terrain.front
-  return {shore:shore.canvas,front:{stairs,rail,gear,moorings},cover:walls.settle?.cover}
+  return {shore:shore.canvas,front:terrain.front,cover:walls.settle?.cover}
 }
 
 function drawBeam(p, ray, { light, lampX, lampY }) {
@@ -142,7 +141,7 @@ export function startCoast(canvas, resolution, state, scene) {
     reflection.ctx.drawImage(shore,0,0)
     drawShore(sea,world,state,first,first,front,[],state.plot===1)
     revealEdge(sea,world,front.rail,cover)
-    drawPierFront(sea,world,state,first,front.moorings,cover)
+    drawPierFront(sea,world,state,front.moorings,cover)
     reflection.ctx.drawImage(sea.canvas,-first.landX*resolution,-first.landY*resolution)
     mirror=reflection.canvas
   }
@@ -176,12 +175,13 @@ export function startCoast(canvas, resolution, state, scene) {
       ctx.drawImage(layer.canvas,layer.x,layer.y,2*w,48)
     }
     ctx.globalAlpha=1
-    animate(sea,world,mirror,frame)
+    const landing=landingView(sea,state,layout,frame,front)
+    animate(sea,world,mirror,frame,landing)
+    drawRainSplashes(sea,world,frame)
+    maskSea(sea,world,{cliffs:coast})
     bayFog(sea,world,frame)
-    for(let i=0;i<2;i++) {
-      drawRain(sea,world,frame,i)
-      drawSnow(sea,world,frame,i)
-    }
+    precipitationLayer(sea,world,frame,0)
+    precipitationLayer(sea,world,frame,1)
     ctx.drawImage(sea.canvas,0,0,w,h)
     if (ray && frame.light.dz < 0) drawBeam(p,ray,frame)
     ctx.drawImage(shore,frame.landX,frame.landY,layout.width,layout.height)
@@ -189,6 +189,7 @@ export function startCoast(canvas, resolution, state, scene) {
     // same foreground cutouts as the running game.
     sea.ctx.clearRect(0,0,w,h)
     drawShore(sea,world,state,frame,frame,front,[],state.plot===1)
+    pierFog(sea,world,frame)
     if (state.campfire) drawCamp(sea,world,frame)
     if (watch.task) watch.progress = (watch.progress+delta) % (tasks[watch.task].seconds*1000)
     const pose = keeperPose(watch,layout,time,null,frame.fire)
@@ -199,14 +200,12 @@ export function startCoast(canvas, resolution, state, scene) {
       sea.ctx.restore()
     } else drawKeeper(sea,world,frame,pose)
     revealEdge(sea,world,front.rail,cover)
-    drawPierFront(sea,world,state,frame,front.moorings,cover)
+    drawPierFront(sea,world,state,front.moorings,cover,landing)
     ctx.drawImage(sea.canvas,0,0,w,h)
-    pierFog(p,world,frame)
     if (ray) {
       if (frame.light.dz >= 0) drawBeam(p,ray,frame)
       drawGlow(p,frame)
     }
-    drawRain(p,world,frame,2)
-    drawSnow(p,world,frame,2)
+    precipitationLayer(p,world,frame,2)
   }
 }

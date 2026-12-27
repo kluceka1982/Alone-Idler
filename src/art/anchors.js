@@ -13,6 +13,7 @@ export const stairRoute = [...stairway.slice(0,-1),[pierLamp[0]+4,pierWalkY]]
 // The path to the arbor runs along the foot of the herb terrace.
 export const arborRoute = [stairRoute[0],[-26,21],[-42,47]]
 export const chimney = { x: -57, y: -59 }
+export const slingDrop = 12
 export const towerDepth = 42
 export const moonFraction = 0.215
 
@@ -21,6 +22,11 @@ export function coastLayout(w,h,horizon,pier,centre = Math.round(w*0.67+Math.max
   // Keep the entire chopping block on the wooded slope, even in portrait.
   const clearingX = Math.min(110,w-centre-27)
   const clearing = { x: clearingX, y: Math.min(-27, 6-Math.round(clearingX*0.34)) }
+  // Leave the roof and the axe clear. In portrait there is only room above
+  // the roof, with the left rope fastened directly to the tower.
+  const hammock=clearingX<76 ? {x:37,y:-67,width:30}
+    : clearingX<103 ? {x:Math.min(54,clearingX-40),y:-49,width:28}
+    : {x:clearingX-51,y:-37,width:50}
   const campX = Math.min(132,w-centre-44)
   const camp = { x:campX, y:Math.round(99-campX*0.32+4*Math.sin(campX/22)) }
   const originX = Math.min(centre+12,264)
@@ -35,8 +41,8 @@ export function coastLayout(w,h,horizon,pier,centre = Math.round(w*0.67+Math.max
   const gardenScale=w<360?.78:1
   return {
     centre, clearing, camp, compact:w<360, originX, originY, width: originX+w-centre+16, height: originY+h-horizon+10,
-    sign:{x:clearingX+(w-centre<96?6:0),y:clearing.y-46},
-    hammock:w-centre<96?{x:37,y:-49,width:30}:w-centre<130?{x:54,y:-49,width:28}:{x:66,y:-37,width:50},
+    sign:{x:Math.max(clearingX,65),y:clearing.y-46},
+    hammock,
     garden:{x:Math.round(-127*gardenScale),width:Math.round(52*gardenScale)},
     arbor:{x:w<360?-96:-108,y:48},
     benchX:Math.round(-71*gardenScale),

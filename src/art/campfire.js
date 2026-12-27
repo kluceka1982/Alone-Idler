@@ -1,4 +1,8 @@
+import { sideWind } from './wind.js'
+
 const ink = '#11192a'
+const backStones=[[-11,0],[-8,-3],[0,-4],[8,-3],[11,0]]
+const frontStones=[[-8,2],[-3,4],[4,4],[9,2]]
 
 // A sheltered patch of bare stone on the sloping foreground cliff.
 function ledge(p,lit,snow) {
@@ -27,7 +31,11 @@ function ledge(p,lit,snow) {
   }
   oval(lit?'#8f5431':'#3e4148',0,0,16,5)
   oval(ink,0,0,12,4)
-  for(const [x,y] of [[-11,0],[-8,-3],[0,-4],[8,-3],[11,0],[-8,2],[-3,4],[4,4],[9,2]]) {
+}
+
+function stones(p,row,lit,snow) {
+  const {poly,line,oval,rect}=p.fine??p
+  for(const [x,y] of row) {
     if(p.fine) {
       const rim=lit?'#ffbf68':snow?'#dfedf6':'#b8aea0'
       oval('#171925',x,y,3.25,1.75)
@@ -146,13 +154,15 @@ export function fire(p,time,wind) {
 }
 
 export function drawCamp(p,world,frame,stocked=true) {
-  const {fire:lit,wind,snowCover}=frame
+  const lit=frame.fire, snow=frame.snowCover>0.3
+  const wind=sideWind(frame)
   const time=frame.motion ? frame.time : 0
   const {x,y}=world.layout.camp
   p.ctx.save()
   p.ctx.translate(world.x+x,world.y+y)
-  ledge(p,lit,snowCover>0.3)
-  seat(p,lit,snowCover>0.3)
+  ledge(p,lit,snow)
+  seat(p,lit,snow)
+  stones(p,backStones,lit,snow)
   if(lit) {
     p.glow(0,-4,43,'#ff8a253e')
     if(time) for(let i=0;i<6;i++) {
@@ -163,5 +173,6 @@ export function drawCamp(p,world,frame,stocked=true) {
     }
     fire(p,time,wind)
   } else if(stocked) logs(p,false)
+  stones(p,frontStones,lit,snow)
   p.ctx.restore()
 }
