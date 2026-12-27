@@ -1,11 +1,11 @@
-import { pool } from './lighting.js'
+import { pool, windowSlant } from './lighting.js'
 import { clearsDesk } from './detail4.js'
 import { landscapeBuffer } from './pixels.js'
 
 // The window and the hearth are opposing light sources. Even at noon
 // a snow squall can leave the back of the room in blue shadow.
 export function roomLight({sky,rain,snow,frost,storm,thunderstorm,fog,wet}) {
-  const sun=sky.daylight*sky.direct
+  const sun=sky.sunAlpha*sky.direct
   const gale=Math.max(storm,thunderstorm)
   const cold=Math.max(snow,frost)
   const shelter=Math.max(rain*0.78,gale,cold,fog*0.65)
@@ -96,17 +96,10 @@ export function deskLight(p,l,{time},levels,action) {
   rect('#ffe09a',book+26+sway,y+14,4,.75)
 }
 
-export function bedroomLight(p,l,frame,levels,pieces) {
-  const {ctx,glow,rect}=p
-  const {bed:x,floor:y,pane}=l
-  const {lamp,sun,moon,flash}=levels
-  ctx.globalAlpha=levels.fire*(frame.sleeping?.6:1)
-  pool(p,l.stove,y+9,frame.sleeping?23:38,7,'#ff802794')
-  glow(l.stove,y-35,frame.sleeping?25:37,'#ff641852')
-  rect('#ffe197',l.stove+23,y-37,1.5,1.5)
-  rect('#ffb3449d',l.stove-12,y+4,24,.75)
+export function bedroomWindowLight(p,{bed:x,floor:y,pane},frame,{sun,moon,flash}) {
+  const {ctx,glow}=p
   // The gaps between panes remain dark as the projection crosses the boards.
-  const slant=moon>sun?.56:frame.sky.shadowX
+  const slant=windowSlant(frame.sky,{sun,moon})
   const span=pane.width/pane.cols
   const reach=90-35*frame.sky.elevation
   const wash=p.gradient(y+21,y+reach,[[0,'#eefaff00'],[.22,moon>sun || flash?'#a1ceff52':'#ffe6ac50'],[1,'#e1efff00']])
@@ -118,6 +111,18 @@ export function bedroomLight(p,l,frame,levels,pieces) {
   }
   ctx.globalAlpha=.62*moon+.46*sun+.34*flash
   glow(x+6,y-53,frame.sleeping?47:76,moon>sun?'#88cfffac':'#ffefbca9')
+}
+
+export function bedroomLight(p,l,frame,levels,pieces) {
+  const {ctx,glow,rect}=p
+  const {bed:x,floor:y}=l
+  const {lamp}=levels
+  ctx.globalAlpha=levels.fire*(frame.sleeping?.6:1)
+  pool(p,l.stove,y+9,frame.sleeping?23:38,7,'#ff802794')
+  glow(l.stove,y-35,frame.sleeping?25:37,'#ff641852')
+  rect('#ffe197',l.stove+23,y-37,1.5,1.5)
+  rect('#ffb3449d',l.stove-12,y+4,24,.75)
+  bedroomWindowLight(p,l,frame,levels)
   rect('#fffae5',x+2,y-66,3,.75)
   if(frame.snow) {
     ctx.globalAlpha=frame.snow*(.55+.25*frame.sky.daylight)

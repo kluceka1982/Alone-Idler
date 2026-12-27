@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { clampPan } from '../src/view.js'
+import { fitTargets } from '../src/targets.js'
 import { viewport } from '../src/sceneFrame.js'
 import { skyLayout } from '../src/art/cliffs.js'
 import { constellations } from '../src/game/cliffs.js'
@@ -12,6 +13,23 @@ import { terraceDiscoveries } from '../src/art/terrace.js'
 import { calendar, DAY } from '../src/game/calendar.js'
 import { collectFind } from '../src/game/collections.js'
 import { chapters, investigate, nextStep } from '../src/game/chapters.js'
+
+test('crowded coastal targets keep distinct taps on their motifs at the screen edges',()=>{
+  const targets=[
+    {x:301,y:12,w:32,h:34,minWidth:32},
+    {x:274,y:26,w:45,h:32},
+    ...[169,147,126,104].map(x=>({x,y:156,w:24,h:24})),
+    ...[154,196,250,271].map(x=>({x,y:175,w:24,h:24})),
+  ]
+  fitTargets(targets,320,186)
+  for(const {box,x,y,minWidth=24} of targets) {
+    assert.ok(box.left>=2 && box.right<=318 && box.top>=2 && box.bottom<=184)
+    assert.ok(box.right-box.left>=minWidth && box.bottom-box.top>=24)
+    assert.ok(box.left<=x && x<=box.right && box.top<=y && y<=box.bottom)
+    for(const {box:other} of targets) if(box!==other)
+      assert.ok(box.right<=other.left || box.left>=other.right || box.bottom<=other.top || box.top>=other.bottom)
+  }
+})
 
 function terraceSpots(s) {
   const {layout,horizon}=viewport(320,482,1)
@@ -292,7 +310,10 @@ test('the approach leaves room for the oar at the light and for a cast off the b
     const {anchorage,tip,base,y}=bayLayout(view)
     // Five pixels of drift, 28 from the oar, plus the rim of the lantern.
     assert.ok(anchorage+5+28+4<tip)
-    assert.ok(anchorage-5-51>49)
+    // At low tide the foam can reach x=69. Leave room for drift, the
+    // keeper's seat, a full cast, two pixels of wind and the outer ripple.
+    assert.ok(anchorage-5+3-51-2-9>69)
+    assert.ok(anchorage-5-39-3-7>69)
     assert.ok(base>y+35+6 && base<view.h)
   }
 })

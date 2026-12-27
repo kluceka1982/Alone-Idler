@@ -7,10 +7,12 @@ import { windView } from './wind.js'
 import { matchesSight, observationTime, sightAt } from '../game/lantern.js'
 import { pennant, reef } from './navigation.js'
 import { seaState } from './sea.js'
-import { fade, moonlightAt } from './weather.js'
+import { shadowAt } from './lighting.js'
+import { fade, paneSun } from './weather.js'
 
 const sunBearing=hour=>hour<9?'east':hour<15?'south':'west'
 const opposite={east:'west',south:'north',west:'east'}
+const starSeeds={west:0,north:613,east:1291,south:2027}
 
 export function panoramaWeather(frame,direction) {
   // Only the west window faces the lightning over the arch. The flash
@@ -28,19 +30,28 @@ export function panoramaWeather(frame,direction) {
   return {...frame,wonder:undefined}
 }
 
-// Fixed views face the bow during a sighting. The sun is behind the
-// viewer, still lighting the island but off the water in front of us.
+// The arch and the fixed views face west. Light can reach the island
+// from behind the viewer without a disc or a trail across the sea.
 export function coastalSky(frame) {
-  if(frame.wonder?.key!=='rainbow') return frame
-  return {...frame,sky:{...frame.sky,sunAlpha:0}}
+  const {hour,sky,date}=frame
+  const visible=sunBearing(hour)==='west' && frame.wonder?.key!=='rainbow'
+  return {...frame,sky:{...sky,sunAlpha:visible?sky.sunAlpha:0,
+    sunX:visible?paneSun(hour,date.extension):sky.sunX}}
 }
 
-// Carry the rim just behind the posts at the two changes of bearing.
-function paneSun(hour,extension=0) {
-  const first=5-extension,last=19+extension
-  const u=hour<9?(hour-first)/(9-first):hour<15?(hour-9)/6:(hour-15)/(last-15)
-  const edge=Math.min(Math.abs(hour-9),Math.abs(hour-15))
-  return u+(u>.5?1:-1)*.09*fade(1-edge/.25)
+// The sun enters the western view from the left. Turn the shadows towards
+// the right as it comes round the south side, before the disc comes into view.
+export function coastalLight(frame,world) {
+  const {hour,date,sky}=frame
+  if(hour<=12 || !sky.sunAlpha) return frame
+  const west=fade((hour-12)/3)
+  const sunX=world.w*paneSun(Math.max(hour,15),date.extension)
+  const span=world.w*.42
+  const reach=Math.abs(sky.shadowX)
+  const offset=(frame.x-sunX)/span
+  const projected={...sky,westLight:{offset,span,reach,west}}
+  projected.shadowX=shadowAt(projected,0)
+  return {...frame,sky:projected}
 }
 
 // Keep the celestial discs and their paths on the water on the same bearing.
@@ -48,11 +59,11 @@ export function panoramaSky(frame,direction) {
   const {hour,sky,light}=frame
   const sun=direction===sunBearing(hour)
   const moon=direction==='west'
-  const moonAlpha=moon?sky.settingMoon??sky.moonAlpha:0
-  const moonlight=moon && sky.settingMoon!=null
-    ?moonlightAt(frame.date.phase,moonAlpha):moon?sky.moonlight:0
+  const moonAlpha=moon?sky.moonAlpha:0
+  const moonlight=moon && frame.date?.phase!==1?sky.moonlight:0
   return {...frame,...windView(frame,direction),openSea:true,light:{...light,power:0},sky:{...sky,
-    sunX:sun?paneSun(hour,frame.date?.extension):sky.sunX,sunAlpha:sun?sky.sunAlpha:0,moonAlpha,moonlight}}
+    starSeed:starSeeds[direction],sunX:sun?paneSun(hour,frame.date?.extension):sky.sunX,
+    sunAlpha:sun?sky.sunAlpha:0,moonAlpha,moonlight}}
 }
 
 function waterline(p,x,y,r) {

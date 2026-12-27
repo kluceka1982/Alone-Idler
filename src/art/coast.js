@@ -1,4 +1,4 @@
-import { archX } from './anchors.js'
+import { archX, nearMoon } from './anchors.js'
 import { quarterGrid, random, surface, weatherSurface } from './pixels.js'
 
 function cliffs(p, width, horizon, rand) {
@@ -72,6 +72,29 @@ export const nightSkyColours=[
   [0,'#0e1b2b'],[0.35,'#1c2e41'],[0.7,'#41576b'],[0.91,'#7c7e85'],[1,'#e3a673'],
 ]
 
+// Draw in the same logical coordinates in a pane and in its open panorama.
+// Always consume the same random values, even as the moon passes a star.
+export function starField(p,{w,horizon},{sky,time}) {
+  if(!sky.stars) return
+  const seed=sky.starSeed??0
+  const rand=random(2356+seed)
+  p.ctx.globalAlpha=.9*sky.stars
+  for(let i=0;i<w*horizon/430;i++) {
+    const x=rand(0,w),y=rand(0,horizon*.7)
+    if(y<horizon*.32 && (x<w*.32 || x>w*.58)) continue
+    const color=['#fff9e6','#9ea4e2','#f8dac6','#ffffff66'][rand(0,3)],bright=rand(0,13)===0
+    if(!nearMoon(sky,x,y)) star(p,x,y,color,bright)
+  }
+  const twinkle=random(3040+seed)
+  for(let i=0;i<24;i++) {
+    const x=twinkle(1,w-1),y=twinkle(2,Math.floor(horizon*.36))
+    if((y<horizon*.32 && (x<w*.32 || x>w*.58)) || nearMoon(sky,x,y)) continue
+    p.ctx.globalAlpha=sky.stars*(1-sky.mist)*(.36+.36*Math.sin(i*17+time*1.4))
+    star(p,x,y,'#fff6de',true)
+  }
+  p.ctx.globalAlpha=1
+}
+
 export function landscape(width, height, horizon, day = false, fine=false, seaSeed, target) {
   const p = target??(fine?weatherSurface(width,height):surface(width,height))
   p.seaSeed=seaSeed
@@ -81,13 +104,6 @@ export function landscape(width, height, horizon, day = false, fine=false, seaSe
     [0,'#1b406c'],[0.4,'#5089bc'],[0.7,'#89c7de'],[1,'#ffe1ac'],
   ] : nightSkyColours
   rect(p.gradient(0,horizon,sky), 0, 0, width, horizon)
-  for (let i = 0; i < width * horizon / 430; i++) {
-    const x = rand(0, width), y = rand(0, horizon * 0.7)
-    if (y < horizon*0.32 && (x < width*0.32 || x > width*0.58)) continue
-    p.ctx.globalAlpha = day ? 0 : 0.9
-    star(p,x,y,['#fff9e6','#9ea4e2','#f8dac6','#ffffff66'][rand(0,3)],rand(0,13)===0)
-  }
-  p.ctx.globalAlpha = 1
   for (let i = 0; i < width / 8; i++) {
     const x=rand(0,width),y=horizon-rand(1,17),span=rand(4,26)
     rect('#ffd69a77',x,y,span,fine ? .5 : 1)

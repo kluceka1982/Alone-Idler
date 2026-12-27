@@ -1,8 +1,9 @@
-import { landscapeBuffer, random } from './pixels.js'
-import { plantWind, wrap } from './wind.js'
-import { distantLighthouse } from './buildings.js'
+import { random } from './pixels.js'
+import { wrap } from './wind.js'
+import { prepareRidge } from './cliffTerrain.js'
+import { distantBeam } from './lighting.js'
 import { snowTint, winterDepth } from './winter.js'
-import { LAMP_Y } from './anchors.js'
+import { LAMP_Y, moonFraction, moonTravel, nearMoon } from './anchors.js'
 import { boards, phase, post } from './construction.js'
 import { patterns } from '../game/chapters.js'
 import { drawKeeper } from './keeper.js'
@@ -12,6 +13,7 @@ import { constellations, nightSky, starAt } from '../game/cliffs.js'
 const ink='#191927', shadow='#412630', oak='#8b492f', gold='#e6a650', sun='#fff0b0'
 const brass='#bb632e', slate='#384151', teal='#46807c'
 const origin={x:0,y:0}
+const shutterTravel=21
 
 function bell(p,x,y,swing=0) {
   const {ctx,rect,poly,oval,line}=p
@@ -37,7 +39,7 @@ function dome(p,open,snow) {
   const {ctx,oval,rect,line,poly}=p
   for(const d of [-1,1]) {
     ctx.save()
-    ctx.translate(d*open*21,0)
+    ctx.translate(d*open*shutterTravel,0)
     ctx.scale(d,1)
     ctx.beginPath()
     ctx.rect(0,-39,36,39)
@@ -70,7 +72,7 @@ function dome(p,open,snow) {
     ctx.restore()
   }
   for(const d of [-1,1]) {
-    const cap=d*open*21+(d===1?0:-5)
+    const cap=d*open*shutterTravel+(d===1?0:-5)
     rect(ink,cap,-37,6,6)
     rect(gold,cap+1,-36,4,2)
   }
@@ -252,14 +254,13 @@ function observatory(p,x,y,n,open,snow) {
         line(gold,-2,-23,-2,-1)
         observer(p)
         ctx.restore()
-      }
-      dome(p,open,snow)
-      if(open) {
+
+        // Let the rim clear both shutters before extending the barrel
+        // through the gap. The pivot and foot stay inside the dome.
         ctx.save()
         ctx.translate(0,-14)
-        // Slide the barrel out of the tube as the shutters clear it.
-        ctx.rotate(.72)
-        const length=12+Math.round(41*open)
+        ctx.rotate(1.18)
+        const length=12+Math.round(32*Math.max(0,open-.7)/.3)
         rect(ink,-length,-6,length+1,12)
         rect('#b36935',2-length,-4,length-2,8)
         rect(sun,3-length,-4,length-3,2)
@@ -279,6 +280,7 @@ function observatory(p,x,y,n,open,snow) {
         rect(teal,-21,-2,43)
         rect('#ffc478',-8,-2,19)
       }
+      dome(p,open,snow)
     }
     ctx.translate(0,41)
   }
@@ -288,143 +290,6 @@ function observatory(p,x,y,n,open,snow) {
     site(p,-5,4,25)
   }
   ctx.restore()
-}
-
-function pine(p,x,y,h,snow,bend) {
-  const lean=bend*h/64
-  p.line(shadow,x-1,y-3,x-1+lean,y-h,3)
-  for(let i=0;i<5;i++) {
-    const b=y-h+i*h*.15,r=Math.round(h*(.09+i*.031))
-    const tip=x+lean*(1-i*.15),a=tip-lean*.26
-    p.poly('#192c35',tip,b,a-r,b+h*.32,a,b+h*.26,a+r,b+h*.32)
-    p.poly(snowTint('#3e5a44','#c9d4cb',snow),tip,b,a-r,b+h*.28,a-1,b+h*.2)
-  }
-}
-
-function stone(p,x,y,r,snow) {
-  const {poly,line}=p
-  p.oval('#18152654',x+2,y,r+2,2)
-  const a=Math.round(r*.68)
-  poly(ink,x-r,y,x-r+2,y-a*.5,x-2,y-a,x+a,y-a+1,x+r,y-2,x+a,y)
-  poly('#565263',x-r+2,y-1,x-1,y-a+1,x+a-1,y-a+2,x+r-2,y-2)
-  poly('#8c7980',x-r+2,y-1,x-1,y-a+1,x+a-2,y-a+2,x,y-2)
-  line(snowTint('#b59c7d','#e1ded6',snow),x-r+3,y-a*.5,x-1,y-a+1)
-  line('#47434e',x+2,y-2,x+a-2,y-a+2)
-}
-
-function headland(p,lx,ly,snow,lit,bend) {
-  const {ctx,poly,rect,line}=p,rand=random(322)
-  ctx.save()
-  ctx.translate(lx,ly)
-  poly('#292b39',-85,33,-40,21,-24,8,63,7,82,18,102,39,127,70,-85,70)
-  for(let i=-38;i<95;i+=6) {
-    const y=Math.round(10+Math.max(0,-i-22,i-58)*.84)
-    poly(i%3?'#4a4550':'#665760',i,y,i+6,y,i+10,58,i-7,59)
-    line('#968075',i,y,i-4,y+11)
-    rect(snowTint('#798847','#ebdfce',snow),i,y,7,3)
-  }
-  for(let i=-76;i<94;i+=8) {
-    if(i<-22 || i>59) pine(p,i,Math.round(20+Math.max(0,-i-28,i-62)*.63),rand(16,44),snow,bend)
-    stone(p,i,rand(32,43),rand(7,15),snow)
-  }
-  // The steps start in front of the threshold. The nearer pines frame both.
-  ctx.save()
-  ctx.scale(-.47,.47)
-  distantLighthouse(p,lit,snow)
-  ctx.restore()
-  for(let j=0;j<13;j++) {
-    const a=3+j*3,b=11+2*j
-    rect(ink,a,b,11,3)
-    rect('#bd8654',a+1,b,9)
-    if(j%3===0) post(p,a,b,6)
-  }
-  line(gold,2,5,39,29)
-  for(let i=-72;i<92;i+=7) pine(p,i,rand(59,76),rand(14,32),snow,bend)
-  ctx.restore()
-}
-
-// Only repaint the ridge when the crowns move another pixel.
-let terrain,cape,stamp
-function prepareRidge(p,world,c,x,y,bx,by,lit,snow) {
-  const {w,h}=world, season=c.date.season
-  const bend=Math.round(3*plantWind(c))
-  const key=[w,h,!!p.fine,season,snow,lit,bend].join()
-  if(key!==stamp) {
-    stamp=key
-    const q=terrain=landscapeBuffer(terrain,w,h,p.fine)
-    const {rect,poly,line,oval}=q, rand=random(832)
-    const grass=snowTint(['#799046','#778139','#a07036','#65684c'][season],'#c3d2d2',snow)
-    const edge=snowTint(season===2?'#e4b54d':'#bbbc51','#f7f0dc',snow)
-    const ground=a=>Math.round(by-3-(by-y)*Math.max(0,Math.min(1,(a-bx-25)/(x-bx-55)))+
-      Math.min(12,Math.max(0,bx-a-23)*.16))
-    // Keep the distant shore separate from the pines at the lookout.
-    cape=landscapeBuffer(cape,224,168,p.fine)
-    headland(cape,88,84,snow,lit,bend)
-    for(let i=0;i<26;i++) {
-      const a=rand(0,w)
-      if(a<bx-19 || a>x+36) pine(q,a,ground(a)+12,rand(21,a>x?84:52),snow,bend)
-    }
-    rect(ink,0,by+20,w,h)
-    for(let a=0;a<w;a+=7) {
-      const top=ground(a),out=rand(0,9)
-      rect(grass,a,top-2,8,h-top+3)
-      rect('#1f2e332b',a,top+out,8,rand(2,7))
-      rect(edge,a,top-3,8)
-    }
-    for(let i=0;i<120;i++) {
-      const a=rand(0,w),b=rand(ground(a)+4,h)
-      oval(i%3?'#323b2f24':'#faf19c1a',a,b,rand(3,14),rand(1,3))
-    }
-    for(let i=0;i<w*2;i++) {
-      const a=rand(0,w),b=rand(ground(a),h)
-      const n=rand(1,4)
-      if(i%6===0 && snow<1) {
-        q.ctx.globalAlpha=1-snow
-        oval('#40382538',a,b,5,1)
-        for(let j=-2;j<=2;j++) line(j%2?'#38442786':edge,a+j,b,a+j+1,b-n-2+Math.abs(j))
-        q.ctx.globalAlpha=1
-      }
-      line(i%4?'#20352f66':edge,a,b,a+1,b-n)
-      if(i%11===0) oval(snowTint(i%2?'#ebbf5d':'#d99582','#fbf2df',snow),a+1,b-n,1)
-    }
-    const start=Math.round(w*.4)
-    poly('#654a40',start-38,h,start+8,by+11,bx,by+6,x-27,y+6,x+8,y+5,x-23,y+18,start+29,by+16,start+3,h)
-    for(let a=0;a<170;a++) {
-      const u=rand(0,100)/100
-      const left=a<75
-      const px=left?start-19+u*36:bx+u*(x-bx)
-      const py=left?h+u*(by+15-h):by+6+u*(y-by)
-      rect(a%3?'#ac8661':'#d2af80',px+rand(left?-10:-4,left?11:6),py+rand(-2,3),rand(2,7),2)
-    }
-    for(const t of [.34,.65]) {
-      const a=start-19+36*t,b=h+t*(by+15-h)
-      line('#392d2d',a-15,b+2,a+13,b+3,3)
-      line('#9b7762',a-15,b,a+14,b+1,3)
-      line('#dec394',a-14,b,a+3,b)
-    }
-    for(let i=0;i<25;i++) {
-      const a=i%2?rand(0,bx-27):rand(x+32,w)
-      stone(q,a,ground(a)+rand(2,26),rand(5,14),snow)
-    }
-    for(let i=0;i<30;i++) {
-      const a=rand(0,w)
-      if(Math.abs(a-start)<37) continue
-      stone(q,a,h-rand(0,12),rand(8,19),snow)
-    }
-    for(const d of [-1,1]) for(let i=0;i<4;i++) {
-      const a=d<0?i*11:w-i*9
-      pine(q,a,h+9,rand(41,81),snow,bend)
-    }
-    for(let a=bx+27;a<x-61;a+=20) {
-      const b=ground(a), end=ground(a+20)
-      post(q,a,b+1,13)
-      line(gold,a,b-10,a+20,end-10)
-      line(oak,a,b-9,a+20,end-9,2)
-      if(a+20>=x-61) post(q,a+20,end+1,13)
-    }
-    // A knee-high rock at the lookout stays in place when the keeper leaves.
-    stone(q,bx+42,by+7,11,snow)
-  }
 }
 
 function ship(p,left,right,y,age,still) {
@@ -456,8 +321,9 @@ export function skyLayout({w,horizon,skyInset=0},points) {
   const left=Math.min(...xs),top=Math.min(...ys)
   const width=Math.max(...xs)-left,height=Math.max(...ys)-top
   const margin=9, floor=horizon-56
-  const scale=Math.max(.35,Math.min(1,(w*.41-2*margin)/width,(floor-skyInset-2*margin)/height))
-  const x=w*.405-(left+width/2)*scale
+  const start=Math.ceil(w*(moonFraction+moonTravel))+17
+  const scale=Math.max(.35,Math.min(1,(w*.77-46-start)/width,(floor-skyInset-2*margin)/height))
+  const x=Math.max(w*.405-width*scale/2,start)-left*scale
   const y=Math.max(skyInset+margin,Math.min(horizon*.32+top,floor-height*scale-margin))-top*scale
   return {x,y,scale,chartX:Math.round(w*.77),chartY:Math.round(Math.max(skyInset+10,horizon*.25))}
 }
@@ -470,6 +336,7 @@ function skyWatch(p,world,c,open,chart) {
   ctx.globalAlpha=c.sky.stars*(1-c.sky.mist)
   for(let i=0;i<115;i++) {
     const x=rand(1,w),y=rand(2,horizon-71)
+    if(nearMoon(c.sky,x,y)) continue
     rect(i%3?'#ffefcc99':'#b0e2f9',x,y)
     if(i%12===0) p.glow(x,y,4,'#c6daff66')
   }
@@ -514,15 +381,19 @@ export function drawCliffs(p,world,c,s,scene,shipSince,beat=Infinity) {
   const open=active?1-(1-progress)**2:0
   const lx=Math.round(.19*w),ly=horizon+23
   const lamp=ly+LAMP_Y*.47
-  prepareRidge(p,world,c,x,y,bx,by,s.light>0,snow)
+  const beacon=distantBeam(c.light,w)
+  const {terrain,cape}=prepareRidge(p,world,c,x,y,bx,by,s.light>0,snow)
   ctx.drawImage(cape.canvas,lx-88,ly-84,224,168)
   if(s.light) {
-    const reach=Math.cos(c.light.rotation)*w
+    const {reach,radius}=beacon
     ctx.save()
     if(c.light.dz<=0) ctx.globalCompositeOperation='destination-over'
-    poly('#ffe89e38',lx,lamp-2,lx+reach,lamp-20,lx+reach,lamp+23,lx,lamp+2)
+    ctx.globalAlpha=beacon.alpha
+    poly('#ffe89e38',lx,lamp-2,lx+reach,lamp-radius*.9,lx+reach,lamp+radius,lx,lamp+2)
     ctx.restore()
+    ctx.globalAlpha=beacon.halo
     p.glow(lx,lamp,19,'#ffbe3488')
+    ctx.globalAlpha=1
   }
   ctx.drawImage(terrain.canvas,0,0,w,h)
   const age=(s.elapsed-shipSince)/1000, visible=age>=0 && age<26
@@ -560,12 +431,20 @@ export function drawCliffs(p,world,c,s,scene,shipSince,beat=Infinity) {
     ctx.save()
     ctx.globalAlpha=(open-.7)/.3
     p.glow(x+12,y-54,13,'#fe9b3259')
+    // The highlights on the observer follow the same opening as his coat.
+    ctx.beginPath()
+    ctx.rect(x,y-65,shutterTravel*open,24)
+    ctx.clip()
     line('#ffcc73',x+10,y-63,x+15,y-63)
     line('#ffc162',x+16,y-51,x+19,y-46)
     rect(sun,x+5,y-51,2)
     ctx.restore()
   }
-  if(s.light) p.glow(lx,lamp,9,'#ffdc82b0')
+  if(s.light) {
+    ctx.globalAlpha=beacon.halo*(1-.67*haze)
+    p.glow(lx,lamp,9,'#ffdc82b0')
+    ctx.globalAlpha=1
+  }
   if(domeStage===5) for(const a of [-19,20]) p.glow(x+a,y-20,14,'#ffac447d')
   if(bellStage===5) {
     rect(ink,bx-24,by-25,7,10)

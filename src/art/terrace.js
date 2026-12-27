@@ -3,7 +3,7 @@ import { DAY } from '../game/calendar.js'
 import { readyStep } from '../game/chapters.js'
 import { pendingFinds } from '../game/collections.js'
 import { flowers } from './garden.js'
-import { plantWind, sideWind } from './wind.js'
+import { plantWind, sideWind, smokeWind } from './wind.js'
 import { winterDepth } from './winter.js'
 
 const ink='#191b28', wood='#96512f', sun='#e9aa5a', cream='#ffe09a'
@@ -134,13 +134,13 @@ function wall(p,x,y,n,season,width,{cover=0,rime=0}={}) {
 
 function smokehouse(p,x,y,n,c,burning) {
   if(n===5 && burning) {
-    const drift=sideWind(c)*17
     // Let the first puff rise behind the lip of the chimney.
     for(let i=0;i<7;i++) {
       const u=((c.time+i*.58)%7)/5
       if(u>1) continue
+      const {push,down}=smokeWind(c,u*5)
       p.ctx.globalAlpha=.38*(1-u)
-      p.oval('#ede6cf',x-7+u*drift+Math.sin(7*u),y-31-u*16,1+Math.round(2*u),1)
+      p.oval('#ede6cf',x-7+u*push*17+Math.sin(7*u),y-31-u*(16-2*down),1+Math.round(2*u),1)
     }
     p.ctx.globalAlpha=1
   }

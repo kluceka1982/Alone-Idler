@@ -4,7 +4,8 @@ import { wonderAt } from './game/wonders.js'
 import { seasonalEffects } from './seasons.js'
 import { wildlifeAt } from './art/wildlife.js'
 import { coastalWeather, moonlightAt, sunlight } from './art/weather.js'
-import { createWindDrift, rainSlope } from './art/wind.js'
+import { createWindDrift, createWindTrail, rainSlope } from './art/wind.js'
+import { windEnergy } from './art/sea.js'
 import { coastLayout, LAMP_X, LAMP_Y, moonFraction } from './art/anchors.js'
 
 export function viewport(width, height, pier = 0) {
@@ -22,6 +23,7 @@ export function viewport(width, height, pier = 0) {
 export function createSceneFrame(initialTime = 0) {
   const camera = createCamera()
   const drift=createWindDrift()
+  const trail=createWindTrail()
   let time = initialTime, sleepTime = 0
 
   function step(deltaMS, view, state) {
@@ -41,7 +43,8 @@ export function createSceneFrame(initialTime = 0) {
       time += deltaMS / 1000
     }
     const dt=state.motion?deltaMS/1000:0
-    const windMotion=drift(state.elapsed,dt*(.32+2.2*wind),dt*rainSlope({...weather,time}))
+    const windMotion=drift(state.elapsed,dt*(.32+2.2*wind*windEnergy(weather)),dt*rainSlope({...weather,time}),dt,motion)
+    const windTrail=trail({...weather,...windMotion,time,elapsed:state.elapsed},dt)
     const shift = camera.step(deltaMS,view.w,motion && state.parallax !== false)
     const x = view.layout.centre+shift.x, y = view.horizon+shift.y
     const light = projectBeacon(time,view.w,state.light,state.levels.lens)
@@ -65,7 +68,7 @@ export function createSceneFrame(initialTime = 0) {
       fogBell:state.built?.fogBell===undefined?null:state.journal?.mistShip===undefined?'fogBell':'answer',
       seasonal, wildlife:wildlifeAt(date,sky,weather,time,motion),
       elapsed:state.elapsed, wonder:wonderAt(state.elapsed,state.wonderReplay), lightning:!sleeping && state.lightning!==false,
-      ...weather, ...windMotion, lowFog, fire:state.campfire>0 && !rain, motion, sleeping, sleepTime, time, hour, date, sky, light, shift, x, y,
+      ...weather, ...windMotion, windTrail, lowFog, fire:state.campfire>0 && !rain, motion, sleeping, sleepTime, time, hour, date, sky, light, shift, x, y,
       tintAlpha: night + (0.65-night)*(0.12*clouds+rain*0.52+snow*0.17),
       landX: x-view.layout.originX, landY: y-view.layout.originY,
       lampX: x+LAMP_X, lampY: y+LAMP_Y,

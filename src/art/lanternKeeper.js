@@ -255,11 +255,11 @@ export function towerFigures(p,world,f,s,scene,cat,view,place,service,birds) {
     lectern(c,view.local(desk,size),action!=='read' && action!=='write')
   },size)
   const tilt=action==='aim'?.05*Math.sin(t*.5):0
+  const anchor=action==='polish' && s.horizon.notch.length===2
   if(shown('scopeMount')) place(scope,()=>{
-    telescope(c,view.local(scope,size),tilt,action==='lookout' && s.horizon.direction==='west')
+    telescope(c,view.local(scope,size),tilt,anchor || action==='lookout' && s.horizon.direction==='west')
   },size)
   const wipe=action==='polish' || service!=null
-  const anchor=action==='polish' && s.horizon.notch.length===2
   const standing={x:lamp-69,y:77,zoom:1,depth:.03}
   if(anchor) standing.x=w*.22+28
   else if(wipe) standing.x=lamp-radius(s.levels.lens)-20

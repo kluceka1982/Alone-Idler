@@ -244,7 +244,28 @@ export const windDirection = elapsed => compass[windBearing(elapsed)]
 
 export const rainIntensity = elapsed => weatherAt(elapsed).rain
 
-export function weatherLabel(elapsed) {
-  const {rain,snow,frost,fog}=weatherAt(elapsed)
-  return snow ? 'Schneefall' : rain ? 'Regen' : frost>=.5 ? 'Frost' : fog>=.5 ? 'Nebel' : 'Trocken'
+// Keep the underlying conditions available for archive filters, even when
+// the short forecast can describe a whole front with one word.
+export function weatherConditions(elapsed,includeMist=false) {
+  const {rain,snow,frost,fog,storm,thunderstorm}=weatherAt(elapsed)
+  const labels=[]
+  if(thunderstorm>=.35) labels.push('Gewitter')
+  if(storm>=.35) labels.push(snow?'Schneesturm':'Sturm')
+  if(includeMist && fog>=.5) {
+    labels.push('Nebel')
+    if(snow) labels.push('Schneefall')
+    if(rain) labels.push('Regen')
+    if(frost>=.5) labels.push('Frost')
+  } else {
+    labels.push(snow?'Schneefall':rain?'Regen':frost>=.5?'Frost':fog>=.5?'Nebel':'Trocken')
+  }
+  return labels
 }
+
+export function weatherSummary(labels) {
+  if(labels.length===1) return labels[0]
+  const redundant=labels.includes('Schneesturm')?'Schneefall':'Trocken'
+  return labels.filter(label=>label!==redundant).join(' · ')
+}
+
+export const weatherLabel=elapsed=>weatherSummary(weatherConditions(elapsed))

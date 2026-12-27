@@ -1,6 +1,6 @@
 import { random, surface, weatherSurface } from './pixels.js'
 import { beamLight } from './perspective.js'
-import { rainSlope, wrap } from './wind.js'
+import { impactDrift, rainSlope, wrap } from './wind.js'
 export { rainSlope }
 
 // Measure delivered frames, including drawing, before Pixi caps the simulation delta.
@@ -112,7 +112,8 @@ function rainPass(p,world,frame,index,splashes) {
     // Keep the horizon and the drop's phase fixed as the near water recedes.
     const end=drop.end+Math.round(tide*Math.min(1,(drop.end-horizon)/depth))
     const y=end*Math.min(1,age/fall)
-    const x=wrap(drop.x+drop.speed*(drift-Math.max(0,age-fall)*wind),world.w)
+    const travel=splashes && frame.windTrail ? impactDrift(frame,age-fall) : drift-Math.max(0,age-fall)*wind
+    const x=wrap(drop.x+drop.speed*travel,world.w)
     // Include the slanted tail and the splash at the end of a drop.
     if(bounds && (x>bounds.right+length*Math.max(0,wind)+6 || y<bounds.top-2 ||
       y>bounds.bottom+length+2)) continue

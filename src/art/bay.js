@@ -1,6 +1,7 @@
 import { landscapeBuffer, random } from './pixels.js'
 import { plantWind } from './wind.js'
-import { seaState } from './sea.js'
+import { seaState, waterLight } from './sea.js'
+import { distantBeam } from './lighting.js'
 import { boards, phase, post, outbuilding, surveySite } from './construction.js'
 import { netShed } from './terrace.js'
 import { distantLighthouse } from './buildings.js'
@@ -297,9 +298,11 @@ function depot(p,x,y,n,s) {
   }
 }
 
-function lamp(p,x,y,t) {
+function lamp(p,x,y,t,strength) {
   p.rect(ink,x-3,y-5,7,10)
+  p.ctx.globalAlpha=strength
   p.glow(x,y,21+Math.sin(t*3),'#ff93168c')
+  p.ctx.globalAlpha=1
   p.rect('#ffaf3d',x-2,y-3,5,6)
   p.rect('#fff1af',x-1,y-2,3,4)
   p.rect(gold,x-3,y+4,7)
@@ -383,7 +386,9 @@ export function bayLayout({w,h,horizon,skyInset=0}) {
   const offset=Math.max(0,skyInset+141-horizon)
   const lighthouse=Math.round((offset>10 ? .58 : .8)*w)
   const capeY=horizon+(offset>10?0:offset)
-  const anchorage=Math.max(110,Math.round(.36*w))
+  // At low tide the wet sand reaches x=65. Allow for the foam, five
+  // pixels of drift, a windblown cast and the ripples around the float.
+  const anchorage=Math.max(134,Math.round(.36*w))
   const tip=Math.max(x-69,anchorage+46)
   const base=Math.min(h-22,y+54)
   const count=Math.ceil((w-tip)/14)
@@ -483,18 +488,30 @@ function oar(p,x,y,stroke,held) {
 
 // Until the game records the find, only a tangle of weed is visible.
 // Once aboard, the object remains the one from this trip across tide changes.
-function salvage(p,bx,by,c,s,scene) {
+function salvage(p,bx,by,c,s,scene,rowing) {
   const {line,oval,rect}=p
   const key=scene.found
   const lift=key ? c.motion?ease((s.elapsed-s.journal[key])/2600):1 : 0
   const x=bx-39+24*lift+(1-lift)*Math.sin(c.time)*3
-  const y=by-11*lift-6*Math.sin(Math.PI*lift)
+  const arc=Math.sin(Math.PI*lift)
+  const y=by-11*lift-11*arc
   if(!key) {
     for(let i=-5;i<5;i+=2) line('#5e642e',x+i,y,x+i+2,y-2+Math.sin(c.time+i),2)
     line('#a2c39a',x-6,y+1,x+6,y+1)
     return
   }
-  if(lift<1) line(cream,bx-9,by-14,x,y-2)
+  let grip
+  if(lift<1 && !rowing) {
+    // Reach past the resting oar. Lead the line over the bow until the
+    // find clears the gunwale, then let it run straight to the hand.
+    grip={handX:-16,handY:-10-Math.round(2*arc)}
+    const hx=bx+3+grip.handX,hy=by-6+grip.handY
+    const bow=bx-25,top=by-14
+    if(x<bow && hy+(y-2-hy)*(bow-hx)/(x-hx)>top) {
+      line(cream,hx,hy,bow,top)
+      line(cream,bow,top,x,y-2)
+    } else line(cream,hx,hy,x,y-2)
+  }
   if(key==='seaGlass') {
     oval('#194c50',x,y-3,5,5)
     oval('#49b897',x,y-3,4,4)
@@ -513,6 +530,7 @@ function salvage(p,bx,by,c,s,scene) {
     line('#f4e3c2',x-7,y,x+6,y-3,3)
     for(const i of [-4,0,4]) line('#5a4136',x+i,y-2-i*.23,x+i+1,y-i*.23)
   }
+  return grip
 }
 
 export function drawBay(p,world,c,s,scene,cat) {
@@ -527,12 +545,14 @@ export function drawBay(p,world,c,s,scene,cat) {
   const shelter=phase(s,'breakwater')
   const {underway,returning,distance,rowing}=boatTrip(s,scene,c.motion)
   const beaconY=capeY-44+LAMP_Y*.62
+  const beacon=distantBeam(c.light,w)
   // Low morning fog still leaves the upper tower in the light.
   const visibility=1-.91*(c.fog-.7*c.lowFog)
   const land=cape(p,world,lighthouse,capeY,c,lit,snow)
   function beam() {
-    const b=beaconY, reach=Math.cos(c.light.rotation)*w
-    poly('#ffdf862b',lighthouse,b-2,lighthouse+reach,b-17,lighthouse+reach,b+32,lighthouse,b+3)
+    const b=beaconY,{reach,radius}=beacon
+    ctx.globalAlpha=visibility*beacon.alpha
+    poly('#ffdf862b',lighthouse,b-2,lighthouse+reach,b-radius*.7,lighthouse+reach,b+radius*1.3,lighthouse,b+3)
   }
   if(lit && c.light.dz<=0) {
     ctx.save()
@@ -555,7 +575,10 @@ export function drawBay(p,world,c,s,scene,cat) {
   ctx.globalAlpha=visibility
   ctx.drawImage(land,0,0,w,h)
   if(lit && c.light.dz>0) beam()
-  if(lit) p.glow(lighthouse,beaconY,22,'#ffb3298a')
+  if(lit) {
+    ctx.globalAlpha=visibility*beacon.halo
+    p.glow(lighthouse,beaconY,22,'#ffb3298a')
+  }
   ctx.restore()
   // The wake passes behind the piles even while the boat is in front of them.
   const bob=Math.sin(t*1.6)*(shelter===5 && !underway ? .3:1+c.swell)
@@ -627,9 +650,10 @@ export function drawBay(p,world,c,s,scene,cat) {
     for(const a of [-11,2,13]) rect(gold,bx+a,by-12,3,5)
     if(underway) {
       const pose=s.boatFishing && !returning?keeperPose({...s,boatFishing:false},world.layout,t):seated
-      const grip=rowing?{handX:stroke.handX,handY:stroke.handY}:{right:scene?.key==='lookBack'}
+      const hauling=scene?.key==='salvage' && (!returning || scene.found)
+      const hand=hauling && salvage(p,bx,by,c,s,scene,rowing)
+      const grip=rowing?{handX:stroke.handX,handY:stroke.handY}:hand || {right:scene?.key==='lookBack'}
       drawKeeper(p,origin,c,{...pose,...grip,x:bx+3,y:by-6,waterY:7})
-      if(scene?.key==='salvage' && (!returning || scene.found)) salvage(p,bx,by,c,s,scene)
     }
   }
   if(boat) hull(p,bx,boat===5?by:y-3,boat)
@@ -692,18 +716,23 @@ export function drawBay(p,world,c,s,scene,cat) {
   }
   if(lit) {
     ctx.save()
-    ctx.globalAlpha=visibility
+    ctx.globalAlpha=visibility*beacon.halo
     p.glow(lighthouse,beaconY,14,'#ffdb6db0')
     ctx.restore()
   }
   // Keep the reflections luminous after dusk, behind every solid silhouette.
+  const glow=waterLight(c,sea)
   ctx.save()
   ctx.globalCompositeOperation='destination-over'
+  ctx.globalAlpha=glow.reflection
   for(const a of lamps) {
-    for(let i=0;i<8;i++) rect(i%2?'#ffcd79a1':'#df7a3988',a-4+Math.sin(t*2+i)*3*sea.energy,y+17+drop+i*3,rand(2,10))
+    for(let i=0;i<8;i++) {
+      const dx=Math.sin(t*2+i)*3*glow.ripple+i*.6*glow.drift
+      rect(i%2?'#ffcd79a1':'#df7a3988',a-4+dx,y+17+drop+i*3,rand(2,10))
+    }
   }
   ctx.restore()
-  for(const a of lamps) lamp(p,a,y-18,t)
-  if(shelter===5) lamp(p,tip,base-23,t)
+  for(const a of lamps) lamp(p,a,y-18,t,glow.lamp)
+  if(shelter===5) lamp(p,tip,base-23,t,glow.lamp)
   if(house===5) p.glow(x,y-55,19,'#ff983e98')
 }

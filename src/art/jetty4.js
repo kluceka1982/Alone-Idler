@@ -1,5 +1,6 @@
 import { clearBehind, detailSurface, quarterGrid, random } from './pixels.js'
 import { drift4 } from './winter.js'
+import { hasPierRope } from './anchors.js'
 
 const ink='#0b1321',rust='#77432e',oak='#a56438',brass='#e5a152'
 const pale='#ffdc91',iron='#353442'
@@ -201,8 +202,9 @@ function planks(p,{end,waterline}) {
   for(let x=end+4;x<-25;x+=5) drift4(p.snow,x,81,5,1.5)
 }
 
-export function moorings4(p,{end}) {
-  for(let x=end+28;x+28<-34;x+=28) rope(p,x+3,77,28,4)
+export function moorings4(p,layout) {
+  const {end}=layout
+  for(let x=end;x<-34;x+=28) if(hasPierRope(layout,x)) rope(p,x+3,77,28,4)
   for(let x=end;x<-34;x+=28) mooring(p,x,73,101)
 }
 
@@ -238,6 +240,9 @@ function pierGear(p,{lampPost:x,coilX}) {
 // Reuse the solid shapes for the wall behind the lamp and the wet planks
 // beneath the traps. The lamp's halo must remain transparent.
 export function paintPierGear(p,layout,scale,paint) {
+  // On a short pier stow the coil one span further in when the steps open.
+  if(layout.landingSteps && Math.abs(layout.coilX-(layout.end+69))<18)
+    layout={...layout,coilX:layout.end+98}
   const mask=detailSurface(layout.lampPost-20,40,-layout.lampPost,48,scale)
   mask.ctx.translate(-mask.x*scale,-mask.y*scale)
   const brush=scale===4?quarterGrid(mask):mask

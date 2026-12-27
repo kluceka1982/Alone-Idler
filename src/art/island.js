@@ -4,8 +4,9 @@ import { detailSurface, quarterGrid, random, surface, weatherGrid } from './pixe
 import { paintPierGear, winch4 } from './jetty4.js'
 import { tower, gallery, galleryRail, cottage, lantern, houseShade } from './buildings.js'
 import { tower4, gallery4, galleryRail4, cottage4 } from './buildings4.js'
-import { LAMP_Y, pierLamp, pierLedge, stairLamp, stairway } from './anchors.js'
+import { hasPierRope, LAMP_Y, pierLamp, pierLedge, stairLamp, stairway } from './anchors.js'
 import { wrap } from './wind.js'
+import { shadowAt } from './lighting.js'
 import { paintOverSnow, winterDepth, winterPlane, snowCap, snowyRoof, snowyGallery, snowyJetty } from './winter.js'
 import { inletBank, mooringMask, railMask, stairMasks, terrain4 } from './terrain4.js'
 
@@ -252,14 +253,13 @@ function jetty(p,layout,pier) {
   p.moorings.paint(p,pier && lantern)
 }
 
-function moorings({rect},{end}) {
-  for(let x=end;x<-34;x+=28) {
+function moorings({rect},layout) {
+  for(let x=layout.end;x<-34;x+=28) {
     rect(ink,x,73,5,28)
     rect('#865138',x+1,74,2,22)
     rect('#dea465',x,73,5,2)
     for(const y of [76,78]) rect('#302430',x,y,5)
-    // Keep the boarding gap at the end of the pier open.
-    if(x!==end && x+28<-34) for(let j=0;j<28;j++) {
+    if(hasPierRope(layout,x)) for(let j=0;j<28;j++) {
       const top=77+Math.round(4*Math.sin(j*Math.PI/28))
       rect('#352a29',x+j,top,1,2)
       rect('#d19455',x+j,top)
@@ -498,8 +498,8 @@ export function islandShadows(base,shore,layout,scale=1) {
   const mask=surface(layout.width*scale,layout.height*scale)
   const shadow=scale===4?quarterGrid(mask):mask
   let lastMinute
-  return ({hour,sky,clouds,fog,driftTime},force=false) => {
-    const minute=Math.floor(hour*60)
+  return ({date,hour,sky,clouds,fog,driftTime},force=false) => {
+    const minute=date.day*1440+Math.floor(hour*60)
     if(!force && minute===lastMinute) return false
     lastMinute=minute
     const ctx=shore.ctx
@@ -512,8 +512,8 @@ export function islandShadows(base,shore,layout,scale=1) {
     shore.rect('#263950',0,0,layout.width,layout.height)
     // Narrow pools of sunlight travel with the middle cloud bank.
     const gaps=Math.max(0,1-Math.abs(clouds-0.46)*3)
-    if(gaps && sky.daylight) {
-      ctx.globalAlpha=gaps*sky.daylight*(1-fog)*0.18
+    if(gaps && sky.sunAlpha) {
+      ctx.globalAlpha=gaps*sky.sunAlpha*(1-fog)*0.18
       for(let x=wrap(driftTime*1.65,177)-177-(layout.cropLeft??0);x<layout.width+80;x+=177) {
         shore.glow(x,layout.originY+19,74,'#ffecacff')
         shore.glow(x+42,layout.originY+37,29,'#ffe5a0cc')
@@ -523,14 +523,15 @@ export function islandShadows(base,shore,layout,scale=1) {
     if(!sky.shadowAlpha) return true
     mask.ctx.clearRect(0,0,mask.canvas.width,mask.canvas.height)
     function cast(x,y,w,h) {
-      const dx=Math.round(h*sky.shadowX*scale)/scale, dy=Math.round(h*sky.shadowY*scale)/scale
+      const dx=Math.round(h*shadowAt(sky,x)*scale)/scale, dy=Math.round(h*sky.shadowY*scale)/scale
       x+=layout.originX
       y+=layout.originY
       shadow.poly('#121d36',x-w,y,x+w,y,x+dx+w*0.6,y+dy,x+dx-w*0.6,y+dy)
     }
     for(const [x,y,h] of pines) cast(x,y,7,h)
     cast(0,17,28,150)
-    cast(-84,18,53,64)
+    const width=layout.compact?.78:1
+    cast(-84*width,18,53*width,64)
     ctx.save()
     ctx.globalCompositeOperation='source-atop'
     ctx.globalAlpha=sky.shadowAlpha

@@ -1,3 +1,5 @@
+import { drawHammer } from './outings.js'
+
 const ink='#0e1420', wool='#252738', leather='#572c25'
 const amber='#d47b1f', gold='#ffbd47', sun='#ffe697'
 
@@ -42,7 +44,8 @@ function profile({ctx,poly,rect,line,oval},x,y,size=1,tilt=0) {
   ctx.restore()
 }
 
-function sleeve({line,oval},sx,sy,ex,ey,hx,hy) {
+function sleeve(p,sx,sy,ex,ey,hx,hy,pose) {
+  const {line,oval}=p
   for(const [color,r] of [[ink,2.5],[leather,2],[amber,1.5]]) {
     line(color,sx-r,sy-r,ex-r,ey-r,2*r)
     line(color,ex-r,ey-r,hx-r,hy-r,2*r)
@@ -52,6 +55,7 @@ function sleeve({line,oval},sx,sy,ex,ey,hx,hy) {
   line('#ffdd77',ex,ey-1.5,hx,hy-1.5,.5)
   line('#873f23',ex+1,ey-1,ex-.5,ey+1,.75)
   line(ink,hx+1,hy-2,hx+1.5,hy+1,.75)
+  if(pose.action==='inspect') drawHammer(p,pose)
   oval('#783e2d',hx,hy,1.5,1.75)
   oval('#e3a167',hx-.25,hy-.5,1.25,1)
   line('#ffe3a0',hx-1,hy-1.25,hx+.25,hy-1.5,.5)
@@ -151,7 +155,7 @@ export function keeper4(p,pose) {
     line('#ffd880',hx-2,hy+1,hx-2,hy+3,.75)
   }
   const elbow=pose.action==='shower'?-9:pose.gallery?-6:-2.75-reach
-  sleeve(p,1,head+5,standing?-5:elbow,standing?(head+hy)/2+6:pose.gallery?-14:-9.75,hx,hy)
+  sleeve(p,1,head+5,standing?-5:elbow,standing?(head+hy)/2+6:pose.gallery?-14:-9.75,hx,hy,pose)
   if(atFire) {
     const shift=2*(pose.stretch??0)
     line('#ffaf47',-13-shift,-2-shift,-10-shift,-2-shift,.75)
@@ -160,7 +164,7 @@ export function keeper4(p,pose) {
   }
 }
 
-export function tackle4({rect,oval,line,poly},{tipX,tipY,midX,midY,floatX:x,floatY:y,grip,cast,reel,time,wind}) {
+export function tackle4({rect,oval,line,poly},{tipX,tipY,midX,midY,floatX:x,floatY:y,bow,sag,grip,cast,reel,time}) {
   line(ink,-6,grip+3,midX,midY,1.5)
   line('#c58b4b',-6,grip+3,midX,midY,.75)
   line(ink,midX,midY,tipX,tipY,1)
@@ -169,7 +173,6 @@ export function tackle4({rect,oval,line,poly},{tipX,tipY,midX,midY,floatX:x,floa
   oval(gold,-10,grip+2,1.25)
   oval(leather,-10,grip+2,.75)
   for(const [a,b] of [[midX,midY],[tipX,tipY]]) oval(sun,a,b,.5)
-  const sag=Math.round((tipY+y)/2),bow=Math.round((tipX+x)/2+wind*3)
   line('#fff0bcc4',tipX,tipY,bow,sag,.5)
   line('#fff0bcc4',bow,sag,x,y,.5)
   if(cast===1 && reel===0) {

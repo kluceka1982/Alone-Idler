@@ -1,13 +1,116 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createSceneFrame, viewport } from '../src/sceneFrame.js'
-import { surfaceLight } from '../src/art/lighting.js'
-import { beamAxis, projectBeacon, waveScale } from '../src/art/perspective.js'
-import { animate } from '../src/art/motion.js'
+import { distantBeam, shadowAt, surfaceLight, windowSlant } from '../src/art/lighting.js'
+import { beaconExposure, beamAxis, projectBeacon, waveScale } from '../src/art/perspective.js'
+import { animate, pierPiles, signalReflection } from '../src/art/motion.js'
+import { coastalLight, coastalSky } from '../src/art/panorama.js'
+import { skyView } from '../src/art/weather.js'
+import { drawFixtures } from '../src/art/construction.js'
+import { bedroomWindowLight } from '../src/art/studyLight.js'
+import { waterLight } from '../src/art/sea.js'
 import { MAX_LEVEL } from '../src/game/rules.js'
 
 const view=viewport(1440,900)
 const scene=(elapsed,motion=true)=>createSceneFrame().step(500,view,{elapsed,motion,light:100,levels:{lens:2}})
+
+test('summer exposure follows the painted sky without changing the clock or lamp',()=>{
+  const raw=scene(10651000),before=structuredClone(raw)
+  const f=skyView(raw,view)
+  assert.ok(f.sky.daylight<raw.sky.daylight && f.light.exposure>raw.light.exposure)
+  assert.equal(f.light.exposure,beaconExposure(f.sky,1-f.sky.direct))
+  assert.equal(f.light.power,raw.light.power)
+  assert.deepEqual(raw,before)
+})
+
+test('each afternoon shadow falls away from the visible western disc',()=>{
+  for(const world of [view,viewport(390,844)]) {
+    for(const elapsed of [2670000,2730000,7000000,21400000]) {
+      const raw=createSceneFrame().step(0,world,{elapsed,motion:true,light:0,levels:{lens:2}})
+      const f=coastalLight(skyView(raw,world),world)
+      const disc=coastalSky(f).sky
+      assert.ok(disc.sunAlpha>0)
+      for(const x of [0,41,world.layout.compact?-66:-84,world.layout.end]) {
+        assert.equal(Math.sign(shadowAt(f.sky,x)),Math.sign(f.x+x-world.w*disc.sunX))
+      }
+    }
+  }
+})
+
+test('path lamps stay on beyond the winter night watch and fade at dawn',()=>{
+  function lamps(elapsed) {
+    const f=skyView(scene(elapsed),view),marks=[]
+    const ctx={save(){},restore(){},translate(){}}
+    drawFixtures({ctx,rect(){},oval(){},line(){},glow(){marks.push(ctx.globalAlpha)}},
+      {built:{lamps:0},jobs:{}},view.layout,f)
+    return marks[0]??0
+  }
+  assert.equal(scene(23610000).date.night,false)
+  assert.equal(lamps(23610000),1)
+  assert.equal(lamps(23609999),lamps(23610000))
+  assert.ok(lamps(23760000)>0 && lamps(23760000)<1)
+  assert.equal(lamps(23850000),0)
+})
+
+test('moonlit boards keep their direction through midnight and a flash survives heavy rain',()=>{
+  const slope=t=>{
+    const f=skyView(scene(t),view)
+    const levels=surfaceLight(f)
+    assert.ok(levels.moon>0)
+    return windowSlant(f.sky,levels)
+  }
+  assert.ok(Math.abs(slope(3149999)-slope(3150000))<.01)
+  const f=skyView(scene(3746840),view)
+  assert.equal(f.rain,1)
+  const ctx={},rays=[]
+  const p={ctx,gradient(){},glow(){},poly(){rays.push(ctx.globalAlpha)}}
+  bedroomWindowLight(p,{bed:80,floor:120,pane:{x:10,width:60,cols:3}},f,surfaceLight(f))
+  assert.equal(rays.length,3)
+  assert.ok(rays.every(alpha=>alpha>.95))
+})
+
+test('the distant beam shares the main lamp power, exposure and lens spread',()=>{
+  const beam=(light,lens,exposure)=>distantBeam({...projectBeacon(2,view.w,light,lens),exposure},view.w)
+  const off=beam(0,5,1),bright=beam(100,5,1)
+  assert.equal(off.alpha,0)
+  assert.equal(off.halo,0)
+  assert.ok(bright.alpha>beam(50,5,1).alpha)
+  assert.ok(bright.radius>beam(100,0,1).radius)
+  assert.ok(bright.halo>beam(100,5,.5).halo)
+})
+
+test('both rows of reflected timber reach the actual tide line at either density',()=>{
+  const {end,waterline,originY}=view.layout
+  for(const scale of [1,4]) for(const drop of [0,6]) {
+    const base=scene(270000)
+    const frame={...base,date:{...base.date,drop}}
+    const timber=[],rows=[]
+    const shore={width:view.layout.width*scale}
+    const ctx={clearRect(){},save(){},restore(){},scale(){},drawImage(src,x,y){if(src===shore)rows.push(y)}}
+    const p={ctx,rect(c,x,y,w,h){if(c==='#161e2e') timber.push([x,y+h])},line(){},glow(){},oval(){},poly(){}}
+    if(scale===4) p.fine=p
+    pierPiles(p,view.layout,drop)
+    for(const x of [end+18,end+28]) assert.ok(timber.some(([a,y])=>a===x && y===waterline+drop))
+    animate(p,{...view,x:base.x,y:base.y,waves:{swells:[],ripples:[]}},shore,frame)
+    assert.equal(rows[0],(originY+waterline+drop)*scale-1)
+  }
+})
+
+test('harbour and signal trails follow daylight, fog, swell, wind and tide',()=>{
+  const night=scene(270000),day=scene(935000)
+  assert.ok(waterLight(night).reflection>waterLight(day).reflection)
+  assert.ok(waterLight(night).reflection>waterLight({...night,fog:1}).reflection)
+  function trail(drop,crosswind,stillness=0) {
+    const points=[]
+    signalReflection({ctx:{},rect:(_,x,y)=>points.push([x,y])},view,{x:40},
+      {...night,wind:1,crosswind,stillness,date:{drop}})
+    return points
+  }
+  const left=trail(0,-1),right=trail(0,1),low=trail(6,1)
+  assert.ok(left.at(-1)[0]<right.at(-1)[0])
+  assert.ok(right[0][1]<low[0][1])
+  assert.notDeepEqual(right,trail(0,1,1))
+})
 
 test('the landing reflects below its own tide line with the same ripples as the jetty',()=>{
   const frame=scene(270000)

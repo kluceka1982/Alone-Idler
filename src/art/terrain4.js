@@ -11,7 +11,7 @@ const ochre=['#b5a16b','#837949','#696a3f','#545c35']
 
 // The two windward faces carry lighter edges. The joints follow the same
 // fault down through the lower ledges, breaking into smaller plates.
-function bluff(p,start,end,edge,bottom,seed) {
+export function bluff(p,start,end,edge,bottom,seed) {
   const {rect,poly,line}=p
   const rand=random(seed)
   const chips=random(seed+47)
@@ -308,7 +308,7 @@ function woodlot(p,{x,y}) {
   for(let i=0;i<15;i++) rect('#e8b767',a+rand(-8,7),y+rand(0,8)/4,.75,.5)
 }
 
-function pine(height,seed,distant,winter) {
+export function pine(height,seed,distant,winter) {
   const rand=random(seed)
   const w=distant?48:92
   const p=quarterGrid(surface(w*4,(height+10)*4))
@@ -516,7 +516,7 @@ export function terrain4(layout,pier,season,pines) {
     for(const paint of coats) paint(cover,rime)
     return true
   }
-  const bounds={originX:-land.x,originY:-land.y,cropLeft:layout.originX+land.x,
+  const bounds={originX:-land.x,originY:-land.y,cropLeft:layout.originX+land.x,compact:layout.compact,
     width:land.canvas.width/4,height:land.canvas.height/4}
   return {land,front,bounds,settle,trees:{pixels:forest.pixels,sway:wind=>forest.sway(wind,cover)}}
 }

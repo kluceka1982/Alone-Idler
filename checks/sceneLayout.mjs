@@ -7,6 +7,7 @@ import { afterMist } from './yearsFixture.mjs'
 import { projects } from '../src/game/construction.js'
 import { pieces } from '../src/game/recipes.js'
 import { HOUR } from '../src/game/supplies.js'
+import { newGame } from '../src/game/state.js'
 
 function furnished() {
   const s=afterMist()
@@ -14,6 +15,7 @@ function furnished() {
     motion:false,task:null,progress:0,manualLeisure:null,autoSleep:false,light:90,savedAt:0})
   s.journal.inside=false
   s.journal.wood=0
+  s.journal.light=6000
   s.levels={pier:5,lens:5,axe:5}
   for(const key of Object.keys(projects)) s.built[key]??=8*HOUR
   for(const [i,key] of pieces.entries()) s.workshop.pieces[key]={shown:true,at:(90+i*3)*HOUR}
@@ -29,14 +31,88 @@ async function targets(page,ids) {
     const hit=(u,v)=>button.contains(document.elementFromPoint(x+u*width,y+v*height))
     let count=0
     for(let i=0;i<20;i++) for(let j=0;j<20;j++) if(hit((i+.5)/20,(j+.5)/20)) count++
+    if(id==='to-cliffs') {
+      const frame=document.getElementById('view').getBoundingClientRect()
+      // Allow subpixel rounding of the 32px target and its 2px focus ring.
+      if(width<32-.05 || x+width+2>frame.right+.05) throw Error('Clipped cliff target at '+innerWidth)
+    }
     return {id,count,center:hit(.5,.5)}
   }),ids)
   for(const {id,count,center} of samples) {
     assert.ok(center,page.viewportSize().width+' '+id+' center covered')
-    if(['to-cliffs','ofen','platte','bench','katzenkorb'].includes(id))
-      assert.ok(count>=360,id+' only '+count+'/400')
+    assert.ok(count>=380,id+' only '+count+'/400')
   }
   return samples
+}
+
+// Exercise the real focus-visible styles, including the translated titles of
+// discoveries. Only the most recently targeted button may describe the tip.
+async function checkTooltips(page) {
+  await page.keyboard.press('Shift')
+  await page.evaluate(()=>{
+    const tip=document.getElementById('scene-tip')
+    const view=document.getElementById('view').getBoundingClientRect()
+    const top=Math.max(view.top,document.querySelector('header').getBoundingClientRect().bottom)
+    const bottom=Math.min(view.bottom,document.getElementById('world').getBoundingClientRect().bottom)
+    for(const button of document.querySelectorAll('#view [data-tooltip]')) {
+      if(button.closest('[inert]') || !button.getClientRects().length || getComputedStyle(button).pointerEvents==='none') continue
+      button.focus({preventScroll:true})
+      const box=tip.getBoundingClientRect()
+      if(!box.width || box.left<view.left || box.right>view.right || box.top<top || box.bottom>bottom ||
+          tip.scrollWidth>tip.clientWidth || tip.textContent!==button.dataset.tooltip || button.title ||
+          document.querySelectorAll('[aria-describedby="scene-tip"]').length!==1)
+        throw Error('Bad tooltip for '+button.dataset.tooltip+' at '+innerWidth+'px')
+    }
+    document.getElementById('scene').focus({preventScroll:true})
+  })
+}
+
+async function checkNotifications(browser,url,scale) {
+  const page=await browser.newPage({locale:'de-DE',viewport:{width:480,height:320},isMobile:true,hasTouch:true})
+  const away=Object.assign(furnished(),{task:'wood',autoSleep:true,oil:14,light:98,buoys:8*HOUR,
+    provisions:8*HOUR,alternateWork:true,wood:136000,fish:67000,coins:242000,gameVersion:'0.0.1'})
+  await page.addInitScript(enterGameOnLoad)
+  await page.addInitScript(({away,fresh,now,scale})=>{
+    const returning=location.hash!=='#fresh'
+    Date.now=()=>returning?now:0
+    localStorage.setItem('licht-ueber-der-see:v1',JSON.stringify(returning?away:fresh))
+    history.replaceState({artPreview:scale,resumeWatch:true},'')
+  },{away,fresh:{...newGame(0),motion:false},now:9*HOUR,scale})
+  page.setDefaultTimeout(10000)
+  await page.goto(url)
+  await page.waitForSelector('#update-later')
+  assert.ok(await page.isHidden('#toast'))
+  await page.tap('#update-later')
+  await page.tap('#plus')
+  await page.locator('#scene').press('ArrowUp')
+  await page.tap('#to-lantern')
+  await page.waitForFunction(()=>document.querySelector('#tower-stairs').style.width)
+  await page.tap('#toast summary')
+  await page.waitForSelector('#toast details[open]')
+  await page.locator('#toast').evaluate(toast=>{
+    const box=toast.getBoundingClientRect()
+    const top=Math.max(...[...document.querySelectorAll('header,#lantern-windows span')].map(el=>el.getBoundingClientRect().bottom))
+    if(box.top<top || box.bottom>document.querySelector('#tower-tools').getBoundingClientRect().top)
+      throw Error('Report covers lantern controls')
+    if(toast.scrollHeight<=toast.clientHeight || toast.scrollWidth>toast.clientWidth) throw Error('Expected a vertical report')
+    toast.scrollTop=toast.scrollHeight
+    const summary=toast.querySelector('summary')
+    const {x,y,width,height}=summary.getBoundingClientRect()
+    if(!summary.contains(document.elementFromPoint(x+width/2,y+height/2))) throw Error('Cannot collapse report')
+  })
+  await page.tap('#toast summary')
+  await page.tap('#journal')
+  assert.ok(await page.isHidden('#toast'))
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('#toast summary')
+  await page.setViewportSize({width:320,height:568})
+  await page.goto(url+'?test=notice#fresh')
+  await page.tap('#upgrades')
+  await page.tap('[data-key=axe]')
+  await page.waitForSelector('#toast')
+  const cards=await page.locator('#cards').boundingBox(), toast=await page.locator('#toast').boundingBox()
+  assert.ok(cards.y+cards.height<=toast.y && toast.y+toast.height<=(await page.locator('#panel').boundingBox()).y)
+  await page.close()
 }
 
 const server=await createServer({server:{host:'127.0.0.1',port:0,watch:null,hmr:false}})
@@ -44,6 +120,7 @@ await server.listen()
 let browser
 try {
   browser=await chromium.launch({channel:'chrome'})
+  for(const scale of [1,4]) await checkNotifications(browser,server.resolvedUrls.local[0],scale)
   for(const [width,height] of [[480,320],[360,480],[412,480],[568,320],[320,568],[844,390],[390,844],[1280,800]]) {
     const mobile=width<1000
     const page=await browser.newPage({locale:'de-DE',viewport:{width,height},isMobile:mobile,hasTouch:mobile})
@@ -69,6 +146,7 @@ try {
       await page.evaluate(()=>document.fonts.ready)
       await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))))
       samples.push(...await targets(page,ids))
+      if(width===320 || width===480) await checkTooltips(page)
       if(process.env.PREVIEW_DIR) {
         // The four wall drawings are decoded asynchronously after changing pages.
         if(room==='chartroom') await page.waitForTimeout(350)
@@ -77,7 +155,57 @@ try {
     }
     await page.goto(server.resolvedUrls.local[0])
     await page.waitForSelector('#to-cliffs')
-    await check('coast',['to-cliffs','waldweg','kiefern','door','haustuer','laube','steg','to-bay'])
+    await check('coast',['to-cliffs','waldweg','kiefern','door','haustuer','laube','steg','to-bay','galerie','to-lantern','bank','garten'])
+    if(width===480 || width===320) {
+      for(const scale of [1,4]) {
+        await page.selectOption('#art-preview',String(scale),{force:true})
+        await page.waitForFunction(scale=>{
+          const scene=document.getElementById('scene')
+          const unit=Math.min(scene.clientWidth/276,scene.clientHeight/284)
+          return scene.width===Math.ceil(scene.clientWidth/unit)*scale
+        },scale)
+        await press('plus')
+        await targets(page,['galerie','to-lantern'])
+        await page.keyboard.press('Shift')
+        await page.focus('#galerie')
+        await page.hover('#to-lantern')
+        assert.equal(await page.textContent('#scene-tip'),'Laternenkammer')
+        assert.equal(await page.locator('[aria-describedby="scene-tip"]').count(),1)
+        await page.mouse.move(0,0)
+        assert.equal(await page.textContent('#scene-tip'),'Turmgalerie')
+        await press('galerie')
+        await page.waitForSelector('#cards')
+        await page.keyboard.press('Escape')
+        await press('to-lantern')
+        await page.waitForFunction(()=>document.getElementById('tower-stairs').style.width)
+        await check('lantern',['tower-stairs','from-lantern','laterne','tower-bench','observation-book'])
+        await press('tower-stairs')
+        await page.waitForSelector('#plus')
+        for(const zoom of [125,150]) {
+          await press('plus')
+          await checkTooltips(page)
+          await page.evaluate(()=>{
+            const scene=document.getElementById('scene')
+            for(const direction of ['Left','Right']) for(const vertical of ['Up','Down']) {
+              for(const key of [direction,vertical]) for(let i=0;i<10;i++)
+                scene.dispatchEvent(new KeyboardEvent('keydown',{key:'Arrow'+key}))
+              const frame=document.getElementById('view').getBoundingClientRect()
+              for(const el of document.querySelectorAll('#world button')) {
+                if(!el.getClientRects().length || getComputedStyle(el).pointerEvents==='none') continue
+                const r=el.getBoundingClientRect()
+                const hit=(u,v)=>el.contains(document.elementFromPoint(r.x+r.width*u,r.y+r.height*v))
+                if(r.x<frame.left || r.right>frame.right || r.y<frame.top || r.bottom>frame.bottom ||
+                    r.width<23.95 || r.height<23.95 || !hit(.5,.5) || !hit(.05,.05) ||
+                    !hit(.95,.05) || !hit(.05,.95) || !hit(.95,.95))
+                  throw Error('Obstructed '+(el.id || el.dataset.discovery)+' '+direction+' '+vertical)
+              }
+            }
+          })
+          await checkTooltips(page)
+        }
+        await press('zoom')
+      }
+    }
     if(width===480 || width===320 || !mobile) {
       await menu('laube','covered')
       await menu('waldweg','walk')
@@ -114,6 +242,37 @@ try {
     await press('to-bedroom')
     await page.waitForFunction(()=>document.getElementById('katzenkorb').style.left)
     await check('bedroom',['katzenkorb','schaukelstuhl','wool','lichtkreis','sessel','sleep','decorate','to-study'])
+    for(const scale of [1,4]) {
+      await page.selectOption('#art-preview',String(scale),{force:true})
+      for(const menu of ['tasks','upgrades']) {
+        await press('decorate')
+        await page.locator('#decor').evaluate(panel=>{
+          const box=panel.getBoundingClientRect()
+          const rect=selector=>document.querySelector(selector).getBoundingClientRect()
+          if(box.top<Math.max(rect('header').bottom,rect('#view').top)-1 || box.bottom>rect('#bed-tools').top)
+            throw Error('Clipped furnishing menu at '+innerWidth)
+          for(const [scroll,button] of [[0,panel.querySelector('button')],[panel.scrollHeight,panel.querySelector('#bed-bench')]]) {
+            panel.scrollTop=scroll
+            const {x,y,width,height}=button.getBoundingClientRect()
+            if(!button.contains(document.elementFromPoint(x+width/2,y+height/2))) throw Error('Covered '+button.textContent)
+          }
+          panel.scrollTop=0
+        })
+        await press(menu)
+        assert.ok(await page.isVisible('#cards') && await page.isHidden('#decor'))
+        assert.equal(await page.getAttribute('#decorate','aria-expanded'),'false')
+        if(menu==='upgrades') {
+          await page.click('#cards [data-section=projects]')
+          const clipped=await page.locator('#cards[data-layout=projects]').evaluate(panel=>
+            [...panel.querySelectorAll('.card')]
+              .filter(card=>card.scrollWidth>card.clientWidth+1).map(card=>card.dataset.key))
+          assert.deepEqual(clipped,[],width+'px at '+scale+'×')
+          await page.locator('#decorate').press('Enter')
+          assert.ok(await page.isHidden('#cards') && await page.isVisible('#decor'))
+        }
+        await page.keyboard.press('Escape')
+      }
+    }
     if(width===320) {
       await page.setViewportSize({width:568,height:320})
       await check('rotated',['katzenkorb','schaukelstuhl','to-study'])
@@ -121,10 +280,32 @@ try {
     }
     await press('to-study')
     await press('exit')
+    if(width===320) {
+      // Drag until just the end of the arrow is visible above the hammock.
+      await press('plus')
+      await page.mouse.move(208,136)
+      await page.mouse.down()
+      await page.mouse.move(194,136)
+      await page.mouse.up()
+      await targets(page,['to-cliffs','kiefern'])
+      await press('zoom')
+    }
     await press('plus')
     await page.locator('#scene').press('ArrowRight')
     await page.locator('#scene').press('ArrowUp')
     await targets(page,['to-cliffs','waldweg','kiefern','laube'])
+    if(width===320 || width===390) {
+      await press('plus')
+      await page.locator('#scene').press('ArrowRight')
+      await targets(page,['to-cliffs','waldweg','kiefern'])
+      await press('to-cliffs')
+      await page.waitForSelector('#from-cliffs')
+      await press('from-cliffs')
+      // With the camera centred at 125%, the sign starts outside the viewport.
+      await press('plus')
+      await page.locator('#to-cliffs').focus()
+      await targets(page,['to-cliffs','kiefern'])
+    }
     await press('zoom')
     await targets(page,['to-cliffs','to-bay'])
     assert.deepEqual(errors,[])

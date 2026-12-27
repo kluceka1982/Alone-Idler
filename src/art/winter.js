@@ -1,5 +1,5 @@
 import { clearBehind, quarterGrid, random, surface } from './pixels.js'
-import { chimney, door, LAMP_Y } from './anchors.js'
+import { chimney, door, hasPierRope, LAMP_Y } from './anchors.js'
 
 export function winterDepth({snowCover,frost,sky}) {
   const light=0.66+0.34*sky.daylight
@@ -157,7 +157,8 @@ export function snowyGallery(p) {
   }
 }
 
-export function snowyJetty(p,{end},moorings) {
+export function snowyJetty(p,layout,moorings) {
+  const {end}=layout
   const rand=random(410)
   for(let x=end+4;x<-25;x+=5) {
     p.rect('#a4bfd4',x,81,5,rand(1,3))
@@ -166,7 +167,7 @@ export function snowyJetty(p,{end},moorings) {
   }
   for(let x=end;x<-34;x+=28) {
     snowCap(moorings,x-1,73,7)
-    if(x+28<-34) for(let j=5;j<28;j++) {
+    if(hasPierRope(layout,x)) for(let j=5;j<28;j++) {
       if(rand(0,4)) moorings.rect('#dfedf7',x+j,76+4*Math.sin(j*Math.PI/28))
     }
   }

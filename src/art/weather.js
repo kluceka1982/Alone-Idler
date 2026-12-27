@@ -8,6 +8,8 @@ import { createWonderSky } from './wonders.js'
 import { summerCoast } from './seasons.js'
 import { seasonStrength } from '../seasons.js'
 import { wrap } from './wind.js'
+import { discPositions } from './anchors.js'
+import { beaconExposure } from './perspective.js'
 
 const cloudBanks = [
   { altitude:0.72, depth:0.42, speed:0.75, seed:640,
@@ -258,15 +260,17 @@ export function coastalWeather(elapsed,motion,lightning=true,date=calendar(elaps
 
 export function sunlight(hour, extension=0) {
   const progress = Math.max(0,Math.min(1,(hour-5+extension)/(14+2*extension)))
-  const elevation = progress > 0 && progress < 1 ? Math.sin(progress*Math.PI) : 0
+  const light=daylightAt(hour,extension)
+  const peak=extension<0?.59:extension>0?1:.84
+  const elevation = progress > 0 && progress < 1 ? peak*Math.sin(progress*Math.PI) : 0
   const dawn = Math.exp(-0.5*((hour-6+extension)/1.5)**2)
   const dusk = Math.exp(-0.5*((hour-19.5-extension)/1.7)**2)
   return {
-    sunX: 0.1+0.8*progress, elevation, ...daylightAt(hour, extension),
+    sunX: 0.1+0.8*progress, elevation, ...light,
     mist: 0.12 + 0.8*dawn + 0.49*dusk,
     shadowX: 0.84 * Math.cos(progress*Math.PI),
     shadowY: 0.11 + 0.27*(1-elevation),
-    shadowAlpha: Math.min(0.5,elevation*1.8),
+    shadowAlpha: Math.min(0.5,elevation*1.8)*light.sunAlpha,
   }
 }
 
@@ -285,10 +289,28 @@ export function dawnView(frame) {
   const morning=fade(hours-4.75)
   const daylight=sky.daylight*(.52+.48*morning)
   const sunAlpha=sky.sunAlpha*(.25+.75*morning)
-  return {...frame,sky:{...sky,daylight,sunAlpha,
+  const moonAlpha=Math.max(sky.moonAlpha,.74*(1-daylight))
+  return {...frame,sky:{...sky,daylight,sunAlpha,moonAlpha,
     stars:(1-daylight)*sky.starClarity,
-    settingMoon:Math.max(sky.moonAlpha,.74*(1-daylight)),
+    moonlight:moonlightAt(frame.date.phase,moonAlpha),
     shadowAlpha:sky.shadowAlpha*(.25+.75*morning)}}
+}
+
+// Carry the rim just behind the posts at the two changes of bearing.
+export function paneSun(hour,extension=0) {
+  const first=5-extension,last=19+extension
+  const u=hour<9?(hour-first)/(9-first):hour<15?(hour-9)/6:(hour-15)/(last-15)
+  const edge=Math.min(Math.abs(hour-9),Math.abs(hour-15))
+  return u+(u>.5?1:-1)*.09*fade(1-edge/.25)
+}
+
+// Project only when painting. Weather and the island clock have no viewport.
+export function skyView(frame,world) {
+  const view=dawnView(frame)
+  const sky={...view.sky,...discPositions(world,view.hour,view.sky.elevation)}
+  sky.moonSlant=1-2*sky.moonX/world.w
+  const light={...view.light,exposure:beaconExposure(sky,1-sky.direct)}
+  return {...view,sky,light}
 }
 
 export function drift(time, speed, width, offset=0) {

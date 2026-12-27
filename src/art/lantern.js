@@ -206,9 +206,9 @@ function structure(c,view,f,s,lamp) {
     }
   }
   // A low sun casts narrow strips of colour through the prisms.
-  if(s.levels.lens && sky.elevation<.32 && sky.daylight) {
+  if(s.levels.lens && sky.elevation<.32 && sky.sunAlpha) {
     c.save()
-    c.globalAlpha=sky.direct*sky.daylight*.57
+    c.globalAlpha=sky.direct*sky.sunAlpha*.57*(1-sky.elevation/.32)
     const dx=sky.shadowX*135
     for(const [i,col] of ['#ff6c7f','#ffac67','#fadd7e','#82dad4'].entries())
       path(col,2.4,lamp+dx*.2,57+i*2,lamp+dx,95+i*2)

@@ -13,6 +13,7 @@ import { books, readingState } from './game/reading.js'
 import { createReader } from './reader.js'
 import { addRibbons, setRibbon, timeline } from './notebook.js'
 import { archiveMatcher, entryWeather } from './archive.js'
+import { weatherSummary } from './game/weather.js'
 import { bayNotes } from './game/bay.js'
 import { lanternEntries, sightings, observeWindow, pinWindow, enterNote, lanternOpen } from './game/lantern.js'
 import { horizonPage } from './horizon.js'
@@ -171,7 +172,7 @@ function article(key,at,archive,trace,folded=false) {
   const [title,text,kind,place,item]=entries[key]
   const seen=trace??at
   const firstSighting=kind==='Naturwunder'?'Erste Sichtung · ':''
-  const detail=archive?(folded?'':kind+' · '+place+' · ')+entryWeather(key,seen).join(' · ')+'<br>'+firstSighting+conditions(seen)+'<br>':''
+  const detail=archive?(folded?'':kind+' · '+place+' · ')+weatherSummary(entryWeather(key,seen))+'<br>'+firstSighting+conditions(seen)+'<br>':''
   const date=trace===undefined?stamp(at):'Spur · '+stamp(trace)+'<br>Nachgeholt · '+stamp(at)
   let image=archive?sightSketch(key)||drawing(key)||albumDrawing(key):''
   if(archive && kind==='Karten') image=sketch(key)
@@ -424,7 +425,7 @@ export function createJournal(state,{view,save,bell,fogSignal,openFeeding,relax,
     const kinds=['Karten','Skizzen','Fundstücke','Muscheln','Pflanzen','Briefe','Träume','Sternbilder','Schiffe','Katze']
     if(filters.includeBooks) kinds.push('Fische','Naturwunder','Bienen','Horizontbeobachtungen')
     const locations=[...new Set(Object.values(entries).map(e=>e[3]).filter(Boolean))].sort()
-    const conditions=[...seasons,...tides,...moons,'Regen','Trocken','Nebel','Schneefall','Frost']
+    const conditions=[...seasons,...tides,...moons,'Regen','Trocken','Nebel','Schneefall','Frost','Sturm','Gewitter','Schneesturm']
     if(!kinds.includes(filters.category)) filters.category=''
     if(!locations.includes(filters.place)) filters.place=''
     if(!conditions.includes(filters.condition)) filters.condition=''
@@ -641,7 +642,7 @@ export function createJournal(state,{view,save,bell,fogSignal,openFeeding,relax,
     $('kettle').hidden=!dream
     if(dream) stove.dataset.discovery=dream.key
     else delete stove.dataset.discovery
-    stove.title=dream?'Traum im Sammelbuch':'Stubenofen'
+    stove.dataset.tooltip=dream?'Traum im Sammelbuch':'Stubenofen'
     stove.setAttribute('aria-label',dream?'Traum am Stubenofen entdecken':'Hände am Stubenofen wärmen')
     stove.setAttribute('aria-controls',dream?'logbook':'cards')
     stove.setAttribute('aria-haspopup',dream?'dialog':'false')

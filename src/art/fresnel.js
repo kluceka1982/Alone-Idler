@@ -9,15 +9,19 @@ export function halo(c,x,y,r,colour) {
   c.fillRect(x-r,y-r,2*r,2*r)
 }
 
-function cog(c,x,y,r,a,n) {
-  const {oval,box}=brushes(c)
+// All wheels have the same tooth pitch. The tips are narrower than the
+// gaps at the root, with a little clearance even on the six-tooth pinions.
+const pitchRadius=teeth=>teeth*.75
+function cog(c,x,y,n,a) {
+  const {oval,box,path}=brushes(c)
+  const pitch=pitchRadius(n),r=pitch-1.25
   c.save()
   c.translate(x,y)
-  c.rotate(a)
+  c.rotate(a+Math.PI/2)
   for(let i=0;i<n;i++) {
     c.rotate(tau/n)
-    box(brass,-1.5,-r-2,3,4)
-    box(edge,-1.5,-r-2,3,.8)
+    path(brass,0,-1.3,-r+.6,-.6,-pitch-.9,.6,-pitch-.9,1.3,-r+.6)
+    box(edge,-.6,-pitch-.9,1.2,.6)
   }
   oval('#572f2a',0,0,r)
   oval('#de9643',0,0,r-.7)
@@ -29,6 +33,22 @@ function cog(c,x,y,r,a,n) {
   oval(edge,0,0,3)
   oval('#633735',0,0,1.8)
   c.restore()
+}
+
+// Advance each pair by the same number of teeth in opposite directions.
+// Along the line of centres a tooth always faces the other wheel's gap.
+function clockwork(level,a,draw) {
+  const left=3*a,right=Math.PI/12-4*a
+  draw(-9,65,16,left)
+  draw(12,65,12,right)
+  if(level===5) {
+    for(const [x,side,n,angle] of [[-9,-1,16,left],[12,1,12,right]]) {
+      const distance=pitchRadius(n+6)
+      const dx=side*Math.sqrt(distance**2-7**2)
+      const bearing=Math.atan2(-7,dx)
+      draw(x+dx,58,6,bearing+(n*(bearing-angle)-Math.PI)/6)
+    }
+  }
 }
 
 function mount(c,r,level,a) {
@@ -59,18 +79,13 @@ function mount(c,r,level,a) {
     path(brass,2,x,49,x+i*4,73)
     oval(edge,x+i*4,75,1.6)
   }
-  if(level>=3) {
-    cog(c,-9,65,11,a*3,18)
-    cog(c,12,65,8,-a*4,14)
-  }
+  if(level>=3) clockwork(level,a,(x,y,n,angle)=>cog(c,x,y,n,angle))
   if(level>=4) {
     for(let i=0;i<56;i++) {
       const t=a+tau*i/56
-      if(Math.sin(t)>0) box('#df9849',(r+2)*Math.cos(t)-1,45+7*Math.sin(t),2.6,4)
+      if(Math.sin(t)>0) box('#df9849',(r+2)*Math.cos(t)-1,45+4*Math.sin(t),2.6,3)
     }
     if(level===5) {
-      cog(c,22,57,4,a*8,9)
-      cog(c,-22,58,4,-a*8,9)
       for(let x=-32;x<36;x+=8) oval('#f3b45e',x,80-5*(x/33)**2,1.1)
     }
   } else {
@@ -120,6 +135,11 @@ export function fresnel(c,f,level,service) {
     c.restore()
   }
   if(level) {
+    // Keep the entire rotating assembly inside the fixed brass uprights.
+    c.save()
+    c.beginPath()
+    c.rect(2-r,-h,2*r-4,h+38)
+    c.clip()
     // Concentric steps above and below the bull's eye.
     for(let y=-h+3;y<37;y+=level===5?4:6) {
       if(Math.abs(y)<(level>=3?23:14)) continue
@@ -162,6 +182,7 @@ export function fresnel(c,f,level,service) {
       for(const y of [-24,24]) oval(edge,x,y,1.3)
       if(level===5) for(const dx of [-3.5,3.5]) box('#b6eacf91',x+dx,-44,.85,77)
     }
+    c.restore()
   }
   for(const y of [-h,36]) {
     const w=r+4

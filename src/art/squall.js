@@ -1,6 +1,6 @@
 import { random, surface, weatherSurface } from './pixels.js'
 import { skyWash, weatherLayer } from './weatherLayer.js'
-import { wrap } from './wind.js'
+import { sideWind, wrap } from './wind.js'
 
 // A low, ragged shelf over the water. Keep its silhouette legible even
 // without flashes, motion or sound.
@@ -167,8 +167,9 @@ export function spray(p,x,y,{time,particleStep=1},{gale,drift,foam}) {
 
 // Local coordinates follow the same stone courses, lamp and planks as
 // the island. Water in the hollows lingers after the roof stops dripping.
-export function wetShore(p,{end,lampPost,compact},{wet,drips,wind,crosswind=0,sky,time,flash}) {
-  const drift=wind*crosswind
+export function wetShore(p,{end,lampPost,compact},frame) {
+  const {wet,drips,sky,time,flash}=frame
+  const drift=sideWind(frame)
   const {ctx,rect,line}=p
   const rand=random(460)
   const sun=sky.daylight*sky.direct

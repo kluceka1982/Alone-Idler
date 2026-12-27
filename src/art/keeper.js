@@ -3,8 +3,9 @@ import { LAMP_Y } from './anchors.js'
 import { drawFeeding } from './gulls.js'
 import { keeper4, chop4, tackle4 } from './keeper4.js'
 import { leisurePose, drawPastime, drawPastimeSmoke } from './leisure.js'
-import { siteVisit, stance } from './outings.js'
+import { drawHammer, siteVisit, stance } from './outings.js'
 import { winterCoat } from './snowfall.js'
+import { sideWind } from './wind.js'
 
 const ink='#101626'
 const coat='#a45b21'
@@ -51,24 +52,26 @@ export function keeperPose(state,layout,time,feeding,atFire = false,leisure) {
   return { task,phase,breath,x:layout.benchX,y:19 }
 }
 
-function fishing(p,pose,{time,wind,swell,date}) {
+function fishing(p,pose,frame) {
+  const {time,swell,date}=frame
+  const wind=sideWind(frame)
   const {cast,reel,reach}=pose
   const {rect,line,oval}=p
   const hand=-9, grip=-12+pose.breath
   // Start and finish over open water, clear of the end post and its lantern.
   const tipX=Math.round(-28-11*reach+14*Math.sin(Math.PI*cast))
   const tipY=Math.round(-44+19*reach+pose.breath)
-  const floatX=Math.round(-28-23*reach+2*wind)
+  const floatX=Math.round(-28-23*reach)+Math.round(2*wind)
   // The boat already rises with the tide. Only a fixed pier needs the drop.
   const water=pose.waterY??(21+date.drop)
   const floatY=Math.round(-24+(24+water)*reach-24*Math.sin(Math.PI*cast)-swell*2)
   const midX=Math.round((tipX+hand)/2), midY=Math.round((tipY+grip)/2)-3
-  if(p.fine) return tackle4(p.fine,{tipX,tipY,midX,midY,floatX,floatY,grip,cast,reel,time,wind})
+  const sag=Math.round((tipY+floatY)/2)
+  const bow=Math.round((tipX+floatX)/2)+Math.round(3*wind)
+  if(p.fine) return tackle4(p.fine,{tipX,tipY,midX,midY,floatX,floatY,bow,sag,grip,cast,reel,time})
   line(ink,hand+3,grip+3,midX,midY,2)
   line('#c39458',hand+3,grip+3,midX,midY)
   line('#edbc74',midX,midY,tipX,tipY)
-  const sag=Math.round((tipY+floatY)/2)
-  const bow=Math.round((tipX+floatX)/2+wind*3)
   line('#fff0bcaa',tipX,tipY,bow,sag)
   line('#fff0bcaa',bow,sag,floatX,floatY)
   if(cast===1 && reel===0) {
@@ -242,6 +245,7 @@ export function drawKeeper(p,world,frame,pose) {
   line('#c0772c',0,head+5,elbowX,elbowY,3)
   line('#804826',elbowX,elbowY,handX+1,handY,3)
   line('#ecac50',elbowX,elbowY,handX+1,handY)
+  if(pose.action==='inspect') drawHammer(p,pose)
   rect('#976248',handX,handY,2,3)
   rect('#d59c6d',handX-1,handY,2)
   if(pose.action) drawPastime(p,pose,frame)

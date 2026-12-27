@@ -1,4 +1,5 @@
 import { DAY } from '../game/calendar.js'
+import { windEnergy } from './sea.js'
 
 // Both views use the remaining service time. At the quay the distance
 // is zero, including the instant a new voyage begins.
@@ -16,7 +17,9 @@ export function reef({storm=0,thunderstorm=0,snow=0,meanWind=0}) {
 }
 
 // Crosswind is already projected onto the current window or coastal view.
-export function pennant({crosswind=1,wind=.35,time=0},length,phase=0) {
+export function pennant(frame,length,phase=0) {
+  const {crosswind=1,time=0}=frame
+  const wind=(frame.wind??.35)*windEnergy(frame)
   const stream=Math.min(1,wind*2)
   const flutter=Math.sin(time*5+phase+wind*2)
   // Seen end-on, the folded cloth still hangs alongside the mast.

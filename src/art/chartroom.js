@@ -4,7 +4,7 @@ import { panorama } from './album.js'
 import { surveySubject } from '../game/surveys.js'
 import { glass } from './interior.js'
 import { createGlassRain, createWinterGlass, fogGlass } from './glass.js'
-import { surfaceLight } from './lighting.js'
+import { surfaceLight, windowSlant } from './lighting.js'
 
 const ink='#201a25', dark='#42232a', oak='#8c492f', honey='#dc9050', gold='#efb457', light='#ffe7a9'
 
@@ -246,9 +246,10 @@ function furniture(p,x,y,a) {
 
 function windowLight(p,{pane,x:desk,y:floor},frame,levels,h) {
   const {ctx}=p,{sun,moon,flash}=levels
-  const y=pane.y+83, slope=.27+.5*frame.sky.shadowX
+  const y=pane.y+83
+  const slope=.27+.5*windowSlant(frame.sky,levels)
   const rain=Math.min(1,frame.rain*1.6)
-  const direct=Math.min(1,sun+.62*moon+flash)*(1-rain)
+  const direct=Math.min(1,(sun+.62*moon)*(1-rain)+flash)
   ctx.save()
   ctx.globalAlpha=direct
   if(direct>0) {

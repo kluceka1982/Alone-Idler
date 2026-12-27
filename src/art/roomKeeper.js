@@ -246,7 +246,7 @@ export function indoorLight(p,frame,bedroom) {
   ctx.globalCompositeOperation='source-atop'
   ctx.globalAlpha=.06*cloud+.23*dark
   rect('#192856',-64,-136,160,240)
-  ctx.globalAlpha=.27+.35*snow+.22*sky.moonlight+.16*flash
+  ctx.globalAlpha=.27+.35*snow+.22*sky.moonlight*sky.direct+.16*flash
   glow(-14,bedroom?-114:-67,47,'#9bdaffd9')
   ctx.globalAlpha=.24+.36*dark+.19*dusk+.03*Math.sin(5*time)
   glow(bedroom?-42:47,bedroom?-54:-19,bedroom?72:65,'#ffab54b8')

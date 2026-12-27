@@ -1,7 +1,7 @@
 import { windowScale } from './art/anchors.js'
 import { headlandScale } from './art/lanternCamera.js'
-import { detailSurface, quarterGrid, surface } from './art/pixels.js'
-import { drawWonder } from './art/wonders.js'
+import { detailSurface, landscapeBuffer, quarterGrid, surface } from './art/pixels.js'
+import { drawWonder, halo } from './art/wonders.js'
 import { Container, Sprite, Texture } from 'pixi.js'
 
 // A beam changes planes without moving the island or its neighbours.
@@ -47,6 +47,7 @@ export function createLayers(stage) {
       draw(p)
       p.ctx.restore()
       sprite.texture.source.update()
+      return p
     }
   }
 
@@ -93,7 +94,7 @@ export function createLayers(stage) {
 
   // Project the same weather sprites as the open panorama. The clouds
   // extend beyond the posts, while the land fits inside the window.
-  function windowWeather(ctx,world,{direction,left,span,skyLeft,skyRight},scale,sight,wonder) {
+  function windowWeather(ctx,world,{direction,left,span,skyLeft,skyRight},scale,sight,wonder,sky) {
     const {w,horizon}=world
     ctx.save()
     for(const sprite of planes.weather.children) {
@@ -112,7 +113,7 @@ export function createLayers(stage) {
         // to fit the pane like a horizon-wide weather effect.
         ctx.globalAlpha=sprite.alpha
         ctx.drawImage(sprite.texture.source.resource,
-          world.moonX*(span-scale),(world.moonY-horizon)*.65-world.moonY*scale,
+          sky.moonX*(span-scale),(sky.moonY-horizon)*.65-sky.moonY*scale,
           sprite.width*scale,sprite.height*scale)
         continue
       } else if(sprite===sight) {
@@ -129,13 +130,20 @@ export function createLayers(stage) {
 
   // Only probe a new, unfaded sighting. Work on a separate alpha mask at
   // island resolution, never read back the running game's canvas.
-  let mask
+  let mask,haloMask
   function inSight(world,frame,sky,controls) {
     const {w,h}=world
     if(mask?.canvas.width!==w || mask.canvas.height!==h) mask=surface(w,h)
     const {ctx}=mask
     ctx.clearRect(0,0,w,h)
-    if(sky) ctx.drawImage(sky.texture.source.resource,0,0,sky.width,sky.height)
+    if(sky && frame.wonder.key==='halo') {
+      // Keep the original discovery area independent of the moving disc.
+      haloMask=landscapeBuffer(haloMask,w,world.horizon,sky.scale.x!==1)
+      haloMask.ctx.save()
+      halo(haloMask,world.moonX,world.moonY,Math.round((world.horizon-world.moonY)*.63))
+      haloMask.ctx.restore()
+      ctx.drawImage(haloMask.canvas,0,0,w,world.horizon)
+    } else if(sky) ctx.drawImage(sky.texture.source.resource,0,0,sky.width,sky.height)
     else drawWonder(mask,world,frame)
     ctx.save()
     ctx.globalCompositeOperation='destination-out'

@@ -80,7 +80,7 @@ function meteors(p,w,y,t,direction) {
   }
 }
 
-function halo(p,x,y,r) {
+export function halo(p,x,y,r) {
   if(p.fine) {
     p.fine.glow(x,y,r+18,'#d3efff50')
     const ring=p.ctx.createRadialGradient(x,y,r-5,x,y,r+5)
@@ -126,7 +126,7 @@ function horizonLight(p,w,y,t,red,flash,direction) {
 
 export function createWonderSky(layer,w,y,moonX,moonY) {
   const buffer=weatherLayer(layer,surface(w,y),()=>weatherSurface(w,y))
-  return ({wonder,motion,lightning},fine=false,direction)=>{
+  return ({wonder,motion,lightning,sky:position},fine=false,direction)=>{
     const key=wonder?.key
     if(!['rainbow','aurora','meteors','halo','redSky','heatLightning'].includes(key)) {
       buffer(false).sprite.visible=false
@@ -136,7 +136,8 @@ export function createWonderSky(layer,w,y,moonX,moonY) {
     sky.alpha=wonder.alpha
     const animated=motion && (key==='aurora' || key==='meteors' || key==='heatLightning' && lightning)
     const t=animated?wonder.age:0
-    const picture=key==='meteors' || key==='redSky'?key+(direction??'coast'):key
+    const mx=position?.moonX??moonX,my=position?.moonY??moonY
+    const picture=key==='halo'?[key,mx,my].join():key==='meteors' || key==='redSky'?key+(direction??'coast'):key
     if(!animated && p.lastWonder===picture) return sky
     p.lastWonder=animated?null:picture
     p.ctx.clearRect(0,0,w,y)
@@ -144,7 +145,7 @@ export function createWonderSky(layer,w,y,moonX,moonY) {
     if(key==='rainbow') rainbow(p,w,y)
     else if(key==='aurora') aurora(p,w,y,t)
     else if(key==='meteors') meteors(p,w,y,t,direction)
-    else if(key==='halo') halo(p,moonX,moonY,Math.round((y-moonY)*0.63))
+    else if(key==='halo') halo(p,mx,my,Math.min(mx-6,my-6,Math.round((y-my)*.63)))
     else horizonLight(p,w,y,t,key==='redSky',animated,direction)
     p.ctx.restore()
     sky.texture.source.update()

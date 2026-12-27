@@ -6,6 +6,11 @@ export const stairLamp = [15,45]
 export const pierLamp = [-19,83]
 // The traps and the lamp post reach row 84. The front plank ends at 87.
 export const pierWalkY = 86
+// The outer span is for boarding. The second opening leads down the
+// landing steps, centred 69 pixels from the end of the pier.
+export function hasPierRope({end,landingSteps},x) {
+  return x!==end && x+28<-34 && !(landingSteps && x===end+56)
+}
 // The near cliff hides the inner ends of the supports below the pier.
 export const pierLedge = x=>Math.max(33,93-x*.32+4*Math.sin(x/22))
 // Cross the planks in front of the foot lamp before turning up the steps.
@@ -16,6 +21,22 @@ export const chimney = { x: -57, y: -59 }
 export const slingDrop = 12
 export const towerDepth = 42
 export const moonFraction = 0.215
+export const moonTravel = .03
+
+// Keep the western arc continuous through midnight, even on a change of season.
+export function discPositions({w,horizon},hour,elevation) {
+  const angle=hour*Math.PI/12
+  const noonY=Math.round(horizon*.29)
+  return {
+    moonX:Math.round(w*(moonFraction+moonTravel*Math.sin(angle))),
+    moonY:Math.round(horizon*(.50-.08*Math.cos(angle))),
+    sunY:Math.round(horizon-16-(horizon-16-noonY)*elevation),
+  }
+}
+
+export function nearMoon(sky,x,y) {
+  return sky?.moonlight>0 && ((x-sky.moonX)/(sky.moonWidth??1))**2+(y-sky.moonY)**2<15**2
+}
 
 // Coordinates relative to the foot of the tower at the horizon.
 export function coastLayout(w,h,horizon,pier,centre = Math.round(w*0.67+Math.max(0,320-w)*0.32)) {

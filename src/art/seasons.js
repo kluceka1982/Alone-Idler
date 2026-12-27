@@ -1,7 +1,8 @@
 import { clearBehind, quarterGrid, random, surface } from './pixels.js'
-import { star } from './coast.js'
-import { sealRockX } from './anchors.js'
+import { star, starField } from './coast.js'
+import { nearMoon, sealRockX } from './anchors.js'
 import { plantWind, wrap } from './wind.js'
+import { seaState } from './sea.js'
 import { tideDrop } from '../game/calendar.js'
 
 // Keep a clean copy of the cliffs. Hot air refracts only a few rows above
@@ -390,7 +391,8 @@ function branch4({poly,line,oval,rect},roll) {
   }
 }
 
-export function driftwood(p,world,{time,date,motion,swell,sky,seasonStrength}) {
+export function driftwood(p,world,frame) {
+  const {time,date,motion,swell,sky,seasonStrength}=frame
   if(date.season!==2) return
   // A branch comes in on the tide, then drifts out on the ebb. Its passage
   // uses the island clock, so resuming the game cannot reset it at the pier.
@@ -403,8 +405,10 @@ export function driftwood(p,world,{time,date,motion,swell,sky,seasonStrength}) {
   const u=motion?phase/0.55:0.66
   const reach=world.x+world.layout.end+35
   const x=(rising?u:1-u)*(reach+16)-16
-  const y=world.y+world.layout.waterline+date.drop+8+Math.round(swell*2)
-  const roll=Math.sin(time*1.6)
+  const sea=seaState(frame)
+  const lift=motion ? (swell-.5)*(sea.energy+sea.wind+sea.gale)+sea.surf*.8 : 0
+  const y=world.y+world.layout.waterline+date.drop+9+Math.round(lift)
+  const roll=motion ? Math.sin(time*1.6)*(.4*sea.energy+sea.surf+.55*sea.gale)+.45*sea.drift : 0
   p.ctx.save()
   p.ctx.translate(p.fine?Math.round(x*4)/4:Math.round(x),y)
   p.ctx.globalAlpha=seasonStrength*Math.min(1,phase*18,(0.55-phase)*18)*(0.6+0.4*sky.daylight)
@@ -427,9 +431,14 @@ function branch(p,roll) {
   p.rect('#6995ae',-4,3,12)
 }
 
-export function seasonalLight(p,{w,horizon},{seasonal:{heat,stars},time,particleStep=1}) {
+export function nightStars(p,world,frame) {
+  starField(p,world,frame)
+  if(frame.seasonal.stars) seasonalLight(p,world,frame)
+}
+
+export function seasonalLight(p,{w,horizon},{seasonal:{heat,stars},sky,time,particleStep=1}) {
   if(!heat && !stars) return
-  const rand=random(661)
+  const rand=random(661+(stars?sky.starSeed??0:0))
   p.ctx.save()
   for(let i=0;i<w/4;i++) {
     const x=rand(0,w-1), row=rand(0,100)
@@ -438,6 +447,7 @@ export function seasonalLight(p,{w,horizon},{seasonal:{heat,stars},time,particle
     if(stars) {
       p.ctx.globalAlpha=stars*shine*0.78
       const y=horizon*(0.1+row*0.006)
+      if(nearMoon(sky,x,y)) continue
       if(p.fine) {
         star(p,x,y,'#d3f0ff',i%16===0)
         continue

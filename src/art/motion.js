@@ -1,12 +1,11 @@
 import { chimney, moonFraction, pierLedge } from './anchors.js'
-import { seaState } from './sea.js'
+import { seaState, waterLight } from './sea.js'
 import { clearBehind, quarterGrid, random, surface, weatherSurface } from './pixels.js'
-import { star } from './coast.js'
 import { beamAxis, reflectedLight, waveScale } from './perspective.js'
 import { spray, wetShore } from './squall.js'
 import { lowerSteps, walls4 } from './terrain4.js'
-import { pool } from './lighting.js'
-import { plantWind, sideWind } from './wind.js'
+import { pool, shadowAt } from './lighting.js'
+import { plantWind, smokeWind } from './wind.js'
 
 export function beam(scale=1) {
   const length = 320
@@ -180,7 +179,7 @@ function waves(p, world, frame, sea, shore) {
     // Include the tip of the storm spray above each crest.
     if(windowBounds && top>windowBounds.bottom+6) continue
     const shine = reflectedLight(light,offset,row)*light.exposure
-    const moon = Math.abs(x+offset-(world.moonPath ?? w*moonFraction))<12+row*0.13
+    const moon = Math.abs(x+offset-(sky.moonX ?? w*moonFraction))<12+row*0.13
     const sun = Math.abs(x+offset-reflection)<12+row*0.13
     const lantern=lamp!=null && top>=world.y+world.layout.waterline+frame.date.drop && Math.abs(offset-lamp)<8
     const warm = (moon && moonlight>crest.phase) || (sun && sunlight>crest.phase) || lantern
@@ -253,7 +252,7 @@ export function animate(p, world, shore, frame, landing) {
     if(Number.isInteger(row)) ripple=rand(-row,row)*.12
     const shift = Math.round((Math.sin(row*1.6+t*2)*(2+wind)+ripple)*sea.energy*scale)/scale
     ctx.globalAlpha = 0.62 * (1-row/103)
-    ctx.drawImage(shore, 0, (originY+waterline)*scale-Math.floor(row*1.44*scale),shore.width,1,
+    ctx.drawImage(shore, 0, (originY+reflectionRow)*scale-1-Math.floor(row*1.44*scale),shore.width,1,
       x-originX+shift,y+reflectionRow+row,shore.width/scale,1/scale)
     if(landing) {
       const depth=reflectionRow+row-landing.waterline
@@ -281,7 +280,7 @@ export function animate(p, world, shore, frame, landing) {
   // The moon path narrows towards the horizon. Let its amber light break
   // across the moving wave faces, even when the beam is pointing inland.
   const disc=(sky.sunAlpha || sky.moonlight)*sky.direct
-  const axis=sky.sunAlpha ? w*sky.sunX : world.moonPath ?? w*moonFraction
+  const axis=sky.sunAlpha ? w*sky.sunX : sky.moonX ?? w*moonFraction
   const shine=random(496)
   for(let row=4;disc && row<h-horizon;row++) {
     const pulse=Math.sin(t*2.6+row*0.64+shine(0,40)*0.1)
@@ -295,39 +294,30 @@ export function animate(p, world, shore, frame, landing) {
     face.rect('#ffe1a3',axis+dx+glint,horizon+row,size,p.fine ? .5 : 1)
     if(p.fine) face.rect('#fff4ce99',axis+dx-1,horizon+row+.75,width*pulse*.4,.25)
   }
-  const stars = random(3040)
-  for (let i=0; i<24; i++) {
-    const left = stars(1,w-1), top = stars(2,Math.floor(horizon*0.36))
-    if (top < horizon*0.32 && (left < w*0.32 || left > w*0.58)) continue
-    ctx.globalAlpha = sky.stars*(1-sky.mist)*(0.36+0.36*Math.sin(i*17+t*1.4))
-    if(p.fine) star(p,left,top,'#fff6de',true)
-    else {
-      rect('#fff6de',left-1,top,3)
-      rect('#fff6de',left,top-1,1,3)
-    }
-  }
   ctx.globalAlpha = 1
   if(!shore) return
 
   // The right pot rises five pixels above the masonry. Let smoke clear
   // its rim before the gust carries it sideways.
   const source=x+(chimney.x+3.25)*(world.layout.compact?.78:1)
-  const breeze=sideWind(frame)
-  const rise=5-Math.abs(breeze)*(1+2*storm)
+  const gale=Math.max(storm,thunderstorm)*sea.energy
   if(!world.windowBounds) for (let i=0; i<8; i++) {
     const age = (i*0.625+t*0.66)%5
-    const drift = breeze*age*(1.6*age+4+8*storm)*Math.min(1,age)
+    const {push,down}=smokeWind(frame,age/.66)
+    const drift=push*age*(1.6*age+4)*Math.min(1,age)
     ctx.globalAlpha = (1-age/5)*0.63
-    const top=y+chimney.y-5.5-age*rise
+    const top=y+chimney.y-5.5-age*(5-down)
     if(p.fine) {
-      const r=2+age*(1+storm)
+      const r=2+age*(1+gale)
       p.oval('#ddc4c9ba',source+drift,top,r,1.75+age*.3)
       p.oval('#eecbceaa',source+drift+r*.45,top-1,r*.7,1.25)
       p.oval('#ac9eb555',source+drift-r*.55,top+.75,r*.6,1)
-    } else p.oval('#eecbce',source+drift,top,2+Math.floor(age+storm*age),2)
+    } else p.oval('#eecbce',source+drift,top,2+Math.floor(age+gale*age),2)
     ctx.globalAlpha = 1
   }
-  ctx.globalAlpha=1-Math.max(storm,thunderstorm,frame.snow)
+  const gulls=frame.wildlife?.gulls??0
+  if(!gulls) return
+  ctx.globalAlpha=gulls
   for(const [dx,dy,i] of [[-0.18,-62,0],[-0.22,-68,1],[-0.25,-58,2]]) {
     const left = Math.round(x-shift.x*0.5+(dx-0.1)*w+Math.sin(t*0.15+i*0.6)*11)
     const top = Math.round(y-shift.y*0.5+dy+Math.cos(t*0.5+i)*2)
@@ -413,7 +403,7 @@ export function landingLight(p,{end,lampPost},{sky,time},{lamp,twilight,moon,sun
   // accumulate to almost solid ink at this resolution.
   function postShadow(x,y,width,height,left,top,right,bottom) {
     if(!sky.shadowAlpha) return
-    const dx=sky.shadowX*height,dy=sky.shadowY*height
+    const dx=shadowAt(sky,x)*height,dy=sky.shadowY*height
     const length=Math.hypot(dx,dy)
     ctx.save()
     ctx.beginPath()
@@ -490,6 +480,31 @@ export function maskPierWater(p,layout,front) {
   ctx.restore()
 }
 
+export function pierPiles(p,layout,drop,foam) {
+  const {ctx,rect}=p
+  const {end}=layout,waterline=layout.waterline+drop
+  // Both rows are fixed to the jetty. Stop the wet timber at the cliff
+  // where it hides the inner piles, even at the lowest water.
+  function piling(x,top) {
+    const bottom=x<-109 ? waterline : Math.min(waterline,Math.floor(pierLedge(x+5)))
+    if(bottom<top) return
+    rect('#161e2e',x,top,6,bottom-top)
+    rect('#504637',x+1,top,2,bottom-top)
+    if(p.fine) {
+      rect('#88674e',x+1,top,.5,bottom-top)
+      rect('#302329',x+3.75,top,.75,bottom-top)
+    }
+    if(foam && bottom===waterline) {
+      ctx.globalAlpha=foam
+      rect('#9da6a1',x-2,waterline,7,p.fine?.5:1)
+      if(p.fine) rect('#cadaef',x+3,waterline+.75,4,.25)
+      ctx.globalAlpha=1
+    }
+  }
+  for(let x=end;x<-18;x+=18) piling(x,layout.waterline)
+  for(let x=end;x<-34;x+=28) piling(x,101)
+}
+
 export function shoreline(p,world,frame,front) {
   const {time,swell,sky,rain,date,particleStep=1}=frame
   const sea=seaState(frame)
@@ -505,26 +520,7 @@ export function shoreline(p,world,frame,front) {
   breakers(p,rocks,base,frame,sea)
   if(sea.gale) spray(p,rocks,base+date.drop,frame,sea)
   if(front?.bank) clearBehind(p,front.bank,p.fine?4:1)
-  // Both rows are fixed to the jetty. Stop the wet timber at the cliff
-  // where it hides the inner piles, even at the lowest water.
-  function piling(x,top) {
-    const bottom=x<-109 ? waterline : Math.min(waterline,Math.floor(pierLedge(x+5)))
-    if(bottom<top) return
-    rect('#161e2e',x,top,6,bottom-top)
-    rect('#504637',x+1,top,2,bottom-top)
-    if(p.fine) {
-      rect('#88674e',x+1,top,.5,bottom-top)
-      rect('#302329',x+3.75,top,.75,bottom-top)
-    }
-    if(bottom===waterline) {
-      ctx.globalAlpha=foam
-      rect('#9da6a1',x-2,waterline,7,p.fine?.5:1)
-      if(p.fine) rect('#cadaef',x+3,waterline+.75,4,.25)
-      ctx.globalAlpha=1
-    }
-  }
-  for(let x=end;x<-18;x+=18) piling(x,world.layout.waterline)
-  for(let x=end;x<-34;x+=28) piling(x,101)
+  pierPiles(p,world.layout,date.drop,foam)
   for(let i=0;i<4;i++) {
     const row=waterline+2+i*6-Math.round(3*swell*energy)
     const start=end-31+i*5+Math.round(6*drift)
@@ -564,9 +560,10 @@ export function shoreline(p,world,frame,front) {
   }
   // The dock lamp has its own amber reflection even with the beacon out.
   const lamp=world.layout.lampPost-13
+  const glow=waterLight(frame,sea)
   for(let i=0;i<18;i++) {
-    ctx.globalAlpha=(0.6-0.44*sky.daylight)*(1-i/18)
-    const x=lamp+Math.sin(i+time*2)*4*energy-rand(1,6), width=rand(2,10)
+    ctx.globalAlpha=.6*glow.reflection*(1-i/18)
+    const x=lamp+Math.sin(i+time*2)*4*glow.ripple+i*.4*drift-rand(1,6), width=rand(2,10)
     if(p.fine) {
       p.fine.rect('#ff993b',x,waterline+i,width,.5)
       p.fine.rect('#ffe593',x+width*.3,waterline+i+.5,width*.47,.25)
@@ -668,14 +665,17 @@ export function drawSignals(p,{horizon},{x,rows},count) {
   }
 }
 
-export function signalReflection(p,{horizon},{x},time) {
+export function signalReflection(p,{horizon},{x},frame) {
+  const {time,date}=frame
+  const glow=waterLight(frame)
+  const edge=horizon+Math.round(date.drop*.6)
   for(let i=0;i<18;i++) {
-    const dx=Math.sin(time*1.6+i*2.7)*(1+i/6)
-    p.ctx.globalAlpha=(1-i/18)*0.75
+    const dx=Math.sin(time*1.6+i*2.7)*(1+i/6)*glow.ripple+i*.55*glow.drift
+    p.ctx.globalAlpha=(1-i/18)*(.25+.5*glow.reflection)
     if(p.fine) {
-      p.rect('#55fda7',x+dx-2,horizon+i+1,3+i%4,.5)
-      p.rect('#a7ffe5',x+dx,horizon+i+1.5,1.5,.25)
-    } else p.rect('#55fda7',x+Math.round(dx)-2,horizon+i+1,3+i%4)
+      p.rect('#55fda7',x+dx-2,edge+i+1,3+i%4,.5)
+      p.rect('#a7ffe5',x+dx,edge+i+1.5,1.5,.25)
+    } else p.rect('#55fda7',x+Math.round(dx)-2,edge+i+1,3+i%4)
   }
   p.ctx.globalAlpha=1
 }

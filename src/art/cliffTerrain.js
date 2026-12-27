@@ -1,0 +1,265 @@
+import { landscapeBuffer, random } from './pixels.js'
+import { bluff, pine } from './terrain4.js'
+import { plantWind } from './wind.js'
+import { distantLighthouse } from './buildings.js'
+import { snowTint } from './winter.js'
+import { post } from './construction.js'
+
+const ink='#191927', gold='#e6a650', oak='#8b492f'
+
+// Reuse a small stand of coastal pines at different distances. Shear the
+// crown around the foot of the trunk, including the snow on its branches.
+const trees=[]
+function tree({ctx},x,y,h,snow,bend,distant=false) {
+  const id=Math.abs(x*7+y*13+h)%6+(distant?6:0)
+  const {p,w,snow:cap}=trees[id]??=pine(80,827+id*197,distant,true)
+  ctx.save()
+  ctx.translate(x,y)
+  ctx.transform(h/100,0,-bend*h/(64*80),h/80,0,0)
+  ctx.drawImage(p.canvas,-w/2,-84,w,90)
+  if(snow) {
+    ctx.globalAlpha=snow
+    ctx.drawImage(cap.canvas,-w/2,-84,w,90)
+  }
+  ctx.restore()
+}
+
+function stone(p,x,y,r,snow) {
+  const {poly,rect,line,oval}=p
+  const rand=random(167+x*513+y*317+r)
+  const h=r*rand(44,110)/100,top=y-h
+  const a=x-r*rand(3,65)/100,b=x+r*rand(12,66)/100
+  const left=x-r*rand(68,96)/100,right=x+r*rand(70,98)/100
+  const rise=top+h*rand(0,27)/100,fall=top+h*rand(0,29)/100
+  const lip=top+h*rand(35,58)/100,knee=y-h*rand(12,22)/100
+  const split=x+r*rand(-35,36)/100,foot=split+r*rand(-33,17)/100
+  const rim=lip-h*.08
+  oval('#23302b48',x+r*.23,y,r*1.22,h*.22)
+  oval('#161c27a6',x,y,r,h*.13)
+  poly('#172233',x-r,y-h*.09,left,lip,a,rise,b,fall,right,rim,x+r,y-1,x+r*.57,y+.5,x-r*.6,y)
+  poly('#434353',x-r+.5,y-1,left,lip,a,rise,b,fall,right,rim,x+r-1,y-1,foot,y-.5)
+  poly('#676877',left,lip,split,rim,foot,knee,x-r+.75,y-h*.16)
+  poly('#383f53',split,rim,b,fall,right,rim,x+r-.5,y-1,foot,knee)
+  poly('#555465',b,fall,right,rim,x+r-1,y-1,foot+1,knee)
+  const face=rand()?'#9c8b82':'#83828a'
+  poly(snowTint(face,'#d3e2ec',snow),left,lip,a,rise,b,fall,split,rim,x-r*.4,lip+h*.12)
+  line('#c8ae8a',left,lip,a,rise,.5)
+  line('#d6bc99',a,rise,b,fall,.5)
+  // Follow the grain across the exposed face, then break it at the joint.
+  for(let i=0;i<r*3;i++) {
+    const u=x+r*rand(-70,62)/100,v=lip+(y-lip)*rand(4,80)/100
+    rect(rand()?'#e1c4a351':'#111d326b',u,v,rand(1,8)/4,.5)
+  }
+  for(let i=0;i<r;i++) {
+    const u=x+r*rand(-55,35)/100,v=lip+h*rand(-11,21)/100
+    line(rand()?'#25253785':'#e0c3a784',u,v,u+rand(2,12)/4,v-.5,.5)
+  }
+  line('#222637',split,rim,foot,knee,.65)
+  line('#a49a88',split-.5,rim,foot-.5,knee,.4)
+  line('#292e40',foot,knee,foot-1,y)
+  if(rand()) line('#34364a',split,rim,b,fall,.5)
+  const moss=snowTint('#71773a','#c8ddeb',snow)
+  const sun=snowTint('#b7b356','#f4faff',snow)
+  const cover=rand(0,5)
+  for(let u=a;u<b;u+=.75) {
+    const bare=rand(1,6)>cover
+    const depth=rand(2,8)/4
+    if(bare && !snow) continue
+    const v=rise+(u-a)*(fall-rise)/(b-a)-snow
+    rect(moss,u,v,1,(bare?0:depth)+snow)
+    rect(sun,u,v,.75,.5)
+  }
+  // Grass breaks up the contact shadow at the foot of the boulder.
+  const grass=snowTint('#657135','#b0c5d0',snow)
+  for(let j=0;j<3;j++) {
+    const base=x+r*rand(-94,94)/100
+    for(let i=0;i<6;i++) {
+      const u=base+rand(-6,6)/4,v=y+rand(0,4)/4
+      const t=u+rand(-4,7)/4,k=v-rand(3,12)/4
+      line(grass,u,v,t,k,.5)
+      rect(sun,t,k,.5,.5)
+    }
+  }
+}
+
+function headland(p,snow,lit,bend) {
+  const {ctx,rect,line}=p,rand=random(322)
+  ctx.save()
+  ctx.translate(88,84)
+  const ridge=x=>10+Math.max(0,-x-22,x-58)*.84
+  bluff(p.fine??p,-62,104,ridge,70,234)
+  if(snow) for(let x=-62;x<104;x++) rect(snowTint('#798847','#ebf3ee',snow),x,ridge(x)-2,1,2)
+  for(let i=-76;i<94;i+=8) {
+    if(i<-22 || i>59) tree(p,i,Math.round(20+Math.max(0,-i-28,i-62)*.63),rand(16,44),snow,bend,true)
+  }
+  ctx.save()
+  ctx.scale(-.47,.47)
+  distantLighthouse(p,lit,snow)
+  ctx.restore()
+  for(let j=0;j<13;j++) {
+    const a=3+j*3,b=11+2*j
+    rect(ink,a,b,11,3)
+    rect('#bd8654',a+1,b,9)
+    if(j%3===0) post(p,a,b,6)
+  }
+  line(gold,2,5,39,29)
+  for(let i=-72;i<92;i+=7) tree(p,i,rand(59,76),rand(14,32),snow,bend,true)
+  ctx.restore()
+}
+
+// Turf, shade, blade, sunlit tips. Keep the same clumps as the seasons turn.
+const grasses=[
+  ['#788b46','#364d37','#64783c','#c3c865'],
+  ['#868744','#424c30','#727532','#dbbe5c'],
+  ['#a4753c','#5a4233','#97602f','#e9b457'],
+  ['#716f53','#424947','#666343','#b6aa80'],
+]
+const winter=['#cbdbe2','#7994aa','#abbfcd','#f5fbfa']
+
+function meadow(p,w,h,ground,season,snow) {
+  const {rect,oval,line,gradient}=p,rand=random(1357)
+  const [base,dark,leaf,light]=grasses[season].map((c,i)=>snowTint(c,winter[i],snow))
+  const wash=gradient(ground(w)-5,h,[[0,light],[.24,base],[.74,base],[1,leaf]])
+  const crest=a=>ground(a)-3+Math.sin(a*.18)*.65+Math.cos(a*.43)*.45
+  for(let a=0;a<w;a++) {
+    const top=crest(a)
+    rect(wash,a,top,1,h-top+1)
+    rect(light,a,top,1,rand(2,6)/4)
+    line(leaf,a,top+1,a+rand(-3,6)/4,top-rand(1,9)/4,.5)
+  }
+  // Low patches follow the slope. Short broken strokes keep them from
+  // reading as individual circles, even on a tall portrait display.
+  const area=w*(h-ground(w))
+  for(let i=0;i<area/60;i++) {
+    const a=rand(0,w),b=rand(Math.ceil(crest(a)+3),h)
+    const hue=(i%3?dark:light)+'26'
+    for(let j=0;j<7;j++) {
+      const u=a+rand(-9,9),v=b-(u-a)*.13+rand(-2,2)
+      if(v>crest(u)+2) rect(hue,u,v,rand(2,9),rand(2,6)/4)
+    }
+  }
+  for(let i=0;i<area/19;i++) {
+    const a=rand(0,w),b=rand(Math.ceil(crest(a)+1),h)
+    const height=rand(4,18)/4*(1-.82*snow)
+    oval(dark+'55',a+1,b,height,.5)
+    for(let j=0;j<5;j++) {
+      const u=a+rand(-8,8)/4,v=b-height*rand(4,11)/10
+      const tip=u+rand(-4,8)/4
+      line(j%2?leaf:dark,u,b,tip,v,.5)
+      line(j%3?light:base,tip,v,(tip+u)/2,(b+v)/2,.35)
+    }
+  }
+  if(season>1) return
+  // Sea thrift and small white flowers grow in pockets among the grass.
+  for(let i=0;i<area/920;i++) {
+    const a=rand(0,w),b=rand(Math.ceil(crest(a)+5),h)
+    const pink=rand(0,2)
+    const count=rand(4,9)
+    for(let j=0;j<count;j++) {
+      const u=a+rand(-7,7),v=b+rand(-3,3),t=v-rand(2,6)
+      if(v<crest(u)+1) continue
+      line(dark,u-1,v,u,t,.5)
+      oval(pink?'#a55055':'#bc8236',u,t,1,.75)
+      rect(pink?'#f68e8b':'#ffe6ac',u-.75,t-.75,1.5,1)
+      rect(pink?'#ffd4b1':'#fffcef',u-.75,t-1,1,.5)
+    }
+  }
+}
+
+function footpath(p,w,h,x,y,bx,by,snow) {
+  const {rect,line}=p,rand=random(932)
+  const start=Math.round(w*.4)-19
+  const shoulder=snowTint('#846544','#a3b6c5',snow)
+  const earth=snowTint('#926d52','#918e8b',snow)
+  const track=snowTint('#b28b62','#c1c4bd',snow)
+  const grit=snowTint('#e7c090','#edf3f0',snow)
+  for(let a=bx;a<x+5;a++) {
+    const t=(a-bx)/(x+5-bx)
+    const b=by+6+(y-by)*t+2*Math.sin(t*5)
+    const r=6+3*Math.sin(t*3)+rand(-3,4)/4
+    rect(shoulder,a,b-r,1,2*r)
+    rect(earth,a,b-r+rand(1,3),1,2*r-4)
+    rect(track,a,b-r*.48,1,r)
+    for(let i=0;i<5;i++) rect(i%2?grit+'99':'#402f323d',a,b+rand(-8,8),rand(2,13)/4,.5)
+  }
+  const centre=t=>start+(bx+24-start)*t+3*Math.sin(t*4)
+  for(let b=h;b>=by+5;b--) {
+    const t=(h-b)/(h-by-5),a=centre(t),r=19-8*t+rand(-4,5)/4
+    rect(shoulder,a-r,b,r*2,1)
+    rect(earth,a-r+rand(1,4),b,r*2-6,1)
+    rect(track,a-r*.5,b,r,1)
+    for(let i=0;i<9;i++) rect(i%2?grit+'99':'#402f324d',a+rand(-18,18),b,rand(1,5),.5)
+  }
+  for(const t of [.34,.65]) {
+    const a=centre(t),b=h+t*(by+5-h)
+    line('#392d2d',a-15,b+2,a+13,b+3,3)
+    line('#9b7762',a-15,b,a+14,b+1,3)
+    line('#dec394',a-14,b,a+3,b)
+    for(let i=0;i<12;i++) rect('#503c345e',a+rand(-14,12),b+rand(1,7)/4,rand(1,4),.5)
+  }
+}
+
+function hillside(q,w,h,x,y,bx,by,ground,season,snow) {
+  const p=q.fine??q,rand=random(832)
+  meadow(p,w,h,ground,season,snow)
+  footpath(p,w,h,x,y,bx,by,snow)
+  const rocks=[]
+  for(let i=0;i<12;i++) {
+    const a=i%2?rand(0,bx-34):rand(x+36,w)
+    rocks.push([a,Math.round(ground(a))+rand(5,26),rand(5,14)])
+  }
+  for(let i=0;i<14;i++) {
+    const a=rand(0,w)
+    if(Math.abs(a-(w*.4-19))>41) rocks.push([a,h-rand(-4,15),rand(8,21)])
+  }
+  for(const [a,b,r] of rocks.sort((a,b)=>a[1]-b[1])) stone(p,a,b,r,snow)
+  for(let a=bx+27;a<x-61;a+=20) {
+    const b=ground(a), end=ground(a+20)
+    post(q,a,b+1,13)
+    q.line(gold,a,b-10,a+20,end-10)
+    q.line(oak,a,b-9,a+20,end-9,2)
+    if(a+20>=x-61) post(q,a+20,end+1,13)
+  }
+  // Keep the lookout rock beside the junction, level with the keeper.
+  stone(p,bx+42,by+7,11,snow)
+}
+
+// The grass and path need no repaint when the crowns move or the lamp turns on.
+let terrain,cape,slope,stamp,capeStamp,slopeStamp
+export function prepareRidge(p,{w,h},c,x,y,bx,by,lit,snow) {
+  const bend=Math.round(3*plantWind(c)), season=c.date.season
+  const shoreKey=[!!p.fine,snow,lit,bend].join()
+  if(shoreKey!==capeStamp) {
+    cape=landscapeBuffer(cape,224,168,p.fine)
+    headland(cape,snow,lit,bend)
+    capeStamp=shoreKey
+  }
+  const landKey=[w,h,!!p.fine,season,snow].join()
+  const key=landKey+','+bend
+  if(key!==stamp) {
+    const ground=a=>by-3-(by-y)*Math.max(0,Math.min(1,(a-bx-25)/(x-bx-55)))+
+      Math.min(12,Math.max(0,bx-a-23)*.16)
+    const top=y-20
+    if(landKey!==slopeStamp) {
+      slope=landscapeBuffer(slope,w,h-top,p.fine)
+      slope.ctx.save()
+      slope.ctx.translate(0,-top)
+      hillside(slope,w,h,x,y,bx,by,ground,season,snow)
+      slope.ctx.restore()
+      slopeStamp=landKey
+    }
+    terrain=landscapeBuffer(terrain,w,h,p.fine)
+    const rand=random(832)
+    for(let i=0;i<26;i++) {
+      const a=rand(0,w)
+      if(a<bx-19 || a>x+36) tree(terrain,a,Math.round(ground(a))+12,rand(21,a>x?84:52),snow,bend)
+    }
+    terrain.ctx.drawImage(slope.canvas,0,top,w,h-top)
+    for(const d of [-1,1]) for(let i=0;i<4;i++) {
+      const a=d<0?i*11:w-i*9
+      tree(terrain,a,h+9,rand(41,81),snow,bend)
+    }
+    stamp=key
+  }
+  return {terrain,cape}
+}

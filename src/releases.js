@@ -1,6 +1,71 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.40.75',
+    title: 'Strandnelken',
+    story: 'Oben auf den Klippen habe ich mich auf den Stein am Weg gesetzt. Zwischen den Grashalmen nickten die rosa Köpfe der Strandnelken, und über mir rauschten die Kiefern.',
+  },
+  {
+    version: '0.40.74',
+    title: 'Die lange Liste',
+    story: 'Als ich vom Steg zurückkam, hing die Liste der Vorräte über den Tischrand. Ich habe sie von unten her aufgerollt und Zeile für Zeile gelesen. So blieb die Seekarte frei.',
+  },
+  {
+    version: '0.40.73',
+    title: 'Mondlicht auf den Dielen',
+    story: 'Um Mitternacht habe ich in der Kartenstube den Bleistift weggelegt. Der helle Streifen auf den Dielen war kaum eine Fingerbreit weitergewandert.',
+  },
+  {
+    version: '0.40.72',
+    title: 'Silber im Wind',
+    story: 'Vom Steg aus sah ich, wie sich die Windfahne langsam nach Osten drehte. Dann zeigten mir die Fische am Gestell alle auf einmal ihre silberne Seite.',
+  },
+  {
+    version: '0.40.71',
+    title: 'Unter der Uhr',
+    story: 'Auf dem kleinen Tisch unter der Uhr habe ich die Baupläne ausgebreitet. Als ich den Sternenteppich ausrollen wollte, habe ich die Pläne wieder ins Fach gelegt.',
+  },
+  {
+    version: '0.40.70',
+    title: 'Der Weg des Mondes',
+    story: 'Als ich die Wache antrat, stand der Mond dicht über dem Felsbogen. Später musste ich den Kopf heben, um ihn durch dieselbe Scheibe zu sehen. Sein Licht auf dem Wasser war ein Stück weitergewandert.',
+  },
+  {
+    version: '0.40.69',
+    title: 'Platz für die Namen',
+    story: 'Heute habe ich auf der Seekarte die Namen der kleinen Buchten ein Stück vom Rand abgerückt. Nun kann ich jeden für sich lesen, selbst den langen am Kap.',
+  },
+  {
+    version: '0.40.68',
+    title: 'An der Galerietür',
+    story: 'Auf dem Weg zur Laterne bin ich heute eine Stufe tiefer stehen geblieben. Von dort aus kam ich gleich auf die Galerie und konnte den Möwen über der Bucht zusehen.',
+  },
+  {
+    version: '0.40.67',
+    title: 'Am Wegweiser',
+    story: 'Von der Hängematte aus sehe ich den gelben Pfeil am Waldrand. Heute bin ich ihm wieder hinauf zu den Klippen gefolgt.',
+  },
+  {
+    version: '0.40.66',
+    title: 'Neben der Tasse',
+    story: 'Heute früh habe ich die zweite Tasse ein wenig zur Seite gerückt. Jetzt sehe ich von meinem Stuhl aus wieder den zusammengerollten Zettel in der Flasche hinter der Muschel.',
+  },
+  {
+    version: '0.40.65',
+    title: 'Das kleine Rad',
+    story: 'Heute bin ich vor dem Uhrwerk in die Hocke gegangen. Eine ganze Weile habe ich zugesehen, wie die Zähne des kleinen Messingrads in die Lücken des großen griffen.',
+  },
+  {
+    version: '0.40.64',
+    title: 'Ein Streifen Himmel',
+    story: 'Über mir öffnete sich die Kuppel der Sternwarte. Ich wartete, bis der schmale Streifen Himmel breit genug war, und richtete das Fernrohr auf den ersten Stern.',
+  },
+  {
+    version: '0.40.63',
+    title: 'Die Leine am Bug',
+    story: 'Bei Niedrigwasser bin ich heute ein Stück weiter hinausgerudert. Als ich das Treibgut an Bord zog, glitt die Leine über den Bug.',
+  },
+  {
     version: '0.40.62',
     title: 'Der Saum am Fenster',
     story: 'Beim Teekochen habe ich die Katze entdeckt. Nur die Spitze ihres Schwanzes schaute unter dem Vorhang hervor. Draußen zupfte der Wind an den Netzen.',

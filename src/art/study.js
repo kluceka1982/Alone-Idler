@@ -24,8 +24,10 @@ export function roomLayout(w,h) {
   pane.cols=narrow?3:7
   pane.rows=Math.max(3,Math.round(pane.height/53))
   const stove=narrow?36:Math.round(w*0.121)
-  const book=chair+Math.min(49,Math.round((right-left)*0.26))
-  const lamp=right-Math.min(87,Math.round((right-left)*0.2))
+  // Keep the inkwell clear of the lamp. The armillary takes another 26
+  // pixels on the wide desk, before the bottle, shell and second cup.
+  const lamp=right-Math.min(87,Math.max(narrow?44:70,Math.round((right-left)*0.2)))
+  const book=Math.min(chair+49,lamp-51)
   const scope=pane.x+Math.round(pane.width*0.23)
   const mapX=pane.x+pane.width+12
   const chart={x:mapX,y:desk-104,w:Math.min(w<530?62:80,w-mapX-7),h:narrow?55:64}
@@ -33,10 +35,12 @@ export function roomLayout(w,h) {
   // In landscape the clock sits over the top shelf. Park the gramophone
   // beside the schooner, or one shelf below it on a narrow wall.
   const low=h<350
-  return {w,h,narrow,pane,chart,station,second:right-11,desk,floor,stove,chair,book,left,right,lamp,scope,tea:left+14,
+  // Store the easel on a shelf in portrait and beside the workbench in landscape.
+  const easelX=narrow?pane.x-26:station.x-56
+  const easelY=narrow?floor-(low?195:232):floor
+  return {w,h,narrow,pane,chart,station,second:right-9,desk,floor,stove,chair,book,left,right,lamp,scope,tea:left+14,
     playerX:pane.x-(low && !narrow?Math.min(pane.x-42,Math.max(74,Math.round(w*.12))):26),playerY:floor-(low?(narrow?121:158):195),
-    easelX:narrow && h>=370?pane.x-26:w-Math.max(20,Math.round(w*.04)),
-    easelY:narrow && h>=370?floor-232:floor-(narrow || low?17:0)}
+    easelX,easelY}
 }
 
 function local(p,x,y,draw) {
@@ -551,6 +555,8 @@ export function study(l,workshop,p=surface(l.w,l.h),action,stage) {
     p.ctx.drawImage(items.canvas,items.x,items.y)
     p.deskMask=items
   }
+  // Keep the shawl in front of the desk even when nobody occupies the chair.
+  local(p,l.chair,l.desk,()=>chairBack(p))
   steps(p,l)
   if(workshop) fittings(p,l,workshop,action)
   return p
@@ -719,7 +725,6 @@ function furniture(p,l,rand,workshop,stage) {
     }
     line(edge,-19,73,18,73)
     plank(p,-22,43,46,6)
-    chairBack(p)
   })
 }
 

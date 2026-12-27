@@ -59,6 +59,9 @@ const server=await createServer({
     name:'graphics-check',
     transform(code,id) {
       if(id.endsWith('/src/main.js')) return code+'\nwindow.sample={state,view,ui}'
+      if(id.endsWith('/art/cliffs.js')) return code+'\nexport { dome, observatory }'
+      if(id.endsWith('/art/construction.js')) return code+'\nexport { weatherVane }'
+      if(id.endsWith('/art/fresnel.js')) return code+'\nexport { clockwork, cog }'
       if(id.endsWith('/art/shore.js')) return code
         .replace('seasonalShore(front,', 'if(!window.historicalShore) seasonalShore(front,')
         .replace('shoreLights(front,world,frame)','window.checkShore?.(front,terrain); shoreLights(front,world,frame)')
@@ -70,10 +73,10 @@ const server=await createServer({
         .replace('app.init({ canvas','app.init({ autoStart:false, canvas')
         .replace('const current = frame.step(', 'const current = window.frame = frame.step(')
         .replace('world.x = current.x', 'window.sceneWorld = world; world.x = current.x')
-        .replace('if (!inside) updateGround(lighting)', 'window.sight=weather?.sight; if (!inside) updateGround(lighting)')
+        .replace('updateGround(coast)', 'window.sight=weather?.sight; updateGround(coast)')
         .replace('baskingSeal(sea,world,current)', 'window.checkSea?.(sea,weather); baskingSeal(sea,world,current)')
         .replace('animate(sea,world,mirror,', 'window.mirror=mirror; animate(sea,world,mirror,')
-        .replace('const pose = keeperPose(', 'const pose = window.pose = keeperPose(')
+        .replace('const pose = keeperPose(', 'const pose = window.pose = window.testPose??keeperPose(')
         .replace('const visit=leisure.cat.step(', 'const visit=window.catVisit??leisure.cat.step(')
         .replace('const cat=stepCat(', 'const cat=window.petPose=stepCat(')
         .replace('function position(current) {','function position(current) { window.testTerrain=terrain;')
@@ -317,9 +320,9 @@ async function verifyWonders(page) {
     }
     state.campfire=campfire
     checkArt('autumn leaves',(p,w,f)=>driftLeaves(p,w,f,true))
-    checkArt('green lights',(p,w)=>{
+    checkArt('green lights',(p,w,f)=>{
       drawSignals(p,w,{x:40,rows:[7,16,25]},3)
-      signalReflection(p,w,{x:40},1)
+      signalReflection(p,w,{x:40},f)
     })
     checkArt('summer light',(p,w,f)=>seasonalLight(p,w,{...f,seasonal:{heat:1}}))
     checkArt('constellation',(p,w)=>west(p,w,{date:{night:true,phase:1}},{journal:{scope:0,ladder:0}}))
@@ -467,8 +470,91 @@ async function verifySwitch(page) {
   })
 }
 
+async function verifyMechanisms(page) {
+  await page.evaluate(async()=>{
+    const {surface,weatherSurface}=await import('/src/art/pixels.js')
+    const {post,weatherVane}=await import('/src/art/construction.js')
+    const {clockwork,cog,fresnel,radius}=await import('/src/art/fresnel.js')
+    const {projectBeacon}=await import('/src/art/perspective.js')
+    const {lanternCamera}=await import('/src/art/lanternCamera.js')
+    const {towerFigures}=await import('/src/art/lanternKeeper.js')
+    for(const scale of [1,4]) {
+      const make=scale===1?surface:weatherSurface
+      const pixels=(p,x,y,w,h)=>p.ctx.getImageData(x*scale,y*scale,w*scale,h*scale).data
+      function separate(a,b,label) {
+        for(let i=3;i<a.length;i+=4) if(a[i]>190 && b[i]>190) throw Error(label+' at '+scale+'x')
+      }
+
+      // The pole hides the far end of the arrow in both end-on views.
+      const pole=make(32,32)
+      post(pole,16,27,22)
+      const shaft=pixels(pole,15,9,3,5)
+      for(const elapsed of [9345000,85695000]) {
+        const vane=make(32,32)
+        vane.ctx.translate(0,76)
+        weatherVane(vane,16,5,elapsed)
+        if(pixels(vane,15,9,3,5).some((v,i)=>v!==shaft[i])) throw Error('Vane crossed spindle')
+      }
+
+      // Sample a full turn at uneven tooth phases. Test the silhouettes
+      // separately so the last wheel painted cannot hide a collision.
+      const wheels=Array.from({length:4},()=>make(64,32))
+      const lamp=make(108,168)
+      for(let i=0;i<49;i++) {
+        const time=28*i/49,images=[]
+        clockwork(5,2*Math.PI*i/49,(x,y,n,a)=>{
+          const p=wheels[images.length]
+          p.ctx.clearRect(0,0,64,32)
+          cog(p.ctx,x+32,y-49,n,a)
+          const data=pixels(p,0,0,64,32)
+          for(const other of images) separate(data,other,'Overlapping teeth')
+          images.push(data)
+        })
+        if(images.length!==4) throw Error('Missing clockwork')
+        for(const level of [3,4,5]) {
+          const light=projectBeacon(time,400,0,level)
+          lamp.ctx.clearRect(0,0,108,168)
+          lamp.ctx.save()
+          lamp.ctx.translate(54,68)
+          fresnel(lamp.ctx,{light,time,sky:{daylight:1,direct:1}},level,null)
+          lamp.ctx.restore()
+          const edge=radius(level)+2
+          for(const x of [54-edge-4,54+edge]) {
+            if(pixels(lamp,x,43,4,40).some(v=>v)) throw Error('Lens outside frame at level '+level)
+          }
+        }
+      }
+
+      // The west window is closest to the eyepiece in portrait.
+      const view=lanternCamera({w:370,h:480,lanternHorizon:200})
+      const state={task:null,elapsed:10000,levels:{lens:3},horizon:{watch:null,notch:[1,2]},
+        workshop:{pieces:{scopeMount:{shown:true}}}}
+      const scene={room:'lantern',action:'polish',since:0}
+      const p=make(90,110)
+      for(let i=0;i<24;i++) {
+        let scope,keeper
+        const place=(spot,paint,size=1)=>{
+          if(spot===view.spots.seat || spot.depth===-Infinity) return
+          p.ctx.clearRect(0,0,90,110)
+          p.ctx.save()
+          p.ctx.translate(spot.x-38,spot.y+45)
+          p.ctx.scale(spot.zoom*size,spot.zoom*size)
+          paint()
+          p.ctx.restore()
+          if(spot===view.spots.scope) scope=pixels(p,0,0,90,110)
+          else keeper=pixels(p,0,0,90,110)
+        }
+        towerFigures(p,{}, {time:i*Math.PI/36,motion:true,light:{power:0}},state,scene,null,view,place,null)
+        separate(keeper,scope,'Telescope in wiping path')
+      }
+    }
+  })
+}
+
 async function verifyRooms(page,name) {
-  const images=await page.evaluate(({furniture,bedroomPieces})=>{
+  if(name==='desktop') await verifyMechanisms(page)
+  const images=await page.evaluate(async({furniture,bedroomPieces})=>{
+    const {backrest}=await import('/src/art/studyKeeper.js')
     const {ticker,canvas,stage}=stageApp
     const {state}=sample
     const choice=document.querySelector('#art-preview')
@@ -494,8 +580,34 @@ async function verifyRooms(page,name) {
         if(!pane || visible.indexOf(pane)!==(room==='study'?1:0)) throw Error('Wrong layer outside '+room)
         const wall=plane.children.find(s=>s.visible && s.width===canvas.width/scale && s.scale.x===1/scale)
         if(!wall || wall.texture.source.resource.height!==canvas.height) throw Error('Missing wall in '+room)
-        const opening=wall.texture.source.resource.getContext('2d')
-          .getImageData(scale*pane.x,scale*pane.y,scale*pane.width,scale*pane.height)
+        const ctx=wall.texture.source.resource.getContext('2d')
+        if(room==='study') {
+          // The empty chair must show the same opaque shawl as the occupied one.
+          const {chair,desk,right}=sceneWorld.roomLayout
+          const back=backrest({density:scale})
+          const expected=back.getContext('2d').getImageData(0,0,back.width,back.height).data
+          const actual=ctx.getImageData((chair-35)*scale,(desk-14)*scale,back.width,back.height).data
+          for(let i=0;i<expected.length;i+=4) if(expected[i+3]===255 &&
+            (expected[i]!==actual[i] || expected[i+1]!==actual[i+1] || expected[i+2]!==actual[i+2]))
+            throw Error('Desk overlaps empty chair at '+scale+'x')
+
+          // Compare the bottle on the finished frame, including the steam.
+          const journal=state.journal
+          const bottle=()=>canvas.getContext('2d').getImageData((right-28)*scale,
+            (desk-25)*scale,10*scale,17*scale).data
+          state.journal={...journal,bottle:1,cleared:true}
+          tick()
+          const alone=bottle()
+          delete state.journal.cleared
+          tick()
+          if(bottle().some((v,i)=>v!==alone[i])) throw Error('Cup overlaps bottle at '+scale+'x')
+          delete state.journal.bottle
+          tick()
+          if(!bottle().some((v,i)=>v!==alone[i])) throw Error('Missing bottle at '+scale+'x')
+          state.journal=journal
+          tick()
+        }
+        const opening=ctx.getImageData(scale*pane.x,scale*pane.y,scale*pane.width,scale*pane.height)
         // Candle and garland glows tint the glass. Compare with the original
         // opening under the same lighting, drapes and furniture.
         let light=0
@@ -541,6 +653,37 @@ async function verifyRooms(page,name) {
         delete state.journal.cleared
         tick()
         if(canvas.toDataURL()!==full) throw Error('Second cup did not return')
+
+        // A gust changes the glass below the sash. Each cached resolution
+        // must lose the reflection when the watch ends, even on a dry day.
+        state.elapsed=990000
+        window.catVisit={place:'window',since:state.elapsed-10000}
+        const paneImage=scale=>{
+          choice.value=String(scale)
+          tick()
+          return plane.children.find(s=>s.visible && s.label==='window-glass').texture.source.resource.toDataURL()
+        }
+        const plain={1:paneImage(1),4:paneImage(4)}
+        window.testPose={indoor:{action:'watch',room:'study',since:state.elapsed-10000}}
+        for(const n of [1,4]) if(paneImage(n)===plain[n]) throw Error('Missing reflection on '+n+'x glass')
+        delete window.testPose
+        delete window.catVisit
+        for(const n of [1,4]) if(paneImage(n)!==plain[n]) throw Error('Stale reflection on '+n+'x glass')
+        state.elapsed=90000
+      } else {
+        state.motion=true
+        window.testPose={indoor:{action:'read',room:'bedroom',key:'lamplight',bedside:true,since:0}}
+        window.catVisit={place:'basket',since:state.elapsed-1840}
+        for(const n of [1,4]) {
+          choice.value=String(n)
+          tick()
+          const visible=plane.children.filter(s=>s.visible)
+          const actor=(w,h)=>visible.findIndex(s=>s.texture.width===w*n && s.texture.height===h*n)
+          const reader=actor(120,146),basket=actor(76,62)
+          if(!petPose.inBasket || reader<0 || basket<=reader) throw Error('Boots over cat at '+n+'x')
+        }
+        delete window.testPose
+        delete window.catVisit
       }
     }
     Object.assign(state,saved)
@@ -684,7 +827,19 @@ async function verifyShore(page) {
           throw Error(name+' obscured at '+scale+'x, time '+state.elapsed)
       }
       let shores=0,posts=0
-      window.checkPosts=(p,mask)=>{posts++;exposed(p,mask,'Pier post or rope')}
+      window.checkPosts=(p,mask)=>{
+        posts++
+        exposed(p,mask,'Pier post or rope')
+        const {end}=sceneWorld.layout
+        const spans=(sheet,offset)=>sheet.ctx.getImageData(
+          (end+offset+8-mask.x)*scale,(76-mask.y)*scale,16*scale,8*scale
+        ).data.some((v,i)=>i%4===3 && v)
+        const steps=state.built.landing!==undefined
+        if(spans(mask,0) || !spans(mask,28) || spans(mask,56)===steps)
+          throw Error('Wrong pier opening at '+scale+'x')
+        if(mask.snow && (spans(mask.snow,0) || steps && spans(mask.snow,56)))
+          throw Error('Snow suspended in a pier opening at '+scale+'x')
+      }
       window.checkShore=(p,terrain)=>{
         shores++
         exposed(p,terrain.stairs,'Stair or lamp')
@@ -1007,7 +1162,7 @@ async function verifyBayAndCliffs(page) {
   await page.evaluate(async()=>{
     const {projectBeacon}=await import('/src/art/perspective.js')
     const {drawBay,bayLayout,shelteredWater}=await import('/src/art/bay.js')
-    const {drawCliffs}=await import('/src/art/cliffs.js')
+    const {drawCliffs,dome,observatory}=await import('/src/art/cliffs.js')
     const {drawRain,drawSnow}=await import('/src/art/particles.js')
     const {surface,weatherSurface}=await import('/src/art/pixels.js')
     const {ticker,stage}=stageApp
@@ -1016,11 +1171,31 @@ async function verifyBayAndCliffs(page) {
     const foreground=()=>stage.children.find(g=>g.label==='foreground').children.find(s=>s.visible).texture.source.resource.getContext('2d')
     const water=new Set(['#13193370','#c2e9e9a1','#ffcd79a1','#df7a3988','#cae5e2a8','#74a9bacc'])
     Object.assign(state,{motion:true,store:5,task:null,light:90,built:{...state.built,landing:0,boathouse:0,rowboat:0,breakwater:0,fogBell:0,observatory:0}})
+    // The mobile canvas grows when the coastal zoom controls disappear.
+    // Read the horizon only after the new layout has been rendered.
+    view.frameRoom('cliffs')
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+    ticker.update(ticker.lastTime+100)
     for(const scale of [1,4]) {
       choice.value=String(scale)
       const {w,h,horizon}=sceneWorld
       const make=scale===4?weatherSurface:surface
       const actual=make(w,h),clear=make(w,h)
+      // Compare the opaque shutters with the same panels on the building.
+      // The telescope must emerge through the gap without crossing either panel.
+      for(const open of [.05,.25,.6,.84,1]) {
+        const building=make(120,100),panels=make(120,100)
+        observatory(building,60,100,5,open,0)
+        panels.ctx.translate(60,59)
+        dome(panels,open,0)
+        const pixels=p=>p.ctx.getImageData(0,0,120*scale,59*scale).data
+        const a=pixels(building),b=pixels(panels)
+        for(let i=0;i<b.length;i+=4) if(b[i+3]===255 &&
+          Math.max(Math.abs(a[i]-b[i]),Math.abs(a[i+1]-b[i+1]),Math.abs(a[i+2]-b[i+2]))>2)
+          throw Error('Obscured dome at '+[scale,open,i])
+        if(open===1 && !a.subarray(0,120*10*4*scale*scale).some(v=>v))
+          throw Error('Telescope did not extend at '+scale+'x')
+      }
       const noWater={...clear,rect:(color,...args)=>{if(!water.has(color)) clear.rect(color,...args)}}
       const noBeam={...clear,poly:(color,...args)=>{
         if(color!=='#ffdf862b' && color!=='#ffe89e38') clear.poly(color,...args)
@@ -1033,8 +1208,13 @@ async function verifyBayAndCliffs(page) {
         const gold=foreground().getImageData(start*scale,(horizon+28)*scale,1,1).data
         if(gold[0]!==230 || gold[1]!==166 || gold[2]!==80) throw Error('Hidden headland rail at '+[scale,elapsed])
 
-        if(w===276 && foreground().getImageData((tower-15)*scale,(horizon+32)*scale,1,1).data[0]!==65)
-          throw Error('Hidden pine tip at '+[scale,elapsed])
+        if(w===276) {
+          // The irregular crown sways in front of the rock. Look for its
+          // needles across the tip instead of sampling a single trunk pixel.
+          const tip=foreground().getImageData((tower-20)*scale,(horizon+31)*scale,9*scale,8*scale).data
+          if(!tip.some((r,i)=>i%4===0 && r===20 && tip[i+1]===44 && tip[i+2]===45))
+            throw Error('Hidden pine tip at '+[scale,elapsed])
+        }
 
         // Changing only the water strokes must leave every opaque surface intact.
         const bay={...sceneWorld,skyInset:28}

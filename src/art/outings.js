@@ -132,17 +132,18 @@ export function outingPose(state,layout,scene,breath,t) {
 
 const ink='#101626', brass='#ffbe56', light='#fff1bc'
 
+// Both keeper brushes paint the shaft between the cuff and the fingers.
+export function drawHammer({line},{handX:x,handY:y,hit}) {
+  const a=x-6+hit*4,b=y+1-7*hit
+  line(ink,x,y,a,b,2)
+  line(brass,x,y,a,b,1)
+  line(ink,a-2*hit,b-2,a+2*hit,b+2,2)
+  line('#afbdc1',a-2*hit,b-2,a+2*hit,b+2,1)
+}
+
 export function drawOuting(p,pose,frame) {
   const {action,handX:x,handY:y,t}=pose
   const {line,rect,oval}=p
-  if(action==='inspect') {
-    const a=x-6+pose.hit*4,b=y+1-7*pose.hit
-    line(ink,x+1,y,a,b,2)
-    line(brass,x+1,y,a,b)
-    line(ink,a-2*pose.hit,b-2,a+2*pose.hit,b+2,2)
-    line('#afbdc1',a-2*pose.hit,b-2,a+2*pose.hit,b+2)
-    return
-  }
   if(pose.gallery) {
     // The far sleeve stays on the rail even when the glasses come up.
     line(ink,-6,-16,-15,-16,3)

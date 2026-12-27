@@ -1,4 +1,6 @@
 import { archX, windowScale } from './art/anchors.js'
+import { fitTargets } from './targets.js'
+import { setupSceneTooltip } from './sceneTooltip.js'
 import { actionLabel } from './language.js'
 import { door, LAMP_Y } from './art/anchors.js'
 import { glyph } from './art/icons.js'
@@ -14,8 +16,12 @@ export function clampPan(value,size,zoom) {
 export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>performance.now(),state) {
   const $ = id => document.getElementById(id)
   const world = $('world'), canvas = $('scene'), view = $('view')
+  setupSceneTooltip(view)
   const preview = $('art-preview')
   let zoom=1, x=0, y=0, drag, onChange
+  const cliffButton=$('to-cliffs')
+  const coast=new Map(), interior=new Map(), finds=new Map()
+  let viewWidth=view.clientWidth, viewHeight=view.clientHeight, roomHeight=world.clientHeight
   let feedingStart = 0, fish = 0
   function showCoast(amount = 0) {
     if (!$('lantern-controls').hidden || !$('bay-controls').hidden || !$('cliff-controls').hidden) setOutside('coast')
@@ -71,13 +77,70 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
     setOutside('cliffs')
     $('hoehe').focus({preventScroll:true})
   }
-  $('to-cliffs').onclick=showCliffs
+  cliffButton.onclick=showCliffs
+  // A keyboard user can still reach a landmark outside the current crop.
+  world.addEventListener('focusin',({target})=>{
+    if(target.style.pointerEvents!=='none' || world.inert) return
+    const anchor=coast.get(target) ?? finds.get(target)
+    if(!anchor) return
+    x=(.5-anchor.x)*viewWidth*zoom
+    y=(.5-anchor.y)*viewHeight*zoom
+    apply()
+  })
   $('from-cliffs').onclick=()=>{showCoast();$('waldweg').focus({preventScroll:true})}
   $('from-bay').onclick=()=>{showCoast();$('to-bay').focus({preventScroll:true})}
+  function anchor(map,button,w,h,x,y,width,height) {
+    map.set(button,{x:x/w,y:y/h,w:width/w,h:height/h})
+  }
+  function layoutTargets(outside) {
+    const width=viewWidth, height=outside?viewHeight:roomHeight
+    if(!width || !height) return
+    const scale=outside?zoom:1
+    const dx=outside?x+width*(1-scale)/2:0
+    const dy=outside?y+height*(1-scale)/2:0
+    const targets=[]
+    function add({x,y,w,h},button) {
+      if(button.hidden) return
+      const cx=dx+x*width*scale, cy=dy+y*height*scale
+      const sign=button===cliffButton
+      const spot=button.dataset.discovery!==undefined
+      const minWidth=sign?32:24
+      const tapWidth=Math.max(minWidth,w*width*scale)
+      const tapHeight=Math.max(24,h*height*scale)
+      // A sliver of the arrow is still a destination. Once the motif leaves
+      // the frame entirely it must not claim a tap on the next object.
+      const half=sign?11/29*w*width*scale:tapWidth/2
+      if(outside && (cx+half<=0 || cx-half>=width || cy+tapHeight/2<=0 || cy-tapHeight/2>=height)) {
+        button.style.pointerEvents='none'
+        button.style.left='-100%'
+        return
+      }
+      button.style.pointerEvents=''
+      const preferredWidth=spot?24:outside?32:button.id==='kettle'?28:44
+      const preferredHeight=spot?24:outside?Math.min(34,height*.1):36
+      targets.push({button,x:cx,y:cy,minWidth,w:Math.max(tapWidth,preferredWidth),h:Math.max(tapHeight,preferredHeight)})
+    }
+    finds.forEach(add)
+    if(outside) coast.forEach(add)
+    else if(!$('entry').hidden) interior.forEach(add)
+    fitTargets(targets,width,height)
+    for(const {button,box} of targets) {
+      if(!box) {
+        button.style.pointerEvents='none'
+        continue
+      }
+      const style=button.style
+      style.left=((box.left+box.right)/2-dx)/scale+'px'
+      style.top=((box.top+box.bottom)/2-dy)/scale+'px'
+      style.width=(box.right-box.left)/scale+'px'
+      style.height=(box.bottom-box.top)/scale+'px'
+    }
+  }
   function apply() {
-    x=clampPan(x,view.clientWidth,zoom)
-    y=clampPan(y,view.clientHeight,zoom)
+    x=clampPan(x,viewWidth,zoom)
+    y=clampPan(y,viewHeight,zoom)
     world.style.transform='translate('+x+'px,'+y+'px) scale('+zoom+')'
+    if(!world.inert) layoutTargets(true)
     canvas.style.cursor=zoom>1?'grab':'default'
     $('zoom').textContent=zoom*100+' %'
     $('minus').disabled=zoom===1
@@ -106,14 +169,21 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
     y+=delta[1]
     apply()
   }
-  new ResizeObserver(apply).observe(view)
+  const resize=new ResizeObserver(()=>{
+    viewWidth=view.clientWidth
+    viewHeight=view.clientHeight
+    roomHeight=world.clientHeight
+    apply()
+    if(!$('entry').hidden) layoutTargets(false)
+  })
+  resize.observe(view)
+  resize.observe(world)
   // Measure only on layout changes, never during the animation loop.
   const clock=$('clock'), wallet=document.querySelector('.wallet')
-  let skyInset=0, inventoryInset=0, viewHeight=view.clientHeight
+  let skyInset=0, inventoryInset=0
   const measure=new ResizeObserver(()=>{
     const top=view.getBoundingClientRect().top
     const height=Math.max(1,view.clientHeight)
-    viewHeight=height
     inventoryInset=Math.max(0,wallet.getBoundingClientRect().bottom-top)/height
     skyInset=Math.max(inventoryInset,(clock.getBoundingClientRect().bottom-top)/height)
     $('lantern-windows').style.setProperty('--sky-inset',skyInset*100+'%')
@@ -121,16 +191,17 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
   for(const node of [clock,wallet,view]) measure.observe(node)
   // The return of the night-mode button and longer activity names can
   // change the row count even if the device has not rotated.
-  const header=document.querySelector('header'), tools=$('bed-tools')
+  const header=document.querySelector('header'), tools=$('bed-tools'), tower=$('tower-tools')
   const rails=new ResizeObserver(entries=>{
     for(const {target} of entries) {
       if(!target.offsetHeight) continue
-      const property=target===header?'--header-height':'--bed-height'
+      const property=target===header?'--header-height':target===tower?'--tower-height':'--bed-height'
       view.parentElement.style.setProperty(property,target.offsetHeight+'px')
     }
   })
   rails.observe(header)
   rails.observe(tools)
+  rails.observe(tower)
   $('desk').onclick=()=>$('journal').click()
   $('scope').onclick=()=>{
     zoom=1.5
@@ -169,11 +240,14 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
     showChartroom(false)
     $('to-chartroom').focus({preventScroll:true})
   }
+  function showDecor(open) {
+    $('decor').hidden=!open
+    $('decorate').setAttribute('aria-expanded',open)
+  }
   function showBedroom(open,remember=true) {
     if(open) showChartroom(false,remember)
     $('bedroom').hidden=!open
-    $('decor').hidden=true
-    $('decorate').setAttribute('aria-expanded',false)
+    showDecor(false)
     if (remember && open !== startBedroom) {
       startBedroom=open
       saveRoom?.(open)
@@ -229,6 +303,7 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
   // Keep the same button through camera movement and the bobbing of a bottle.
   const discoveries=new Map()
   function positionDiscoveries(spots,{w,h},room='coast') {
+    finds.clear()
     for(const [key,button] of discoveries) {
       if(spots.has(key)) continue
       if(document.activeElement===button) canvas.focus({preventScroll:true})
@@ -242,7 +317,7 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
         button.type='button'
         button.className='spot'
         button.dataset.discovery=key
-        button.title=title
+        button.dataset.tooltip=title
         button.setAttribute('aria-label',actionLabel(title,'untersuchen'))
         discoveries.set(key,button)
         const parent=room==='coast'?world:room==='study'?$('entry'):room==='chartroom'?$('chartroom'):view
@@ -254,30 +329,27 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
         }
         parent.append(button)
       }
-      button.style.left=x/w*100+'%'
-      button.style.top=y/h*100+'%'
-      button.style.width=width/w*100+'%'
-      button.style.height=height/h*100+'%'
+      anchor(finds,button,w,h,x,y,width,height)
     }
+    if(room!=='coast' && room!=='bedroom') layoutTargets(false)
   }
   function positionDoor({x,y},{w,h,horizon,layout}) {
     function spot(id,dx,dy,width,height) {
-      const style=$(id).style
-      style.left=(x+dx)/w*100+'%'
-      style.top=(y+dy)/h*100+'%'
-      style.width=width/w*100+'%'
-      style.height=height/h*100+'%'
+      anchor(coast,$(id),w,h,x+dx,y+dy,width,height)
     }
+    spot('to-cliffs',layout.sign.x,layout.sign.y,29,25)
+    // Keep the shared boundary between the lamp and the gallery even when
+    // their centres are less than one finger apart in landscape.
+    const spacing=$('to-lantern').hidden?9:Math.max(9,12*h/(viewHeight*zoom))
+    spot('to-lantern',0,LAMP_Y+2-spacing,23,17)
+    spot('galerie',0,LAMP_Y+2+spacing,54,18)
     spot('bank',layout.benchX,10,layout.compact?25:32,21)
     spot('laube',layout.arbor.x,layout.arbor.y-11,39,23)
     spot('kiefern',layout.hammock.x,layout.hammock.y,layout.hammock.width,26)
     spot('steg',layout.end+20,81,43,25)
     spot('to-bay',layout.end+69,103,40,17)
-    spot('galerie',0,LAMP_Y+11,54,18)
-    spot('to-lantern',0,LAMP_Y-7,23,17)
     spot('klippen',layout.camp.x+11,layout.camp.y-4,51,29)
     spot('waldweg',layout.clearing.x+6,layout.clearing.y+3,34,21)
-    spot('to-cliffs',layout.sign.x,layout.sign.y,29,25)
     // Keep the leisure action on the bed frame or glass above the flower row.
     const picking=discoveries.has('herb') || [...discoveries.keys()].some(key=>key.startsWith('bloom'))
     const gap=Math.max(12,14*h/Math.max(1,viewHeight))
@@ -288,26 +360,20 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
     const entrance=Math.max(29,minTap), porch=Math.max(20,minTap)
     const threshold=door.y+14.5
     spot('haustuer',door.x+7,threshold+porch/2,31,porch)
-    $('arch').style.left=archX(w)/w*100+'%'
-    $('arch').style.top=(horizon-16)/h*100+'%'
-    $('arch').style.width=32/w*100+'%'
-    $('arch').style.height=36/h*100+'%'
+    anchor(coast,$('arch'),w,h,archX(w),horizon-16,32,36)
     spot('door',door.x,threshold-entrance/2,21,entrance)
+    layoutTargets(true)
   }
   function positionWool({w,h,scale,woolX,woolY},cat) {
-    const style=$('wool').style
-    style.left=(woolX+(cat?.travel??0)*scale)/w*100+'%'
-    style.top=(woolY-(cat?.lift??0)*scale)/h*100+'%'
+    anchor(interior,$('wool'),w,h,woolX+(cat?.travel??0)*scale,woolY-(cat?.lift??0)*scale,26*scale,25*scale)
+    layoutTargets(false)
   }
   function arrange(layout,world,bearings) {
     const {w,h}=world
     const {scope,pane,desk,book,chart,second,station,chair,seat,scale,woolX,woolY,rockX,floor,table}=layout
+    interior.clear()
     function place(id,x,y,width,height) {
-      const style=$(id).style
-      style.left=x/w*100+'%'
-      style.top=y/h*100+'%'
-      style.width=width/w*100+'%'
-      style.height=height/h*100+'%'
+      anchor(interior,$(id),w,h,x,y,width,height)
     }
     if (table) return place('chart-table',table.x,table.y,table.width,table.height)
     if (seat!=null) {
@@ -317,7 +383,6 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
       place('lichtkreis',layout.bed-24*scale,floor-31*scale,34*scale,58*scale)
       return place('sessel',chair,seat-52*scale,86*scale,90*scale)
     }
-    place('tisch',chair-4,desk+7,49,78)
     place('ofen',layout.stove+6,floor-50,42,61)
     place('kettle',layout.stove+1,floor-100,38,32)
     place('schoner',pane.x-25,floor-170,30,30)
@@ -333,6 +398,7 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
     place('scope',scope,pane.bottom-5,49,20)
     place('desk',book,desk-8,58,27)
     place('bench',station.x,station.y+12,62,43)
+    place('tisch',chair-4,desk+7,49,78)
   }
   function visibleArea({w,h}) {
     const left=(0.5-(0.5+x/view.clientWidth)/zoom)*w
@@ -340,7 +406,7 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
     return [Math.round(left),Math.round(top),Math.round(w/zoom),Math.round(h/zoom)]
   }
   return {
-    positionDoor,positionDiscoveries,positionWool,arrange,visibleArea,showCoast,showBay,showCliffs,showLantern,showPanorama,
+    positionDoor,positionDiscoveries,positionWool,arrange,visibleArea,showCoast,showBay,showCliffs,showLantern,showPanorama,showDecor,
     get panorama(){return !$('from-panorama').hidden},
     arrangeLantern({w,h,lanternHorizon},{k,spots:{stairs}}) {
       const style=$('tower-stairs').style

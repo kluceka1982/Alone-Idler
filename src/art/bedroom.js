@@ -15,7 +15,7 @@ import { basket, rocker } from './home.js'
 import { looseThread } from './traces.js'
 import { rug4 } from './roomMaterials4.js'
 import { dozingCat, drawCat } from './cat.js'
-import { bedroomLight, roomShadows } from './studyLight.js'
+import { bedroomLight, bedroomWindowLight, roomShadows } from './studyLight.js'
 import { contact, surfaceLight } from './lighting.js'
 
 const ink='#141323', honey='#ffcb74', wood='#86412c', cream='#ffe3ac'
@@ -335,7 +335,7 @@ export function createBedroom({w,h},layer,lightLayer) {
   const wool=roomActor(layer,'bedroom',52,38,12,12)
   const pet=roomActor(layer,'bedroom',60,60,30,44)
   const hems=[]
-  let lastTime,lastFine,lastTravel,lastLift
+  let lastTime,lastFine,lastTravel,lastLift,lastElapsed
   return {
     pane,layout,
     showDetail:art.showDetail,
@@ -370,8 +370,9 @@ export function createBedroom({w,h},layer,lightLayer) {
         }
         evening.texture.source.update()
       }
-      const levels=art.fine && surfaceLight(frame)
-      evening.alpha=art.fine?(.05+.32*levels.twilight-.12*levels.moon)*(1-.65*levels.flash):1-sky.daylight*(.42+.43*sky.direct)
+      const levels=surfaceLight(frame)
+      const shadeLevel=art.fine ? .05+.32*levels.twilight : 1-sky.daylight*(.42+.43*sky.direct)
+      evening.alpha=Math.max(0,shadeLevel-.12*levels.moon)*(1-.65*levels.flash)
       reflections(art.fine,p=>bedroomLight(p,local,frame,levels,pieces??{}))
       const key=[sleeping,...bedroomPieces.map(k=>!!pieces?.[k]?.shown)].join()
       art.paint(key,room=>{
@@ -397,14 +398,16 @@ export function createBedroom({w,h},layer,lightLayer) {
         lastTravel=travel
         lastLift=lift
       }
-      if(lastTime!==time || lastFine!==art.fine) {
+      if(lastTime!==time || lastFine!==art.fine || !art.fine && lastElapsed!==frame.elapsed) {
         fire.ctx.clearRect(0,0,fire.canvas.width,fire.canvas.height)
         fire.ctx.save()
         if(art.fine) fire.ctx.translate(-left,-top)
         firelight(fire,local,time)
+        if(!art.fine) bedroomWindowLight(fire,local,frame,levels)
         fire.ctx.restore()
         warmth.texture.source.update()
         lastFine=art.fine
+        lastElapsed=frame.elapsed
         lastTime=time
       }
       const rocking=present && scene.action==='rock'
@@ -446,7 +449,7 @@ export function createBedroom({w,h},layer,lightLayer) {
         basket(p,false)
         if(nested) drawCat(p,{...cat,x:(cat.x-layout.basketX)/scale,y:(cat.y-layout.basketY)/scale},time)
         basket(p,true)
-      })
+      },3) // The whole basket, including its occupant, sits in front of the reader's boots.
       // The book lies flat on the sheepskin. Leave the seat clear for the cat.
       const occupied=cat && Math.abs(cat.x-layout.chair)<33*scale && Math.abs(cat.y-(layout.seat-34*scale))<19*scale
       marks(frame.traces?.book && !occupied,art.fine,layout.chair,layout.seat-30*scale,scale,p=>{

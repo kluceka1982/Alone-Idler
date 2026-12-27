@@ -1,17 +1,10 @@
 import { calendar, moons, seasons, tides } from './game/calendar.js'
-import { weatherAt, weatherLabel } from './game/weather.js'
+import { weatherConditions } from './game/weather.js'
 
 // Keep the fog that made the ship visible in the record and in each filter,
 // even when frost or snowfall takes precedence in the usual weather label.
 export function entryWeather(key,at) {
-  if(key!=='mistShip') return [weatherLabel(at)]
-  const {fog,snow,rain,frost}=weatherAt(at)
-  const labels=[]
-  if(fog>=.5) labels.push('Nebel')
-  if(snow) labels.push('Schneefall')
-  if(rain) labels.push('Regen')
-  if(frost>=.5) labels.push('Frost')
-  return labels.length ? labels : ['Trocken']
+  return weatherConditions(at,key==='mistShip')
 }
 
 // Accept both "Küste" and "Kueste", also on keyboards without umlauts.

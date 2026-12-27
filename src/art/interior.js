@@ -157,16 +157,27 @@ export function createWindowGlass(pane,layer,room) {
   const buffer=weatherBuffer(layer,room,pane.width,pane.height,pane.x,pane.y)
   const drawDrops=createGlassRain(pane)
   const drawWinter=[createWinterGlass(pane),createWinterGlass(pane)]
-  return (frame,fine,reflection)=>{
+  return (frame,fine,reflection,glint=0)=>{
     const {pixels:window,sprite:drops}=buffer(fine)
     drops.label='window-glass'
-    // Each resolution owns a pane. Dry glass only changes with daylight
-    // and frost. A shower must always invalidate it, even on its last frame.
+    // Each resolution owns a pane. Repaint dry glass once more when
+    // the cat's glint fades or the weather clears.
     const {rain,snow,frost,sky,fog}=frame
-    if(!rain && !snow && !fog && window.daylight===sky.daylight && window.frost===frost) return
-    window.daylight=rain || snow || fog ? undefined : sky.daylight
+    const wet=rain || snow || fog
+    if(!wet && window.daylight===sky.daylight && window.frost===frost && window.glint===glint) return
+    window.daylight=wet ? undefined : sky.daylight
     window.frost=frost
+    window.glint=glint
     glass(window,pane,frame,drawDrops)
+    // Reflected waves belong behind the sash, curtains and flowers.
+    if(glint) {
+      window.ctx.save()
+      window.ctx.globalAlpha=glint
+      for(let i=0;i<5;i++) {
+        window.rect('#ffedb3',pane.width*(.73+.1*glint)+Math.sin(i*4)*6,pane.height*.78+i*2,9-i,1)
+      }
+      window.ctx.restore()
+    }
     if(fog) fogGlass(window,pane,frame,room==='room',reflection)
     drawWinter[Number(fine)](window,frame)
     drops.texture.source.update()
@@ -211,16 +222,6 @@ export function createInterior(layout,layer,lightLayer) {
       warmth.label='study-lighting'
       if(fine) levels.shade=(levels.shade-.12*fine.moon)*(1-.55*fine.flash)
       roomShadows(front,layout,levels)
-      if(cat?.window?.light>.02) {
-        const {light}=cat.window
-        const {x,y,width,height}=layout.pane
-        front.ctx.save()
-        front.ctx.globalAlpha=light
-        for(let i=0;i<5;i++) {
-          front.rect('#ffedb3',x+width*(.73+.1*light)+Math.sin(i*4)*6,y+height*.78+i*2,9-i,1)
-        }
-        front.ctx.restore()
-      }
       if(frame.traces?.ring) {
         front.ctx.save()
         front.ctx.globalAlpha=frame.traces.ring
@@ -282,7 +283,8 @@ export function createInterior(layout,layer,lightLayer) {
       const reflection=keeper(action,art.fine,action==='warm'?layout.stove+16:layout.chair,layout.desk,1,p=>{
         drawStudyKeeper(p,layout,roomPose(scene,elapsed,frame.motion,hornAt),frame,cat)
       },2)
-      drawGlass(frame,art.fine,reflection)
+      const glint=cat?.window?.light
+      drawGlass(frame,art.fine,reflection,glint>.02?glint:0)
       const sill=cat && cat.y===layout.pane.bottom && cat.x>=layout.pane.x && cat.x<layout.pane.x+layout.pane.width
       // The sill is behind the easel. Keep the story clue visible.
       pet(cat,art.fine,cat?.x,cat?.y,1,p=>{

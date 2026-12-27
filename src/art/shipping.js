@@ -1,10 +1,11 @@
 import { archX, buoyPositions } from './anchors.js'
 import { discoveryGlints, floatingPost, west } from './discoveries.js'
 import { channelDistance, pennant, reef, vesselVisibility } from './navigation.js'
+import { waterLight } from './sea.js'
 
 const ink = '#141d32'
 
-export function buoy({rect, oval, line, glow, fine}, x, y, lit) {
+export function buoy({rect, oval, line, glow, fine,ctx}, x, y, lit, strength=1) {
   oval(ink,x,y,6,2)
   oval('#ba462d',x,y-1,5,2)
   rect('#fa8045',x-4,y-2,5)
@@ -21,7 +22,9 @@ export function buoy({rect, oval, line, glow, fine}, x, y, lit) {
     for(const s of [-1,1]) fine.line('#ffa64c',x+3*s,y-2,x+s,y-8,.5)
   }
   if (lit) {
+    ctx.globalAlpha=strength
     glow(x,y-10,9,'#ffb13777')
+    ctx.globalAlpha=1
     rect('#fffad4',x-1,y-11,2,2)
   }
 }
@@ -170,19 +173,22 @@ export function shipping(p, world, frame, state, {passage,spots,glints=true}={})
   }
   west(p,world,frame,state,spots)
   if (state.buoys) {
+    const gleam=lit && waterLight(frame)
     for (const [i,left] of buoyPositions(w).entries()) {
       const sign=i===0?-1:1
       const top = y+52-sign*3+bob(sign)
-      buoy(p,left,top,lit)
+      buoy(p,left,top,lit,gleam.lamp)
       wake(left-6,top+2,9)
       if (lit) for (let i=0;i<6;i++) {
-        const x=left-2+Math.sin(i+time*2)*2,y=top+3+i*2
+        p.ctx.globalAlpha=gleam.reflection
+        const x=left-2+Math.sin(i+time*2)*2*gleam.ripple+i*.6*gleam.drift,y=top+3+i*2
         const color=i<3?'#ed9a4c':'#db763888'
         if(p.fine) {
           p.fine.rect(color,x,y,5-i%3,.5)
           p.fine.rect(i<3?'#ffcd77':color,x+.75,y+.75,2-i*.25)
         } else p.rect(color,x,y,5-i%3)
       }
+      p.ctx.globalAlpha=1
     }
   }
   if (state.provisions) {

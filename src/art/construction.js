@@ -2,6 +2,8 @@ import { barrelFull, buildTime } from '../game/construction.js'
 import { capacity } from '../game/supplies.js'
 import { cliffsOpen } from '../game/cliffs.js'
 import { windBearing } from '../game/weather.js'
+import { plantWind } from './wind.js'
+import { windEnergy } from './sea.js'
 import { weatherBuffer } from './weatherLayer.js'
 import { snowTint } from './winter.js'
 import { slingDrop } from './anchors.js'
@@ -217,74 +219,97 @@ function rainBarrel(p,x,stage,s,c) {
   if (stage===5 && c.rain) p.rect('#caf5ff',x+1,7+Math.floor(c.time*6)%3,1,1)
 }
 
-function weatherVane(p,x,stage,elapsed) {
+function weatherVane(p,x,stage,bearing) {
   if (!stage) return
   p.rect(ink,x-4,-49,9,3)
   p.rect(brass,x-3,-49,7,1)
   if (stage<2) return
-  // Keep the finial clear of the far tip when the vane points west.
-  post(p,x,-49,stage===2?7:stage===5?22:16)
-  if (stage<3) return
-  p.rect(edge,x-6,-55,13,1)
-  if (stage<4) return
+  if (stage<4) {
+    post(p,x,-49,stage===2?7:16)
+    if(stage===3) p.rect(edge,x-6,-55,13,1)
+    return
+  }
   // Project the eight compass bearings onto the shallow plane of the roof.
   // Facing west, north lies to the right and east towards the viewer.
-  const angle=windBearing(elapsed)*Math.PI/4+Math.PI/2
+  const angle=bearing*Math.PI/4+Math.PI/2
   const dx=Math.round(12*Math.sin(angle)),dy=-Math.round(5*Math.cos(angle))
-  const a=x+dx,b=-62+dy,u=x-dx,v=-62-dy
-  p.line(ink,u,v,a,b,2)
-  p.line(brass,u,v,a,b)
-  if (stage===5) {
-    const fx=Math.round(dx*.52),fy=Math.round(dy*.52)
+  // Paint the receding half behind the spindle, including its highlights.
+  function half(side) {
+    const a=x+side*dx,b=-62+side*dy
+    p.line(ink,x,-62,a,b,2)
+    p.line(brass,x,-62,a,b)
+    if(stage<5) return
+    const fx=x+side*Math.round(dx*.52),fy=-62+side*Math.round(dy*.52)
     const w=Math.round(3*Math.cos(angle)),h=Math.round(4*Math.sin(angle))
-    p.poly(ink,a,b,x+fx+w,-62+fy+h,x+fx-w,-62+fy-h)
-    p.poly('#ffc05a',a,b,x+fx+w,-62+fy+h-1,x+fx-w,-62+fy-h+1)
-    p.poly('#d86c34',x-fx+w,-62-fy+h,u+w,v+h,u-w,v-h,x-fx-w,-62-fy-h)
-    if (p.fine) {
-      p.fine.line('#ffec98',u,v,a,b,.5)
-      p.fine.line('#ffd76c',x+fx-w,-62+fy-h,a,b,.5)
-      p.fine.line('#963e24',x-6,-54,x+6,-54,.5)
-      p.fine.line('#ffc874',u-w,v-h,x-fx-w,-62-fy-h,.5)
+    if(side===1) {
+      p.poly(ink,a,b,fx+w,fy+h,fx-w,fy-h)
+      p.poly('#ffc05a',a,b,fx+w,fy+h-1,fx-w,fy-h+1)
+    } else {
+      p.poly('#d86c34',fx+w,fy+h,a+w,b+h,a-w,b-h,fx-w,fy-h)
     }
+    if(p.fine) {
+      p.fine.line('#ffec98',x,-62,a,b,.5)
+      if(side===1) p.fine.line('#ffd76c',fx-w,fy-h,a,b,.5)
+      else p.fine.line('#ffc874',a-w,b-h,fx-w,fy-h,.5)
+    }
+  }
+  const near=dy<0?-1:1
+  if(dy) half(-near)
+  post(p,x,-49,stage===5?22:16)
+  p.rect(edge,x-6,-55,13,1)
+  if(!dy) half(-near)
+  half(near)
+  if (stage===5) {
+    if(p.fine) p.fine.line('#963e24',x-6,-54,x+6,-54,.5)
     p.oval(brass,x,-71,2)
     p.rect(gleam,x-1,-72,2,1)
   }
 }
 
-function dryingRack(p,x,stage) {
+function dryingRack(p,x,stage,c) {
   if (!stage) return
   if (stage===1) return boards(p,x-10,76,15)
   for (const a of [x-11,x+11]) post(p,a,79,stage===2?11:24)
   if (stage<3) return
   p.rect(ink,x-13,54,27,3)
   p.rect(edge,x-12,55,25,1)
+  // The shore faces west. A breeze from the land turns the whole row.
+  const land=Math.max(0,-c.eastWind)*c.wind*windEnergy(c)
+  const silver=land*(c.motion?1+.3*Math.sin(c.time*3):1)>.09
+  const sway=c.motion ? plantWind(c)*(1.2+.65*Math.sin(c.time*3)) : 0
   if (stage>=4) for (let i=-8;i<=8;i+=4) {
-    const y=61+i%3
-    p.rect('#b4956f',x+i,56,1,y-55)
+    const dx=stage===5 ? Math.round(sway*(1+i%3*.08)) : 0
+    const a=x+i+dx,y=61+i%3
+    p.line('#b4956f',x+i,56,a,y)
     if (stage===5) {
-      p.poly('#7699a5',x+i-2,y-1,x+i+2,y-1,x+i,y+3)
-      p.oval(ink,x+i,y+5,2,4)
-      p.oval(i%3?'#90b2bf':'#8ca49d',x+i,y+5,1,3)
-      p.rect('#f4dfa5',x+i-1,y+4,1,3)
-      p.rect(ink,x+i,y+7,1,1)
+      p.poly('#7699a5',a-2,y-1,a+2,y-1,a,y+3)
+      p.oval(ink,a,y+5,silver?2:1.5,4)
+      p.oval(silver?'#c5dee4':i%3?'#90b2bf':'#8ca49d',a,y+5,1,3)
+      p.rect(silver?'#fffcef':'#f4dfa5',a-1,y+4,silver?2:1,3)
+      p.rect(ink,a,y+7,1,1)
       if (p.fine) {
-        p.fine.line('#dbb26e',x+i+.5,56,x+i+.5,y,.5)
-        p.fine.line('#e2e8de',x+i-.75,y+3,x+i-.25,y+7,.5)
-        p.fine.rect('#435672',x+i+.75,y+3,.5,4)
-        p.fine.rect('#dae3dd',x+i,y+6.5,.75,.5)
+        p.fine.line('#dbb26e',x+i+.5,56,a+.5,y,.5)
+        p.fine.line(silver?'#ffffff':'#e2e8de',a-.75,y+3,a-.25,y+7,.5)
+        p.fine.rect('#435672',a+.75,y+3,.5,4)
+        p.fine.rect('#dae3dd',a,y+6.5,.75,.5)
       }
     }
   }
 }
 
-function lamps(p,stage,night) {
+function lamps(p,stage,darkness) {
   if (!stage) return
   for (const [x,y] of [[-5,28],[35,54],[9,70]]) {
     post(p,x,y,stage<3?4:9)
     if (stage<4) continue
-    const on=stage===5 && night
+    const on=stage===5 ? darkness : 0
     p.rect(ink,x-2,y-12,5,6)
-    p.rect(on?gleam:'#b07744',x-1,y-11,3,4)
+    p.rect('#b07744',x-1,y-11,3,4)
+    if(on) {
+      p.ctx.globalAlpha=on
+      p.rect(gleam,x-1,y-11,3,4)
+      p.ctx.globalAlpha=1
+    }
     p.rect(edge,x-3,y-13,7,1)
     if (p.fine) {
       p.fine.poly(ink,x-3,y-13,x,y-15,x+4,y-13)
@@ -292,9 +317,11 @@ function lamps(p,stage,night) {
       p.fine.rect('#78451a',x+.25,y-11,.5,4)
     }
     if (on) {
+      p.ctx.globalAlpha=on
       p.glow(x,y-9,15,'#ff912dbb')
       p.glow(x,y-9,5,'#ffea8fc9')
       p.oval('#ffbb552e',x+3,y,7,2)
+      p.ctx.globalAlpha=1
     }
   }
 }
@@ -324,8 +351,8 @@ function stoneFooting(p,x,y,width,snow) {
 export function drawFixtures(p,s,layout,c) {
   p.ctx.save()
   p.ctx.translate(c.x,c.y)
-  dryingRack(p,layout.lampPost+18,phase(s,'rack'))
-  lamps(p,phase(s,'lamps'),c.date.night)
+  dryingRack(p,layout.lampPost+18,phase(s,'rack'),c)
+  lamps(p,phase(s,'lamps'),1-c.sky.daylight)
   p.ctx.restore()
 }
 
@@ -359,7 +386,7 @@ export function drawSites(p,s,layout,c) {
     p.ctx.restore()
   }
   rainBarrel(p,compact?-33:-39,phase(s,'barrel'),s,c)
-  weatherVane(p,compact?-66:-86,phase(s,'vane'),s.elapsed)
+  weatherVane(p,compact?-66:-86,phase(s,'vane'),c.vane??windBearing(s.elapsed))
   // The rock shelf behind the drying rack carries the arbor and joins
   // the garden wall. Its boards and posts are drawn with the terrace.
   if(phase(s,'arbor')) {

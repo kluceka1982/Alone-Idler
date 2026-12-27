@@ -1,4 +1,5 @@
 import { islandSounds } from './ambience.js'
+import { breakingSurf } from './art/sea.js'
 import { musicBalance, playPhrase, songFor } from './music.js'
 import { roomPose } from './art/roomKeeper.js'
 import { calendar, tideDrop } from './game/calendar.js'
@@ -326,10 +327,11 @@ export function createAudio() {
     fade(glass.frequency,1400-960*rain,0.24)
     fade(spatter.gain,levels.spatter,0.18)
     fade(spatter.frequency,1900+1600*wind,0.2)
-    fade(sea.gain,(0.09+0.32*surf)*(1-0.32*fog),0.22)
-    fade(sea.frequency,550+1450*surf-210*fog,0.12)
+    const breaking=breakingSurf(frame)
+    fade(sea.gain,(0.09+0.32*breaking)*(1-0.32*fog),0.22)
+    fade(sea.frequency,550+1450*breaking-210*fog,0.12)
     if(frame.date) {
-      const tide=tideSounds(frame.date.hours,surf)
+      const tide=tideSounds(frame.date.hours,breaking)
       const distance=(here==='cliffs' || lantern) ? .35 : 1
       fade(pilings.gain,tide.pilings*distance,.75)
       fade(pools.gain,tide.pools*distance,.75)

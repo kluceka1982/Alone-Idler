@@ -1,6 +1,7 @@
 import { english, locale } from './language.js'
 import { createJournal } from './journal.js'
 import { setupCalendar } from './islandCalendar.js'
+import { setupNotifications } from './notifications.js'
 import { createWorkshop, planProgress } from './workshop.js'
 import { clueAt, readyClue } from './game/watch.js'
 import { firstWindow, nextStep } from './game/chapters.js'
@@ -45,9 +46,10 @@ export function setupSharedDialogs() {
 }
 
 export function createUI(state, actions) {
+  const showMessage = setupNotifications()
   const restoreAudio = setupPreferences(state, actions, showMessage)
-  let tab, opener, lastTask, section = 'gear', summaryUntil = 0
-  let lastInventory, lastMeter, lastService, timer
+  let tab, opener, lastTask, section = 'gear'
+  let lastInventory, lastMeter, lastService
   const refreshClock = setupCalendar(state)
   const cards = $('#cards')
   const invite=place=>showMessage(actions.leisure.cat.invite(place,actions.leisure.current))
@@ -98,10 +100,10 @@ export function createUI(state, actions) {
     if (key && actions.workshop(furnish,key)) refreshDecor()
   }
   $('#decorate').onclick = () => {
-    const panel = $('#decor')
-    panel.hidden = !panel.hidden
-    $('#decorate').setAttribute('aria-expanded',!panel.hidden)
-    if (!panel.hidden) refreshDecor()
+    const open = $('#decor').hidden
+    if (open) closeMenu()
+    actions.view.showDecor(open)
+    if (open) refreshDecor()
     else $('#decorate').focus()
   }
   $('#workshop').addEventListener('close',refreshDecor)
@@ -123,14 +125,6 @@ export function createUI(state, actions) {
   }
   $('#tasks').innerHTML = glyph('tasks') + 'Aufgaben'
   $('#upgrades').innerHTML = glyph('hammer') + 'Ausbau'
-
-  function showMessage(message, delay = 2800) {
-    clearTimeout(timer)
-    const toast = $('#toast')
-    toast.innerHTML = message
-    toast.hidden = false
-    timer = setTimeout(() => { toast.hidden = true }, delay)
-  }
 
   const feeding = $('#feeding')
   const amountInput = $('#feed-amount')
@@ -217,7 +211,7 @@ export function createUI(state, actions) {
 
   function showGains(gains, report) {
     const items = Object.entries(gains).filter(([,n]) => n > 0)
-    if (!report && (!items.length || Date.now() < summaryUntil)) return
+    if (!report && !items.length) return
     const list = items.map(([k,n]) =>
       `<span>+${count(n)} ${k === 'light' ? '% ' + glyph('sun') : icon(k)}</span>`).join('')
     if (report) {
@@ -249,19 +243,10 @@ export function createUI(state, actions) {
       else if (surveyChoices(state).some(c=>recent(c.first))) notes.push('Neues Motiv für eine Küstenskizze')
       const title = 'Abwesenheit · ' + duration(report.duration) + (report.capped ? ' angerechnet' : '')
       closeMenu()
-      summaryUntil = Date.now() + 7000
-      showMessage('<details><summary>' + title + '</summary>' + (list || 'Keine Erträge') +
-        (notes.length ? '<small>' + notes.join(' · ') + '</small>' : '') + '</details>', 7000)
-      const details=$('#toast details')
-      details.open=!matchMedia('(max-height: 600px), (max-width: 550px)').matches
-      details.ontoggle=()=>{
-        if(details.open && details.isConnected) {
-          clearTimeout(timer)
-          timer=setTimeout(()=>{ $('#toast').hidden=true },7000)
-        }
-      }
+      showMessage('<details><summary>' + title + '</summary><div>' + (list || 'Keine Erträge') +
+        (notes.length ? '<small>' + notes.join(' · ') + '</small>' : '') + '</div></details>', 7000, 'report')
     }
-    else if (items.some(([k]) => k !== 'coins')) showMessage(list, 1400)
+    else if (items.some(([k]) => k !== 'coins')) showMessage(list, 1400, 'gain')
     for (const [k] of items) {
       if (state.motion && state.sleepSince === null && k !== 'light') $('#' + k).animate([{ color: '#ffcb65', transform: 'translateY(-3px)' }, {}], 600)
     }
@@ -276,6 +261,7 @@ export function createUI(state, actions) {
 
   function showTab(next, focusTab=false) {
     tab = tab === next ? null : next
+    if (tab && !$('#decor').hidden) actions.view.showDecor(false)
     cards.hidden = !tab
     $('#tasks').setAttribute('aria-expanded', tab === 'tasks' || tab === 'leisure')
     $('#upgrades').setAttribute('aria-expanded', tab === 'upgrades')

@@ -211,7 +211,7 @@ export function fittings(p,l,w,action) {
     })
   }
   if(w.pieces.easel?.shown && action!=='paint') {
-    if(narrow && l.h>=370) rect('#171523',right-32,shelf-143,31,31)
+    if(narrow) rect('#171523',right-32,l.easelY-30,31,31)
     at(p,l.easelX,l.easelY,()=>{
       const size=narrow?.64:.84
       p.ctx.scale(size,size)
@@ -219,7 +219,17 @@ export function fittings(p,l,w,action) {
     })
   }
   if (w.bound.length) {
-    const shelf=floor-(narrow && l.h<350 && w.pieces.gramophone?.shown?193:119)
+    // Reserve the easel's place even while it is on the desk for painting.
+    let shelf=floor-119
+    if(narrow && l.h<350 && w.pieces.gramophone?.shown) {
+      shelf-=w.pieces.easel?.shown?111:74
+      if(shelf<=47) {
+        // The tall bookcase stops short of the ceiling in the lowest rooms.
+        shelf=Math.max(32,shelf)
+        rect(ink,right-27,shelf,29,4)
+        rect(edge,right-26,shelf+1,27)
+      }
+    }
     const count=Math.min(w.bound.length,narrow?3:6)
     for (let i=0;i<count;i++) {
       const x=right-8-i*8

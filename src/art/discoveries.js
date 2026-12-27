@@ -1,6 +1,6 @@
 import { readyStep, patterns } from '../game/chapters.js'
 import { completePage, constellations, pendingFinds } from '../game/collections.js'
-import { archX } from './anchors.js'
+import { archX, moonFraction, moonTravel } from './anchors.js'
 import { calendar } from '../game/calendar.js'
 import { blossom, flowers } from './garden.js'
 
@@ -78,8 +78,13 @@ export function west(p, {w,horizon}, {date,sky}, state, spots) {
     const known=date.phase===1?'ladder':date.phase===3?'keel':'sky'+date.season
     // Keep each pattern in its own place when another is recorded.
     function group(key,stars,title) {
-      const i=key==='ladder'?0:key==='keel'?1:2+Number(key.at(-1))
-      const left=x-23+(i%3)*46, top=horizon-83-Math.floor(i/3)*36
+      // The ladder rises above the keel. Reserve the entire lunar path
+      // between these two drawings and the four seasonal discoveries.
+      const chapter=key==='ladder' || key==='keel'
+      const i=chapter?0:Number(key.at(-1))
+      const left=chapter?Math.min(x-19,Math.floor(w*(moonFraction-moonTravel))-46)
+        :Math.ceil(w*(moonFraction+moonTravel))+17+(i%2)*46
+      const top=horizon-83-(key==='ladder' || i>1?36:0)
       if(j[key]!==undefined) {
         if(!visibility) return
         if(p.ctx) p.ctx.globalAlpha=visibility
@@ -318,11 +323,13 @@ function bottle(p,x,y,spots,key,title='Flaschenpost') {
 export function keepsakes(p, {right,desk,chart,scope,pane}, j) {
   const {rect,oval,line} = p
   if (j.bottle !== undefined) {
-    bottle(p,right-14,desk-1)
+    // At the back of the desk, just behind the shell and clear of the cup.
+    const x=right-23, y=desk-8
+    bottle(p,x,y)
     if(p.density===4) {
-      rect('#d5fff2',right-15,desk-14,.5,4)
-      rect('#7cb2a2',right-11,desk-10,.5,7)
-      for(let i=0;i<4;i++) rect('#965435',right-15,desk-9+i,3-i%2,.25)
+      rect('#d5fff2',x-1,y-13,.5,4)
+      rect('#7cb2a2',x+3,y-9,.5,7)
+      for(let i=0;i<4;i++) rect('#965435',x-1,y-8+i,3-i%2,.25)
     }
   }
   if (j.shell !== undefined) {

@@ -84,6 +84,22 @@ test('the sill, tea, book, lantern and hearth fit tall and wide rooms',()=>{
   }
 })
 
+test('the easel stays off the stairs and the desk has room for both keepsakes and tea',()=>{
+  for(const w of [276,320,409,410,484,900]) for(const h of [284,349,350,369,370,529]) {
+    const {narrow,easelX,easelY,station,playerY,book,lamp,second,right,floor}=roomLayout(w,h)
+    if(narrow) {
+      assert.ok(easelY>=34 && easelY<=playerY-36)
+      assert.ok(easelX+15<=44)
+    } else {
+      assert.equal(easelY,floor)
+      assert.ok(easelX+20<station.x-31)
+    }
+    assert.ok(book+51<=lamp)
+    assert.ok(lamp+(narrow?15:41)<right-28)
+    assert.ok(right-18<second-7)
+  }
+})
+
 test('the cat traverses the sill, chair and rug before sleeping by the fire',()=>{
   const step=createCat()
   const actions=new Set()
