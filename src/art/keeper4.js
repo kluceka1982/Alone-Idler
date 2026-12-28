@@ -5,7 +5,7 @@ const amber='#d47b1f', gold='#ffbd47', sun='#ffe697'
 
 // The same cap, folded brim and silver beard seen from either side.
 // Transforms on this surface are in world units, including at the clearing.
-function profile({ctx,poly,rect,line,oval},x,y,size=1,tilt=0) {
+export function profile({ctx,poly,rect,line,oval},x,y,size=1,tilt=0) {
   ctx.save()
   ctx.translate(x,y)
   if(tilt) ctx.rotate(tilt)

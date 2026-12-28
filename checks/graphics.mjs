@@ -59,7 +59,7 @@ const server=await createServer({
     name:'graphics-check',
     transform(code,id) {
       if(id.endsWith('/src/main.js')) return code+'\nwindow.sample={state,view,ui}'
-      if(id.endsWith('/art/cliffs.js')) return code+'\nexport { dome, observatory }'
+      if(id.endsWith('/art/cliffs.js')) return code+'\nexport { dome, observatory, belfry }'
       if(id.endsWith('/art/construction.js')) return code+'\nexport { weatherVane }'
       if(id.endsWith('/art/fresnel.js')) return code+'\nexport { clockwork, cog }'
       if(id.endsWith('/art/shore.js')) return code
@@ -1162,14 +1162,18 @@ async function verifyBayAndCliffs(page) {
   await page.evaluate(async()=>{
     const {projectBeacon}=await import('/src/art/perspective.js')
     const {drawBay,bayLayout,shelteredWater}=await import('/src/art/bay.js')
-    const {drawCliffs,dome,observatory}=await import('/src/art/cliffs.js')
+    const {cape}=await import('/src/art/bayTerrain.js')
+    const {beach,breakwater}=await import('/src/art/foreshore.js')
+    const {depot}=await import('/src/art/depot.js')
+    const {boatSeats,boatSide}=await import('/src/art/rowboat.js')
+    const {drawCliffs,dome,observatory,belfry}=await import('/src/art/cliffs.js')
     const {drawRain,drawSnow}=await import('/src/art/particles.js')
     const {surface,weatherSurface}=await import('/src/art/pixels.js')
     const {ticker,stage}=stageApp
     const {state,view}=sample, saved=structuredClone(state)
     const choice=document.querySelector('#art-preview'),previous=choice.value
     const foreground=()=>stage.children.find(g=>g.label==='foreground').children.find(s=>s.visible).texture.source.resource.getContext('2d')
-    const water=new Set(['#13193370','#c2e9e9a1','#ffcd79a1','#df7a3988','#cae5e2a8','#74a9bacc'])
+    const water=new Set(['#13193370','#c2e9e9a1','#ffcd79a1','#df7a3988','#69a5ab93','#d1f1e0cf'])
     Object.assign(state,{motion:true,store:5,task:null,light:90,built:{...state.built,landing:0,boathouse:0,rowboat:0,breakwater:0,fogBell:0,observatory:0}})
     // The mobile canvas grows when the coastal zoom controls disappear.
     // Read the horizon only after the new layout has been rendered.
@@ -1183,11 +1187,11 @@ async function verifyBayAndCliffs(page) {
       const actual=make(w,h),clear=make(w,h)
       // Compare the opaque shutters with the same panels on the building.
       // The telescope must emerge through the gap without crossing either panel.
-      for(const open of [.05,.25,.6,.84,1]) {
+      for(const [open,snow] of [[.05,0],[.25,0],[.6,0],[.84,0],[1,0],[.84,1],[1,1]]) {
         const building=make(120,100),panels=make(120,100)
-        observatory(building,60,100,5,open,0)
+        observatory(building,60,100,5,open,snow)
         panels.ctx.translate(60,59)
-        dome(panels,open,0)
+        dome(panels,open,snow)
         const pixels=p=>p.ctx.getImageData(0,0,120*scale,59*scale).data
         const a=pixels(building),b=pixels(panels)
         for(let i=0;i<b.length;i+=4) if(b[i+3]===255 &&
@@ -1196,6 +1200,92 @@ async function verifyBayAndCliffs(page) {
         if(open===1 && !a.subarray(0,120*10*4*scale*scale).some(v=>v))
           throw Error('Telescope did not extend at '+scale+'x')
       }
+      // The casting moves under the fixed roof. Returning from a snowy
+      // construction site must restore both completed buildings exactly.
+      const sample=make(190,112)
+      function buildings(n,snow,angle) {
+        sample.ctx.clearRect(0,0,190,112)
+        belfry(sample,40,104,n,angle,snow,{x:10,y:-12})
+        observatory(sample,135,104,n,0,snow)
+        return sample.ctx.getImageData(0,0,190*scale,112*scale).data
+      }
+      // Canvas readbacks can round a blended colour by one channel value.
+      const changed=(a,b)=>a.some((v,i)=>Math.abs(v-b[i])>1)
+      // Isolate the strandline and wall from the waves. A tide change
+      // can uncover stones but cannot move the seat or the marker.
+      function shore(drop,tide,stage=5,snow=0) {
+        const c={time:1,date:{drop,tide}},sea={foam:0,energy:0}
+        sample.ctx.clearRect(0,0,190,112)
+        beach(sample,112,-8,snow,c,sea)
+        const crop=(x,y,w,h)=>sample.ctx.getImageData(x*scale,y*scale,w*scale,h*scale).data
+        const wash=crop(46,75,18,14)
+        breakwater(sample,190,{tip:90,base:44,count:8},stage,snow,c,sea)
+        return {wash,seat:crop(86,21,42,26),birds:crop(138,29,44,16),pool:crop(133,48,20,7),
+          foot:crop(94,53,24,7),wall:crop(80,20,110,60)}
+      }
+      const high=shore(0,0),low=shore(6,2)
+      if(changed(high.seat,low.seat) || !changed(high.wash,low.wash) || !changed(high.foot,low.foot))
+        throw Error('Tide at the beach or wall at '+scale+'x')
+      if(!changed(high.birds,shore(0,1).birds) || !changed(low.pool,shore(6,3).pool))
+        throw Error('Missing sandpipers or rock pool at '+scale+'x')
+      let prior=low.wall
+      for(let stage=4;stage>=1;stage--) {
+        const next=shore(6,2,stage).wall
+        if(!changed(prior,next)) throw Error('Breakwater stage '+stage+' at '+scale+'x')
+        prior=next
+      }
+      if(!changed(low.wall,shore(6,2,5,1).wall) || changed(low.wall,shore(6,2).wall))
+        throw Error('Snow or thaw at the breakwater at '+scale+'x')
+      // Isolate the headland from waves, fog and the rotating light.
+      // Gusts move the crowns without displacing the cliff below them.
+      function headland(crosswind,snow) {
+        const c={date:{season:3},wind:1,crosswind}
+        const ctx=cape(sample,{w:240,h:190},138,148,c,true,snow).getContext('2d')
+        const crop=(x,y,w,h)=>ctx.getImageData(x*scale,y*scale,w*scale,h*scale).data
+        return {trees:crop(160,50,80,56),rocks:crop(51,130,187,40)}
+      }
+      const bareCape=headland(-1,0),gust=headland(1,0),winter=headland(1,1),thaw=headland(-1,0)
+      if(!changed(bareCape.trees,gust.trees) || changed(bareCape.rocks,gust.rocks))
+        throw Error('Bay headland in wind at '+scale+'x')
+      if(!changed(gust.trees,winter.trees) || !changed(gust.rocks,winter.rocks) ||
+        changed(bareCape.trees,thaw.trees) || changed(bareCape.rocks,thaw.rocks))
+        throw Error('Bay headland after thaw at '+scale+'x')
+      const full=buildings(5,0,0)
+      const roof=()=>sample.ctx.getImageData(0,26*scale,75*scale,35*scale).data
+      const fixed=roof()
+      for(const angle of [-.35,.35]) {
+        if(!changed(buildings(5,0,angle),full) || changed(roof(),fixed))
+          throw Error('Bell swing or roof at '+scale+'x')
+      }
+      let previousStage=full
+      for(let n=4;n>=1;n--) {
+        const stage=buildings(n,0,0)
+        if(!changed(stage,previousStage)) throw Error('Missing cliff stage '+n+' at '+scale+'x')
+        previousStage=stage
+      }
+      if(!changed(buildings(5,1,0),full) || changed(buildings(5,0,0),full))
+        throw Error('Cliff construction or thaw at '+scale+'x')
+      // Check the cached cargo as the same storehouse fills and empties.
+      function cargo(wood,fish,snow=0) {
+        sample.ctx.clearRect(0,0,190,112)
+        sample.ctx.save()
+        sample.ctx.translate(45,42)
+        depot(sample,5,snow,{wood,fish})
+        sample.ctx.restore()
+        return sample.ctx.getImageData(0,0,74*scale,50*scale).data
+      }
+      const empty=cargo(0,0),timber=cargo(1,0),catchOnly=cargo(0,1),both=cargo(1,1)
+      if(!changed(timber,empty) || !changed(catchOnly,empty) || !changed(timber,catchOnly) ||
+        !changed(both,timber) || !changed(both,catchOnly) || !changed(both,cargo(1,1,1)) ||
+        changed(empty,cargo(0,0))) throw Error('Depot cargo or thaw at '+scale+'x')
+      // The near gunwale must hide the feet but leave the forward thwart visible.
+      sample.ctx.clearRect(0,0,190,112)
+      boatSeats(sample,40,20)
+      const seat=()=>sample.ctx.getImageData(29*scale,9*scale,scale,scale).data
+      const bare=seat()
+      boatSide(sample,40,20)
+      if(!bare[3] || changed(bare,seat()) || !sample.ctx.getImageData(40*scale,16*scale,1,1).data[3])
+        throw Error('Rowboat layers at '+scale+'x')
       const noWater={...clear,rect:(color,...args)=>{if(!water.has(color)) clear.rect(color,...args)}}
       const noBeam={...clear,poly:(color,...args)=>{
         if(color!=='#ffdf862b' && color!=='#ffe89e38') clear.poly(color,...args)

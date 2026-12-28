@@ -1,6 +1,31 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.40.80',
+    title: 'Zwischen den Kieseln',
+    story: 'Bei Ebbe habe ich zwischen den Kieseln am Strand eine helle Muschel entdeckt. Als ich später wiederkam, lief schon der Schaum über den nassen Sand. Auf dem Wellenbrecher standen drei Strandläufer dicht beieinander.',
+  },
+  {
+    version: '0.40.79',
+    title: 'Die höchste Tanne',
+    story: 'Vom Steg aus habe ich heute der höchsten Tanne hinter dem Turm zugesehen. Bei jeder Böe neigte sich ihre Spitze ein wenig zur Seite. Dicht unter den Wurzeln hing das Moos in langen Streifen über die Felskante.',
+  },
+  {
+    version: '0.40.78',
+    title: 'Ein Streifen Abendsonne',
+    story: 'Als ich das Ruderboot festmachte, lag noch ein schmaler Streifen Sonne auf der obersten Planke. Vor dem Küstenlager glänzten im selben Licht die eisernen Reifen der Fässer.',
+  },
+  {
+    version: '0.40.77',
+    title: 'Das Tau am Tor',
+    story: 'Heute Abend habe ich das Tau in langen Schlaufen ans Tor des Bootshauses gehängt. Auf dem Rückweg konnte ich im Schein der Steglaternen jede Ader im Holz der Bohlen sehen.',
+  },
+  {
+    version: '0.40.76',
+    title: 'Zwei kleine Sterne',
+    story: 'Im Licht der Laterne habe ich einen kleinen Stern auf der Nebelglocke entdeckt. An der Tür der Sternwarte fand ich seinen Zwilling, noch ehe der erste Stern am Himmel stand.',
+  },
+  {
     version: '0.40.75',
     title: 'Strandnelken',
     story: 'Oben auf den Klippen habe ich mich auf den Stein am Weg gesetzt. Zwischen den Grashalmen nickten die rosa Köpfe der Strandnelken, und über mir rauschten die Kiefern.',

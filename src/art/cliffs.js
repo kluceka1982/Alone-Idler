@@ -2,7 +2,8 @@ import { random } from './pixels.js'
 import { wrap } from './wind.js'
 import { prepareRidge } from './cliffTerrain.js'
 import { distantBeam } from './lighting.js'
-import { snowTint, winterDepth } from './winter.js'
+import { bell, bellStand, dome, lantern, observatoryBody, shutterTravel } from './cliffBuildings.js'
+import { winterDepth } from './winter.js'
 import { LAMP_Y, moonFraction, moonTravel, nearMoon } from './anchors.js'
 import { boards, phase, post } from './construction.js'
 import { patterns } from '../game/chapters.js'
@@ -10,73 +11,8 @@ import { drawKeeper } from './keeper.js'
 import { stance } from './outings.js'
 import { constellations, nightSky, starAt } from '../game/cliffs.js'
 
-const ink='#191927', shadow='#412630', oak='#8b492f', gold='#e6a650', sun='#fff0b0'
-const brass='#bb632e', slate='#384151', teal='#46807c'
+const ink='#191927', gold='#e6a650', sun='#fff0b0'
 const origin={x:0,y:0}
-const shutterTravel=21
-
-function bell(p,x,y,swing=0) {
-  const {ctx,rect,poly,oval,line}=p
-  ctx.save()
-  ctx.translate(x,y)
-  ctx.rotate(swing)
-  rect(ink,-2,0,5,21)
-  oval(ink,0,20,3)
-  oval(gold,-1,20,1)
-  poly(ink,-11,19,-11,16,-7,12,-6,5,-3,2,3,2,6,5,7,12,11,16,11,19)
-  poly('#955123',-10,17,-6,13,-5,5,-2,3,3,3,5,6,6,13,10,17)
-  poly('#dc8a33',-8,16,-5,12,-4,5,1,4,0,13,3,16)
-  line(sun,-4,7,-5,13,2)
-  rect(gold,-6,6,12)
-  rect('#68362a',-7,13,14)
-  rect(gold,-8,15,16)
-  rect(sun,-10,17,15)
-  oval('#552924',0,10,1,2)
-  ctx.restore()
-}
-
-function dome(p,open,snow) {
-  const {ctx,oval,rect,line,poly}=p
-  for(const d of [-1,1]) {
-    ctx.save()
-    ctx.translate(d*open*shutterTravel,0)
-    ctx.scale(d,1)
-    ctx.beginPath()
-    ctx.rect(0,-39,36,39)
-    ctx.clip()
-    oval(ink,0,0,35,34)
-    oval('#743930',0,0,33,32)
-    oval(brass,-d*5,0,28,31)
-    oval('#da813e',-d*8,-3,19,27)
-    for(let i=0;i<5;i++) {
-      const a=i*7
-      poly(i%2?'#783d31':'#96512e',a,-1,a*.86,-15,a*.52,-25,a*.3,-29,a*.66,-24,a*.94,-13,a+2,-1)
-      line(i<3?'#ffc376':'#c47a39',a,-1,a*.86,-14)
-      line(gold,a*.86,-14,a*.53,-25)
-      rect(teal,a+2,-3,4,2+i%2)
-    }
-    for(const [b,r] of [[-21,24],[-10,31],[-6,32]]) {
-      rect('#7c422b',0,b,r)
-      rect('#e7a65b',0,b+1,r)
-    }
-    rect('#482736',0,-32,2,31)
-    if(open) {
-      line('#99b6a1',7,-4,6,-14)
-      line('#ffcf7c',0,-30,0,-6)
-    }
-    if(snow) {
-      ctx.globalAlpha*=snow
-      poly('#f2e7d8',0,-34,11,-32,21,-27,25,-21,14,-26,7,-25,0,-28)
-      rect('#e9e9d8',0,-5,31,2)
-    }
-    ctx.restore()
-  }
-  for(const d of [-1,1]) {
-    const cap=d*open*shutterTravel+(d===1?0:-5)
-    rect(ink,cap,-37,6,6)
-    rect(gold,cap+1,-36,4,2)
-  }
-}
 
 export const cliffIcons={
   fogBell(p) {
@@ -97,13 +33,6 @@ export const cliffIcons={
   },
 }
 
-function beam(p,x,y,a,b,w=4) {
-  p.line(ink,x-1,y-1,a-1,b-1,w+2)
-  p.line(oak,x,y,a,b,w)
-  p.line(gold,x,y,a,b)
-  if(p.fine) p.fine.line('#c87338',x+2,y+2,a+2,b+2,.5)
-}
-
 function site(p,x,y,r) {
   boards(p,x-r+4,y,2*r-9)
   for(const a of [x-r,x+r]) post(p,a,y,12)
@@ -116,180 +45,18 @@ function site(p,x,y,r) {
 function belfry(p,x,y,n,angle,snow,grip) {
   if(!n) return
   if(n===1) return site(p,x,y,23)
-  const {ctx,rect,poly,line,oval}=p
-  ctx.save()
-  ctx.translate(x,y)
-  oval('#16182a77',0,0,31,5)
-  for(const a of [-20,16]) {
-    beam(p,a,-48,a,-6,5)
-    rect(ink,a-3,-6,12,7)
-    rect('#746361',a-2,-5,10,4)
-    rect('#ceb190',a-2,-5,10)
-    for(const b of [-39,-13]) {
-      rect(slate,a-1,b,7,4)
-      rect(gold,a+1,b+1)
-    }
-  }
-  beam(p,-23,-48,23,-48)
-  if(n>2) {
-    beam(p,-19,-31,-7,-45,3)
-    beam(p,17,-31,5,-45,3)
-    beam(p,-27,-46,-1,-60,3)
-    beam(p,25,-46,-1,-60,3)
-    beam(p,-26,-8,25,-8)
-    if(n>=4) {
-      poly(ink,-31,-43,-26,-51,0,-65,22,-56,32,-43)
-      poly(slate,-28,-46,0,-62,21,-54,29,-46)
-      for(let j=0;j<4;j++) {
-        const a=j*6+5
-        rect('#64707a',-a,-59+j*4,a*2,1)
-        for(let i=-a;i<a;i+=6) rect(ink,i,-58+j*4,1,3)
-      }
-      line(snowTint(gold,'#ffeedb',snow),-28,-46,0,-62,2+snow)
-      line(snowTint(brass,'#ffeedb',snow),0,-62,28,-46,2+snow)
-      rect(ink,-28,-45,57,3)
-    }
-    if(n===5) {
-      rect(ink,-13,-43,26,4)
-      rect(gold,-12,-42,24)
-      bell(p,0,-40,angle)
-      const {x:rope,y:end}=grip
-      line(ink,9,-40,rope,end,2)
-      line('#e1c285',9,-40,rope,end)
-      oval('#d88b40',rope,end,2)
-      rect(ink,0,-73,2,12)
-      poly('#a5412d',1,-73,16,-70,1,-67)
-      line(gold,1,-73,14,-70)
-    }
-  }
-  if(n<5) site(p,1,3,25)
-  ctx.restore()
-}
-
-// The eyepiece is fixed to the pivot. As the shutters part they reveal
-// the keeper from the brim of his cap down to his hand on the wheel.
-function observer(p) {
-  const {rect,poly,oval,line}=p
-  poly(ink,7,0,9,-9,14,-13,19,-9,21,0)
-  poly('#a85827',9,-1,11,-9,16,-10,19,-1)
-  line(gold,17,-10,19,-2)
-  oval(ink,13,-15,5,6)
-  rect('#c47a48',9,-16,5,6)
-  rect('#ffd590',8,-14,2,2)
-  rect(ink,10,-16,2,2)
-  rect('#a9a195',9,-12,4,3)
-  oval(ink,13,-20,6,3)
-  oval('#ba6328',13,-21,5,2)
-  line(sun,10,-22,15,-22)
-  rect(ink,6,-19,12,2)
-  rect(gold,6,-19,8)
-  line(ink,13,-7,4,-10,3)
-  line(gold,13,-7,5,-10)
-  rect('#ffdda3',4,-10,3,2)
+  bellStand(p,x,y,n,angle,snow,grip)
+  if(n<5) site(p,x+1,y+3,25)
 }
 
 function observatory(p,x,y,n,open,snow) {
   if(!n) return
   if(n===1) return site(p,x,y,34)
-  const {ctx,rect,oval,line,poly}=p
-  ctx.save()
-  ctx.translate(x,y)
-  oval('#11132472',2,1,42,6)
+  observatoryBody(p,x,y,n,open,snow)
   if(n<5) {
-    for(const a of [-29,0,26]) beam(p,a,-39,a,-2)
-    beam(p,-30,-38,30,-38)
-    beam(p,-27,-3,1,-37,3)
+    for(const a of [-37,37]) post(p,x+a,y,49)
+    site(p,x-5,y+4,25)
   }
-  rect(ink,-34,n>2?-35:-9,69,n>2?37:11)
-  const rand=random(981)
-  for(let j=-4;j>=(n>2?-34:-9);j-=5) {
-    for(let i=-33;i<33;) {
-      const length=Math.min(34-i,rand(6,13))
-      rect(i>17?'#605359':['#a08872','#948073','#ad9880'][rand(0,2)],i,j,length-1,4)
-      rect(i>17?'#988272':'#d7c0a2',i,j,length-1)
-      if(p.fine) p.fine.line('#6c5a5480',i+1,j+3,i+length-2,j+3,.5)
-      i+=length
-    }
-  }
-  if(n>=3) {
-    for(const a of [-24,15]) {
-      rect(ink,a,-28,11,15)
-      if(n===5) {
-        rect('#ffb344',a+2,-26,7,11)
-        rect(sun,a+3,-26,4,7)
-        rect(shadow,a+5,-26,1,11)
-        rect(shadow,a+1,-22,9)
-        rect(gold,a-1,-14,13,2)
-      }
-    }
-    oval(ink,0,-17,10,11)
-    rect(ink,-10,-17,21,18)
-    if(n===5) {
-      oval(oak,0,-17,8,9)
-      rect(oak,-8,-17,17,17)
-      for(let i=-7;i<=7;i+=3) rect(shadow,i,-21,1,21)
-      for(const b of [-19,-5]) rect(ink,-8,b,16,2)
-      oval(gold,5,-11,1)
-      rect('#d9b795',-12,-1,25,2)
-      rect('#78605a',-14,1,29,2)
-    }
-    rect(ink,-37,-41,75,7)
-    rect(teal,-36,-40,73,3)
-    rect('#9dc099',-34,-40,51)
-    ctx.translate(0,-41)
-    if(n===3) {
-      for(const d of [-1,1]) {
-        beam(p,0,-33,d*24,-22,2)
-        beam(p,d*24,-22,d*33,-3,2)
-      }
-    } else {
-      if(open) {
-        ctx.save()
-        ctx.beginPath()
-        ctx.rect(-25,-36,50,36)
-        ctx.clip()
-        oval('#25202c',0,-9,23,20)
-        p.glow(11,-12,19,'#ffb34eb0')
-        rect(ink,-3,-26,7,26)
-        line(gold,-2,-23,-2,-1)
-        observer(p)
-        ctx.restore()
-
-        // Let the rim clear both shutters before extending the barrel
-        // through the gap. The pivot and foot stay inside the dome.
-        ctx.save()
-        ctx.translate(0,-14)
-        ctx.rotate(1.18)
-        const length=12+Math.round(32*Math.max(0,open-.7)/.3)
-        rect(ink,-length,-6,length+1,12)
-        rect('#b36935',2-length,-4,length-2,8)
-        rect(sun,3-length,-4,length-3,2)
-        for(const a of [2-length,9-length,-20,-6]) {
-          if(a< -length || a> -5) continue
-          rect(ink,a,-7,4,14)
-          rect(gold,a+1,-6,2,11)
-        }
-        rect('#7ababa',-length-1,-4,2,8)
-        ctx.restore()
-        line(ink,0,-18,8,-15,3)
-        rect(gold,7,-16,2,4)
-        oval(ink,0,-14,6)
-        oval(gold,0,-14,4)
-        oval(brass,0,-14,2)
-        rect(ink,-22,-2,45,3)
-        rect(teal,-21,-2,43)
-        rect('#ffc478',-8,-2,19)
-      }
-      dome(p,open,snow)
-    }
-    ctx.translate(0,41)
-  }
-  if(n<5) {
-    for(const a of [-37,37]) post(p,a,0,49)
-    beam(p,-39,-19,36,-19,2)
-    site(p,-5,4,25)
-  }
-  ctx.restore()
 }
 
 function ship(p,left,right,y,age,still) {
@@ -445,10 +212,6 @@ export function drawCliffs(p,world,c,s,scene,shipSince,beat=Infinity) {
     p.glow(lx,lamp,9,'#ffdc82b0')
     ctx.globalAlpha=1
   }
-  if(domeStage===5) for(const a of [-19,20]) p.glow(x+a,y-20,14,'#ffac447d')
-  if(bellStage===5) {
-    rect(ink,bx-24,by-25,7,10)
-    p.glow(bx-21,by-20,16,'#ff9b397f')
-    rect(sun,bx-23,by-23,5,6)
-  }
+  if(domeStage===5) for(const a of [-20,20]) p.glow(x+a,y-20,14,'#ffac447d')
+  if(bellStage===5) lantern(p,bx-21,by-20)
 }

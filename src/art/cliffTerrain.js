@@ -7,6 +7,8 @@ import { post } from './construction.js'
 
 const ink='#191927', gold='#e6a650', oak='#8b492f'
 
+export { tree as coastalPine, stone as cliffStone }
+
 // Reuse a small stand of coastal pines at different distances. Shear the
 // crown around the foot of the trunk, including the snow on its branches.
 const trees=[]

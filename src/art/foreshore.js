@@ -1,0 +1,370 @@
+import { landscapeBuffer, random } from './pixels.js'
+import { snowTint } from './winter.js'
+import { ink, layer } from './harbour.js'
+import { boards, post } from './construction.js'
+
+// A fractured block of granite. The split continues down the front face
+// from the ridge. Salt darkens the lower stones, where snow won't settle.
+function granite(p,x,y,w,h,seed,snow,wet=false) {
+  const {poly,line,rect,oval}=p,r=random(seed*173+658)
+  const top=y-h,left=x-w,right=x+w
+  const a=x-w*r(23,68)/100,b=x+w*r(24,62)/100
+  const high=top+h*r(0,20)/100,low=top+h*r(0,23)/100
+  const lip=top+h*r(32,54)/100,split=x+w*r(-33,38)/100
+  const knee=split-w*r(-12,27)/100,foot=knee-w*.13
+  const l=left+w*.17,u=right-w*.16
+  const face=wet?'#44485a':['#58596a','#676676','#545365'][r(0,2)]
+  const slab=wet?'#67656b':['#95857a','#a1907f','#86808a'][r(0,2)]
+  const rim=snowTint(wet?'#9c9b95':'#dcc19a','#f7fcff',snow)
+  oval('#13172589',x+.6,y,w*1.07,h*.2)
+  poly('#101a2b',left,y-1,l,lip,a,high,b,low,u,lip-1,right,y-2,right-3,y,x,y+1)
+  poly(wet?'#283044':'#36394c',left+1,y-2,l,lip,a,high,b,low,u,lip,right-1,y-2,foot,y-.5)
+  poly(face,left+1,y-2,l,lip,split,lip,knee,y-h*.26,foot,y-1.5)
+  poly('#20283b',split,lip,b,low,u,lip-1,right-1,y-2,knee,y-h*.24)
+  poly(wet?'#333e50':'#474859',b,low,u,lip-1,right-1,y-2,knee+3,y-h*.32)
+  poly(snowTint(slab,'#c7dce8',snow),l,lip,a,high,b,low,split,lip,x-w*.38,lip+h*.1)
+  line(rim,l,lip,a,high,.5)
+  line(rim,a,high,b,low,.75)
+  line('#182033',split,lip,knee,y-h*.26,.75)
+  line('#141b30',knee,y-h*.26,foot,y,.75)
+  line('#c4b099a8',split-.75,lip,knee-.75,y-h*.26,.5)
+  line('#c6b59d85',l,lip,x-w*.38,lip+h*.1,.5)
+  if(w>12) {
+    const seam=x+w*.39
+    poly('#1722358c',seam,low+1,u,lip-1,u-2,lip+2,knee+2,y-h*.33)
+    line('#868288',seam,low+1,u,lip-1,.5)
+    line('#212339',knee+1,y-h*.32,u,lip+1,.75)
+    line('#ac998a',knee+1,y-h*.32,u-1,lip+2,.5)
+    line('#444459',a+1,high+1,split,lip,.5)
+  }
+  // Broken mineral seams, with finer chips below each lip.
+  for(let i=0;i<w*2;i++) {
+    const j=x+w*r(-75,61)/100,k=lip+(y-lip)*r(16,87)/100
+    const span=r(2,Math.max(3,Math.floor(w*.75)))/4
+    line(i%3?'#131a307a':'#d9c7aa66',j,k,j+span,k-span*.3,.5)
+    if(i%5===0) rect('#151a2a99',j,k+.75,span*.7,.5)
+  }
+  const patch=r(0,7)/10
+  const moss=snowTint(wet?'#48604a':'#85813b','#e2f1f8',snow)
+  const tip=snowTint(wet?'#769575':'#ceb258','#fffefa',snow)
+  for(let i=0;i<w*1.5;i++) {
+    const t=r(0,40)/40,j=a+t*(b-a),k=high+t*(low-high)+r(0,8)*h/44
+    if(Math.abs(t-patch)<.14) {
+      rect(moss,j,k,1.25,1)
+      rect(tip,j,k,.75,.5)
+    } else rect(i%2?'#e7d2ab66':'#29263866',j,k,r(2,7)/4,.5)
+  }
+  if(!wet) {
+    if(w>12) for(let i=0;i<Math.floor(w*.5);i++) {
+      const j=x+r(-5,5)*w/10,k=lip+r(1,6)*h/18
+      line('#1a1e3099',j,k,j+4,k-1.5,.75)
+      line('#b2a08c99',j,k+.75,j+3,k-.5,.5)
+    }
+    return
+  }
+  poly('#132334be',left,y-1,l,y-h*.32,x,y-h*.26,right-1,y-h*.39,right-2,y,x,y+1)
+  for(let i=0;i<9;i++) {
+    const j=x+r(-6,4)*w*.11,k=y-r(1,9)/4
+    rect(i%3?'#608481':'#aab49b',j,k,.75,.5)
+  }
+}
+
+function marram(p,x,y,height,seed,snow) {
+  const {line,oval}=p,r=random(seed)
+  const shadow=snowTint('#49472a','#7f96a5',snow)
+  const leaf=snowTint('#85833c','#b2bdb2',snow)
+  const light=snowTint('#d9b861','#f4f4e3',snow)
+  oval('#38293760',x+2,y,6,1.25)
+  for(let i=0;i<21;i++) {
+    const a=x+r(-16,16)/4,b=y+r(-3,3)/4
+    const u=a+r(-18,30)/4,v=b-height*r(32,100)/100
+    const mid=(a+u)/2+r(-6,4)/4
+    line(shadow,a,b,mid,(v+b)/2,1)
+    line(i%3?leaf:shadow,mid,(v+b)/2,u,v,.75)
+    line(i%4?leaf:light,a-.25,b,mid-.25,(v+b)/2,.5)
+    if(i%5===0) {
+      line(light,u,v,u+.75,v-2,.75)
+      line(light,mid,(v+b)/2,u,v,.5)
+    }
+  }
+}
+
+// The dry line is measured from the top of the bank. Only the wet margin
+// changes with the tide. Extend the lower bend on tall phone displays.
+function dryLine(y,h) {
+  if(y<0) return 25+y*2
+  if(y<30) return 25+21*Math.sin(y*.044)+Math.sin(y*.37)
+  const t=(y-30)/(h-30)
+  return 45+6*t+37*t**3+1.6*Math.sin(y*.22)
+}
+
+function waterline(y,h,drop) {
+  return dryLine(y,h)+4+drop*1.9+Math.sin(y*.28)+Math.cos(y*.55)*.75
+}
+
+function pebble(p,x,y,size,kind) {
+  const {oval,rect}=p
+  const colours=['#ae6f46','#755452','#776d6a','#554253','#bd8966']
+  oval('#422e397a',x+size*.38,y+.5,size*1.15,size*.53)
+  oval(colours[kind],x,y,size,size*.6)
+  rect(kind===3?'#ae9a87':'#e5bf8d',x-size*.65,y-size*.5,size,.5)
+}
+
+function shell(p,x,y,tilt) {
+  const {oval,line}=p
+  oval('#7b493d99',x+1,y+.75,2.5,1.25)
+  for(let i=-2;i<=2;i++) {
+    const edge=y-1.5+Math.abs(i)*.45+tilt*i*.5
+    line('#b96842',x-tilt,y+1,x+i,edge,1)
+    line(i%2?'#ffcd90':'#fff1c4',x-tilt,y+.75,x+i,edge,.75)
+  }
+}
+
+function sand(p,h,drop,snow) {
+  const {rect,oval,line}=p,r=random(354)
+  const dry=snowTint('#dea96b','#d4e1e6',snow)
+  const sun=snowTint('#ffdc94','#f7fcff',snow)
+  const dune=snowTint('#bb7951','#a2b9cf',snow)
+  const damp=snowTint('#b77a51','#92857d',snow)
+  for(let y=-12;y<h;y+=.5) {
+    const a=dryLine(y,h),b=waterline(y,h,drop)
+    rect('#77605a',0,y,b,.75)
+    rect('#8d6a56',0,y,b-1.25,.75)
+    rect(damp,0,y,a+2.25,.75)
+    rect(dry,0,y,a,.75)
+    rect(sun+'99',a-r(3,10)/4,y,1,.5)
+    rect('#92aba485',b-1,y,1,.5)
+  }
+  // Ripple marks on dry sand and glints in the thin film left by the sea.
+  for(let i=0;i<h*1.8;i++) {
+    const y=r(0,h*4)/4,x=r(0,Math.floor(dryLine(y,h)-10))
+    const w=r(3,10)
+    line(dune+'52',x,y,x+w,y-1,.5)
+    line(sun+'87',x+1,y+.5,x+w*.75,y,.5)
+  }
+  for(let i=0;i<h*9;i++) {
+    const y=r(0,h*4)/4,x=r(0,Math.floor(dryLine(y,h)*4))/4
+    rect(i%3?dune+'9c':sun,x,y,r(1,5)/4,.5)
+  }
+  for(let i=0;i<h*2;i++) {
+    const y=r(0,h*4)/4,x=dryLine(y,h)+r(4,58)/4
+    if(x+2<waterline(y,h,drop)) rect(i%3?'#5e44487d':'#dbc6a0ad',x,y,1.75,.5)
+  }
+  for(let i=0;i<h;i++) {
+    const y=r(0,h),x=dryLine(y,h)+r(-12,13)
+    if(x+2>waterline(y,h,drop)) continue
+    pebble(p,x,y,.5+(i%7)*.23,i%5)
+  }
+  // A small wrack line just above the reach of the wash.
+  for(let i=0;i<9;i++) {
+    const y=28+i*1.6,x=dryLine(y,h)-2+Math.sin(i)*1.5
+    const d=i%2?1:-1
+    line('#554135',x,y,x+d*2,y+1,.75)
+    oval('#666032',x+d*2,y+1,1.5,.75)
+    rect('#b6a252',x+d*2,y+.5,1,.5)
+  }
+  for(const [x,y,tilt] of [[15,14,-1],[32,33,.5],[21,47,1],[51,h-6,0]]) shell(p,x,y,tilt)
+  for(const [x,y,w,height] of [[4,4,24,17],[24,8,11,8],[30,21,12,8],[41,23,6,5],[5,41,17,11]])
+    granite(p,x,y,w,height,x+height,snow)
+  for(let i=0;i<10;i++) pebble(p,r(8,38),r(19,28),r(3,9)/4,i%5)
+  for(const [x,y,height] of [[5,-8,8],[11,4,12],[23,7,6],[3,36,9],[9,42,15],[15,43,9]])
+    marram(p,x,y,height,x*36,snow)
+  if(h>85) {
+    granite(p,19,h*.68,18,14,875,snow)
+    marram(p,12,h*.68,19,971,snow)
+    shell(p,41,h*.75,-1)
+  }
+  granite(p,3,h+4,17,11,218,snow)
+  marram(p,7,h-1,12,517,snow)
+}
+
+let bank,bankKey
+export function beach(p,h,horizon,snow,c,sea) {
+  const y=horizon+63,height=h-y,drop=c.date.drop
+  const key=[height,!!p.fine,drop,snow].join()
+  if(bankKey!==key) {
+    bank=landscapeBuffer(bank,112,height+24,p.fine)
+    bank.ctx.save()
+    bank.ctx.translate(0,24)
+    sand(bank,height,drop,snow)
+    bank.ctx.restore()
+    bankKey=key
+  }
+  const {ctx,rect}=p
+  ctx.save()
+  ctx.globalAlpha=sea.foam
+  for(let i=-12;i<height;i++) {
+    const x=waterline(i,height,drop)
+    const phase=i*.3+c.time*1.4
+    const pulse=Math.sin(i*.17-c.time*1.6)
+    const swash=2.25+sea.energy*(Math.sin(phase)*.7+Math.sin(i*.65-c.time)*.5+pulse)
+    rect('#58a3a882',x-1,y+i,swash+3,1)
+    rect('#abd5ca88',x-1,y+i,swash+1,1)
+    if(pulse>-.6) rect('#eafcebbb',x+swash-1,y+i,1.5+pulse,1)
+    if(Math.sin(phase*2)>.15) rect('#badddbaa',x+swash+1.75,y+i,1+pulse,.75)
+    if(Math.cos(i*4+phase)>.3) rect('#e5f7dfb3',x+.25,y+i,1.25,.5)
+  }
+  ctx.restore()
+  ctx.drawImage(bank.canvas,0,y-24,112,height+24)
+}
+
+// Keep the third capstone level with the keeper's seat and the lower
+// ledge under his boots. The rest of the wall slopes towards the bank.
+function seatStone(p,x,y,snow) {
+  const {poly,line,rect}=p
+  granite(p,x-10,y+4,9,5,71,snow)
+  poly(ink,x-6,y+4,x-5,y-6,x+8,y-6,x+12,y-2,x+10,y+3,x-4,y+5)
+  poly('#575665',x-5,y+3,x-4,y-5,x+7,y-5,x+10,y-2,x+8,y+2,x-3,y+4)
+  poly(snowTint('#998980','#d2e0eb',snow),x-5,y-2,x-4,y-6,x+7,y-6,x+10,y-3,x+1,y-2)
+  const edge=snowTint('#d9b685','#f4f9ff',snow)
+  line(edge,x-4,y-6,x+7,y-6,.75)
+  line(edge,x-15,y-1,x-6,y-1,.75)
+  line('#242c3e',x+5,y-3,x+1,y+3,.75)
+  line('#b7a593',x+4,y-3,x+1,y+1,.5)
+  const r=random(311)
+  for(let i=0;i<23;i++)
+    rect(i%3?'#131a307a':'#d7c4a865',x+r(-4,7),y+r(-5,2),r(2,7)/4,.5)
+}
+
+function marker(p,snow) {
+  const {rect,oval}=p
+  oval('#0d1524ba',.5,-7,5,1.5)
+  rect(ink,-2,-21,4.5,15)
+  rect('#805238',-1.5,-20,3,13)
+  rect('#d59a53',-1.5,-20,.75,12)
+  rect('#492b2b',.5,-20,.5,13)
+  for(const y of [-19,-10]) {
+    rect(ink,-2.5,y,5.5,2)
+    rect('#637079',-2,y+.5,4.5,.75)
+    rect('#bcbbb1',-1.5,y+.5,1,.75)
+  }
+  for(let i=0;i<3;i++) {
+    rect('#593b32',-2,-15+i,4.5,1)
+    rect('#ddb067',-2,-15+i,3.75,.5)
+  }
+  rect(snowTint('#c39258','#e5f1fc',snow),-3,-20,6.5,1)
+}
+
+const wall=layer(-22,-25,70,(p,count,stage,snow,drop,lowTide)=>{
+  const {ctx,oval,rect}=p,r=random(174)
+  const start=Math.max(0,Math.ceil(count*(4-stage)*.36))
+  const row=i=>Math.round(i/count*22)
+  for(let i=start;i<=count;i++) {
+    const x=i*14,y=row(i)
+    oval('#101f34a6',x,y+5+drop*.6,16,4)
+    if(stage>=3) {
+      // Expose the foot of the same stones as the water recedes.
+      ctx.save()
+      ctx.beginPath()
+      ctx.rect(x-18,y-5,36,12+drop*.6)
+      ctx.clip()
+      granite(p,x-2,y+11,12,12,64+i,0,true)
+      ctx.restore()
+    }
+  }
+  for(let i=start;i<=count;i++) {
+    const x=i*14,y=row(i)
+    const height=i===0?10:i<=6?9+i*7%4:r(8,15)
+    granite(p,x,y+1,r(10,15),height,161+i,snow)
+    if(stage>=3) {
+      granite(p,x-r(2,7),y+r(4,6),r(7,11),r(5,9),8+i,0,true)
+      if(i%3!==1) granite(p,x+2,y+6,4,4,98+i,0,true)
+      if(i%4===1 || i%4===2) for(let j=0;j<12;j++) {
+        const a=x-5+r(0,15)/4,b=y+r(1,14)/4
+        rect('#294536',a,b,1.25,2)
+        rect(j%2?'#7b8940':'#536438',a,b,1,.75)
+      }
+    }
+  }
+  if(stage===5) {
+    seatStone(p,28,row(2)-5,snow)
+    marker(p,snow)
+    if(lowTide) pool(p,53,row(4)-4)
+  }
+})
+
+const head=layer(-70,-39,45,(p,snow)=>{
+  granite(p,-44,0,18,11,190,snow)
+  granite(p,-9,2,37,29,387,snow)
+  granite(p,-26,1,13,9,621,snow)
+  marram(p,-7,-19,11,471,snow)
+})
+
+export function shoreRocks(p,w,h,snow) {
+  head(p,w,h,70,snow)
+}
+
+function sandpiper(p,x,y,nod) {
+  const {rect,line,oval,poly}=p
+  oval('#1d20338c',x,y,4.5,.75)
+  for(const a of [-1,1]) {
+    line('#492e29',x+a,y-4,x+a-.5,y,.75)
+    line('#e4aa64',x+a,y-3,x+a-.5,y,.5)
+    rect('#96704f',x+a-1.5,y,1.5,.5)
+  }
+  oval(ink,x,y-5,4.5,2.75)
+  oval('#e0d1b4',x,y-5,4,2.25)
+  oval('#fff1cd',x-1,y-4,2.75,1.25)
+  poly('#463c40',x-3,y-7,x+2,y-8,x+6,y-5,x+1,y-4)
+  oval('#96735a',x+.5,y-6,3,1.25)
+  for(let i=0;i<3;i++) line('#cea576',x-1+i,y-7,x+i,y-6,.5)
+  const a=x-3-nod*.5,b=y-8+nod
+  oval('#493d3e',a,b,2.25,2)
+  oval('#eee1c0',a,b+.5,2,1.75)
+  oval('#9f8262',a,b-.75,1.5,.75)
+  rect(ink,a-1.25,b-.25,1,1)
+  line(ink,a-2,b+.5,a-6,b+1+nod*.75,.75)
+}
+
+function pool(p,x,y) {
+  const {poly,line}=p
+  poly('#141c2b',x-13,y,x-9,y-3,x+1,y-4,x+10,y-3,x+12,y+1,x+5,y+4,x-7,y+3)
+  poly('#245361',x-12,y,x-8,y-2,x+4,y-3,x+10,y-1,x+9,y+2,x+3,y+3,x-7,y+2)
+  poly('#387c82',x-10,y,x-3,y-2,x+5,y-1,x+10,y+1,x+3,y+2,x-7,y+2)
+  poly('#60a29b',x-8,y,x-2,y-1,x+4,y+1,x-4,y+2)
+  line('#a0d4c2',x-8,y+1,x-4,y+2,.5)
+  granite(p,x-11,y+3,4,4,424,0,true)
+  granite(p,x+10,y+3,5,4,528,0,true)
+  granite(p,x-3,y+6,6,4,838,0,true)
+}
+
+// Only the reflection moves. The lip and stones stay on the cached wall.
+function poolLight({rect},x,y,t) {
+  for(let i=0;i<4;i++) {
+    const a=x+2+Math.sin(t*2+i)*.75
+    rect(i===1?'#ad6952':'#cfbda3',a,y-2+i,2.75-i*.25,.75)
+  }
+  rect('#d9f4d7',x-6+Math.sin(t),y-.5,3,.5)
+  rect('#b9e6d9',x+1+Math.cos(t),y+1,5,.5)
+}
+
+export function breakwater(p,w,{tip,base,count},stage,snow,c,sea) {
+  if(stage<5) {
+    post(p,tip,base,17)
+    post(p,w-16,base+17,18)
+    p.line('#ffe09c',tip,base-14,w-16,base+2)
+    boards(p,w-36,base+12,21)
+  }
+  if(stage===1) return
+  const {time,date}=c
+  wall(p,tip,base,w-tip+22,count,stage,snow,date.drop,date.tide===2)
+  if(stage>=4) {
+    p.ctx.save()
+    p.ctx.globalAlpha=sea.foam
+    for(let i=0;i<count*3;i++) {
+      const u=i/(count*3)
+      const phase=time*1.6+i*1.8
+      const x=tip-13+i*14/3+Math.sin(phase)*sea.energy*2
+      const y=base+8+date.drop*.6+22*u+Math.cos(phase)*1.25
+      p.rect('#69a5ab93',x,y,2+i%5,.75)
+      if(Math.sin(phase)>.25) p.rect('#d1f1e0cf',x+1,y-1,1+i%4,.5)
+    }
+    p.ctx.restore()
+  }
+  if(stage!==5) return
+  if(date.tide===0) for(const i of [4,5,6]) {
+    const y=base+Math.round(i/count*22)-8-i*7%4
+    sandpiper(p,tip+i*14,y,Math.sin(time*2+i)>.7?2:0)
+  }
+  if(date.tide===2) poolLight(p,tip+53,base+Math.round(88/count)-4,time)
+}
