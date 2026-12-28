@@ -5,7 +5,7 @@ import { windBearing } from '../game/weather.js'
 import { plantWind } from './wind.js'
 import { windEnergy } from './sea.js'
 import { weatherBuffer } from './weatherLayer.js'
-import { snowTint } from './winter.js'
+import { snowTint, winterDepth } from './winter.js'
 import { slingDrop } from './anchors.js'
 
 const ink='#191b28', timber='#89462b', edge='#e6a959', dark='#492a28'
@@ -164,8 +164,8 @@ export function woodShelter(layer,{clearing,sign,hammock}) {
     if(!sprite.visible) return
     sprite.position.set(c.x+left,c.y+top)
     const logs=stage?Math.ceil(12*s.wood/capacity(s,'wood')):0
-    const snowy=c.snowCover>.12
-    const id=[stage,logs,snowy,arrow,sling].join()
+    const {cover}=winterDepth(c)
+    const id=[stage,logs,cover,arrow,sling].join()
     if (p.last===id) return
     p.last=id
     p.ctx.clearRect(0,0,w,h)
@@ -182,7 +182,7 @@ export function woodShelter(layer,{clearing,sign,hammock}) {
       post(p,x,foot,foot-ring+4)
       p.rect(brass,x-2,ring-1,5,2)
     }
-    outbuilding(p,clearing.x-7,clearing.y+1,17,stage,snowy,Math.min(12,logs))
+    outbuilding(p,clearing.x-7,clearing.y+1,17,stage,cover,Math.min(12,logs))
     p.ctx.restore()
     sprite.texture.source.update()
   }
@@ -342,7 +342,7 @@ function stoneFooting(p,x,y,width,snow) {
   p.rect('#120f20a8',x+1,y,width-2,2)
   for(const a of [x+1,x+width-6]) {
     p.rect('#283638',a,y+5,5,3)
-    p.rect(snow?'#ccdbe1':'#818349',a+1,y+5,3)
+    p.rect(snowTint('#818349','#ccdbe1',snow),a+1,y+5,3)
     p.rect('#505930',a+2,y+6,2,3)
   }
 }
@@ -360,7 +360,7 @@ export function drawSites(p,s,layout,c) {
   const {compact,end}=layout
   p.ctx.save()
   p.ctx.translate(c.x,c.y)
-  const hut=phase(s,'hut'),snow=c.snowCover>.12
+  const hut=phase(s,'hut'),{cover:snow}=winterDepth(c)
   if(hut) {
     stoneFooting(p,30,11,26,snow)
     outbuilding(p,43,11,19,hut,snow)
@@ -368,7 +368,7 @@ export function drawSites(p,s,layout,c) {
       const a=34-i,b=11+3*i
       p.rect(ink,a,b,12+2*i,4)
       p.rect('#675f58',a+1,b,10+2*i,3)
-      p.rect(snow?'#e1eff0':'#b09a7d',a+1,b,10+2*i)
+      p.rect(snowTint('#b09a7d','#e1eff0',snow),a+1,b,10+2*i)
     }
   }
   const addition=phase(s,'chartroom')

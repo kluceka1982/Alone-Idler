@@ -1,6 +1,8 @@
 import { random, surface, weatherSurface } from './pixels.js'
 import { beamLight } from './perspective.js'
 import { impactDrift, rainSlope, wrap } from './wind.js'
+import { seaState } from './sea.js'
+import { insectWind } from './wildlife.js'
 export { rainSlope }
 
 // Measure delivered frames, including drawing, before Pixi caps the simulation delta.
@@ -101,6 +103,7 @@ function rainPass(p,world,frame,index,splashes) {
   const horizon = world.horizon??world.y
   const depth = world.layout?.waterline??planes[2].to
   const opacity = plane.alpha*Math.min(1,1.35*Math.sqrt(amount))
+  const impact=splashes ? plane.alpha*(amount-.4)/.6*seaState(frame).foam : 0
   p.ctx.globalAlpha = opacity
   const drops=world.rain[index]
   const bounds=world.windowBounds
@@ -124,10 +127,9 @@ function rainPass(p,world,frame,index,splashes) {
       else p.line(lit>0.1?'#fff5b9':'#c9e6ff',x,y,x-length*wind,y-length)
       if(lit) p.ctx.globalAlpha=opacity
     } else {
-      p.ctx.globalAlpha = plane.alpha*(amount-0.4)/0.6
+      p.ctx.globalAlpha=impact*(1-(age-fall)/.32)
       const spread=(age-fall)*index*8
       if(p.fine) {
-        p.ctx.globalAlpha*=1-(age-fall)/.32
         p.fine.oval('#b8e4ff8c',x,end,spread,spread*.23)
         p.fine.rect('#deefff',x-spread,end,1.5,.5)
         p.fine.rect('#deefff',x+spread,end,1,.5)
@@ -189,6 +191,12 @@ export function drawSnow(p,world,frame,index) {
   p.ctx.globalAlpha=1
 }
 
+export function fireflyLight({sky,wildlife}) {
+  // The sparks make their own light. Only visible moonlight reduces contrast.
+  return sky.moonAlpha*wildlife.fireflies*(1-.28*sky.moonlight*sky.direct)*
+    Math.sqrt(wildlife.fireflySeason)
+}
+
 export function createFireflies() {
   const rand = random(428)
   function spark(p) {
@@ -206,17 +214,27 @@ export function createFireflies() {
     y: rand(-49,-6),
     phase: rand(0,628)/100,
     speed: rand(65,118)/100,
+    rank: (i*7)%16,
   }))
-  return (p,world,t,brightness,woodcutter) => {
+  return (p,world,frame,woodcutter) => {
+    const brightness=fireflyLight(frame)
     if (!brightness) return
+    const {time:t,wildlife}=frame
+    const {drift,gust}=insectWind(frame)
+    const span=Math.min(1,(world.w-world.layout.centre-44)/90)
     for (const fly of flies) {
+      const visible=Math.min(1,16*wildlife.fireflySeason-fly.rank)
+      if(visible<=0) continue
       const a = t*fly.speed
       const pulse = (1+Math.sin(a*1.65+fly.phase))/2
-      const x = fly.x + 5*Math.sin(a*0.62+fly.phase) + 2*Math.sin(a*1.3)
-      const y = fly.y + 3*Math.cos(a*0.8+fly.phase) + 1.5*Math.sin(a*1.7)
+      const home=35+(fly.x-35)*span
+      const pine=home<54?41:home<80?68:home<103?91:115
+      const roam=1-.72*gust
+      const x = home+(pine-home)*gust*.7+drift*4+roam*(5*Math.sin(a*.62+fly.phase)+2*Math.sin(a*1.3))
+      const y = fly.y+roam*(3*Math.cos(a*.8+fly.phase)+1.5*Math.sin(a*1.7))
       // Fade sparks behind the small silhouette as they cross the clearing.
       const distance = woodcutter ? Math.hypot(x-woodcutter.x-3,y-woodcutter.y+13) : Infinity
-      p.ctx.globalAlpha = brightness*pulse*pulse*Math.min(1,Math.max(0,(distance-7)/9))
+      p.ctx.globalAlpha = brightness*visible*pulse*pulse*Math.min(1,Math.max(0,(distance-7)/9))
       const scale=p.fine?4:1
       p.ctx.drawImage(p.fine?fine:normal,world.x+Math.round(x*scale)/scale-7,world.y+Math.round(y*scale)/scale-7,15,15)
     }

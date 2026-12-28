@@ -1,6 +1,36 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.40.88',
+    title: 'Der Falter im Gras',
+    story: 'Bei den ersten Tropfen sah ich den gelben Falter zwischen die Halme schlüpfen. Die Katze machte sich auf den Heimweg. Ich ging ihr nach.',
+  },
+  {
+    version: '0.40.87',
+    title: 'Das gelbe Blatt',
+    story: 'Nach dem Regen klebte das Laub noch auf den Stufen. Vom Steg aus sah ich einem gelben Blatt nach, das mit der Ebbe hinaustrieb.',
+  },
+  {
+    version: '0.40.86',
+    title: 'Tau im Gras',
+    story: 'Heute früh blieb ich auf der Treppe stehen. An der Spitze eines Grashalms hing ein Tropfen Tau. Als ich vom Steg zurückkam, war er fort.',
+  },
+  {
+    version: '0.40.85',
+    title: 'Unter der Traufe',
+    story: 'Als ich mittags vom Steg zurückkam, hörte ich es vom Dach tropfen. Unter den Eiszapfen hatten die Steine dunkle Flecken bekommen.',
+  },
+  {
+    version: '0.40.84',
+    title: 'Ringe im Wasser',
+    story: 'Hinter dem Wellenbrecher habe ich die Riemen aus dem Wasser gehoben. Die kleinen Ringe liefen noch auseinander, als die nächste Welle draußen schon weißen Schaum über die Steine warf.',
+  },
+  {
+    version: '0.40.83',
+    title: 'Der erste Funke',
+    story: 'Nach dem Schauer habe ich die Hände über die Glut gehalten. Erst stieg ein wenig Dampf aus den Scheiten. Dann trug der Wind den ersten Funken über den Steinkreis.',
+  },
+  {
     version: '0.40.82',
     title: 'Am Westfenster',
     story: 'Auf dem Weg von der Bucht hinauf zum Turm habe ich immer wieder nach der Kerbe im Felsbogen geschaut. Oben am Westfenster sah ich zwischen den beiden Inseln noch einen schmalen Streifen helles Wasser.',

@@ -57,6 +57,13 @@ export function specimen(f) {
       '<path fill="none" d="M12 17l15 2m4-6-3 4 2 4M20 14l-4 3 6 1" stroke="#f8d993"/>'+
       '<circle fill="#fff2b7" cx="33" cy="16" r="2"/>'+
       (flat?'<path stroke="#db7337" stroke-width="3" d="M21 11h2m1 11h2m-11-8h2"/>':'<path d="M17 12l2 3m2-5 2 4m2-4 2 4"/>')
+  } else if (f.id==='bee' && s===2) {
+    picture='<path d="M5 8h30v6H5z" fill="#b77943"/><path d="M8 14h24v13H8z" fill="#e1ae65"/>'+
+      '<path d="M16 12q4 2 7 0c0 6 6 8 4 14-2 7-14 6-14-1 0-5 5-7 3-13z" fill="#ffca55"/>'+
+      '<path d="M16 24l2-4" stroke="#fff4ba" stroke-width="2"/>'
+  } else if (f.id==='bee' && s===3) {
+    picture='<path d="M9 10h22v18H9z" fill="#efb95e"/><path d="M9 16h22M9 22h22M16 26h8"/>'+
+      '<path d="M4 12L20 3l16 9z" fill="#63848a"/><path d="M7 10L20 3l12 7-9-2-5 2-3-1z" fill="#eefaff"/>'
   } else if (f.id==='bee') {
     picture='<path d="M17 16C-2 2 21 1 21 15C24 0 42 5 25 17" fill="#e1f3ea"/>'+
       '<ellipse cx="20" cy="19" rx="11" ry="6" fill="#efb547"/>'+

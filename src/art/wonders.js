@@ -1,5 +1,7 @@
 import { random, surface, weatherSurface } from './pixels.js'
 import { weatherLayer } from './weatherLayer.js'
+import { seaState } from './sea.js'
+import { sprayDrift } from './wind.js'
 
 // Draw behind the headlands. Only the glow on the water, low fog and
 // passing animals belong in front of the rocks.
@@ -153,16 +155,26 @@ export function createWonderSky(layer,w,y,moonX,moonY) {
   }
 }
 
-function whale(p,x,y,u) {
+function whale(p,x,y,u,frame) {
   const ink='#182e43'
+  const sea=seaState(frame)
+  const drift=sprayDrift(frame,.75,sea.drift)
+  const fading=Math.max(0,(u-.75)*4)
+  const trail=sea.foam*(1-fading*fading)
   const grid=p.fine??p
   const snap=n=>p.fine?Math.round(n*4)/4:Math.round(n)
   const back=Math.max(0,Math.min(1,1.9-u*2.5))
-  const lift=Math.max(0,1-Math.abs(u-0.75)*4)
+  const lift=Math.max(0,1-Math.abs(u-.75)*(u>.75?5.5:4))
   p.ctx.save()
   p.ctx.translate(snap(x),y)
+  p.ctx.save()
+  p.ctx.globalAlpha*=trail
   grid.oval('#28526d',0,1,24,1)
-  grid.rect('#e5f6ea',-24,0,45,p.fine ? .5 : 1)
+  for(let i=0;i<5;i++) {
+    const crest=Math.sin(u*19+i*2)*sea.surf
+    grid.rect('#e5f6ea',-24+i*9+drift*4*fading,crest,8-3*fading,p.fine?.5:1)
+  }
+  p.ctx.restore()
   if(back>0) {
     p.ctx.save()
     p.ctx.beginPath()
@@ -181,23 +193,31 @@ function whale(p,x,y,u) {
     if(spout) for(const side of [-1,1]) {
       if(p.fine) {
         for(let j=0;j<11;j+=.25) {
-          const dx=side*j*j*.05, top=-5-spout*(4*j-.26*j*j)
+          const wind=drift*j*spout
+          const dx=side*j*j*.05+wind, top=-5-spout*(4*j-.26*j*j)
           grid.rect('#def5f4',-9+dx,top,.75,1)
           if(j>4 && Number.isInteger(j)) {
-            grid.oval('#e7ffffcc',-9+side*j,top+2+j%3,.25,.5)
+            grid.oval('#e7ffffcc',-9+side*j+wind*1.6,top+2+j%3,.25,.5)
             grid.oval('#94d7ef99',-9+dx*1.6,top-1,.5,.25)
           }
         }
         continue
       }
       for(let j=0;j<11;j++) {
-        p.rect('#def5f4',-9+side*j*j*0.05,-5-spout*(4*j-0.26*j*j),2,2)
-        if(j>4) p.rect('#e7ffffaa',-9+side*j,-3-spout*(4*j-0.23*j*j))
+        const wind=drift*j*spout
+        p.rect('#def5f4',-9+side*j*j*0.05+wind,-5-spout*(4*j-0.26*j*j),2,2)
+        if(j>4) p.rect('#e7ffffaa',-9+side*j+wind*1.6,-3-spout*(4*j-0.23*j*j))
       }
     }
   }
   if(lift) {
-    const h=snap(15*lift)
+    // Let the tips slip below the water while the last foam is still
+    // visible. The observation itself keeps its original fade and clock.
+    p.ctx.save()
+    p.ctx.beginPath()
+    p.ctx.rect(-20,-18,40,19)
+    p.ctx.clip()
+    const h=snap(17*lift-2)
     for(const s of [-1,1]) {
       grid.poly(ink,0,0,0,4-h,s*6,-h,s*16,-h-1,s*11,5-h,s*4,7-h,s*2,0)
       grid.line('#71889c',s*6,-h,s*15,-h-1,p.fine ? .5 : 1)
@@ -207,7 +227,10 @@ function whale(p,x,y,u) {
         grid.line('#d5edf1',s*10,-h-.75,s*14,-h-1)
       }
     }
+    p.ctx.restore()
   }
+  p.ctx.globalAlpha*=trail
+  p.ctx.translate(drift*6*fading,1.5*fading)
   grid.rect('#d7edef',-11,1,13,p.fine ? .5 : 1)
   grid.rect('#a4d6e5',5,2,12,p.fine ? .5 : 1)
   if(p.fine) {
@@ -256,7 +279,8 @@ function sparkle(p,x,y,r) {
   p.ctx.drawImage(cache[r],Math.round(x*scale)/scale-r,Math.round(y*scale)/scale-r,2*r,2*r)
 }
 
-export function drawWonder(p,{w,h,horizon:y},{wonder,motion,date,particleStep=1}) {
+export function drawWonder(p,{w,h,horizon:y},frame) {
+  const {wonder,motion,date,particleStep=1}=frame
   if(!wonder) return
   const {key,alpha}=wonder
   const u=motion?wonder.progress:0.33, t=motion?wonder.age:0
@@ -264,7 +288,7 @@ export function drawWonder(p,{w,h,horizon:y},{wonder,motion,date,particleStep=1}
   const grid=p.fine??p
   p.ctx.save()
   p.ctx.globalAlpha=alpha
-  if(key==='whale') whale(p,w*(0.24-0.11*u),y+8,u)
+  if(key==='whale') whale(p,w*(0.24-0.11*u),y+8,u,frame)
   if(key==='migration') flock(p,w,y,!motion && date.season===2?0.72:u,t,date.season===2)
   if(key==='mistSea') {
     grid.rect(grid.gradient(y-33,y+59,[[0,'#c6def700'],[0.32,'#ecf2eeef'],[0.59,'#b0c9dfef'],[1,'#85adc700']]),0,y-33,w,92)

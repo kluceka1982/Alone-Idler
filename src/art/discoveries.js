@@ -31,11 +31,23 @@ export function discoveryGlints(p,spots,{time,motion},behindRaft=false) {
       for(const [u,v] of [[-1,0],[1,0],[0,-1],[0,1]]) p.oval(flowers[season],a-1+u,y+1+v,1)
       rect('#b96323',a-1,y+1)
     })
-    spot.visits?.forEach(({x:a,y:b})=>{
-      rect(ink,a-2,b,5,3)
-      rect('#ffbf43',a-1,b,1,2)
-      rect('#ffbf43',a+1,b,1,2)
-      rect('#f1f5ed',a-1,b-2,3,2)
+    // A trace can still be collected in winter or long after nightfall.
+    spot.visits?.forEach(({x:a,y:b,season})=>{
+      if(season<2) {
+        const pollen=season?'#ffa6b7':'#ffe445'
+        rect(ink,a-3,b,7,3)
+        rect('#90502b',a-2,b+1,5,1)
+        for(const d of [-2,0,2]) rect(pollen,a+d,b-Math.abs(d)/2,1,2)
+      } else if(season===2) {
+        p.oval(ink,a,b+1,3,2)
+        p.oval('#ffc159',a,b+1,2,1)
+        rect('#fff1aa',a-1,b-2,2,3)
+      } else {
+        p.poly(ink,a-3,b-1,a,b-3,a+3,b-1,a+3,b+2,a,b+3,a-3,b+2)
+        rect('#ffdf8a',a-2,b-1,5,3)
+        rect('#ffdf8a',a-1,b-2,3,5)
+        rect('#85441f',a-1,b-1,3,3)
+      }
     })
     if(key==='notches' || key==='boatPrint') {
       rect(ink,x-14,y-5,29,11)

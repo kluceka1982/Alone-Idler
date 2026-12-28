@@ -151,12 +151,12 @@ const pauses={
   shore:'Ich habe die Skizze in die Jackentasche gesteckt. Beim nächsten Abendlicht gehe ich wieder hinunter zum Steg.',
   cat:'Seit ich vom Steg zurück bin, liegt die Katze zusammengerollt auf meinem Stuhl. Ich lasse sie noch ein wenig schlafen.',
   return:'Den Platz rechts neben der Lampe lasse ich heute frei. Morgen sehe ich nach meinem Rundgang noch einmal nach.',
-  cup:'Ich hänge erst den nassen Mantel zum Trocknen auf. Dann sehe ich nach, was die Katze am Schreibtisch entdeckt hat.',
+  cup:'Ich hänge erst den Mantel an den Haken neben der Tür. Dann sehe ich nach, was die Katze am Schreibtisch entdeckt hat.',
 }
 
 function settlingIn(state) {
   const j=state.journal??{}
-  const text=j.wood===undefined ? 'Am Waldweg liegen ein paar trockene Äste. Ich will Holz sammeln, solange der Boden noch trocken ist.' :
+  const text=j.wood===undefined ? 'Am Waldweg liegen ein paar Äste. Ich will Holz für den Ofen sammeln.' :
     j.fish===undefined ? 'Die Angel lehnt schon an der Tür. Ich will am Steg fischen und sehen, was hier anbeißt.' :
     j.light===undefined ? 'Oben an der Laterne liegt ein sauberer Lappen bereit. Bei meinem nächsten Gang nach oben will ich die Lampe warten.' :
     calendar(state.elapsed).day===1 ? 'Die ersten Scheite liegen trocken und die Lampe brennt. Für heute genügt mir der Blick vom Steg.' :

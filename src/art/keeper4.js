@@ -160,11 +160,10 @@ export function keeper4(p,pose) {
     const shift=2*(pose.stretch??0)
     line('#ffaf47',-13-shift,-2-shift,-10-shift,-2-shift,.75)
     line('#ff9833',-10,-9,-10,-4,.75)
-    glow(-16,-11,22,'#ff802262')
   }
 }
 
-export function tackle4({rect,oval,line,poly},{tipX,tipY,midX,midY,floatX:x,floatY:y,bow,sag,grip,cast,reel,time}) {
+export function tackle4({rect,oval,line,poly},{tipX,tipY,midX,midY,floatX:x,floatY:y,bow,sag,grip,reel,time}) {
   line(ink,-6,grip+3,midX,midY,1.5)
   line('#c58b4b',-6,grip+3,midX,midY,.75)
   line(ink,midX,midY,tipX,tipY,1)
@@ -175,14 +174,6 @@ export function tackle4({rect,oval,line,poly},{tipX,tipY,midX,midY,floatX:x,floa
   for(const [a,b] of [[midX,midY],[tipX,tipY]]) oval(sun,a,b,.5)
   line('#fff0bcc4',tipX,tipY,bow,sag,.5)
   line('#fff0bcc4',bow,sag,x,y,.5)
-  if(cast===1 && reel===0) {
-    const r=3+Math.floor(time*4%6)
-    for(const s of [-1,1]) {
-      line('#c4eeffbd',x+s*r,y+1,x+s*(r-2.5),y+1.5,.5)
-      rect('#7bb9cfd9',x+s*(r+1),y+2,1,.25)
-    }
-    rect('#ff984b88',x-1,y+3,3,.75)
-  }
   oval(ink,x,y-2,2.25,2.75)
   oval('#ee4225',x,y-2,1.5,2)
   rect('#ffebb3',x-1.5,y-3.5,3,1.5)

@@ -92,8 +92,8 @@ export const finds = pages.flatMap((page,season)=>page.map(([name,title,text],i)
 }))
 // These extra leaves never take away a glass bead earned for the original eight.
 const bees = [
-  ['Gelbe Höschen','Am Flugloch','Am Flugloch saß eine Biene mit so dicken gelben Höschen, dass ich meinte, sie müsste beim Hineinkriechen stecken bleiben. Sie schlüpfte glatt hindurch.'],
-  ['Blütenbesuch','Von Blüte zu Blüte','Am Flugloch strich sich eine Biene mit den Beinen über den Rücken. Ein wenig rosa Blütenstaub blieb auf dem Brett zurück. Ich hielt die Fingerspitze daneben, so klein war der Fleck.'],
+  ['Gelbe Höschen','Am Flugloch','Am Flugloch musste ich an die Biene mit den dicken gelben Höschen denken. Ich hatte schon gemeint, sie würde stecken bleiben. Dabei war sie glatt hineingeschlüpft.'],
+  ['Blütenbesuch','Von Blüte zu Blüte','Ich erinnere mich noch an den winzigen rosa Fleck auf dem Flugbrett. Eine Biene hatte sich dort den Blütenstaub vom Rücken gestrichen. Ich hielt die Fingerspitze daneben.'],
   ['Ein Tropfen Wachs','Am Deckel','Ein kleiner Wachstropfen hielt den Deckel fest. Ich habe ihn zwischen den Fingern gerollt. Noch beim Abendessen rochen meine Hände nach Honig.'],
   ['Wintertraube','Hinter dem Holz','Am Flugloch regte sich nichts. Ich legte das Ohr an die Wand des Kastens. Hinter dem Holz summten die Bienen leise, dicht an dicht.'],
 ].map(([name,title,text],season)=>({

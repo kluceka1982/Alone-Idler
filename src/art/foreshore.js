@@ -2,6 +2,9 @@ import { landscapeBuffer, random } from './pixels.js'
 import { snowTint } from './winter.js'
 import { ink, layer } from './harbour.js'
 import { boards, post } from './construction.js'
+import { sprayDrift } from './wind.js'
+import { moisture, rainRing } from './moisture.js'
+import { tideDrop } from '../game/calendar.js'
 
 // A fractured block of granite. The split continues down the front face
 // from the ridge. Salt darkens the lower stones, where snow won't settle.
@@ -120,10 +123,10 @@ function shell(p,x,y,tilt) {
   }
 }
 
-function sand(p,h,drop,snow) {
+function sand(p,h,drop,snow,film) {
   const {rect,oval,line}=p,r=random(354)
-  const dry=snowTint('#dea96b','#d4e1e6',snow)
-  const sun=snowTint('#ffdc94','#f7fcff',snow)
+  const dry=snowTint(snowTint('#dea96b','#af7853',film),'#d4e1e6',snow)
+  const sun=snowTint(snowTint('#ffdc94','#cfac8e',film),'#f7fcff',snow)
   const dune=snowTint('#bb7951','#a2b9cf',snow)
   const damp=snowTint('#b77a51','#92857d',snow)
   for(let y=-12;y<h;y+=.5) {
@@ -181,31 +184,44 @@ function sand(p,h,drop,snow) {
 let bank,bankKey
 export function beach(p,h,horizon,snow,c,sea) {
   const y=horizon+63,height=h-y,drop=c.date.drop
-  const key=[height,!!p.fine,drop,snow].join()
+  const film=Math.round(32*moisture(c).film)/32
+  const key=[height,!!p.fine,drop,snow,film].join()
   if(bankKey!==key) {
     bank=landscapeBuffer(bank,112,height+24,p.fine)
     bank.ctx.save()
     bank.ctx.translate(0,24)
-    sand(bank,height,drop,snow)
+    sand(bank,height,drop,snow,film)
     bank.ctx.restore()
     bankKey=key
   }
   const {ctx,rect}=p
   ctx.save()
-  ctx.globalAlpha=sea.foam
+  const force=.7*sea.surf+.3*sea.wind
+  const drift=sprayDrift(c,.8,sea.drift)
+  ctx.globalAlpha=sea.foam*(.48+.52*sea.energy)
   for(let i=-12;i<height;i++) {
     const x=waterline(i,height,drop)
-    const phase=i*.3+c.time*1.4
+    const phase=i*.3+c.time*1.4+drift*.7
     const pulse=Math.sin(i*.17-c.time*1.6)
-    const swash=2.25+sea.energy*(Math.sin(phase)*.7+Math.sin(i*.65-c.time)*.5+pulse)
+    const surge=(1+Math.sin(phase)*.34+Math.sin(i*.65-c.time)*.16+pulse*.5)*.5
+    const swash=.9+force+surge*(1.9*sea.energy+3*force)
     rect('#58a3a882',x-1,y+i,swash+3,1)
     rect('#abd5ca88',x-1,y+i,swash+1,1)
-    if(pulse>-.6) rect('#eafcebbb',x+swash-1,y+i,1.5+pulse,1)
+    if(pulse>-.2-force) rect('#eafcebbb',x+swash-1,y+i,1.5+pulse+force,1)
     if(Math.sin(phase*2)>.15) rect('#badddbaa',x+swash+1.75,y+i,1+pulse,.75)
     if(Math.cos(i*4+phase)>.3) rect('#e5f7dfb3',x+.25,y+i,1.25,.5)
   }
   ctx.restore()
   ctx.drawImage(bank.canvas,0,y-24,112,height+24)
+  // A thin advancing film runs over the wet margin, clear of the dry dune.
+  ctx.save()
+  ctx.globalAlpha=sea.foam*(.2+.65*force)
+  for(let i=-12;i<height;i++) {
+    const x=waterline(i,height,drop)
+    const reach=Math.min(x-dryLine(i,height),(.6+2.2*force)*(.5+.5*Math.sin(i*.17-c.time*1.6)))
+    if(reach>.35) rect('#c1f3ebaa',x-reach,y+i,reach+.5,1)
+  }
+  ctx.restore()
 }
 
 // Keep the third capstone level with the keeper's seat and the lower
@@ -245,7 +261,7 @@ function marker(p,snow) {
   rect(snowTint('#c39258','#e5f1fc',snow),-3,-20,6.5,1)
 }
 
-const wall=layer(-22,-25,70,(p,count,stage,snow,drop,lowTide)=>{
+const wall=layer(-22,-25,70,(p,count,stage,snow,drop)=>{
   const {ctx,oval,rect}=p,r=random(174)
   const start=Math.max(0,Math.ceil(count*(4-stage)*.36))
   const row=i=>Math.round(i/count*22)
@@ -279,7 +295,6 @@ const wall=layer(-22,-25,70,(p,count,stage,snow,drop,lowTide)=>{
   if(stage===5) {
     seatStone(p,28,row(2)-5,snow)
     marker(p,snow)
-    if(lowTide) pool(p,53,row(4)-4)
   }
 })
 
@@ -328,7 +343,7 @@ function pool(p,x,y) {
   granite(p,x-3,y+6,6,4,838,0,true)
 }
 
-// Only the reflection moves. The lip and stones stay on the cached wall.
+// The reflection moves within the exposed lip of the basin.
 function poolLight({rect},x,y,t) {
   for(let i=0;i<4;i++) {
     const a=x+2+Math.sin(t*2+i)*.75
@@ -347,17 +362,26 @@ export function breakwater(p,w,{tip,base,count},stage,snow,c,sea) {
   }
   if(stage===1) return
   const {time,date}=c
-  wall(p,tip,base,w-tip+22,count,stage,snow,date.drop,date.tide===2)
+  wall(p,tip,base,w-tip+22,count,stage,snow,date.drop)
   if(stage>=4) {
     p.ctx.save()
-    p.ctx.globalAlpha=sea.foam
+    const force=.75*sea.surf+.25*sea.wind
+    p.ctx.globalAlpha=sea.foam*(.38+.62*sea.energy)
     for(let i=0;i<count*3;i++) {
       const u=i/(count*3)
       const phase=time*1.6+i*1.8
-      const x=tip-13+i*14/3+Math.sin(phase)*sea.energy*2
-      const y=base+8+date.drop*.6+22*u+Math.cos(phase)*1.25
-      p.rect('#69a5ab93',x,y,2+i%5,.75)
-      if(Math.sin(phase)>.25) p.rect('#d1f1e0cf',x+1,y-1,1+i%4,.5)
+      const x=tip-13+i*14/3+Math.sin(phase)*(sea.energy+2*force)
+      const y=base+8+date.drop*.6+22*u+Math.cos(phase)*(.65*sea.energy+1.6*force)
+      p.rect('#69a5ab93',x,y,2+i%5+3*force,.75)
+      if(Math.sin(phase)>.5-force) p.rect('#d1f1e0cf',x+1,y-1,1+i%4+force,.5)
+      // Only the exposed face throws spray. The lee stays in shelteredWater.
+      if(force>.28 && i%2===0) {
+        const age=(time*.83+i*.37)%1
+        const lift=4*age*(1-age)*(force-.28)*(9+i%7)
+        const drift=sprayDrift(c,age/.83,sea.drift)
+        p.rect('#e5fff7bd',x+age*drift*9,y-lift,1.5,.75)
+        if(p.fine) p.fine.rect('#b7e9efad',x+age*drift*12+1,y-lift*1.18,.75,.5)
+      }
     }
     p.ctx.restore()
   }
@@ -366,5 +390,21 @@ export function breakwater(p,w,{tip,base,count},stage,snow,c,sea) {
     const y=base+Math.round(i/count*22)-8-i*7%4
     sandpiper(p,tip+i*14,y,Math.sin(time*2+i)>.7?2:0)
   }
-  if(date.tide===2) poolLight(p,tip+53,base+Math.round(88/count)-4,time)
+  // The stones stay damp on either side of low water. Only expose the
+  // basin during the same watch in which the shrimp can be seen.
+  const x=tip+53,y=base+Math.round(88/count)-4
+  const level=tideDrop(date.hours)
+  const rim=Math.max(moisture(c).film,Math.min(1,Math.max(0,(level-3)/2)))
+  p.ctx.save()
+  p.ctx.globalAlpha=.52*rim
+  p.oval('#193746',x,y,13,4)
+  if(date.tide===2) {
+    const reveal=.35+.65*Math.min(1,Math.max(0,(level-tideDrop(7))/.6))
+    p.ctx.globalAlpha=reveal
+    pool(p,x,y)
+    p.ctx.globalAlpha=reveal*sea.foam*(1-.45*sea.wind)*(1-.48*c.fog)
+    poolLight(p,x,y,time)
+    rainRing(p,c,x,y,8,reveal)
+  }
+  p.ctx.restore()
 }

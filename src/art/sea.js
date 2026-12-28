@@ -23,7 +23,7 @@ export function breakingSurf(frame) {
 }
 
 export function seaState(frame) {
-  const {wind=0,crosswind=0,flash=0,sky:{daylight,direct=1,moonlight=0}}=frame
+  const {wind=0,crosswind=0,flash=0,sky:{daylight=1,direct=1,moonlight=0}={}}=frame
   const energy=windEnergy(frame)
   const light=daylight*(.5+.5*direct)+moonlight*direct*.6
   return {

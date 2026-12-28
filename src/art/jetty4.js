@@ -191,7 +191,7 @@ function planks(p,{end,waterline}) {
     rect('#33202b',x+2,y-1,.5,.5)
     rect('#ffdb91',x+2.25,y-.75,.5)
     if(!rand(0,4)) oval('#6c422c',x+5,83.5,1,.5)
-    if(p.frost) line('#acd7e2',x+2,y-1,x+5,82,.5)
+    p.frost?.line('#acd7e2',x+2,y-1,x+5,82,.5)
   }
   for(let x=end+7;x<-23;x+=18) {
     rect(ink,x,88,3.5,5)

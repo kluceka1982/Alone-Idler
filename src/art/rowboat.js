@@ -1,4 +1,5 @@
 import { random } from './pixels.js'
+import { sprayDrift } from './wind.js'
 import { amber, bolt, flax, ink, iron, layer, plank, tar, zinc } from './harbour.js'
 
 // The waterline is y=0. Keep the two sides separate so the keeper and
@@ -99,7 +100,7 @@ export function mooring(p,x,y,bx,by) {
   }
 }
 
-export function oar(p,x,y,stroke,held) {
+export function oar(p,x,y,stroke,held,frame,sea,chop,returning) {
   const {line,rect,oval,poly}=p
   const {dx,dy,handX,handY}=stroke
   const a=x+2,b=y-8
@@ -123,9 +124,33 @@ export function oar(p,x,y,stroke,held) {
     if(p.fine) p.fine.oval('#cf8555',u,v,1.75,1.25)
     rect(flax,u-1,v-1,2)
   }
-  if(dy>=11) {
-    rect('#a4d5d3',a+dx-2,b+dy+2,7,.75)
-    rect('#e3f7de',a+dx,b+dy+2,2,.5)
-    rect('#6eafba',a+dx-4,b+dy+3,4,.5)
+  if(!held) return
+  // The blade enters on the rising cosine and lifts clear half a turn
+  // later. Leave the last ripple at the exit point as the oar swings back.
+  const phase=(frame.time*2.4+Math.PI/2)%(2*Math.PI)
+  const dir=returning?-1:1
+  const water=y+5
+  p.ctx.save()
+  if(phase<Math.PI) {
+    p.ctx.globalAlpha=sea.foam*(.64+.3*chop)
+    rect('#a4d5d3',a+dx-2,water,7,.75)
+    rect('#e3f7de',a+dx,water,2,.5)
+    const age=phase/Math.PI
+    const drift=sprayDrift(frame,phase/2.4,sea.drift)
+    for(let i=0;i<4;i++) {
+      const u=age*(1.9+i*.32)
+      if(u>=1) continue
+      const lift=4*u*(1-u)*(2+i+chop*3)
+      rect('#d9f9ee',a+16-dir*9+u*((i-1.5)*4+drift*5),water-lift,p.fine?.75:1,.75)
+    }
+  } else {
+    const age=phase/Math.PI-1
+    const centre=a+16+dir*(9+age*7)
+    p.ctx.globalAlpha=sea.foam*(1-age)*(.88-.38*chop)
+    for(const side of [-1,1]) {
+      rect('#a4d5d3',centre+side*(2+age*7)-2,water+age,4,.75)
+      rect('#e3f7de',centre+side*(1+age*4)-1,water+2*age,2,.5)
+    }
   }
+  p.ctx.restore()
 }

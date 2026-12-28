@@ -15,7 +15,7 @@ export function drawShore(front,world,state,frame,picture,terrain,tracks,garden,
   const {ctx}=front,scale=front.fine?4:1
   shoreline(front,world,frame,terrain)
   if(state.plot) drawGarden(front,world,frame,state.plot,buildingPlot(state))
-  seasonalShore(front,world,frame,garden)
+  seasonalShore(front,world,frame,garden,state.plot===1)
   winterShore(front,world,frame,tracks)
   drawSites(front,state,layout,picture)
   drawHiveFlight(front,state,layout,picture)

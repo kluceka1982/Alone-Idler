@@ -2,7 +2,7 @@ import { gestureAge } from '../game/diorama.js'
 import { pipeDuration, retreatDelay } from '../game/leisure.js'
 import { arborRoute, pierWalkY, stairRoute } from './anchors.js'
 import { drawOuting, gait, outingPose, stance } from './outings.js'
-import { sideWind } from './wind.js'
+import { smokeAir, smokeWind } from './wind.js'
 
 const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
 
@@ -137,15 +137,23 @@ export function leisurePose(state,layout,scene,breath) {
   return pose
 }
 
-function smoke(p,x,y,age,wind) {
+function smoke(p,x,y,age,frame,pose,steam) {
   if (age>10) return
+  const {cold,heat,visibility}=smokeAir(frame)
+  const strength=steam ? .72+.28*cold-.3*heat : .87+.13*cold-.14*heat
+  const direction=pose.right?-1:1
+  p.ctx.save()
+  p.ctx.globalAlpha=visibility*strength*(pose.ember??1)
   for (let i=0;i<14;i++) {
     const u=(age-i*.18)/7
     if (u<=0 || u>=1) continue
     const r=.5+u*2
     const alpha=Math.round(85*(1-u)).toString(16).padStart(2,'0')
-    p.oval('#e2e4ea'+alpha,x+wind*22*u+1.6*Math.sin(u*11+age),y-17*u,r,r*.75)
+    const {push,down}=smokeWind(frame,u*7)
+    const drift=direction*push*(steam?12:22)*u
+    p.oval('#e2e4ea'+alpha,x+drift+1.6*Math.sin(u*11+age),y-(17-2*down)*u,r,r*.75)
   }
+  p.ctx.restore()
 }
 
 function pipeBowl({lower=0,jetty,breath,look}) {
@@ -156,15 +164,11 @@ function pipeBowl({lower=0,jetty,breath,look}) {
 // Keep drifting smoke and steam behind the keeper's profile in either pose.
 export function drawPastimeSmoke(p,pose,frame) {
   if(!frame.motion) return
-  const wind=sideWind(frame)*(pose.right?-1:1)
   if(pose.action==='pipe') {
     const {x,y}=pipeBowl(pose)
-    p.ctx.save()
-    p.ctx.globalAlpha=pose.ember??1
-    smoke(p.fine??p,x,y-2,pose.age,wind)
-    p.ctx.restore()
+    smoke(p.fine??p,x,y-2,pose.age,frame,pose,false)
   } else if(pose.action==='tea' && pose.lift<.2) {
-    smoke(p.fine??p,pose.handX-2,pose.handY-2,pose.age%12,wind*.55)
+    smoke(p.fine??p,pose.handX-2,pose.handY-2,pose.age%12,frame,pose,true)
   }
 }
 

@@ -91,8 +91,8 @@ function turf(p,x,y,width,slope,rand) {
       }
     }
     if(p.frost) {
-      line('#a0bbcb',u,v,u+.5,v-h,.5)
-      rect('#e7fbff',u,v-h,.75,.5)
+      p.frost.line('#a0bbcb',u,v,u+.5,v-h,.5)
+      p.frost.rect('#e7fbff',u,v-h,.75,.5)
     }
   }
   drift4(p.snow,x,y,width,2.75,slope)

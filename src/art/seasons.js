@@ -1,7 +1,9 @@
 import { clearBehind, quarterGrid, random, surface } from './pixels.js'
 import { star, starField } from './coast.js'
 import { nearMoon, sealRockX } from './anchors.js'
-import { plantWind, wrap } from './wind.js'
+import { sideWind, sprayDrift, wrap } from './wind.js'
+import { moisture } from './moisture.js'
+import { insectWind } from './wildlife.js'
 import { seaState } from './sea.js'
 import { tideDrop } from '../game/calendar.js'
 
@@ -36,51 +38,104 @@ export function summerCoast(layer,source,width,horizon,scale=1) {
 const amber=['#cf5629','#e78a32','#bb4021','#eeab47']
 const rose=['#fff2d6','#ffc4bf','#ffdfd3','#ffe8a3']
 
+// Integrate only the part of the breeze since each fleck left its
+// support. A turn of the vane cannot reverse its previous travel.
+function drift(frame,age) {
+  return age*sprayDrift(frame,age,sideWind(frame))
+}
+
+function pollenCloud(p,layout,frame,openBed) {
+  const {time,particleStep=1,seasonal:{pollen}}=frame
+  const {x,width}=layout.garden
+  for(let i=0;i<18;i+=particleStep) {
+    const bed=i%5<2
+    if(bed && !openBed) continue
+    const speed=.21+.025*(i%4)
+    const u=(time*speed+i*.613)%1
+    const age=u/speed
+    const a=bed?x+width*((i*7%17)/20-.4):-96+i*7%32
+    const b=bed?6+i%4:39-i%3
+    const left=a+drift(frame,age)*14+Math.sin(i+time*1.6)*1.5
+    const top=b-u*(11+i%8)+Math.sin(i*3+time)*1.5
+    p.ctx.globalAlpha=pollen*Math.sin(Math.PI*u)*(.65+.2*Math.cos(i+time*2))
+    const size=p.fine?(i%3?.5:.75):1
+    p.rect(i%3?'#ffe792':'#fff9cb',left,top,size,size)
+  }
+}
+
+function leafLight(frame,layout,x,y) {
+  const {sky,fog=0,flash=0}=frame
+  const day=sky.daylight*(.6+.4*(sky.direct??1))
+  const moon=(sky.moonlight??0)*(sky.direct??1)
+  let local=0
+  if(layout && day<1) {
+    const distance=Math.min(Math.hypot(x-layout.lampPost+13,y-54),
+      Math.hypot(x+19,y-60),Math.hypot(x-15,y-22),Math.hypot(x-9,y+2))
+    local=Math.max(0,1-distance/36)*(1-day)
+  }
+  return Math.min(1,.17+.83*day+.35*moon+.58*local+.6*flash)*(1-fog*(layout ? .56 : .87))
+}
+
+function fallenPetals(p,layout,frame,water) {
+  const rand=random(829)
+  const {time,seasonStrength,seasonal}=frame
+  const grip=Math.max(water.film,frame.rain??0)
+  for(let i=0;i<21;i++) {
+    const x=rand(layout.end+7,-30),y=rand(82,86)
+    const u=(time*.19+rand(0,999)/1000)%1
+    const stuck=Math.min(1,grip*rand(14,32)/10)
+    const flight=drift(frame,u/.19)*(1-stuck)**2
+    // Fixed resting places, with different petals left by each shower.
+    const threshold=rand(0,90)/100+.25*Math.sin((frame.elapsed??0)*.009/1000+i*4)
+    const deposited=Math.min(1,Math.max(0,(grip-Math.max(0,threshold))*3))
+    const fade=Math.min(1,u*9,(1-u)*5)
+    const amount=Math.max(deposited*(stuck+(1-stuck)*fade),seasonal.petals*fade*.7)
+    const a=x+flight*6,b=y-Math.abs(flight)*2*Math.sin(Math.PI*u)
+    if(!amount || a<layout.end || a>-22) continue
+    p.ctx.globalAlpha=seasonStrength*amount*leafLight(frame,layout,a,b)
+    p.rect(rose[i%4],a,b,2)
+    p.rect('#be7977',a+1,b+1,1,p.fine?.5:1)
+  }
+}
+
 // Petals stick to the wet planks. Leaves collect in the lee of the wall
 // until a gust carries the top layer down the steps.
-export function seasonalShore(p,{x,y,layout},frame,garden=false) {
-  const {time,date,rain,wet,seasonStrength,seasonal}=frame
+export function seasonalShore(p,{x,y,layout},frame,garden=false,openBed=garden) {
+  const {time,date,seasonStrength,seasonal}=frame
   const {ctx,rect,oval,line}=p
   if(date.season===3 || !seasonStrength) return
   ctx.save()
   ctx.translate(x,y)
   const rand=random(829)
-  if(date.season===0 && wet) {
-    ctx.globalAlpha=wet*seasonStrength
-    for(let i=0;i<13;i++) {
-      const u=rand(layout.end+7,-30),v=rand(82,86)
-      rect(rose[i%4],u,v,2)
-      rect('#be7977',u+1,v+1,1,p.fine?.5:1)
-    }
-    for(const [a,b] of [[layout.lampPost-13,85],[-20,81],[23,47]]) {
-      const u=(time*1.35+a*.37+100)%1
-      ctx.globalAlpha=rain*seasonStrength*(1-u)
-      for(const s of [-1,1]) {
-        line('#dcfaff',a+s*7*u,b,a+s*3*u,b+u,p.fine?.5:1)
-        line('#9dcbe3',a+s*7*u,b,a+s*3*u,b-u,p.fine?.5:1)
-      }
-    }
-  } else if(date.season===1 && seasonal.heat) {
-    ctx.globalAlpha=seasonal.heat
+  if(seasonal?.pollen) pollenCloud(p,layout,frame,openBed)
+  if(date.season===0) {
+    fallenPetals(p,layout,frame,moisture(frame))
+  } else if(date.season===1 && seasonal.heat && frame.wildlife?.forage) {
+    const {drift,gust}=insectWind(frame)
+    ctx.globalAlpha=seasonal.heat*frame.wildlife.forage
     for(let i=0;i<4;i++) {
-      const {x:left,width}=layout.garden
-      const a=garden?left+width*(.16+.22*i)+Math.sin(time*1.4+i*5)*5:-73+i*12+Math.sin(time*1.4+i*5)*9
-      const b=garden?9+Math.sin(time*2+i)*4:36+3*Math.sin(time*2+i)
+      const {x:center,width}=layout.garden
+      const sway=Math.sin(time*1.4+i*5)
+      const a=(openBed?center+width*(.22*i-.33)+sway*5:-73+i*12+sway*9)+drift*4
+      const b=(openBed?7:35)+gust*2+(3-2*gust)*Math.sin(time*2+i)
       rect('#30202b',a,b,3,2)
       rect('#ffbc31',a+1,b,1,2)
       oval('#fff3bc',a+1,b-1,1,Math.abs(Math.sin(time*22))+.25)
-      if(garden) {
+      if(openBed) {
         rect('#ffd855',a+2,b,1,1)
         line('#fff5cc',a+1,b-1,a-1,b-2,p.fine?.5:1)
       }
     }
   } else if(date.season===2) {
-    const breeze=plantWind(frame)
+    const {damp,beads}=moisture(frame)
+    const loose=(1-Math.max(damp,.65*beads,frame.rain??0))**2
     for(let i=0;i<28;i++) {
       const u=(time*.32+i*.17)%1
-      const flight=i<10 ? Math.min(1,breeze**2*1.7) : 0
-      const a=rand(-54,-24)+Math.sign(breeze)*flight*u*67,b=rand(40,42)+flight*(u*u*37-8*Math.sin(u*Math.PI))
-      ctx.globalAlpha=seasonStrength*(1-flight*u**3)
+      const travel=i<10?drift(frame,u/.32)*loose:0
+      const a=rand(-54,-24)+travel*21
+      const b=rand(40,42)+Math.abs(travel)*(12*u-9*Math.sin(u*Math.PI))
+      const fade=i<10?1-Math.min(1,loose*12)*(1-Math.min(1,u*8,(1-u)*6)):1
+      ctx.globalAlpha=seasonStrength*leafLight(frame,layout,a,b)*fade
       line(amber[i%4],a,b,a+2,b-1,1.5)
       rect('#ffbc5f',a+1,b,2,p.fine?.5:1)
     }
@@ -331,14 +386,14 @@ const flecks=Array.from({length:36},(_,i)=>{
 })
 
 export function driftLeaves(p,world,frame,near) {
-  const {time,driftTime,seasonal:{petals,leaves},particleStep=1,sky}=frame
+  const {time,driftTime,seasonal:{petals,leaves},particleStep=1}=frame
   if(!petals && !leaves) return
   const start=near?world.x-(world.layout.compact?115:169):0
   const width=near?world.w-start:world.w
   const height=near?125:95
   const top=near?world.y-38:world.horizon-75
   const count=near?24:12
-  const alpha=petals || Math.sqrt(leaves)*(0.55+0.45*sky.daylight)
+  const alpha=petals || Math.sqrt(leaves)
   p.ctx.save()
   for(let i=0;i<count;i+=particleStep) {
     const f=flecks[near?i:i+24]
@@ -349,7 +404,8 @@ export function driftLeaves(p,world,frame,near) {
     const y=top+height*v+Math.cos(spin)*4
     const tilt=Math.round(Math.cos(spin)*1.3)
     const color=(leaves?amber:rose)[f.speed%4]
-    p.ctx.globalAlpha=alpha*Math.min(1,u*10,(1-u)*10,v*9,(1-v)*9)
+    const light=leafLight(frame,near?world.layout:null,x-world.x,y-world.y)
+    p.ctx.globalAlpha=alpha*light*Math.min(1,u*10,(1-u)*10,v*9,(1-v)*9)
     if(p.fine) {
       const length=near?3.5:2, v=Math.cos(spin)*1.5,mid=x+length*.55
       p.poly(color,x,y,mid,y-v-1,x+length,y-v,mid,y+.75)
@@ -364,6 +420,38 @@ export function driftLeaves(p,world,frame,near) {
     }
   }
   p.ctx.restore()
+}
+
+// Keep floating debris seaward of the outer piles. Incoming water carries
+// it towards the pier, while the accumulated wind can push it either way.
+export function floatingLeaves(p,world,frame) {
+  const {date,time,driftTime,seasonStrength,particleStep=1,swell}=frame
+  const autumn=date.season===2
+  if((!autumn && date.season!==0) || !seasonStrength) return
+  const {layout,x,y}=world
+  const span=x+layout.end-8
+  if(span<8) return
+  const sea=seaState(frame)
+  const tide=tideDrop(date.hours)
+  const level=y+layout.waterline+date.drop
+  const strength=seasonStrength*(1-.65*sea.surf)*(autumn ? .95 : .76)
+  const {ctx,rect,line}=p
+  ctx.save()
+  for(let i=0;i<6;i+=particleStep) {
+    const {phase,speed}=flecks[i]
+    const u=wrap(.17*i+(driftTime*speed*.21+(3-tide)*4)/span,1)
+    const wave=Math.sin(time*1.6+phase)
+    const a=3+span*u
+    const b=level+4+i*1.75+sea.energy*(wave*.8+(swell-.5)*2)+sea.surf*wave
+    const w=autumn?3:2
+    ctx.globalAlpha=strength*leafLight(frame,layout,a-x,b-y)*Math.min(1,u*9,(1-u)*9)
+    rect('#183448',a,b+1,w+1,p.fine?.5:1)
+    line((autumn?amber:rose)[i%4],a,b,a+w,b+wave*.6)
+    if(p.fine) p.fine.rect(autumn?'#ffcd68':'#fff7e2',a+.5,b-.5,1.25,.5)
+    ctx.globalAlpha*=sea.foam*.68
+    rect('#bbdfdb',a-1,b+1,2,p.fine?.5:1)
+  }
+  ctx.restore()
 }
 
 function branch4({poly,line,oval,rect},roll) {

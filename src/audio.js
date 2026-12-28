@@ -1,5 +1,6 @@
 import { islandSounds } from './ambience.js'
 import { breakingSurf } from './art/sea.js'
+import { roofMelt } from './art/thaw.js'
 import { musicBalance, playPhrase, songFor } from './music.js'
 import { roomPose } from './art/roomKeeper.js'
 import { calendar, tideDrop } from './game/calendar.js'
@@ -343,7 +344,7 @@ export function createAudio() {
     fade(roof.gain,levels.roof*(bedroom?1.7:1),0.28)
     fade(wood.gain,rain*0.27,0.25)
     fade(water.gain,rain*0.15,0.25)
-    const melt=(frame.snowCover??0)*(1-snow)*sky.daylight*(1-(frame.frost??0))
+    const melt=roofMelt(frame)
     fade(eaves.gain,Math.max(drips*(.31-.22*rain),.13*melt)*(inside?.55:1),.45)
     fade(whistle.gain,Math.max(0,wind-0.58)*0.46+levels.gale*0.09,0.35)
     fade(whistle.frequency,280+wind*245,0.28)

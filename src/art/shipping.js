@@ -1,7 +1,8 @@
 import { archX, buoyPositions } from './anchors.js'
 import { discoveryGlints, floatingPost, west } from './discoveries.js'
 import { channelDistance, pennant, reef, vesselVisibility } from './navigation.js'
-import { waterLight } from './sea.js'
+import { seaState, waterLight } from './sea.js'
+import { sprayDrift } from './wind.js'
 
 const ink = '#141d32'
 
@@ -110,11 +111,31 @@ function fishingBoat({rect, poly, line, glow, fine,ctx}, x, y, lit, frame) {
   }
 }
 
+// Small, broken crests at the waterline. The parent supplies the same
+// visibility and scale as the hull, both in the channel and in the bay.
+function wash(p,frame,x,y,length,visibility) {
+  const sea=seaState(frame)
+  const force=.65*sea.surf+.35*sea.wind
+  const phase=frame.time*2+x*.15
+  const drift=sprayDrift(frame,.6,sea.drift)
+  const width=length*(.66+.32*force+.09*Math.sin(phase))
+  const left=x-width/2+drift*2
+  const h=p.fine?.5:1
+  p.ctx.save()
+  p.ctx.globalAlpha=visibility*sea.foam*(.48+.52*force)
+  p.rect('#a3d8e6',left,y,width*.58,h)
+  p.rect('#e1faf9',left+width*.67,y+Math.sin(phase)*force,width*.33,h)
+  if(p.fine) p.rect('#679eba',left+width*.3,y+1,width*.45,.25)
+  if(force>.25) p.rect('#e1faf9',left+width*.35+drift*2,y+2,width*.24,h)
+  p.ctx.restore()
+}
+
 // Apply the same haze to the whole craft, including its shadow and rigging.
 export function serviceVessel(p,frame,cutter,x,y,lit,distance) {
   const {ctx}=p
   ctx.save()
-  ctx.globalAlpha=vesselVisibility(frame.fog??0,distance)
+  const visibility=vesselVisibility(frame.fog??0,distance)
+  ctx.globalAlpha=visibility
   const roll=reef(frame)*Math.sin(frame.time*1.6+(cutter?2:3))
   if(roll) {
     ctx.translate(x,y)
@@ -125,6 +146,7 @@ export function serviceVessel(p,frame,cutter,x,y,lit,distance) {
   if(cutter) fishingBoat(p,x,y,lit,frame)
   else raft(p,x,y,frame)
   ctx.restore()
+  wash(p,frame,x,y+(cutter?1:4),cutter?17:18,visibility)
 }
 
 // The distant sail belongs to the view from the gallery. It never docks.
@@ -138,8 +160,10 @@ export function passingBoat(p,{horizon,layout},frame,passage) {
   p.ctx.scale(.62,.62)
   p.ctx.globalAlpha=vesselVisibility(fog,1)
   fishingBoat(p,0,0,false,frame)
-  p.rect('#b5e3eb',-14,2,20)
-  p.rect('#88aecb',-22,3,6)
+  const sea=seaState(frame)
+  p.ctx.globalAlpha=vesselVisibility(fog,1)*sea.foam
+  p.rect('#b5e3eb',-14,2,16+6*sea.surf)
+  p.rect('#88aecb',-22+sprayDrift(frame,1,sea.drift)*3,3,5+3*sea.wind)
   p.ctx.restore()
 }
 
@@ -153,12 +177,6 @@ export function shipping(p, world, frame, state, {passage,spots,glints=true}={})
   const scale=p.fine?4:1
   const snap=v=>Math.round(v*scale)/scale
   const bob = phase => snap(Math.sin(time*1.6+phase)*(.6+swell+reef(frame)))
-  function wake(x,y,length) {
-    if(!p.fine) return p.rect('#a3d8e6',x,y,length)
-    p.rect('#a3d8e6',x,y,length*.68,.5)
-    p.rect('#e1faf9',x+length*.7,y-.25,length*.3,.5)
-    p.rect('#679eba',x+length*.3,y+1,length*.45,.25)
-  }
   if (state.buoys) {
     const narrow = w < 450
     const distance=channelDistance(state.buoys)
@@ -167,9 +185,6 @@ export function shipping(p, world, frame, state, {passage,spots,glints=true}={})
     const bx=snap(near+(offshore-near)*distance+Math.sin(time*.08)*(narrow?2:6))
     const by=y+(narrow?24:34)+snap(12*(1-distance))+bob(2)
     serviceVessel(p,frame,true,bx,by,lit,distance)
-    p.ctx.globalAlpha=vesselVisibility(fog,distance)
-    wake(bx-10,by+1,17)
-    p.ctx.globalAlpha=1
   }
   west(p,world,frame,state,spots)
   if (state.buoys) {
@@ -178,7 +193,7 @@ export function shipping(p, world, frame, state, {passage,spots,glints=true}={})
       const sign=i===0?-1:1
       const top = y+52-sign*3+bob(sign)
       buoy(p,left,top,lit,gleam.lamp)
-      wake(left-6,top+2,9)
+      wash(p,frame,left,top+2,10,1-.48*fog)
       if (lit) for (let i=0;i<6;i++) {
         p.ctx.globalAlpha=gleam.reflection
         const x=left-2+Math.sin(i+time*2)*2*gleam.ripple+i*.6*gleam.drift,y=top+3+i*2
@@ -201,8 +216,5 @@ export function shipping(p, world, frame, state, {passage,spots,glints=true}={})
       if(glints) discoveryGlints(p,spots,frame,true)
     }
     serviceVessel(p,frame,false,rx,ry,lit,distance)
-    p.ctx.globalAlpha=vesselVisibility(fog,distance)
-    wake(rx-7,ry+4,18)
-    p.ctx.globalAlpha=1
   }
 }

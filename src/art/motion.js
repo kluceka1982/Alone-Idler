@@ -2,10 +2,12 @@ import { chimney, moonFraction, pierLedge } from './anchors.js'
 import { seaState, waterLight } from './sea.js'
 import { clearBehind, quarterGrid, random, surface, weatherSurface } from './pixels.js'
 import { beamAxis, reflectedLight, waveScale } from './perspective.js'
-import { spray, wetShore } from './squall.js'
+import { impactStrength, outcrop, spray, wetShore } from './squall.js'
 import { lowerSteps, walls4 } from './terrain4.js'
 import { pool, shadowAt } from './lighting.js'
-import { plantWind, smokeWind } from './wind.js'
+import { plantWind, smokeAir, smokeWind, sprayDrift } from './wind.js'
+import { snowTint } from './winter.js'
+import { moisture } from './moisture.js'
 
 export function beam(scale=1) {
   const length = 320
@@ -135,7 +137,8 @@ export function createWaves(w, depth, centre, direction, crests) {
 
 function waves(p, world, frame, sea, shore) {
   const {time:t, light, sky, shift, particleStep:step=1, flash, boltX}=frame
-  const {wind,gale,foam,energy,drift:blow}=sea
+  const {wind,gale,foam,energy}=sea
+  const blow=sprayDrift(frame,.75,sea.drift)
   const lamp=shore && !frame.openSea ? world.layout.endLamp : null
   const { w, h, x, horizon, windowBounds } = world
   const depth = h-horizon
@@ -301,18 +304,22 @@ export function animate(p, world, shore, frame, landing) {
   // its rim before the gust carries it sideways.
   const source=x+(chimney.x+3.25)*(world.layout.compact?.78:1)
   const gale=Math.max(storm,thunderstorm)*sea.energy
+  const {cold,heat,visibility}=smokeAir(frame)
+  const density=visibility*(.56+.26*cold-.29*heat+.08*(1-sky.daylight))
+  const plume=snowTint(snowTint('#eecbce','#c2b9bc',heat),'#e1e9fa',cold)
+  const body=snowTint(snowTint('#ddc4c9','#adadbc',heat),'#cdd9ee',cold)
   if(!world.windowBounds) for (let i=0; i<8; i++) {
     const age = (i*0.625+t*0.66)%5
     const {push,down}=smokeWind(frame,age/.66)
     const drift=push*age*(1.6*age+4)*Math.min(1,age)
-    ctx.globalAlpha = (1-age/5)*0.63
+    ctx.globalAlpha = (1-age/5)*density
     const top=y+chimney.y-5.5-age*(5-down)
     if(p.fine) {
       const r=2+age*(1+gale)
-      p.oval('#ddc4c9ba',source+drift,top,r,1.75+age*.3)
-      p.oval('#eecbceaa',source+drift+r*.45,top-1,r*.7,1.25)
+      p.oval(body+'ba',source+drift,top,r,1.75+age*.3)
+      p.oval(plume+'aa',source+drift+r*.45,top-1,r*.7,1.25)
       p.oval('#ac9eb555',source+drift-r*.55,top+.75,r*.6,1)
-    } else p.oval('#eecbce',source+drift,top,2+Math.floor(age+gale*age),2)
+    } else p.oval(plume,source+drift,top,2+Math.floor(age+gale*age),2)
     ctx.globalAlpha = 1
   }
   const gulls=frame.wildlife?.gulls??0
@@ -341,10 +348,13 @@ export function animate(p, world, shore, frame, landing) {
 }
 
 
-function breakers(p,inlet,waterline,{time,date,particleStep:step=1},{surf,drift,foam,energy}) {
+function breakers(p,inlet,waterline,frame,{surf,drift,foam,energy}) {
+  const {time,date,particleStep:step=1}=frame
   const {rect,poly,line}=p
   const rand=random(844)
-  for(const [x,y,w] of [[inlet-9,waterline+5,10],[inlet-36,waterline+17,15],[inlet+5,waterline+20,19]]) {
+  for(const [side,[left,top,w]] of outcrop.entries()) {
+    const x=inlet+left,y=waterline+top
+    const impact=impactStrength(surf,time,side)
     const high=y-w, edge=y+date.drop
     // Expose the wet foot of the rock without shifting its summit.
     p.ctx.globalAlpha=1
@@ -366,13 +376,15 @@ function breakers(p,inlet,waterline,{time,date,particleStep:step=1},{surf,drift,
     for(let i=0;i<38;i++) {
       const t=(time*0.7+rand(0,100)/100)%1
       const dx=rand(-w-12,3)
-      const up=4*t*(1-t)*surf
+      const up=4*t*(1-t)*impact
       const height=up*rand(5,26)
-      const a=x+dx+up*(5+drift*7)
-      const b=edge-height-Math.max(0,dx+w)*0.36+rand(-2,3)
-      const width=rand(1,5), depth=rand(1,3), spray=rand(3,9)*(up>.38?1:0)
-      const sprayX=a+drift*spray
+      const scatter=rand(-2,3)
+      const width=rand(1,5), depth=rand(1,3), spray=rand(3,9)*Math.min(1,Math.max(0,(up-.28)*5))
       if(i%step) continue
+      const blow=sprayDrift(frame,t/.7,drift)
+      const a=x+dx+up*(5+blow*7)
+      const b=edge-height-Math.max(0,dx+w)*0.36+scatter
+      const sprayX=a+blow*spray
       if(p.fine) {
         p.fine.oval(i%3?'#456c85':'#8cb8c9',a,b,width*.6,depth*.62)
         p.fine.line('#ccedf2',a-width*.5,b,a,b-depth*.6,.75)
@@ -508,7 +520,8 @@ export function pierPiles(p,layout,drop,foam) {
 export function shoreline(p,world,frame,front) {
   const {time,swell,sky,rain,date,particleStep=1}=frame
   const sea=seaState(frame)
-  const {wind,surf,foam,drift,energy}=sea
+  const {wind,surf,foam,energy}=sea
+  const drift=sprayDrift(frame,.8,sea.drift)
   const {end}=world.layout
   const waterline=world.layout.waterline+date.drop
   const {ctx,rect,line}=p
@@ -549,8 +562,9 @@ export function shoreline(p,world,frame,front) {
     for(let i=0;i<8;i++) {
       const arc=(time*0.96+rand(0,100)/100)%1
       const height=4*arc*(1-arc)*surf*rand(5,16)
-      const dx=rand(-9,9)+drift*8
+      const spread=rand(-9,9)
       if(i%particleStep===0) {
+        const dx=spread+sprayDrift(frame,arc/.96,sea.drift)*8
         if(p.fine) {
           p.fine.rect('#eafaff',x+2+dx*arc,waterline-height,1,.75)
           p.fine.rect('#c9f5ff',x+2+dx*arc*.7,waterline-height*.68,.5,.5)
@@ -563,7 +577,7 @@ export function shoreline(p,world,frame,front) {
   const glow=waterLight(frame,sea)
   for(let i=0;i<18;i++) {
     ctx.globalAlpha=.6*glow.reflection*(1-i/18)
-    const x=lamp+Math.sin(i+time*2)*4*glow.ripple+i*.4*drift-rand(1,6), width=rand(2,10)
+    const x=lamp+Math.sin(i+time*2)*4*glow.ripple+i*.4*sea.drift-rand(1,6), width=rand(2,10)
     if(p.fine) {
       p.fine.rect('#ff993b',x,waterline+i,width,.5)
       p.fine.rect('#ffe593',x+width*.3,waterline+i+.5,width*.47,.25)
@@ -571,7 +585,8 @@ export function shoreline(p,world,frame,front) {
   }
   ctx.globalAlpha=1
   if(front) maskPierWater(p,world.layout,front)
-  if(frame.wet) wetShore(p,world.layout,frame)
+  const water=moisture(frame)
+  if(water.damp || water.film) wetShore(p,world.layout,frame,water)
   const lean=plantWind(frame), scale=p.fine?4:1
   for(const [x,y] of [[-98,43],[-67,65],[48,30]]) {
     for(let i=0;i<12;i++) {
@@ -593,6 +608,13 @@ export function shoreline(p,world,frame,front) {
       } else {
         line(stem,left,base,tip,top)
         if(i%3===0) rect(flower,tip,top,2,2)
+      }
+      if(water.beads && i%2===0) {
+        ctx.globalAlpha=water.beads*(frame.seasonStrength??1)*(.5+.5*sky.daylight)
+        const bright=sky.direct>.55?'#f7ffed':'#bde6f8'
+        rect(bright,tip,top-1,1,p.fine?.75:1)
+        if(p.fine) p.fine.rect('#b8dfea',left-1.25,base-1.75,.5,.5)
+        ctx.globalAlpha=1
       }
       if(frame.frost) {
         ctx.globalAlpha=frame.frost

@@ -145,7 +145,7 @@ export function createGlassRain({width,height,cols,rows}) {
       runs.push({x,start,lower,bottom,dx:rand(-1,1),period:rand(48,96)/10,offset:rand(0,999)/10})
     }
   }
-  return ({ctx,rect,fine},time,rain,step=1)=>{
+  return ({ctx,rect,fine},time,rain,step=1,residue=0)=>{
     function bead(x,y,mass) {
       ctx.globalAlpha=Math.min(1,1.4*Math.sqrt(rain))*Math.min(1,mass*3)
       mass*=rain
@@ -176,6 +176,15 @@ export function createGlassRain({width,height,cols,rows}) {
     for(let i=0;i<runs.length;i+=step) {
       const run=runs[i]
       const {x,bottom,lower,dx}=run
+      // The last beads cling to the same tracks without restarting a run.
+      if(residue && i%3===0) {
+        const length=Math.min(9,lower-run.start)*residue
+        ctx.globalAlpha=residue*.54
+        rect('#bde6fc88',x,lower-length,fine?.5:1,length)
+        rect('#cfefff',x,lower,1,1)
+        if(fine) fine.rect('#f3fcff',x,lower,.5,.5)
+      }
+      if(!rain) continue
       const {y,mass,satellite,trail,end}=dropsAt(run,time)
       if(trail>=bottom) continue
       if(end>trail) {

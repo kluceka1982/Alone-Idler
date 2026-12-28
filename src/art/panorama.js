@@ -3,7 +3,7 @@ import { landscapeBuffer } from './pixels.js'
 import { brushes } from './lanternProps.js'
 import { drawSight } from './horizon.js'
 import { halo } from './fresnel.js'
-import { windView } from './wind.js'
+import { sprayDrift, windView } from './wind.js'
 import { matchesSight, observationTime, sightAt } from '../game/lantern.js'
 import { pennant, reef } from './navigation.js'
 import { seaState } from './sea.js'
@@ -80,7 +80,9 @@ function waterline(p,x,y,r) {
 // amount of light. Its reflection follows the swell below the rock.
 function rock(p,x,y,r,h,grass=false) {
   const {box,rand,t,day,sea}=p
-  waterline(p,x,y,r)
+  // Expose the wet foot without moving the ridge or changing the seed.
+  const edge=y+p.drop*Math.min(.6,y/100)
+  waterline(p,x,edge,r)
   const stone=day?['#243448','#344256','#404d61','#495768','#68727c']:['#101b2c','#172539','#213042','#27374b','#38465b']
   let face=0,jag=0
   const lean=rand(-15,15)/100
@@ -95,6 +97,7 @@ function rock(p,x,y,r,h,grass=false) {
     const lit=Math.min(4,face+(u>.16?1:0))
     const top=x+i+lean*rise
     p.path(stone[lit],0,top,v,top+1.6,v,x+i+1.6,y+1,x+i,y+1)
+    if(edge>y) box(day?'#243b4c':'#101b2c',x+i,y,1.6,edge-y+1)
     const cut=rise*rand(2,5)/10
     p.path(stone[Math.max(0,lit-1)],0,x+i,y+1,x+i+lean*cut,y-cut,x+i+lean*cut+1.5,y-cut,x+i+1.5,y+1)
     if(i%3===0) p.path(stone[4],.65,top,v,top-lean*cut,v+cut)
@@ -103,8 +106,8 @@ function rock(p,x,y,r,h,grass=false) {
       box(day?'#a6985f':'#51594c',top,v-2,1.5,1)
     }
     if(i%4===0) {
-      const height=Math.max(0,Math.sin(t*2+u*8))*(2*sea.energy+10*sea.gale)
-      p.foam('#edf9f7ab',x+i+height*sea.drift*.6,y-1-height,2,.9)
+      const height=Math.max(0,Math.sin(t*2+u*8))*(sea.energy+3*sea.surf+8*sea.gale)
+      p.foam('#edf9f7ab',x+i+height*p.drift*.6,edge-1-height,2,.9)
     }
   }
 }
@@ -241,7 +244,7 @@ function south(p,date) {
       const u=rand(1,99)/100,v=shore(u),h=shoal(u)*exposed
       const grain=v+rand(1,9)*h/10,size=rand(1,6)
       if(h>1) box('#71452f59',x+u*r,grain,size,.5)
-      if(rand(0,2)) p.foam('#e2fff4ba',x+u*r+p.sea.drift*2,v+h+Math.sin(u*12+t*1.5)*p.sea.energy,rand(1,6),.75)
+      if(rand(0,2)) p.foam('#e2fff4ba',x+u*r+p.drift*2,v+h+Math.sin(u*12+t*1.5)*p.sea.energy,rand(1,6),.75)
     }
     if(i===0 && exposed>.4) {
       const birds=random(1730)
@@ -303,7 +306,8 @@ function drawGulls({w,c,path,t},frame,direction) {
 
 function panoramaBrush(c,w,frame) {
   const sea=seaState(frame)
-  const p={c,...brushes(c),w,rand:random(1729),t:frame.time,day:frame.sky.daylight>.4,sea}
+  const p={c,...brushes(c),w,rand:random(1729),t:frame.time,day:frame.sky.daylight>.4,sea,
+    drop:frame.date.drop,drift:sprayDrift(frame,.55,sea.drift)}
   p.foam=(colour,x,y,w,h)=>{
     const alpha=c.globalAlpha
     c.globalAlpha=alpha*sea.foam

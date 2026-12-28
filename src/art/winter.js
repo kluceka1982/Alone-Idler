@@ -1,7 +1,8 @@
 import { clearBehind, quarterGrid, random, surface } from './pixels.js'
 import { chimney, door, hasPierRope, LAMP_Y } from './anchors.js'
 
-export function winterDepth({snowCover,frost,sky}) {
+export function winterDepth({snowCover=0,frost=0,sky}) {
+  if(!snowCover && !frost) return {cover:0,rime:0}
   const light=0.66+0.34*sky.daylight
   const cover=Math.round(Math.sqrt(snowCover)*light*64)/64
   const rime=Math.round(frost*light*64)/64

@@ -1,6 +1,7 @@
 import { door } from './anchors.js'
 import { gait, stance } from './outings.js'
 import { windPulse } from './weather.js'
+import { moisture } from './moisture.js'
 
 const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
 
@@ -57,6 +58,10 @@ export function doorstep(cat,keeper,frame,age,cycle) {
   cat.track=snowy && cycle>2 && cycle<12
   cat.shake=snowy && cycle>3 && cycle<4?Math.round(Math.sin(cycle*20)*2):0
   cat.leaf=!winter && cycle<12
+  if(cat.leaf) {
+    cat.leafSeason=frame.date.season
+    cat.leafWet=moisture(frame).film
+  }
   if(winter && cycle>=4.5) cat.dir=-1
   if(cycle>=12) cat.action='sleep'
 }

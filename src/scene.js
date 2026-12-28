@@ -34,7 +34,7 @@ import { houseShadeAlpha, surfaceLight } from './art/lighting.js'
 import { atmosphere, bayFog, maskSea, pierFog, skyView } from './art/weather.js'
 import { skyWash, weatherBuffer, weatherLayer } from './art/weatherLayer.js'
 import { drawWonder } from './art/wonders.js'
-import { baskingSeal, driftLeaves, driftwood, nightStars, seasonalLight } from './art/seasons.js'
+import { baskingSeal, driftLeaves, driftwood, floatingLeaves, nightStars, seasonalLight } from './art/seasons.js'
 import { createFireflies, createParticleStep, createRain, createSnow, drawRainSplashes, precipitationLayer } from './art/particles.js'
 import { drawKeeper, drawWoodcutter, keeperPose } from './art/keeper.js'
 import { drawCamp } from './art/campfire.js'
@@ -545,6 +545,7 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
     }
     const landing=landingView(sea,state,world.layout,picture,active.front,leisure.scene)
     animate(sea,world,mirror,seaFrame,landing)
+    floatingLeaves(sea,world,current)
     if(current.seasonal.heat) seasonalLight(sea,world,current)
     drawRainSplashes(sea,world,picture)
     const lights=signals(state,inside)
@@ -593,7 +594,6 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
         order,phase(state,order),discoveries)
     } else {
       const {pixels:front,sprite:foreground}=particles(resolution===4)
-      const brightness = sky.moonAlpha*sky.direct*current.wildlife.fireflies
       front.ctx.clearRect(0,0,world.w,world.h)
       shelter(state,current,resolution===4)
       // The path from the porch down to the arbor passes behind the smokehouse.
@@ -659,7 +659,7 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
         if(pose.task==='light' || pose.gallery) active.maskFigures(front.ctx)
       }
       if(roomCat && !catOnPath && !cat.stairs && !cat.upperSteps && !cat.onPier) drawCoastCat(front,world,cat,time)
-      fireflies(front,world,time,brightness,cutter.visible ? pose : null)
+      fireflies(front,world,lighting,cutter.visible ? pose : null)
       precipitationLayer(front,world,picture,2)
       if(!diorama.active) discoveryGlints(front,discoveries,current)
       foreground.texture.source.update()

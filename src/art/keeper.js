@@ -5,7 +5,9 @@ import { keeper4, chop4, tackle4 } from './keeper4.js'
 import { leisurePose, drawPastime, drawPastimeSmoke } from './leisure.js'
 import { drawHammer, siteVisit, stance } from './outings.js'
 import { winterCoat } from './snowfall.js'
-import { sideWind } from './wind.js'
+import { sideWind, sprayDrift } from './wind.js'
+import { seaState } from './sea.js'
+import { campLight } from './campfire.js'
 
 const ink='#101626'
 const coat='#a45b21'
@@ -52,6 +54,30 @@ export function keeperPose(state,layout,time,feeding,atFire = false,leisure) {
   return { task,phase,breath,x:layout.benchX,y:19 }
 }
 
+function floatRings(p,x,y,frame) {
+  const sea=seaState(frame)
+  const rough=.55*sea.wind+.45*sea.surf
+  const age=(frame.time%1.5)/1.5
+  const spread=age/(1-.48*rough)
+  const q=p.fine??p
+  const drift=sprayDrift(frame,age*1.5,sea.drift)
+  p.ctx.save()
+  p.ctx.globalAlpha=sea.foam*.8
+  q.rect('#ff984b88',x-1,y+3,3,p.fine?.75:1)
+  if(spread<1) {
+    p.ctx.globalAlpha=sea.foam*(1-.5*rough)*Math.min(1,3*(1-spread))
+    for(const s of [-1,1]) {
+      const wobble=Math.sin(frame.time*7+s)*rough
+      const a=x+s*(3+5*age)+drift*age*3+wobble,b=y+1+wobble
+      if(p.fine) {
+        q.line('#c4eeffbd',a,b,a-s*2.5,b+.5,.5)
+        q.rect('#7bb9cfd9',a+s,b+1,1,.25)
+      } else q.rect('#acd9ef97',a+(s<0?0:-2),b,3)
+    }
+  }
+  p.ctx.restore()
+}
+
 function fishing(p,pose,frame) {
   const {time,swell,date}=frame
   const wind=sideWind(frame)
@@ -68,18 +94,13 @@ function fishing(p,pose,frame) {
   const midX=Math.round((tipX+hand)/2), midY=Math.round((tipY+grip)/2)-3
   const sag=Math.round((tipY+floatY)/2)
   const bow=Math.round((tipX+floatX)/2)+Math.round(3*wind)
-  if(p.fine) return tackle4(p.fine,{tipX,tipY,midX,midY,floatX,floatY,bow,sag,grip,cast,reel,time})
+  if(cast===1 && reel===0) floatRings(p,floatX,floatY,frame)
+  if(p.fine) return tackle4(p.fine,{tipX,tipY,midX,midY,floatX,floatY,bow,sag,grip,reel,time})
   line(ink,hand+3,grip+3,midX,midY,2)
   line('#c39458',hand+3,grip+3,midX,midY)
   line('#edbc74',midX,midY,tipX,tipY)
   line('#fff0bcaa',tipX,tipY,bow,sag)
   line('#fff0bcaa',bow,sag,floatX,floatY)
-  if(cast===1 && reel===0) {
-    const r=3+Math.floor((time*4)%6)
-    rect('#acd9ef97',floatX-r,floatY+1,3)
-    rect('#acd9ef97',floatX+r-2,floatY+1,3)
-    rect('#ff984b88',floatX-1,floatY+3,3)
-  }
   rect(ink,floatX-2,floatY-4,5,5)
   rect('#fff4bb',floatX-1,floatY-4,3,2)
   rect('#ff4925',floatX-1,floatY-2,3,2)
@@ -166,6 +187,7 @@ export function drawKeeper(p,world,frame,pose) {
   if(p.fine) {
     if(task==='fish') fishing(p,pose,frame)
     keeper4(p.fine,pose)
+    if(pose.atFire) fireGlow(p,frame)
     collar(p.fine,pose,head-1)
     const reach=task==='fish'?pose.reach:0
     winterCoat(p,task==='light'?-1.5+pose.sweep:-4.5-1.25*reach+3*rise,
@@ -254,10 +276,17 @@ export function drawKeeper(p,world,frame,pose) {
     line('#ff9833',-10,-9,-10,-4)
     rect('#ffce80',-12,-8,3,2)
     rect('#ffbf63',neck-8,head+3,2)
-    p.glow(-16,-11,22,'#ff802262')
+    fireGlow(p,frame)
   }
   if(task==='feed') drawFeeding(p,pose)
   ctx.restore()
+}
+
+function fireGlow(p,frame) {
+  const brush=p.fine??p
+  p.ctx.globalAlpha=campLight(frame).light
+  brush.glow(-16,-11,22,'#ff802262')
+  p.ctx.globalAlpha=1
 }
 
 function ease(t) {

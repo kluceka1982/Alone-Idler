@@ -247,6 +247,7 @@ function jetty(p,layout,pier) {
     poly(rand()?'#b27950':'#986247',x,88,x+4,81,x+9,81,x+5,88)
     rect('#e7ad6f',x,87,4)
     rect('#673e32',x+2,rand(82,86),3)
+    p.frost?.line('#acd7e2',x+2,86,x+5,82)
   }
   if(p.snow) snowyJetty(p.snow,layout,p.moorings.snow)
   paintPierGear(p,layout,1,pierGear)

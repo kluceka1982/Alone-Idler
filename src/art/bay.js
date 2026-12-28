@@ -2,6 +2,7 @@ import { random } from './pixels.js'
 import { cape } from './bayTerrain.js'
 import { beach, breakwater, shoreRocks } from './foreshore.js'
 import { seaState, waterLight } from './sea.js'
+import { sprayDrift } from './wind.js'
 import { distantBeam } from './lighting.js'
 import { boards, phase, post, outbuilding } from './construction.js'
 import { boathouse, pierBack, pierFront, pierRailing } from './boathouse.js'
@@ -9,6 +10,7 @@ import { boatSeats, boatSide, mooring, oar } from './rowboat.js'
 import { depot } from './depot.js'
 import { netShed } from './terrace.js'
 import { winterDepth } from './winter.js'
+import { wetBoards } from './moisture.js'
 import { LAMP_Y } from './anchors.js'
 import { drawKeeper, keeperPose } from './keeper.js'
 import { drawCoastCat } from './cat.js'
@@ -93,6 +95,7 @@ export function drawLanding(p,s,l,c,scene) {
         p.rect(i%2?oak:gold,-9,85+i*3,19,2)
       }
       deck(p,-23,102,51,c.date.drop)
+      wetBoards(p,c,-22,97,49)
     }
     if(n>=4) for(const x of [-19,18]) p.line(cream,x,94,x*.4,83)
     if(n===5) {
@@ -171,7 +174,7 @@ export function bayLayout({w,h,horizon,skyInset=0}) {
 export function shelteredWater(p,world,c) {
   const {w}=world,{tip,base,y}=bayLayout(world)
   const {time:t,date:{drop}}=c,rand=random(165)
-  const {foam,energy}=seaState(c)
+  const {foam,energy,surf}=seaState(c)
   p.ctx.save()
   p.ctx.globalCompositeOperation='destination-out'
   for(let a=tip-14;a<w;a+=4) {
@@ -189,9 +192,9 @@ export function shelteredWater(p,world,c) {
   p.ctx.globalAlpha=foam
   for(let i=0;i<Math.ceil((w-tip)/5);i++) {
     const a=rand(tip,w), b=y+drop+rand(9,39)
-    const dx=Math.sin(t*.6+i)*2*energy
+    const dx=Math.sin(t*.6+i)*(.9*energy+.65*surf)
     p.rect(i%3?'#8bd9cf69':'#16385285',a+dx,b,rand(6,23),p.fine?.5:1)
-    if(i%4===0) p.rect('#c1ede685',a+dx+2,b+1,rand(2,6),p.fine?.5:1)
+    if(i%4===0) p.rect('#c1ede685',a+dx+2,b+1,rand(2,6)*(.6+.4*surf),p.fine?.5:1)
   }
   p.ctx.restore()
 }
@@ -335,10 +338,12 @@ export function drawBay(p,world,c,s,scene,cat) {
   const bob=Math.sin(t*1.6)*(shelter===5 && !underway ? .3:1+c.swell)
   const bx=Math.round(x+(anchorage-x+5*Math.sin(t*.21))*distance)
   const by=y+Math.round(19+6*distance+10*distance**3+drop+bob)
+  const exposure=shelter===5?.24+.76*distance:1
+  const chop=exposure*(.7*sea.surf+.3*sea.wind)
   if(boat===5) {
     oval('#1220359c',bx,by+1,26,3)
     for(let i=0;i<7;i++) {
-      const shift=Math.sin(i+t*2)*(2+sea.energy*3)
+      const shift=Math.sin(i+t*2)*(1+exposure*sea.energy+3*chop)
       const width=rand(14,37)
       rect(i%2?'#9c552d80':'#19274282',bx-width/2+shift,by+i*2,width)
       if(i<3) {
@@ -346,9 +351,20 @@ export function drawBay(p,world,c,s,scene,cat) {
         rect('#64a3a29c',bx+7-shift,by+i+1,9-i*2,.75)
       }
     }
-    if(rowing) for(let i=0;i<10;i++) {
-      const trail=(i*4+t*14)%40
-      rect('#c2e9e9a1',bx+(returning?-1:1)*(17+trail),by+Math.sin(i)*trail*.12,5-trail*.1)
+    if(rowing) {
+      ctx.save()
+      const dir=returning?-1:1
+      for(let i=0;i<10;i++) {
+        const age=(i*.1+t*.42)%1
+        // A stroke leaves a stronger trail on the pull than on the recovery.
+        const pull=.5+.5*Math.cos((t-age/.42)*2.4)
+        const trail=age*(23+12*exposure+7*chop)
+        const drift=sprayDrift(c,age/.42,sea.drift)
+        const spread=Math.sin(i*4.3)*trail*(.055+.06*chop)
+        ctx.globalAlpha=sea.foam*(1-age)*(.38+.62*pull)*(.55+.45*exposure)
+        rect('#c2e9e9a1',bx+dir*(18+trail)+age*drift*6*exposure,by+spread,2+3*pull+chop,p.fine?.75:1)
+      }
+      ctx.restore()
     }
   }
   pierBack(p,x,y,w,house,snow)
@@ -363,6 +379,10 @@ export function drawBay(p,world,c,s,scene,cat) {
   boats(p,c,s,x-105,y-9)
   boathouse(p,x,y-5,house,snow,s.journal?.homecoming!==undefined)
   pierFront(p,x,y,w,house,drop,snow)
+  if(house) {
+    wetBoards(p,c,x-83,y-4,63)
+    wetBoards(p,c,x+20,y-4,w-x-20)
+  } else wetBoards(p,c,x-83,y-4,w-x+83)
   if(cat) drawCoastCat(p,origin,cat,t)
   const lamps=[x-81,x+46]
   for(const a of lamps) pierRailing(p,a,y,drop)
@@ -384,7 +404,7 @@ export function drawBay(p,world,c,s,scene,cat) {
       drawKeeper(p,origin,c,{...pose,...grip,x:bx+3,y:by-6,waterY:7})
     }
     boatSide(p,bx,by)
-    if(!s.boatFishing || returning) oar(p,bx,by,stroke,rowing)
+    if(!s.boatFishing || returning) oar(p,bx,by,stroke,rowing,c,sea,chop,returning)
   } else if(boat) hull(p,bx,y-3,boat)
   if(shelter) breakwater(p,w,layout,shelter,snow,c,sea)
   if(scene?.key==='breakwaterWatch') drawKeeper(p,origin,c,{...seated,...seat})

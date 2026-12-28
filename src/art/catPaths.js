@@ -4,6 +4,7 @@ import { bayLayout } from './bay.js'
 import { birdX } from './home.js'
 import { roomPose } from './roomKeeper.js'
 import { atWindow, doorstep } from './companions.js'
+import { insectWind } from './wildlife.js'
 
 const clamp=t=>Math.max(0,Math.min(1,t))
 const smooth=t=>clamp(t)**2*(3-2*clamp(t))
@@ -208,23 +209,30 @@ function play(cat,t,world,keeper,frame) {
     }
     const u=still?1:cycle
     const edge=world.w-l.centre
+    const {drift,gust}=insectWind(frame)
+    const lift=smooth(frame.wildlife.flutter)*(1-.68*gust)
+    const stem=cat.x+12
     const reach=Math.min(16,edge-12-cat.x)
     const climb=cat.y-Math.round(64-.17*(cat.x+reach))
     if(frame.sky.daylight*frame.sky.direct>.5 && !frame.wet) cat.stone={x:cat.x+reach,y:cat.y-climb}
-    const hop=Math.sin(Math.PI*clamp((u-1.6)/.9))
-    const offset=smooth((u-1.6)/.9)-smooth((u-12)/2)
+    const chase=smooth((lift-.2)/.4)
+    const hop=chase*Math.sin(Math.PI*clamp((u-1.6)/.9))
+    const offset=chase*(smooth((u-1.6)/.9)-smooth((u-12)/2))
     cat.x+=Math.round(reach*offset)
     cat.y-=Math.round(hop*12+(climb+(cat.stone?2:0))*offset)
     cat.dir=u>8 && u<18?-1:1
-    cat.action=hop>.01?'jump':u>12 && u<14?'walk':u>18?'sleep':'sit'
+    cat.action=hop>.01?'jump':offset && u>12 && u<14?'walk':u>18?'sleep':'sit'
     if(cat.action==='jump') {
       cat.flight=(u-1.6)/.9
       cat.shadowY=Math.round(hop*12)
     }
     cat.paw=hop>.25
     const hover=1-smooth((u-2.5)/2)
-    cat.butterfly={x:Math.min(edge-7,cat.x+Math.round(9+(1-hover)*15*Math.sin(u*.87))),
-      y:Math.round(30+7*Math.cos(u*1.35)+9*hover),wing:Math.sin(u*11)}
+    const x=cat.x+9+(1-hover)*15*Math.sin(u*.87)+drift*8
+    const y=30+7*Math.cos(u*1.35)+9*hover
+    const perch=56-.17*stem
+    cat.butterfly={x:Math.min(edge-7,stem+(x-stem)*lift),y:perch+(y-perch)*lift,
+      wing:-.9+lift*(.9+Math.sin(u*11)),rest:1-lift}
     if(cat.stone && u>14 && u<36) {
       const step=smooth((u-14)/3)-smooth((u-33)/3)
       cat.x+=Math.round(reach*step)
@@ -241,7 +249,7 @@ function play(cat,t,world,keeper,frame) {
     if(age>15) cat.action='sleep'
   }
   if(place==='bees') {
-    if(frame.wildlife.bees) cat.focus=.45+.4*Math.sin(age*1.6)
+    if(frame.wildlife.forage>.1) cat.focus=.45+.4*Math.sin(age*1.6)
     else { cat.action='sit'; cat.dir=1 }
   }
   if(place==='camp') {
@@ -282,6 +290,21 @@ export function createIslandCat(day) {
   const localCat=createCat(day)
   let last,source,local,journey=0,diversion
   let quiltX=49,shift
+  let butterfly
+  // The cat sets off for the door as soon as rain starts. Finish folding
+  // the wings at the verge independently of her route and invitation.
+  function shelter(pose,frame) {
+    if(pose.butterfly) butterfly={...pose.butterfly,at:frame.elapsed}
+    else if(butterfly && frame.motion && pose.room==='coast' && frame.date.season<2 &&
+      !frame.date.night && (frame.rain || frame.storm || frame.thunderstorm) &&
+      frame.elapsed>=butterfly.at && frame.elapsed-butterfly.at<900) {
+      const {x,y,wing,rest,at}=butterfly
+      const u=smooth((frame.elapsed-at)/900)
+      pose.butterfly={x,y:y+(56-.17*x-y)*u,wing:wing-(wing+1)*u,
+        rest:rest+(1-rest)*u,alpha:1-u*u}
+    } else butterfly=undefined
+    return pose
+  }
   return (frame,world,keeper,visit,journal,woven,feeder)=>{
     const route=(place,spot)=>path(place,world,spot,quiltX)
     if(last!==visit) {
@@ -316,7 +339,7 @@ export function createIslandCat(day) {
       const segment=travel(diversion??route(visit.from,source??local),dest,t,world)
       if(segment.pose) {
         if(segment.bench) segment.pose.makeRoom=Math.round(makeRoom*smooth(segment.bench))
-        return segment.pose
+        return shelter(segment.pose,frame)
       }
       journey=t-segment.t
     }
@@ -339,6 +362,6 @@ export function createIslandCat(day) {
       }
       if(place==='feeder') return {...pose,action:frame.sky.daylight ? 'sit' : 'sleep',dir:-1}
     }
-    return pose
+    return shelter(pose,frame)
   }
 }

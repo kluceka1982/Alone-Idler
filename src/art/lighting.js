@@ -1,5 +1,8 @@
+import { moisture } from './moisture.js'
+
 // Use the same cloud transmission, lunar fraction and flash as the sky and sea.
-export function surfaceLight({sky,wet,snowCover,flash,time}) {
+export function surfaceLight(frame,water=moisture(frame)) {
+  const {sky,flash,time}=frame
   const sun=sky.sunAlpha*sky.direct
   const moon=sky.moonlight*sky.direct
   const daylight=sky.daylight*(.42+.58*sky.direct)
@@ -7,7 +10,7 @@ export function surfaceLight({sky,wet,snowCover,flash,time}) {
   const warmth=(.22+.78*twilight)*(1-.55*flash)
   return {
     sun,moon,twilight,flash,
-    film:wet*(1-snowCover),
+    film:water.film,
     lamp:warmth*(.91+.06*Math.sin(4*time)+.03*Math.sin(8*time)),
     fire:warmth*(.88+.08*Math.sin(5*time)+.04*Math.sin(11*time)),
   }

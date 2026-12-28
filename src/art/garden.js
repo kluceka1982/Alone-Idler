@@ -1,6 +1,7 @@
 import { random, surface } from './pixels.js'
 import { plantWind } from './wind.js'
 import { winterDepth } from './winter.js'
+import { moisture } from './moisture.js'
 
 const ink = '#131d2b'
 const colours=['#ffe166','#ff798c','#b296ec','#eff7ff']
@@ -27,6 +28,7 @@ export function flowerPose(frame,glass=false) {
     lean:glass?0:Math.round(10*plantWind(frame)*(1-.4*cover))/4,
     droop:Math.round(4*(2*wet+cover))/4,
     closed:Math.round(4*Math.max(1-sky.daylight,wet))/4,
+    beads:glass?0:Math.round(16*moisture(frame).beads)/16,
     snow:Math.round(cover*8)/8,frost:Math.round(rime*8)/8,
   }
 }
@@ -88,7 +90,7 @@ function gardenFront({rect,line},framed) {
   }
 }
 
-function seedlings({rect,oval,line},season,{lean=0,droop=0,closed=0,frost=0}={}) {
+function seedlings({ctx,rect,oval,line},season,{lean=0,droop=0,closed=0,frost=0,beads=0}={}) {
   for (const [x,y] of [[8,26],[15,21],[22,25],[30,22],[37,25],[44,23]]) {
     const a=x+Math.round(lean*(31-y)/9),b=y+Math.round(droop)
     line('#284436',x,30,a,b,2)
@@ -104,6 +106,12 @@ function seedlings({rect,oval,line},season,{lean=0,droop=0,closed=0,frost=0}={})
     rect(colours[season],a-1,b-1,bud?2:3,2)
     if(bud) rect(colours[season],a,b-2)
     else rect('#ffdd77',a,b-1)
+    if(beads) {
+      ctx.globalAlpha=beads
+      rect('#e2faff',a+(x%2?3:-3),b)
+      rect('#f6fff3',a-1,b-1)
+      ctx.globalAlpha=1
+    }
   }
 }
 
@@ -165,7 +173,7 @@ function ribs({rect,line,oval},glass) {
   rect('#c78945',62,3,92)
 }
 
-function seedlings4({rect,oval,line,poly},season,{lean,droop,closed,frost}) {
+function seedlings4({ctx,rect,oval,line,poly},season,{lean,droop,closed,frost,beads}) {
   const rand=random(1290)
   const flower=colours[season]
   for(const [x,y] of [[28,101],[58,84],[85,97],[119,87],[149,100],[178,90]]) {
@@ -185,6 +193,12 @@ function seedlings4({rect,oval,line,poly},season,{lean,droop,closed,frost}) {
         oval(rand()?'#527843':'#30533c',mid,(j+tip)/2,4,3)
         line('#95ac55',c,j-1,d-s*2,tip+1)
         rect(frost>.4?'#d9edf0':'#d5ce6d',d-s*3,tip,3)
+        if(beads && !i) {
+          ctx.globalAlpha=beads
+          oval('#8fc8dc',d-s,tip+1,2,2)
+          rect('#f4ffff',d-s-1,tip-1,2,2)
+          ctx.globalAlpha=1
+        }
       }
       if(i && rand()) continue
       const spread=4-Math.round(3*closed)
@@ -193,6 +207,11 @@ function seedlings4({rect,oval,line,poly},season,{lean,droop,closed,frost}) {
       const radius=Math.round(2*(1-closed))
       rect('#d1571e',a-radius,b-2,2*radius+1,4)
       if(radius) rect('#fff6a1',a-radius,b-2,radius+1,2)
+      if(beads) {
+        ctx.globalAlpha=beads
+        rect('#f6fff3',a-1,b-6,2,2)
+        ctx.globalAlpha=1
+      }
     }
   }
 }

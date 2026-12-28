@@ -57,9 +57,11 @@ export function createWindTrail() {
     const {time,elapsed,rainDrift,eastRainDrift,crosswind,eastWind}=frame
     if(!dt && elapsed===previous && samples.length) return samples
     const {push,down}=smokeWind(frame,0)
+    const speed=frame.wind*windEnergy(frame)
+    const north=speed*crosswind,east=speed*eastWind
     if(!samples.length || !dt || elapsed<previous || elapsed-previous>2000) {
       const slope=rainSlope({...frame,crosswind:1})
-      samples=[{time:time-8,rainDrift:rainDrift-8*slope*crosswind,
+      samples=[{time:time-8,north:-8*north,east:-8*east,rainDrift:rainDrift-8*slope*crosswind,
         eastRainDrift:eastRainDrift-8*slope*eastWind,push:-8*push,down:-8*down}]
     }
     previous=elapsed
@@ -67,7 +69,8 @@ export function createWindTrail() {
     let first=0
     while(samples[first+1]?.time<=time-8) first++
     samples=samples.slice(first)
-    samples.push({time,rainDrift,eastRainDrift,push:last.push+span*push,down:last.down+span*down})
+    samples.push({time,rainDrift,eastRainDrift,north:last.north+span*north,east:last.east+span*east,
+      push:last.push+span*push,down:last.down+span*down})
     return samples
   }
 }
@@ -95,9 +98,27 @@ export function smokeWind(frame,age) {
     down:(now.down-travelAt(windTrail,time-age,'down'))/age}
 }
 
+// Diffuse plumes lose contrast in mist and precipitation. Cold air makes
+// the warmer breath of a cup or a flue easier to see against a clear sky.
+export function smokeAir({date,seasonStrength=1,frost=0,fog=0,rain=0,snow=0,sky}) {
+  const season=date?.season
+  const cold=Math.max(frost,seasonStrength*(season===3?.8:season===2?.35:0))
+  const heat=season===1?seasonStrength*(sky?.daylight??0):0
+  const visibility=(1-.67*fog)*(1-.46*rain)*(1-.52*snow)
+  return {cold,heat,visibility}
+}
+
 export function impactDrift({windTrail,time,rainAxis=1},age) {
   const axis=Math.abs(rainAxis)===2?'eastRainDrift':'rainDrift'
   return Math.sign(rainAxis)*travelAt(windTrail,time-age,axis)
+}
+
+// Average the projected wind since this drop left the water. Use the same
+// two axes as the rain, without its fall speed or the extra chimney lift.
+export function sprayDrift({windTrail,time,rainAxis=1},age,initial) {
+  if(!windTrail || windTrail.length<=2 || age<=0) return initial
+  const axis=Math.abs(rainAxis)===2?'east':'north'
+  return Math.sign(rainAxis)*(windTrail.at(-1)[axis]-travelAt(windTrail,time-age,axis))/age
 }
 
 export function wrap(x,width) {

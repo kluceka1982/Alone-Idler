@@ -1,6 +1,8 @@
 import { random, surface, weatherSurface } from './pixels.js'
 import { skyWash, weatherLayer } from './weatherLayer.js'
-import { sideWind, wrap } from './wind.js'
+import { sideWind, sprayDrift, wrap } from './wind.js'
+import { moisture, puddles, rainRing } from './moisture.js'
+import { surfaceLight } from './lighting.js'
 
 // A low, ragged shelf over the water. Keep its silhouette legible even
 // without flashes, motion or sound.
@@ -133,23 +135,36 @@ export function stormSky(layer,width,horizon,cache) {
   }
 }
 
-// Successive waves fan up over the two faces of the outcrop. The wind
-// carries the fine drops farther downwind than the heavy core.
-export function spray(p,x,y,{time,particleStep=1},{gale,drift,foam}) {
+// The white lip and the airborne spray break on the same three rocks.
+// The third coordinate is the half-width of each fixed rock.
+export const outcrop=[[-9,5,10],[-36,17,15],[5,20,19]]
+
+export function impactStrength(surf,time,side) {
+  const phase=time*.51+side*.32+.08
+  return surf*(.65+.35*Math.sin(phase*Math.PI)**2)
+}
+
+export function spray(p,x,y,frame,{gale,drift,foam,surf}) {
+  const {time,particleStep=1}=frame
   const rand=random(801)
+  const impact=outcrop.map((_,i)=>impactStrength(surf,time,i))
   for(let i=0;i<112;i++) {
     const side=i%3, fine=rand(0,3)===0
     const age=(time*0.51+side*0.32+rand(0,16)/100)%1
-    const a=rand(-12,10)-side*16
-    const vx=rand(-20,20)+drift*(fine?46:26)
+    const [dx,dy,w]=outcrop[side]
+    const a=dx+rand(-w,2)
+    const spread=rand(-20,20)
     const height=rand(14,32)+(fine?19:0)
     if(i%particleStep) continue
+    const blow=sprayDrift(frame,age/.51,drift)
+    const strength=gale*(.12+.88*impact[side])
+    const vx=spread*strength+blow*(fine?46:26)
     const left=x+a+vx*age
-    const top=y+side*6-4*age*(1-age)*height*gale
-    p.ctx.globalAlpha=foam*gale*(1-age**2)
+    const top=y+dy-4*age*(1-age)*height*strength
+    p.ctx.globalAlpha=foam*strength*(1-age**2)
     if(p.fine) {
       const {rect,line}=p.fine
-      const trail=drift*age*3
+      const trail=blow*age*3
       if(fine) line('#ebfcff',left,top,left+trail,top+.25,.5)
       else {
         line('#73a0b7',left,top+1,left+3,top,1)
@@ -167,8 +182,12 @@ export function spray(p,x,y,{time,particleStep=1},{gale,drift,foam}) {
 
 // Local coordinates follow the same stone courses, lamp and planks as
 // the island. Water in the hollows lingers after the roof stops dripping.
-export function wetShore(p,{end,lampPost,compact},frame) {
-  const {wet,drips,sky,time,flash}=frame
+export function wetShore(p,layout,frame,water=moisture(frame)) {
+  const {end,lampPost,compact}=layout
+  const {drips=0,sky,time,flash}=frame
+  const {film:wet,damp,ice}=water
+  const light=surfaceLight(frame,water)
+  const lantern=light.lamp
   const drift=sideWind(frame)
   const {ctx,rect,line}=p
   const rand=random(460)
@@ -178,21 +197,14 @@ export function wetShore(p,{end,lampPost,compact},frame) {
   rect('#162b42',end+4,82,-end-25,5)
   for(let x=end+5;x<-24;x+=5) {
     const d=Math.abs(x-lamp)
-    const warmth=Math.max(0,1-d/24)
+    const warmth=lantern*Math.max(0,1-d/24)
     const gleam=0.5+0.5*Math.sin(time*1.6+x)
     ctx.globalAlpha=wet*Math.min(1,0.24+warmth*0.54+sun*0.22+flash*0.5)
-    line(warmth?'#ffcd79':'#a8c9df',x,86,x+2,82,p.fine ? .5 : 1)
+    line(warmth>.25?'#ffcd79':'#a8c9df',x,86,x+2,82,p.fine ? .5 : 1)
     ctx.globalAlpha*=0.5+0.5*gleam
-    rect(warmth || sun>0.6?'#fff5b9':'#e3f7ff',x,rand(83,86),rand(2,5),p.fine ? .5 : 1)
+    rect(warmth>.25 || sun>0.6?'#fff5b9':'#e3f7ff',x,rand(83,86),rand(2,5),p.fine ? .5 : 1)
   }
-  for(const [x,y,size] of [[lamp,85,11],[-20,81,8],[23,47,7],[-113,84,6]]) {
-    const gold=x===lamp || sun>0.55
-    ctx.globalAlpha=wet*0.72
-    p.oval('#1b344c',x,y,size,1)
-    ctx.globalAlpha=wet*(0.76+0.18*Math.sin(time*1.9+x))
-    rect(gold?'#ffbf6c':'#98bdcf',x-size+2,y,2*size-3,p.fine ? .5 : 1)
-    rect(gold?'#fff0ab':'#ccedfc',x-2,y-1,size-2,p.fine ? .5 : 1)
-  }
+  drawPuddles(p,layout,frame,damp,ice,light)
   for(const [x,y,n] of [[-98,43,12],[-67,65,8],[48,30,12]]) {
     for(let i=0;i<n;i++) {
       const row=y-(x>0?i*2:0)
@@ -203,16 +215,20 @@ export function wetShore(p,{end,lampPost,compact},frame) {
       rect(sun>0.55?'#ffe9b2':'#c3e3ed',left+1,row,rand(2,6),p.fine ? .5 : 1)
     }
   }
-  // Thin rivulets on the exposed slate below the path.
+  // Condensation can glint on wood but cannot feed the roof or rivulets.
+  if(!damp && !drips) {
+    ctx.globalAlpha=1
+    return
+  }
   for(let i=0;i<26;i++) {
     const x=rand(-87,6), y=rand(26,38)
-    ctx.globalAlpha=wet*(0.21+0.12*Math.sin(time*1.2+i))
+    ctx.globalAlpha=damp*(1-ice)*(0.21+0.12*Math.sin(time*1.2+i))
     line('#bde8f7',x,y,x-3,y+rand(4,8),p.fine ? .5 : 1)
   }
   for(let i=0;i<13;i++) {
     const x=Math.round(rand(-142,-26)*(compact?0.78:1))
     const age=(time*rand(56,97)/100+rand(0,99)/100)%1
-    ctx.globalAlpha=wet*0.55
+    ctx.globalAlpha=damp*0.55
     const span=rand(2,5)
     if(p.fine) {
       p.fine.rect('#badee7',x,-22,span,.5)
@@ -233,6 +249,33 @@ export function wetShore(p,{end,lampPost,compact},frame) {
       const fall=((age-0.44)/0.56)**2
       line('#c4e6f4',x+drift*fall*5.5,-21+fall*37,x+drift*fall*6,-20+fall*40)
     }
+  }
+  ctx.globalAlpha=1
+}
+
+export function drawPuddles(p,layout,frame,damp,ice,light=surfaceLight(frame)) {
+  const {ctx,rect,line}=p
+  const {time,fog=0}=frame
+  const {lamp,sun,moon,flash}=light
+  const wind=frame.wind*(1-ice),drift=sideWind(frame)
+  for(const {x,y,radius,fill} of puddles(layout,frame,damp)) {
+    const local=lamp*(x===layout.lampPost-13?1:x===-20?.65:x===23?.4:0)
+    const gold=local>.3 || sun>.55
+    const wave=(1-wind)*Math.sin(time*1.2+x)+wind*Math.sin(time*4.2+x)
+    const brightness=Math.min(1,.17+.63*local+.54*sun+.48*moon+.65*flash)
+    const span=radius*(.86-.34*wind)
+    const center=x+.32*span*drift*wave
+    ctx.globalAlpha=fill*.8
+    p.oval('#1b344c',x,y,radius,1)
+    ctx.globalAlpha=fill*brightness*(1-.55*fog)*(1-ice)*(.86+.14*wave)
+    rect(gold?'#ffbf6c':'#98bdcf',center-span,y,2*span,p.fine?.5:1)
+    rect(gold?'#fff0ab':'#ccedfc',center-span*.4,y-1,span,p.fine?.5:1)
+    if(ice) {
+      ctx.globalAlpha=Math.sqrt(fill)*ice
+      p.oval('#99b7c9',x,y,radius,1)
+      line('#e0f7ff',x-radius*.7,y,x+radius*.3,y-1,p.fine?.5:1)
+    }
+    rainRing(p,frame,x,y,radius,Math.sqrt(fill)*(1-ice))
   }
   ctx.globalAlpha=1
 }

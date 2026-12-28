@@ -1,6 +1,10 @@
 import { door, pierWalkY } from './anchors.js'
 import { lowerSteps } from './terrain4.js'
 import { random } from './pixels.js'
+import { roofMelt, snowRetreat } from './thaw.js'
+import { sideWind } from './wind.js'
+import { drawPuddles } from './squall.js'
+import { moisture } from './moisture.js'
 
 // Store impressions, not a queue of movements. Boots follow the route
 // between supports. Paws touch down along the cat's actual walk.
@@ -77,8 +81,11 @@ function impressions(p,marks,cover) {
   }
 }
 
-function cornice(p,x,y,width,height) {
+function cornice(p,x,y,width,height,snowCover) {
   const rand=random(2541+x*37)
+  const inset=width*.28*(1-snowCover)
+  x+=inset
+  width-=2*inset
   const step=p.fine?.5:1
   const peak=rand(17,45)/100
   for(let i=0;i<width;i+=step) {
@@ -131,13 +138,10 @@ function bough(p,{time,motion,snow,wind,crosswind=0},cover) {
   }
 }
 
-export function winterShore(p,{x,y,layout},frame,marks) {
-  const {snowCover,sky,frost,snow,time}=frame
-  if(!snowCover) return
+function snowBanks(p,layout,frame,marks) {
+  const {snowCover,sky}=frame
   const cover=Math.sqrt(snowCover)*(.68+.32*sky.daylight)
-  const {ctx,rect,line}=p
-  ctx.save()
-  ctx.translate(x,y)
+  const {ctx,rect}=p
   ctx.globalAlpha=Math.sqrt(cover)
   p.oval('#ddedf6',layout.benchX,21,14,2)
   ctx.globalAlpha=cover
@@ -158,22 +162,89 @@ export function winterShore(p,{x,y,layout},frame,marks) {
     }
   }
   for(const [a,b,w] of [[-94,42,34],[-65,42,16],[-59,42,26],[-64,64,23],[50,28,17],[layout.benchX+13,20,19]]) {
-    cornice(p,a,b,w,1+snowCover*(1+w*.05)+frame.snowDrift*(1+w*.08))
+    cornice(p,a,b,w,1+snowCover*(1+w*.05)+frame.snowDrift*(1+w*.08),snowCover)
   }
   bough(p,frame,cover)
   powder(p,frame,cover)
-  const melt=cover*(1-frost)*(1-snow)*sky.daylight
-  for(const [i,a] of [-136,-120,-97,-89,-67,-38].entries()) {
-    const left=a*(layout.compact?.78:1)
-    const tip=-21+cover*(3+i%3*2)
-    ctx.globalAlpha=cover
-    line('#92b7cd',left,-21,left,tip,1.5)
-    line('#e6faff',left,-21,left,tip-1,p.fine?.5:1)
-    const u=(time*.62+i*.37)%1
-    ctx.globalAlpha=melt*(1-u**4)
-    rect('#e4faff',left,tip+32*u**3,1,2)
-  }
   impressions(p,marks,cover)
+}
+
+const eaves=[-136,-120,-97,-89,-67,-38]
+
+function roofIce(p,layout,frame,melt) {
+  const {ctx,rect,line}=p
+  const {snowCover,frost,sky,time,motion}=frame
+  const ice=Math.sqrt(snowCover*frost)
+  const drift=sideWind(frame)*6
+  for(const [i,a] of eaves.entries()) {
+    const left=a*(layout.compact?.78:1)
+    const tip=-21+ice*(3+i%3*2)
+    if(ice) {
+      ctx.globalAlpha=Math.sqrt(ice)*(.68+.32*sky.daylight)
+      line('#92b7cd',left,-21,left,tip,1.5)
+      line('#e6faff',left,-21,left,Math.max(-21,tip-1),p.fine?.5:1)
+    }
+    if(!melt) continue
+    // Skip releases at low flow. A change in the weather must not
+    // speed up a falling drop or move it back up to the roof.
+    const cycle=time*(.53+.03*i)+i*.37
+    const slot=(Math.floor(cycle)*5+i*7)%12
+    const flow=Math.min(1,12*melt-slot)
+    if(flow<=0) continue
+    const age=motion?cycle%1:.58
+    const fall=Math.max(0,(age-.58)/.42)**2
+    const x=left+drift*fall,y=tip+(21-tip)*fall
+    ctx.globalAlpha=flow*Math.min(1,age*3)*(1-.6*fall)
+    if(p.fine) {
+      p.fine.oval('#91bdcf',x,y,.6,.65+fall)
+      p.fine.rect('#e4faff',x-.25,y-.5,.5,.75+fall)
+    } else rect('#e4faff',x,y,1,1+fall)
+  }
+}
+
+function dampEdges(p,layout,frame,melt,retreat) {
+  const {ctx,rect,oval}=p
+  const wet=Math.max(melt,retreat)*(1-(frame.wet??0))
+  if(!wet) return
+  if(!frame.wet && frame.snowCover<1) {
+    drawPuddles(p,layout,frame,wet*(1-frame.snowCover),moisture(frame).ice)
+  }
+  const sheen=.3+.45*frame.sky.daylight
+  const h=p.fine?.5:1
+  for(const a of eaves) {
+    const x=a*(layout.compact?.78:1)
+    ctx.globalAlpha=wet*.7
+    oval('#243e52',x,22,5,1.5)
+    ctx.globalAlpha=wet*sheen
+    rect('#b4d7e3',x-3,22,4,h)
+  }
+  // Keep the sheen on the treads and deck, clear of the tidal posts.
+  for(const {left,b,right} of lowerSteps) {
+    ctx.globalAlpha=wet*.55
+    rect('#21364b',left+3,b+1,right-left-7,1)
+    ctx.globalAlpha=wet*sheen
+    rect('#a6c9df',right-11,b+1,5,h)
+  }
+  for(let x=layout.end+6;x<-24;x+=10) {
+    ctx.globalAlpha=wet*.6
+    p.line('#21364b',x,86,x+2,83,2)
+    ctx.globalAlpha=wet*sheen
+    rect('#b4d7e3',x,85,3,h)
+  }
+}
+
+export function winterShore(p,{x,y,layout},frame,marks) {
+  const retreat=snowRetreat(frame)
+  if(!frame.snowCover && !retreat) return
+  const melt=roofMelt(frame)
+  const {ctx}=p
+  ctx.save()
+  ctx.translate(x,y)
+  if(frame.snowCover) {
+    snowBanks(p,layout,frame,marks)
+    roofIce(p,layout,frame,melt)
+  }
+  dampEdges(p,layout,frame,melt,retreat)
   ctx.restore()
 }
 

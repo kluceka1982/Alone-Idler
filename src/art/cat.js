@@ -1,6 +1,7 @@
 import { random } from './pixels.js'
 import { door } from './anchors.js'
 import { gull } from './gulls.js'
+import { snowTint } from './winter.js'
 
 const fur='#0a101d', sheen='#212639', rim='#f2ad5c'
 
@@ -319,10 +320,20 @@ export function drawCoastCat(p,world,cat,time) {
     ctx.restore()
   }
   if(cat.butterfly) {
-    const {x,y,wing}=cat.butterfly
+    const {x,y,wing,rest,alpha=1}=cat.butterfly
     const brush=fine??{oval,line,rect}
     ctx.save()
+    if(rest>0) {
+      ctx.globalAlpha=alpha*rest
+      ctx.save()
+      ctx.translate(world.x+x,world.y+56-.17*x)
+      brush.line('#344327',-2,8,0,2,1.5)
+      brush.line('#96ab55',-1,7,0,2)
+      brush.line('#77923e',-1,6,3,4)
+      ctx.restore()
+    }
     ctx.translate(world.x+x,world.y+y)
+    ctx.globalAlpha=alpha
     const spread=1.5+wing
     for(const d of [-1,1]) {
       brush.oval('#301c30',d*spread,-1,spread,3)
@@ -352,9 +363,17 @@ export function drawCoastCat(p,world,cat,time) {
     return
   }
   if(cat.leaf) {
-    const a=cat.paw?8:12
-    line('#974729',a-2,0,a+3,-2,2)
-    line('#ffb337',a,-1,a+2,-2)
+    const season=cat.leafSeason??2,wet=cat.leafWet??0
+    const a=cat.paw?8:12-wet*2,tip=-2+wet
+    const blade=['#96ba56','#579251','#b85b29'][season]
+    const vein=['#e4f48e','#b7d36b','#ffb337'][season]
+    line(snowTint(blade,'#374439',wet*.75),a-2,0,a+3,tip,2)
+    line(vein,a,-1,a+2,tip)
+    if(wet) {
+      ctx.globalAlpha=wet
+      rect('#d7eeee',a+1,tip,1,fine?.5:1)
+      ctx.globalAlpha=1
+    }
   }
   if(asleep) {
     const breath=Math.sin(time*2.35)>0.6?1:0

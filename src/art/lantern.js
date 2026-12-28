@@ -7,11 +7,13 @@ import { posts, railTop, windows as panes } from './lanternCamera.js'
 import { gullFlight } from './panorama.js'
 import { rainSlope } from './particles.js'
 import { windView, wrap } from './wind.js'
+import { paneMoisture } from './moisture.js'
 
 export function lanternWindows(c,f,{w,top}) {
   const {path,oval}=brushes(c)
   const {time:t,rain,snow,frost,storm}=f
-  if(rain || snow) for(const [index,{direction,skyLeft,skyRight}] of panes.entries()) {
+  const residue=paneMoisture(f)
+  if(rain || snow || residue) for(const [index,{direction,skyLeft,skyRight}] of panes.entries()) {
     const rand=random(721+index)
     const width=w*(skyRight-skyLeft)
     const wind=windView(f,direction)
@@ -29,6 +31,15 @@ export function lanternWindows(c,f,{w,top}) {
       else {
         path('#d2f0f678',.9,x,y,x-slope*length,y-length)
         oval('#d3eff68c',x,y,1,1.5)
+      }
+    }
+    if(residue) {
+      const beads=random(810+index)
+      c.globalAlpha=residue*.58
+      for(let i=0;i<width/24;i++) {
+        const x=w*skyLeft+beads(2,Math.floor(width)-2),y=beads(10,top+42)-top
+        path('#bde6fc77',.7,x,y-9*residue,x,y)
+        oval('#cfefff',x,y,.75,1)
       }
     }
     c.restore()

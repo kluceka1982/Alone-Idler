@@ -1,5 +1,6 @@
 import { clearBehind, random } from './pixels.js'
 import { createGlassRain, createWinterGlass, fogGlass } from './glass.js'
+import { paneMoisture } from './moisture.js'
 import { stove, study } from './study.js'
 import { drawCat } from './cat.js'
 import { discoveryGlints, keepsakes } from './discoveries.js'
@@ -46,8 +47,9 @@ export function glass(p,{width,height},frame,drawDrops) {
       if(p.fine) streak(p,x,y,len,slope,1)
       else line('#bed5e6',x,y,x-len*slope,y-len)
     }
-    drawDrops(p,time,rain,particleStep)
   }
+  const residue=paneMoisture(frame)
+  if(rain || residue) drawDrops(p,time,rain,particleStep,residue)
 }
 
 export function steam(p,x,y,time,strength) {
@@ -163,7 +165,7 @@ export function createWindowGlass(pane,layer,room) {
     // Each resolution owns a pane. Repaint dry glass once more when
     // the cat's glint fades or the weather clears.
     const {rain,snow,frost,sky,fog}=frame
-    const wet=rain || snow || fog
+    const wet=rain || snow || fog || frame.wet
     if(!wet && window.daylight===sky.daylight && window.frost===frost && window.glint===glint) return
     window.daylight=wet ? undefined : sky.daylight
     window.frost=frost

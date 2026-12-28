@@ -3,8 +3,10 @@ import { DAY } from '../game/calendar.js'
 import { readyStep } from '../game/chapters.js'
 import { pendingFinds } from '../game/collections.js'
 import { flowers } from './garden.js'
-import { plantWind, sideWind, smokeWind } from './wind.js'
-import { winterDepth } from './winter.js'
+import { insectWind } from './wildlife.js'
+import { plantWind, sideWind, smokeAir, smokeWind } from './wind.js'
+import { surfaceLight } from './lighting.js'
+import { snowTint, winterDepth } from './winter.js'
 
 const ink='#191b28', wood='#96512f', sun='#e9aa5a', cream='#ffe09a'
 
@@ -35,8 +37,8 @@ function arbor(p,x,y,n,snow) {
   p.poly(ink,x-21,y-25,x-16,y-32,x+16,y-32,x+23,y-25)
   for(let i=0;i<3;i++) {
     const a=x-15-2*i,b=y-31+i*2
-    p.rect(snow?'#b0c9d4':'#415448',a,b,31+4*i,2)
-    p.rect(snow?'#f4fcff':'#8c9d5a',a,b,30+4*i,1)
+    p.rect(snowTint('#415448','#b0c9d4',snow),a,b,31+4*i,2)
+    p.rect(snowTint('#8c9d5a','#f4fcff',snow),a,b,30+4*i,1)
     if(p.fine) for(let j=2;j<30+4*i;j+=4) p.fine.rect('#1b2826',a+j-i,b,.5,2)
   }
   if(n===5) {
@@ -63,7 +65,7 @@ function hive(p,x,y,n,snow) {
   }
   if(n<4) return
   p.poly(ink,x-10,y-14,x,y-21,x+11,y-14)
-  p.poly(snow?'#edfaff':'#557379',x-7,y-15,x,y-20,x+8,y-15)
+  p.poly(snowTint('#557379','#edfaff',snow),x-7,y-15,x,y-20,x+8,y-15)
   p.line('#c1d9cf',x-8,y-15,x,y-20)
   if(n===5) {
     p.rect(ink,x-4,y-5,6,2)
@@ -134,13 +136,15 @@ function wall(p,x,y,n,season,width,{cover=0,rime=0}={}) {
 
 function smokehouse(p,x,y,n,c,burning) {
   if(n===5 && burning) {
-    // Let the first puff rise behind the lip of the chimney.
+    // Stagger the puffs around the entire cycle so the flue never
+    // releases a single row of smoke with a long gap behind it.
+    const {visibility}=smokeAir(c)
     for(let i=0;i<7;i++) {
-      const u=((c.time+i*.58)%7)/5
-      if(u>1) continue
+      const u=(c.time/5+(i+.16*Math.sin(i*4))/7)%1
       const {push,down}=smokeWind(c,u*5)
-      p.ctx.globalAlpha=.38*(1-u)
-      p.oval('#ede6cf',x-7+u*push*17+Math.sin(7*u),y-31-u*(16-2*down),1+Math.round(2*u),1)
+      const billow=Math.sin(i*3+u*8)
+      p.ctx.globalAlpha=visibility*(.39+.08*billow)*(1-u)
+      p.oval('#ede6cf',x-7+u*(push*17+2*billow),y-31-u*(16-2*down),1+Math.round(2*u+.4*billow),1+u)
     }
     p.ctx.globalAlpha=1
   }
@@ -150,7 +154,7 @@ function smokehouse(p,x,y,n,c,burning) {
     p.rect(ink,x-11,y-30,8,3)
     p.rect('#cea57b',x-10,y-30,6,1)
   }
-  outbuilding(p,x,y,16,n,c.snowCover>.12)
+  outbuilding(p,x,y,16,n,winterDepth(c).cover)
   if(n!==5) return
   p.rect(ink,x+1,y-11,13,12)
   for(let j=0;j<4;j++) {
@@ -163,11 +167,13 @@ function smokehouse(p,x,y,n,c,burning) {
   p.rect('#d44d20',x+4,y-4,p.fine?6.5:7,2)
   p.rect('#d44d20',x+4,y-2,p.fine?6:7,1)
   p.rect('#ffd066',x+6,y-4,3,2)
+  p.ctx.globalAlpha=c.sky?surfaceLight(c).fire:1
   p.glow(x+7,y-3,8,'#ff912a88')
+  p.ctx.globalAlpha=1
 }
 
 export function netShed(p,x,y,n,c) {
-  outbuilding(p,x,y,15,n,c.snowCover>.12,0)
+  outbuilding(p,x,y,15,n,winterDepth(c).cover,0)
   if(n<4) return
   const sway=n===5?Math.round(3*sideWind(c)*(.7+.3*Math.sin(c.time*2))):0
   for(let i=-8;i<=8;i+=4) {
@@ -195,17 +201,45 @@ export function netShed(p,x,y,n,c) {
   }
 }
 
-function bees(p,x,y,garden,c) {
-  if(!c.wildlife.bees) return
-  for(let i=0;i<(c.date.season?4:2);i++) {
+function flightTarget(s,layout,i) {
+  const {garden}=layout
+  if(s.plot!==2) return [garden.x+(i-1.5)*garden.width*.16,5+i%2]
+  const box=hiveX(layout)
+  const herbs=phase(s,'herbs')===5,wall=phase(s,'wall')===5
+  // The outer sprigs flower even when the herb bed needs watering.
+  if(herbs && (!wall || !(i%2))) return [box+14+8*(i%3),28]
+  if(wall) return [box+14+16*(herbs?i>>1:i%2),34]
+  return [-48+3*i,35]
+}
+
+function bees(p,s,layout,c) {
+  const {forage}=c.wildlife
+  if(!forage) return
+  const {drift,gust}=insectWind(c)
+  const x=hiveX(layout)-7,count=c.date.season?4:2
+  for(let i=0;i<count && i<count*forage;i++) {
+    p.ctx.globalAlpha=Math.min(1,count*forage-i)
+    const [target,top]=flightTarget(s,layout,i)
     const t=c.time*(.64+i*.07)+i*1.6
     const u=.5-.5*Math.cos(t)
-    const a=x-7+(garden.x+5*i-x+7)*u
-    const b=y-4+(9-y)*u-6*Math.sin(Math.PI*u)+2*Math.sin(t*5)
+    // Both endpoints stay fixed. A headwind slows the outward leg and
+    // helps the bee home, with a shallower arc in gusts.
+    const arc=Math.sin(Math.PI*u)
+    const a=x+(target-x)*u+drift*6*arc
+    const b=37+(top-37)*u-(s.plot===2?20:7)*(1-.55*gust)*arc+1.5*Math.sin(t*5)
     p.rect(ink,a,b,3,2)
     p.rect('#ffb526',a+1,b,1,2)
     p.oval('#fff4ce',a+1,b-1,1,Math.abs(Math.sin(c.time*19+i)))
     if(p.fine) p.fine.rect('#ffe273',a+.5,b,.5,1.5)
+    // On the return leg the pollen baskets sit below the striped body.
+    if(Math.sin(t)<0 && forage>.35) {
+      p.ctx.globalAlpha*=Math.min(1,(forage-.35)*2)
+      const colour=c.date.season===0?'#ffe445':'#f39eaa'
+      if(p.fine) {
+        p.fine.oval(colour,a+.5,b+2,.65,.75)
+        p.fine.oval(colour,a+2,b+2,.65,.75)
+      } else p.rect(colour,a,b+2,2)
+    }
   }
 }
 
@@ -239,17 +273,17 @@ export function terraceDiscoveries(s,layout,{x,y,date},spots) {
   }))
   const bee=visits.find(f=>f.season===date.season) ?? visits[0]
   if(bee) spots.set(bee.key,{
-    title:'Bienen am Bienenstock',x:x+hiveX(layout)-2,y:y+32,width:26,height:24,
+    title:'Spuren am Bienenstock',x:x+hiveX(layout)-2,y:y+32,width:26,height:24,
     glintX:bee.x,glintY:bee.y+2,visits,
   })
 }
 
-// The bees fly between the hive and the garden behind the covered bench.
+// The bees pass behind the covered bench on their way to the flowers.
 export function drawHiveFlight(p,s,layout,c) {
   if(phase(s,'hive')!==5) return
   p.ctx.save()
   p.ctx.translate(c.x,c.y)
-  bees(p,hiveX(layout),41,layout.garden,c)
+  bees(p,s,layout,c)
   p.ctx.restore()
 }
 
@@ -258,12 +292,13 @@ export function drawArbor(p,s,layout,c) {
   if(!stage) return
   p.ctx.save()
   p.ctx.translate(c.x,c.y)
-  arbor(p,layout.arbor.x,layout.arbor.y,stage,c.snowCover>.12)
+  arbor(p,layout.arbor.x,layout.arbor.y,stage,winterDepth(c).cover)
   p.ctx.restore()
 }
 
 export function drawTerrace(p,s,layout,c) {
   const box=hiveX(layout)
+  const depth=winterDepth(c)
   const stage=key=>phase(s,key)
   p.ctx.save()
   p.ctx.translate(c.x,c.y)
@@ -271,17 +306,33 @@ export function drawTerrace(p,s,layout,c) {
     const left=stage('hive')?box-9:box+9
     const width=(stage('herbs')?box+36:box+10)-left
     p.rect('#262a27',left,40,width,4)
-    p.rect(c.snowCover>.12?'#c3d6e5':'#859153',left,40,width)
+    p.rect(snowTint('#859153','#c3d6e5',depth.cover),left,40,width)
     p.rect('#564636',left,42,width)
   }
-  const depth=c.date.season===3 ? winterDepth(c) : {cover:0,rime:0}
   if(stage('herbs')) {
     const sway=stage('wall')===5 ? 0 : 3*plantWind(c)*(1-.5*depth.cover)
     plants(p,box+22,41,stage('herbs'),c.date.season,sway,s.watered && s.elapsed-s.watered<DAY,depth)
   }
   // The wind can bend the outer sprig behind the hive.
-  if(stage('hive')) hive(p,box,41,stage('hive'),c.snowCover>.12)
+  if(stage('hive')) hive(p,box,41,stage('hive'),depth.cover)
+  if(stage('hive')===5 && c.wildlife?.forage>.35) {
+    p.ctx.globalAlpha=Math.min(1,(c.wildlife.forage-.35)*2)
+    const colour=c.date.season===0?'#efac23':'#df7288'
+    p.rect(colour,box-5,38,1,p.fine?.75:1)
+    if(p.fine) p.fine.rect(colour,box-3.5,38.5,.5,.5)
+    p.ctx.globalAlpha=1
+  }
   if(stage('wall')) wall(p,box-9,45,stage('wall'),c.date.season,layout.compact?40:48,depth)
+  // Summer clover on the verge beside the glass, before the herbs or wall.
+  if(s.plot===2 && c.date.season===1 && stage('hive')===5 && stage('herbs')!==5 && stage('wall')!==5) {
+    p.ctx.globalAlpha=c.seasonStrength
+    for(let i=0;i<4;i++) {
+      const x=-47+3*i
+      p.line('#567139',x,42,x,38+i%2)
+      p.oval(flowers[1],x,38+i%2,1.5,1)
+    }
+    p.ctx.globalAlpha=1
+  }
   if(stage('smokehouse')) {
     p.ctx.save()
     if(layout.compact) p.ctx.scale(.82,1)
@@ -294,7 +345,8 @@ export function drawTerrace(p,s,layout,c) {
     platform(p,x-14,78,29)
     netShed(p,x,78,stage('nets'),c)
   }
-  if(stage('shelter')===5 && c.snowCover>.1) {
+  if(stage('shelter')===5 && depth.cover) {
+    p.ctx.globalAlpha=depth.cover
     const {x,y}=layout.clearing
     for(let i=0;i<6;i++) {
       const a=x-9+i*4,b=y+3+i%2*2
