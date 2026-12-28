@@ -1,6 +1,16 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.40.82',
+    title: 'Am Westfenster',
+    story: 'Auf dem Weg von der Bucht hinauf zum Turm habe ich immer wieder nach der Kerbe im Felsbogen geschaut. Oben am Westfenster sah ich zwischen den beiden Inseln noch einen schmalen Streifen helles Wasser.',
+  },
+  {
+    version: '0.40.81',
+    title: 'Hinter dem Felsbogen',
+    story: 'Vom Steg aus konnte ich heute durch den Felsbogen bis zum Gipfel der fernen Insel sehen. In den Ritzen oben auf dem Bogen stand das Gras noch im Licht. Unten schlug die See schon gegen dunklen Stein.',
+  },
+  {
     version: '0.40.80',
     title: 'Zwischen den Kieseln',
     story: 'Bei Ebbe habe ich zwischen den Kieseln am Strand eine helle Muschel entdeckt. Als ich später wiederkam, lief schon der Schaum über den nassen Sand. Auf dem Wellenbrecher standen drei Strandläufer dicht beieinander.',

@@ -1,6 +1,6 @@
 import { random, surface, weatherSurface } from './pixels.js'
 import { skyWash, weatherLayer } from './weatherLayer.js'
-import { headlands, headlands4, offshoreRocks, offshoreRocks4 } from './coast.js'
+import { headlands, offshoreRocks } from './headlands.js'
 import { calendar, daylightAt } from '../game/calendar.js'
 import { weatherAt } from '../game/weather.js'
 import { stormSky } from './squall.js'
@@ -380,7 +380,7 @@ export function maskSea({ctx},{w,horizon},{cliffs,rocks}) {
   ctx.globalCompositeOperation='destination-out'
   const {canvas}=cliffs,scale=canvas.width/w
   ctx.drawImage(canvas,0,50*scale,canvas.width,6*scale,0,horizon,w,6)
-  if(rocks) ctx.drawImage(rocks.texture.source.resource,rocks.x,rocks.y,rocks.width,rocks.height)
+  if(rocks) ctx.drawImage(rocks.canvas??rocks.texture.source.resource,rocks.x,rocks.y,w,56)
   ctx.restore()
 }
 
@@ -450,7 +450,7 @@ export function atmosphere(layer, {w:width,h:height,horizon,moonX,moonY}, mapped
       if(base) coast.parent.setChildIndex(coast,coast.parent.getChildIndex(base.coast)+1)
       return coast
     }
-    const cliffs=scale===4?headlands4(width,mapped):headlands(width,mapped)
+    const cliffs=headlands(width,mapped,scale)
     const shimmer=season===1?summerCoast(place,cliffs,width,horizon,scale):null
     if(!shimmer) place(cliffs,0,horizon-50)
     return {coast,shimmer,cliffs}
@@ -458,23 +458,20 @@ export function atmosphere(layer, {w:width,h:height,horizon,moonX,moonY}, mapped
   const original=shoreline(1)
   const blanket=skyWash(layer,width,height,(p,w)=>horizonVeil(p,w,height,horizon))
   const distant=weatherLayer(layer,mist(width,false),()=>tiles.far??=mist4(width,false),0,horizon-33)
-  original.rocks = layer(offshoreRocks(width),0,horizon)
+  const skerries=weatherLayer(layer,offshoreRocks(width,1),()=>offshoreRocks(width,4),0,horizon)
   const close=weatherLayer(layer,mist(width,true),()=>tiles.near??=mist4(width,true),0,horizon-6)
   const illuminate=fogLight(layer,width,horizon)
   let fine
   return (frame,resolution,direction,throughGlass=false) => {
-    if(resolution===4 && !fine) {
-      fine=shoreline(4,original)
-      const rocks=fine.rocks=layer(offshoreRocks4(width),0,horizon)
-      rocks.scale.set(.25)
-      rocks.parent.setChildIndex(rocks,rocks.parent.getChildIndex(original.rocks)+1)
-    }
-    const {coast,rocks,shimmer,cliffs}=resolution===4?fine:original
-    coast.label=rocks.label='headland'
-    original.coast.visible=original.rocks.visible=resolution!==4
-    if(fine) fine.coast.visible=fine.rocks.visible=resolution===4
-    const {driftTime,shift}=frame
     const detailed=resolution===4
+    if(detailed && !fine) fine=shoreline(4,original)
+    const {coast,shimmer,cliffs}=detailed?fine:original
+    const {sprite:rocks}=skerries(detailed)
+    original.coast.visible=!detailed
+    if(fine) fine.coast.visible=detailed
+    coast.label=rocks.label='headland'
+    coast.visible=rocks.visible=!direction || direction==='west'
+    const {driftTime,shift}=frame
     squall(frame,detailed && !throughGlass,skies[direction]?.seed)
     const sight=wonderSky(frame,detailed,direction)
     const cover=coverOpacity(frame)
@@ -489,7 +486,6 @@ export function atmosphere(layer, {w:width,h:height,horizon,moonX,moonY}, mapped
       dusk.alpha=opacity.dusk
     }
     if(shimmer) shimmer(frame)
-    if(direction && direction!=='west') coast.visible=rocks.visible=false
     const far=distant(detailed).sprite,near=close(detailed).sprite
     const opacity=positionMist(frame,width,horizon,far,near)
     coast.alpha=opacity.coast

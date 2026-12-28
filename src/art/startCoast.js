@@ -5,7 +5,8 @@ import { phase } from './construction.js'
 import { plantWind } from './wind.js'
 import { drawPierFront, drawShore, landingView, revealEdge } from './shore.js'
 import { drawCamp } from './campfire.js'
-import { disc, headlands, headlands4, landscape } from './coast.js'
+import { disc, landscape } from './coast.js'
+import { headlands, offshoreRocks } from './headlands.js'
 import { coastalLight, coastalSky } from './panorama.js'
 import { nightStars } from './seasons.js'
 import { fineBuildings, fineTerrain, island, islandShadows } from './island.js'
@@ -147,7 +148,8 @@ export function startCoast(canvas, resolution, state, scene) {
   })
   const electric=first.thunderstorm>0
   const shelf=(first.storm || electric) && stormShelf(w,y,electric,fine)
-  const coast = (fine ? headlands4 : headlands)(w,state.journal?.coast!==undefined)
+  const coast=headlands(w,state.journal?.coast!==undefined,resolution)
+  const rocks={canvas:offshoreRocks(w,resolution).canvas,x:0,y}
   const mistLayer=fine?mist4:mist
   const far=mistLayer(w,false),near=mistLayer(w,true)
   const {shore,front,cover} = paintIsland(layout,first,state,fine)
@@ -191,15 +193,17 @@ export function startCoast(canvas, resolution, state, scene) {
       ctx.globalAlpha=opacity.veil
       horizonVeil(p,w,h,y)
     }
-    for(const layer of [far,near]) {
-      ctx.globalAlpha=layer.alpha
-      ctx.drawImage(layer.canvas,layer.x,layer.y,2*w,48)
-    }
+    ctx.globalAlpha=far.alpha
+    ctx.drawImage(far.canvas,far.x,far.y,2*w,48)
+    ctx.globalAlpha=opacity.rocks
+    ctx.drawImage(rocks.canvas,rocks.x,rocks.y,w,56)
+    ctx.globalAlpha=near.alpha
+    ctx.drawImage(near.canvas,near.x,near.y,2*w,48)
     ctx.globalAlpha=1
     const landing=landingView(sea,state,layout,frame,front)
     animate(sea,world,mirror,coastalSky(frame),landing)
     drawRainSplashes(sea,world,frame)
-    maskSea(sea,world,{cliffs:coast})
+    maskSea(sea,world,{cliffs:coast,rocks})
     bayFog(sea,world,frame)
     precipitationLayer(sea,world,frame,0)
     precipitationLayer(sea,world,frame,1)

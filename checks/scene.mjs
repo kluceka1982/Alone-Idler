@@ -86,7 +86,8 @@ try {
       // fog. The last paint operation must not tint the repeated copy.
       const weather=app.stage.children.find(group=>group.label==='weather')
       const width=app.canvas.width
-      const tiles=weather.children.filter(sprite=>sprite.width===2*width)
+      // The hidden storm shelves also span two screens.
+      const tiles=weather.children.filter(sprite=>sprite.visible && sprite.width===2*width)
       if(tiles.length!==8) throw Error('Missing cloud or mist layers')
       for(const tile of tiles) {
         const canvas=tile.texture.source.resource

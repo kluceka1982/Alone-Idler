@@ -73,7 +73,7 @@ const server=await createServer({
         .replace('app.init({ canvas','app.init({ autoStart:false, canvas')
         .replace('const current = frame.step(', 'const current = window.frame = frame.step(')
         .replace('world.x = current.x', 'window.sceneWorld = world; world.x = current.x')
-        .replace('updateGround(coast)', 'window.sight=weather?.sight; updateGround(coast)')
+        .replace('updateGround(coast)', 'window.sight=weather?.sight; window.headlands=weather?.cliffs; updateGround(coast)')
         .replace('baskingSeal(sea,world,current)', 'window.checkSea?.(sea,weather); baskingSeal(sea,world,current)')
         .replace('animate(sea,world,mirror,', 'window.mirror=mirror; animate(sea,world,mirror,')
         .replace('const pose = keeperPose(', 'const pose = window.pose = window.testPose??keeperPose(')
@@ -1163,6 +1163,7 @@ async function verifyBayAndCliffs(page) {
     const {projectBeacon}=await import('/src/art/perspective.js')
     const {drawBay,bayLayout,shelteredWater}=await import('/src/art/bay.js')
     const {cape}=await import('/src/art/bayTerrain.js')
+    const {archX}=await import('/src/art/anchors.js')
     const {beach,breakwater}=await import('/src/art/foreshore.js')
     const {depot}=await import('/src/art/depot.js')
     const {boatSeats,boatSide}=await import('/src/art/rowboat.js')
@@ -1211,6 +1212,27 @@ async function verifyBayAndCliffs(page) {
       }
       // Canvas readbacks can round a blended colour by one channel value.
       const changed=(a,b)=>a.some((v,i)=>Math.abs(v-b[i])>1)
+      // The uncharted summit appears through the opening only once the
+      // coast is mapped. The span and the sky beneath it must stay put.
+      const west=archX(w),stride=4*scale*scale*4
+      function horizonStrip(room) {
+        view.frameRoom(room)
+        ticker.update(ticker.lastTime+100)
+        if(view.room!==room || window.headlands.canvas.width!==w*scale) throw Error('Wrong horizon in '+room)
+        return window.headlands.ctx.getImageData((west-2)*scale,0,4*scale,34*scale).data
+      }
+      const journal=state.journal
+      state.journal={...journal}
+      delete state.journal.coast
+      const before=horizonStrip('coast')
+      state.journal.coast=0
+      const after=horizonStrip('bay')
+      if(!before[8*stride+3] || before[20*stride+3] || changed(before.slice(0,22*stride),after.slice(0,22*stride)) ||
+         before[30*stride+3] || !after[30*stride+3]) throw Error('Western arch or mapped summit at '+[scale,w])
+      for(const room of ['coast','study','bedroom','cliffs']) {
+        if(changed(horizonStrip(room),after)) throw Error('Different arch in '+room+' at '+scale+'x')
+      }
+      state.journal=journal
       // Isolate the strandline and wall from the waves. A tide change
       // can uncover stones but cannot move the seat or the marker.
       function shore(drop,tide,stage=5,snow=0) {
