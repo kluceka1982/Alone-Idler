@@ -83,8 +83,18 @@ export function boatSeats(p,x,y) {
   seats(p,x,y,55)
 }
 
-export function boatSide(p,x,y) {
+export function boatSide(p,x,y,dusk=0) {
   side(p,x,y,56)
+  if(dusk) {
+    p.ctx.save()
+    p.ctx.globalAlpha=dusk
+    for(let i=-22;i<22;i+=2) {
+      const top=y-8-3.75*(i/26)**2
+      p.rect('#ffdf9a',x+i,top,2,.75)
+      p.rect('#ff8c5099',x+i,top+2,2,1.25)
+    }
+    p.ctx.restore()
+  }
 }
 
 export function mooring(p,x,y,bx,by) {
@@ -100,7 +110,7 @@ export function mooring(p,x,y,bx,by) {
   }
 }
 
-export function oar(p,x,y,stroke,held,frame,sea,chop,returning) {
+export function oar(p,x,y,stroke,held,frame,sea,chop,returning,dusk=0) {
   const {line,rect,oval,poly}=p
   const {dx,dy,handX,handY}=stroke
   const a=x+2,b=y-8
@@ -115,6 +125,15 @@ export function oar(p,x,y,stroke,held,frame,sea,chop,returning) {
   line('#ffe19b',...point(.6,.5),...point(.94,-.25),.5)
   line('#773725',...point(.67,1.5),...point(.94,2),.75)
   line('#24505a',...point(.87,-.25),...point(.87,2.75),1)
+  if(dusk) {
+    p.ctx.save()
+    p.ctx.globalAlpha=dusk
+    const glint=.75+(held?.1*Math.sin(frame.time*2.4):0)
+    poly('#ff905ba6',...point(.57,.5),...point(.95,-.5),...point(.95,3),...point(.7,2.5))
+    line('#fff0bc',...point(glint,0),...point(glint+.08,2.5),1.25)
+    line('#ffce8b',...point(-.54,0),...point(.5,0),.75)
+    p.ctx.restore()
+  }
   rect(iron,a-.5,b+.75,3,1.5)
   rect(flax,a,b+1,2,.75)
   if(held) {

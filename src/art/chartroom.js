@@ -4,7 +4,7 @@ import { panorama } from './album.js'
 import { surveySubject } from '../game/surveys.js'
 import { glass } from './interior.js'
 import { createGlassRain, createWinterGlass, fogGlass } from './glass.js'
-import { surfaceLight, windowSlant } from './lighting.js'
+import { surfaceLight, windowReach, windowSlant } from './lighting.js'
 
 const ink='#201a25', dark='#42232a', oak='#8c492f', honey='#dc9050', gold='#efb457', light='#ffe7a9'
 
@@ -150,7 +150,7 @@ function drawingTable(p,x,y) {
 
 export function chartLayout({w,h,skyInset=0}) {
   const x=Math.floor(w*.5),y=Math.floor(h*.64)
-  const pane={x:Math.max(9,Math.floor((x-125)/2))+2,y:y-110,width:47,height:78,cols:2,rows:2}
+  const pane={x:Math.max(9,Math.floor((x-125)/2))+2,y:y-110,width:47,height:78,cols:2,rows:2,cameraScale:.48}
   const wallTop=Math.max(skyInset+5,y-119-Math.floor((h-284)*.19))
   const wallScale=Math.max(.5,Math.min(1,(y-54-wallTop)/65))
   // Keep the cabinet on the floor, beyond the right edge of the tabletop.
@@ -247,30 +247,34 @@ function furniture(p,x,y,a) {
 function windowLight(p,{pane,x:desk,y:floor},frame,levels,h) {
   const {ctx}=p,{sun,moon,flash}=levels
   const y=pane.y+83
-  const slope=.27+.5*windowSlant(frame.sky,levels)
+  const slope=.55*windowSlant(frame.sky,levels)
+  const limit=floor+(h-floor)*windowReach(frame.sky)
+  const warm=sun>moon+flash
   const rain=Math.min(1,frame.rain*1.6)
   const direct=Math.min(1,(sun+.62*moon)*(1-rain)+flash)
   ctx.save()
   ctx.globalAlpha=direct
   if(direct>0) {
     // Both muntins interrupt the light. The gap widens with distance.
-    const color=p.gradient(y,h,[[0,'#c7e9ff59'],[.46,'#b4ddff38'],[1,'#a5cbff08']])
-    const gap=floor+Math.round((h-floor)*.36)
-    for(const [a,b] of [[y,gap],[gap+5,h]]) for(const offset of [0,25]) {
+    const color=p.gradient(y,limit,warm?
+      [[0,'#ffe7a35c'],[.46,'#ffd5833a'],[1,'#ffd58200']]:
+      [[0,'#c7e9ff59'],[.46,'#b4ddff38'],[1,'#a5cbff00']])
+    const gap=floor+Math.round((limit-floor)*.36)
+    for(const [a,b] of [[y,gap],[gap+5,limit]]) for(const offset of [0,25]) {
       const start=pane.x+offset
       const left=start+(a-y)*slope, end=start+(b-y)*slope
       p.poly(color,left,a,left+22,a,end+22,b,end,b)
     }
     // Each foot blocks the beam along the same projection as the panes.
-    const foot=floor+60, dx=(h-foot)*slope
+    const foot=floor+60, dx=(limit-foot)*slope
     for(const leg of [desk-80,desk+68]) {
       const edge=pane.x+(foot-y)*slope
-      if(leg+12<edge || leg>edge+47) continue
-      p.poly('#15172f73',leg,foot,leg+12,foot,leg+dx+14,h,leg+dx-2,h)
+      if(foot>=limit || leg+12<edge || leg>edge+47) continue
+      p.poly('#15172f73',leg,foot,leg+12,foot,leg+dx+14,limit,leg+dx-2,limit)
     }
   }
   ctx.globalAlpha=.25+.34*levels.twilight+.24*rain
-  p.glow(pane.x+24,y+rain*20,53+rain*21,'#79bced63')
+  p.glow(pane.x+24,y+rain*20,53+rain*21,warm?'#ffcd7863':'#79bced63')
   ctx.restore()
 }
 
@@ -304,16 +308,20 @@ export function drawChartroom(front,world,c,state,page) {
   ctx.drawImage(base.canvas,0,0,w,h)
   ctx.save()
   ctx.globalCompositeOperation='source-atop'
-  ctx.globalAlpha=.66*levels.twilight*(1-.65*levels.flash)
+  const dim=Math.max(0,levels.twilight-.24*levels.moon)*(1-.65*levels.flash)
+  ctx.globalAlpha=.66*dim
   front.rect('#101632',0,0,w,h)
   ctx.restore()
   windowLight(front,layout,c,levels,h)
   ctx.drawImage(desk.canvas,0,y-56,x+110,128)
   ctx.save()
-  ctx.globalAlpha=.27*levels.twilight
-  if(levels.twilight) ctx.drawImage(shade.canvas,0,y-56,x+110,128)
-  ctx.globalAlpha=.14+.46*levels.twilight
+  ctx.globalAlpha=.27*dim
+  if(dim) ctx.drawImage(shade.canvas,0,y-56,x+110,128)
+  ctx.globalAlpha=.14+.46*dim
   front.glow(x-60,y+47,78,'#101327cd')
+  ctx.globalAlpha=Math.min(1,.6*levels.moon+levels.flash)
+  front.glow(x-38,y-4,73,'#b1daff78')
+  front.rect('#dcf4ff99',x-72,y+7,81,1)
   ctx.globalAlpha=.36+.64*levels.lamp
   front.glow(x+58,y-38,56+Math.sin(c.time*3)*2,'#ffa32e9c')
   ctx.translate(x+33,y-6)
@@ -323,7 +331,7 @@ export function drawChartroom(front,world,c,state,page) {
   front.oval('#fffad5',x+58,y-38,2,5)
   // Four light levels on brass. Keep paper, handwriting and frames clear.
   ctx.save()
-  ctx.globalAlpha=Math.round(3*Math.min(1,levels.lamp+levels.flash))/3
+  ctx.globalAlpha=Math.round(3*Math.min(1,levels.lamp+.48*levels.moon+levels.flash))/3
   for(const handle of [x-60,x-3,x+54]) {
     front.rect('#fff1af',handle,y+19,2)
     if(front.fine) front.fine.rect('#fffceb',handle+1,y+19,1,.5)

@@ -1,4 +1,5 @@
 import { archX } from './anchors.js'
+import { seaState } from './sea.js'
 import { random, surface, weatherSurface } from './pixels.js'
 
 // The tops of the far ridges disappear in the same haze as their
@@ -183,10 +184,40 @@ export function headlands(width,mapped,scale) {
   return p
 }
 
+const skerries=width=>[[archX(width),10,16],[Math.round(width*.054),16,21]]
+
+// Expose the wet foot of each rock, leaving the skyline and the horizon fixed.
+export function windowTide(p,{w},rocks,frame) {
+  const {ctx}=p, {foam,surf,drift}=seaState(frame)
+  const depth=frame.date.drop*.6
+  const brush=p.fine??p
+  ctx.save()
+  for(const [centre,row,width] of skerries(w)) {
+    const x=rocks.x+centre,y=rocks.y+row
+    const edge=y+depth,half=width*.56+depth*.7
+    if(depth) {
+      ctx.globalAlpha=rocks.alpha
+      brush.poly('#192c40',x-width*.62,y,x+width*.51,y,x+half,edge,x-half,edge)
+      brush.poly('#345063',x-width*.55,y,x-2,y,x-4,edge,x-half+2,edge)
+      ctx.globalAlpha=rocks.alpha*foam
+      brush.line('#86a5af',x-width*.48,y,x-3,y)
+      if(depth>2) brush.rect('#577582',x+2,edge-2,4,1)
+    }
+    const pulse=.5+.5*Math.sin(frame.time*2.7+row)
+    ctx.globalAlpha=rocks.alpha*foam*Math.min(1,.34+.34*pulse+.46*surf)
+    for(let i=0;i<5;i++) {
+      const a=x-half+i*half*.43+drift*pulse
+      brush.rect('#deffff',a,edge+(i%2)*pulse,half*(.21+.18*pulse),1)
+      if(i%2) brush.rect('#99c7dc',a-2,edge+2,3,.75)
+    }
+  }
+  ctx.restore()
+}
+
 export function offshoreRocks(width,scale) {
   const p=scale===4?weatherSurface(width,56).fine:surface(width,56)
   const rand=random(914)
-  for(const [x,y,w] of [[archX(width),10,16],[Math.round(width*.054),16,21]]) {
+  for(const [x,y,w] of skerries(width)) {
     p.oval('#17295788',x,y+1,w*.77,1)
     ledge(p,rand,x-w*.5,y,w,5)
     ledge(p,rand,x-w*.66,y+.5,7,2)

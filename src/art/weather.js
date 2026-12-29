@@ -184,10 +184,12 @@ export function horizonVeil(p,w,h,horizon) {
   ]),0,0,w,h)
 }
 
+export const snowVeil=({snow=0,meanWind=0})=>snow**2*(.35+.55*meanWind)
+
 // The preview and the moving scene use the same layered mist and whiteout.
 export function positionMist(frame,width,horizon,far,near) {
   const {driftTime,sky,shift,wind,fog,lowFog}=frame
-  const squallVeil=frame.snow**2*(.35+.55*frame.meanWind)
+  const squallVeil=snowVeil(frame)
   const highFog=fog-.84*lowFog
   far.x=drift(driftTime,1.1,width,shift.x*.2)-width
   far.y=horizon-33+Math.round(11*lowFog)

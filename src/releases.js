@@ -1,6 +1,36 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.40.97',
+    title: 'Kopfüber im Wasser',
+    story: 'Bei Niedrigwasser sah ich im kleinen Becken am Wellenbrecher meinen Turm auf dem Kopf stehen. Für einen Augenblick hatte er zwei lange Fühler. Dann schwamm die Garnele weiter.',
+  },
+  {
+    version: '0.40.96',
+    title: 'Der letzte Stern',
+    story: 'Auf dem Weg zur Sternwarte glänzten die Steine noch vom Regen. Als ich gegen Morgen die Kuppel zuschob, sah ich von der Jolle zuletzt nur noch den Stern an der Mastspitze.',
+  },
+  {
+    version: '0.40.95',
+    title: 'Mondlicht auf Messing',
+    story: 'Als ich oben ankam, fiel ein Streifen Mondlicht durch das Westfenster auf die Dielen. Am Messingring der Linse glänzte ein schmaler silberner Rand.',
+  },
+  {
+    version: '0.40.94',
+    title: 'Am Fensterkreuz',
+    story: 'Als ich die Karte zusammenrollte, lag der Schatten des Fensterkreuzes schon weit auf den Dielen. Draußen hatte die Ebbe einen dunklen Saum an den Felsen freigelegt.',
+  },
+  {
+    version: '0.40.93',
+    title: 'Ein Licht zwischen den Steinen',
+    story: 'Bei Niedrigwasser blieb ein wenig Meer zwischen den Steinen des Wellenbrechers zurück. Ich sah den Strahl über die Bucht streichen, und für einen Augenblick lag ein goldener Strich in dem kleinen Becken.',
+  },
+  {
+    version: '0.40.92',
+    title: 'Auf halbem Weg',
+    story: 'Auf der Treppe zum Haus ließ der Wind nach. Ich kehrte um und setzte auf dem Weg zum Steg die Stiefel in meine eigenen Spuren im Schnee.',
+  },
+  {
     version: '0.40.91',
     title: 'Die Schwelle am Bootshaus',
     story: 'Nach dem Schauer fand ich die Katze auf der Schwelle des Bootshauses. Zwischen den nassen Bohlen war gerade noch ein Stück Holz für alle vier Pfoten trocken geblieben.',

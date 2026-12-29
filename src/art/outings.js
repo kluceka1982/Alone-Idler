@@ -1,8 +1,7 @@
 import { door, LAMP_Y, stairRoute, pierWalkY } from './anchors.js'
 import { buildTime } from '../game/construction.js'
-import { harmonicaPeriod } from '../game/leisure.js'
-import { blossom } from './garden.js'
-import { plantWind } from './wind.js'
+import { harmonicaPeriod, retreatDelay } from '../game/leisure.js'
+import { blossom, flowerPose } from './garden.js'
 
 const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
 const hold=(t,a,b,c,d)=>ease((t-a)/(b-a))-ease((t-c)/(d-c))
@@ -26,6 +25,58 @@ export function stance(rise,{step=0,lift=0}={},jetty=false) {
     return {knee,foot,y}
   })
   return {rise,legs}
+}
+
+// After a brief squall the keeper retraces just the steps already taken.
+export function retreat(state,scene) {
+  const back=scene.badWeather==null && scene.resume
+  const at=back?back.from:scene.badWeather
+  const ms=at==null?0:(back?2*back.at-state.elapsed:state.elapsed)-at
+  return {at,seconds:state.motion?Math.max(0,ms/1000):0,reverse:!!back}
+}
+
+// Walk the same line in either direction, including the turn behind the
+// pier lamp. Positions are relative to the current layout, even on resize.
+export function followRoute(pose,route,u,reverse) {
+  let x=pose.x,y=pose.y,total=0
+  for(const [a,b] of route) {
+    total+=Math.hypot(a-x,b-y)
+    x=a
+    y=b
+  }
+  const pace=gait(reverse?1-u:u,total,pose.scale)
+  let distance=u*total
+  pose.striding=true
+  pose.handX=-5+Math.round(4*pace.step)
+  pose.handY=-9
+  pose.jetty=false
+  for(const [i,[a,b]] of route.entries()) {
+    const dx=a-pose.x,dy=b-pose.y,length=Math.hypot(dx,dy)
+    if(length && (distance<=length || i===route.length-1)) {
+      if(pose.onPier && i>0) {
+        pose.onPier=false
+        pose.stairs=true
+        pose.upperSteps=i>1
+      }
+      pose.right=reverse?dx<0:dx>0
+      pose.x+=Math.round(dx*distance/length)
+      pose.y+=Math.round(dy*distance/length)
+      break
+    }
+    pose.x=a
+    pose.y=b
+    distance-=length
+  }
+  return pace
+}
+
+export function withdraw(pose,route,turn,start=6) {
+  const {seconds,reverse}=turn
+  if(!seconds || seconds<=start-2) return pose
+  const rise=(pose.rise??0)+(1-(pose.rise??0))*ease((seconds-start+2)/2)
+  const u=Math.min(1,Math.max(0,(seconds-start)/(retreatDelay/1000-start)))
+  const pace=seconds>=start?followRoute(pose,route,u,reverse):undefined
+  return Object.assign(pose,stance(rise,pace,pose.jetty),{homeward:!reverse})
 }
 
 // A purely visual round trip. Sample the path from the job clock so that
@@ -84,13 +135,13 @@ function stroll({clearing},t,motion) {
     look:moving?0:Math.round(2*Math.sin(t*.23))}
 }
 
-export function outingPose(state,layout,scene,breath,t) {
+export function outingPose(state,layout,scene,breath,t,turn=retreat(state,scene)) {
   const {action,place}=scene
   const still=!state.motion
   // Finish the gesture that was in progress when the window closed.
-  const leaving=scene.badWeather!=null
-  const lower=leaving ? still?1:ease((state.elapsed-scene.badWeather)/1600) : 0
-  if(leaving && !still && action!=='walk') t=(scene.badWeather-scene.since)/1000
+  const leaving=turn.at!=null
+  const lower=leaving ? still?1:ease(turn.seconds/1.6) : 0
+  if(leaving && !still) t=(turn.at-scene.since)/1000
   const base={task:null,action,breath,t,lower,handX:-10,handY:-9,look:0}
   const lift=(still?1:hold(t%47,1,3,9,12))*(1-lower)
   switch(place) {
@@ -99,32 +150,38 @@ export function outingPose(state,layout,scene,breath,t) {
       const passage=still?.45:(t%102)/102
       const glass=ship ? hold(passage,0,.03,.84,.9)*(1-lower) : 0
       const scan=ship ? passage*2-1 : Math.sin(t*.18)
-      return {...base,...stance(1),gallery:true,scale:.625,x:-13+Math.round(scan*3),y:LAMP_Y+15,
+      const pose={...base,...stance(1),gallery:true,scale:.625,x:-13+Math.round(scan*3),y:LAMP_Y+15,
         passage:leaving?undefined:passage,glass,look:Math.round((ship?-passage*2:scan)*(1-lower)),
         handX:-11-Math.round(3*glass-4*lower),handY:-14-Math.round(6*glass-4*lower)+breath}
+      return still || (ship && !scene.seekCover) ? pose : withdraw(pose,[[0,LAMP_Y+15]],turn,16)
     }
     case 'klippen': {
       const cliff={...base,x:layout.camp.x+25,y:layout.camp.y,cliff:true}
-      if(action==='stars') return {...cliff,look:Math.round(2-3*lower),tilt:(.38+.1*Math.sin(t*.27))*(1-lower),
-        handX:-8,handY:-8-Math.round(2*lift)}
+      const route=stairRoute.slice(0,3).reverse()
+      if(action==='stars') return withdraw({...cliff,look:Math.round(2-3*lower),tilt:(.38+.1*Math.sin(t*.27))*(1-lower),
+        handX:-8,handY:-8-Math.round(2*lift)},route,turn)
       const play=(still?1:hold(t%harmonicaPeriod,0,1.5,7,9))*(1-lower)
-      return {...cliff,since:scene.since,badWeather:scene.badWeather,play,handX:-12-Math.round(2*play-5*lower),
-        handY:-8-Math.round(7*play)+breath,look:Math.round(Math.sin(t*3)*play)}
+      return withdraw({...cliff,since:scene.since,badWeather:scene.badWeather,play,handX:-12-Math.round(2*play-5*lower),
+        handY:-8-Math.round(7*play)+breath,look:Math.round(Math.sin(t*3)*play)},route,turn)
     }
     case 'waldweg': {
-      if(action==='walk') return {...base,...stroll(layout,t,state.motion),scale:.82}
+      const path=[[28,22],stairRoute[0]]
+      if(action==='walk') {
+        const pose={...base,...stroll(layout,t-(scene.walkPause??0)/1000,state.motion),scale:.82}
+        return still?pose:withdraw(pose,path,turn,1)
+      }
       const cut=(still?.45:t%37<9?ease(t%1.5/.8)-ease((t%1.5-.8)/.7):0)*(1-lower)
-      return {...base,scale:.78,x:layout.clearing.x+14,y:layout.clearing.y+1,look:Math.round(2*lower-2),
-        cut,handX:-9-Math.round(6*cut),handY:-10+Math.round(2*cut)}
+      return withdraw({...base,scale:.78,x:layout.clearing.x+14,y:layout.clearing.y+1,look:Math.round(2*lower-2),
+        cut,handX:-9-Math.round(6*cut),handY:-10+Math.round(2*cut)},[forestBend(layout.clearing),...path],turn)
     }
     case 'garten': {
       const reach=(still?.8:hold(t%34,1,4,12,16))*(1-lower)
-      return {...base,...stance(.45+.55*lower),x:layout.garden.x+Math.round(layout.garden.width*.49),y:23,
-        look:Math.round(2*lower-2),reach,handX:-9-Math.round(reach*7),handY:-9-Math.round(reach*3)}
+      return withdraw({...base,...stance(.45+.55*lower),glassBed:state.plot===2,x:layout.garden.x+Math.round(layout.garden.width*.49),y:23,
+        look:Math.round(2*lower-2),reach,handX:-9-Math.round(reach*7),handY:-9-Math.round(reach*3)},[stairRoute[0]],turn,9)
     }
     case 'haustuer': {
       const reach=(still?1:hold(t%39,1,3,10,13))*(1-lower)
-      return {...base,...stance(1),x:door.x,y:door.y+14,right:true,reach,
+      return {...base,...stance(1),x:door.x,y:door.y+14,right:true,sheltered:true,reach,
         handX:-6-Math.round(14*reach),handY:-10-Math.round(4*reach),look:Math.round(1-2*reach)}
     }
   }
@@ -185,10 +242,12 @@ export function drawOuting(p,pose,frame) {
     }
     for(let i=0;i<8;i++) rect(i%2?brass:light,-14+i*2,i*7%3,2,p.fine?.5:1)
   } else if(action==='blossoms') {
-    const a=-16+plantWind(frame)
-    line('#375339',-15,-4,a,-13)
+    const flower=frame.sky?flowerPose(frame,pose.glassBed):{}
+    const a=-16+(flower.lean??0)*.4,b=-13+(flower.droop??0)
+    line('#375339',-15,-4,a,b)
     line('#90ba53',-15,-6,-19,-9)
-    blossom(p,a,-13,frame.date.season)
+    blossom(p,a,b,frame.date.season,flower.closed)
+    if(flower.beads>.25 || flower.frost>.45) oval('#e2faff',a+1,b-1,.75)
     oval('#eda164',x,y,1.5)
   } else if(action==='shower' && pose.reach>.1) {
     line(ink,x-5,y-1,x,y,2)

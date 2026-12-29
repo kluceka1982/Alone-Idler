@@ -1,4 +1,5 @@
-import { arborRoute, door, signalLayout } from './art/anchors.js'
+import { arborRoute, door, signalLayout, windowScale } from './art/anchors.js'
+import { windowTide } from './art/headlands.js'
 import { buildingPlot, crafting } from './game/construction.js'
 import { phase, woodShelter } from './art/construction.js'
 import { terraceDiscoveries } from './art/terrace.js'
@@ -8,7 +9,7 @@ import { chartLayout, drawChartroom } from './art/chartroom.js'
 import { drawLantern } from './art/lantern.js'
 import { headlandScale, lanternCamera, windows } from './art/lanternCamera.js'
 import { coastalLight, coastalSky, drawPanorama, easternSighting, panoramaSky, panoramaWeather } from './art/panorama.js'
-import { drawCliffs } from './art/cliffs.js'
+import { cliffStars, drawCliffs } from './art/cliffs.js'
 import { plantWind, sideWind } from './art/wind.js'
 import { secondCupVisible, signals } from './game/watch.js'
 import { calendar } from './game/calendar.js'
@@ -30,10 +31,10 @@ import { landscapeBuffer, surface, weatherSurface } from './art/pixels.js'
 import { landscape, disc } from './art/coast.js'
 import { fineBuildings, fineTerrain, island, islandShadows } from './art/island.js'
 import { houseShade, facadeLight } from './art/buildings.js'
-import { houseShadeAlpha, surfaceLight } from './art/lighting.js'
+import { beaconHalo, houseShadeAlpha, surfaceLight, windowSky } from './art/lighting.js'
 import { atmosphere, bayFog, maskSea, pierFog, skyView } from './art/weather.js'
 import { skyWash, weatherBuffer, weatherLayer } from './art/weatherLayer.js'
-import { drawWonder } from './art/wonders.js'
+import { crossesHeadland, drawWonder } from './art/wonders.js'
 import { baskingSeal, driftLeaves, driftwood, floatingLeaves, nightStars, seasonalLight } from './art/seasons.js'
 import { createFireflies, createParticleStep, createRain, createSnow, drawRainSplashes, precipitationLayer } from './art/particles.js'
 import { drawKeeper, drawWoodcutter, keeperPose } from './art/keeper.js'
@@ -101,7 +102,7 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
   const stepTracks = createTracks()
   const traces = createTraces()
   let lastOutside,wetBoots
-  let room, inside, chartroom, bearings, bedroom, upstairs, bay, cliffs, lantern, panorama, towerView
+  let room, inside, chartroom, bearings, windowSpan, bedroom, upstairs, bay, cliffs, lantern, panorama, towerView
   const { camera } = frame
   const { layer, lightLayer, placeBeam, clear, showRoom, windowWeather, inSight } = createLayers(app.stage)
   const game = canvas.parentElement
@@ -362,6 +363,12 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
       // The room only needs a small strip of the animated sea below the sill.
       view.particleStep=Math.max(3,view.particleStep)
       animate(sea,world,null,view)
+      const lights=direction==='west' && signals(state,true)
+      // The pane compresses the water more than the arch. Keep the
+      // bearing and its trail on the rock's axis in both projections.
+      if(lights) signalReflection(sea,world,{x:bearings.x*scale*headlandScale/span},view)
+      const foregroundWonder=crossesHeadland(view.wonder)
+      if(!foregroundWonder) drawWonder(sea,world,view)
       if(weather.cliffs) {
         // The west pane compresses the sea more than the rocks. Cut it
         // out at the final pane resolution to keep both edges identical.
@@ -374,6 +381,7 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
         g.scale(scale*headlandScale,scale)
         g.translate(0,-horizon)
         maskSea(paneSea,world,weather)
+        windowTide(paneSea,world,weather.rocks,view)
         g.restore()
         c.drawImage(paneSea.canvas,0,-top,width,top+40)
         sea.ctx.clearRect(0,0,w,h)
@@ -382,6 +390,13 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
       c.scale(span,scale)
       c.translate(0,-horizon)
       c.drawImage(sea.canvas,0,0,w,h)
+      if(lights) {
+        c.save()
+        c.scale(scale*headlandScale/span,1)
+        drawSignals(front,world,bearings,lights)
+        c.restore()
+      }
+      if(foregroundWonder) drawWonder(front,world,view)
       drawPanorama(front,world,view,state,direction)
       c.restore()
     }
@@ -418,6 +433,7 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
       const charts=chartroom && chartLayout(world)
       const pane=charts?charts.pane:upstairs ? bedroom.pane : inside ? room.layout.pane : null
       bearings=signalLayout(world,pane)
+      windowSpan=pane && pane.width/windowScale(world,pane)
       if(inside) controls.arrange(charts || (upstairs?bedroom.layout:room.layout),world,bearings)
       showRoom(world,pane,upstairs,lantern || bay || cliffs || chartroom,lantern && !panorama)
       if(lantern && !panorama) {
@@ -457,7 +473,7 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
     ray.height = light.diameter
     ray.alpha = light.power * light.exposure * (0.91 + 0.09*light.dz - 0.48*light.facing)
     glow.scale.set((0.7 + 0.45*light.power + 0.85*light.facing)/resolution)
-    glow.alpha = light.power * (0.86 + 0.14*light.dz)
+    glow.alpha = beaconHalo(light)
     tint(resolution===4).alpha = current.tintAlpha
     const throughGlass=lantern && !panorama
     const direction=panorama?state.horizon.direction:null
@@ -465,6 +481,7 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
     // and the coast's full-size beam don't reach these foregrounds.
     const outside=bay || cliffs || chartroom ? {...lighting,openSea:true,light:{...light,power:0}} : lighting
     const picture=weatherPicture(outside,state.diorama?.weather)
+    const interior=windowSpan ? {...picture,sky:windowSky(coast,windowSpan)} : picture
     const seaFrame=panorama?seaView(lighting,direction):coastalSky(outside)
     night(resolution===4,seaFrame.waves?.seed)
     daylight(resolution===4,seaFrame.waves?.seed).alpha = sky.daylight
@@ -473,6 +490,7 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
     if(field.sprite.visible) {
       field.pixels.ctx.clearRect(0,0,world.w,world.horizon)
       nightStars(field.pixels,world,seaFrame)
+      if(cliffs) cliffStars(field.pixels,world,seaFrame)
       field.sprite.texture.source.update()
     }
     sun.position.set(Math.round(world.w*seaFrame.sky.sunX),sky.sunY)
@@ -483,7 +501,7 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
     const weather=throughGlass?null:updateWeather(weatherView,resolution,direction)
     updateGround(coast)
     const {pixels:sea,sprite:waterSprite}=water(!throughGlass && resolution===4)
-    const pose = keeperPose(state,world.layout,time,controls.feeding,current.fire,leisure.scene)
+    const pose = keeperPose(state,world.layout,time,controls.feeding,current.fire,leisure.scene,current)
     const journal=state.journal??{}
     const pieces=state.workshop?.pieces
     const visit=leisure.cat.step(leisure.scene,current)
@@ -503,11 +521,20 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
         animate(sea,world,null,seaFrame)
         if(bay && state.built.breakwater!==undefined) shelteredWater(sea,world,current)
         if(current.seasonal.heat) seasonalLight(sea,world,current)
-        if(!chartroom) drawRainSplashes(sea,world,weatherView)
+        const arch=bay || cliffs || chartroom || panorama && direction==='west'
+        const lights=arch && signals(state,!cliffs && !bay)
+        const showWonder=bay || cliffs || panorama
+        const foregroundWonder=showWonder && crossesHeadland(weatherView.wonder)
+        drawRainSplashes(sea,world,weatherView)
+        if(lights) signalReflection(sea,world,bearings,lighting)
+        if(showWonder && !foregroundWonder) drawWonder(sea,world,weatherView)
         maskSea(sea,world,weather)
+        if(arch) windowTide(sea,world,weather.rocks,weatherView)
         bayFog(sea,world,weatherView)
-        if(!chartroom) precipitationLayer(sea,world,weatherView,0)
-        if(bay || cliffs) precipitationLayer(sea,world,picture,1)
+        precipitationLayer(sea,world,weatherView,0)
+        if(bay || cliffs || chartroom) precipitationLayer(sea,world,picture,1)
+        if(lights) drawSignals(sea,world,bearings,lights)
+        if(foregroundWonder) drawWonder(sea,world,weatherView)
         waterSprite.texture.source.update()
       }
       const {pixels:front,sprite:foreground}=particles(resolution===4)
@@ -532,7 +559,7 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
         return
       }
       if(chartroom) {
-        drawChartroom(front,world,picture,state,controls.wallPage)
+        drawChartroom(front,world,interior,state,controls.wallPage)
         discoveryGlints(front,discoveries,current)
         foreground.texture.source.update()
         return
@@ -540,8 +567,8 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
       // Only the distant tower receives the live beam. Keep the foreground
       // rain and the open sea clear of the main coast's full-size projection.
       const headland={...picture,light}
-      if(cliffs) drawCliffs(front,world,headland,state,leisure.scene,controls.shipSince,audio.bellAge(current.elapsed+betweenTicks))
-      else drawBay(front,world,headland,state,leisure.scene,roomCat)
+      if(cliffs) drawCliffs(front,world,coastalLight(headland,world),state,leisure.scene,controls.shipSince,audio.bellAge(current.elapsed+betweenTicks),betweenTicks)
+      else drawBay(front,world,coastalLight(headland,world),state,leisure.scene,roomCat)
       precipitationLayer(front,world,picture,2)
       discoveryGlints(front,discoveries,current)
       foreground.texture.source.update()
@@ -555,6 +582,7 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
     const lights=signals(state,inside)
     if(lights) signalReflection(sea,world,bearings,lighting)
     maskSea(sea,world,weather)
+    windowTide(sea,world,weather.rocks,picture)
     baskingSeal(sea,world,current)
     // The distant sail, flukes and flock cross the green lights at the arch.
     // Keep the signals visible over the weather on an empty horizon.
@@ -584,16 +612,16 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
     accompany(pose,cat,current)
     const tracks=stepTracks(current,world.layout,pose,cat)
     current.traces=traces(current,pose,cat,pieces)
-    picture.traces=current.traces
-    picture.wetBoots=current.wetBoots
+    interior.traces=current.traces
+    interior.wetBoots=current.wetBoots
     if (upstairs) {
       controls.positionWool(bedroom.layout,roomCat)
-      bedroom.draw(picture,pieces,pose.indoor,roomCat)
+      bedroom.draw(interior,pieces,pose.indoor,roomCat)
     } else if (inside) {
       const order=crafting(state) ?? 'bench'
       const dream=!diorama.active && stoveDream(state,current.date)
       if(dream) discoveries.set(dream.key,{stove:true,glintX:room.layout.stove-12,glintY:room.layout.floor-49})
-      room.draw(picture,roomCat,secondCupVisible(state) ||
+      room.draw(interior,roomCat,secondCupVisible(state) ||
         (journal.twoCups!==undefined && current.date.hours>=5 && current.date.hours<12),journal,state.workshop,pose.indoor,horn,
         order,phase(state,order),discoveries)
     } else {
@@ -615,7 +643,7 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
       terraceDiscoveries(state,world.layout,current,discoveries)
       controls.positionDiscoveries(discoveries,world)
       controls.positionDoor(current,world)
-      const walking=pose.action==='walk' || pose.forest
+      const walking=!keeperOnPath && (pose.action==='walk' || pose.forest)
       // The pole is between the two flights, even when both are occupied.
       if(pose.upperSteps) drawKeeper(front,world,current,pose)
       if(roomCat?.upperSteps) drawCoastCat(front,world,cat,time)
@@ -655,7 +683,7 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
         block.ctx.clearRect(0,0,40,36)
         block.ctx.save()
         block.ctx.translate(12,32)
-        drawWoodcutter(block,pose)
+        drawWoodcutter(block,pose,current)
         block.ctx.restore()
         cutter.texture.source.update()
       } else if(!keeperOnPath && !walking && !pose.stairs && !pose.onPier && pose.action!=='hammock') {

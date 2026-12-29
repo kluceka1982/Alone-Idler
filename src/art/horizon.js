@@ -65,6 +65,8 @@ export function drawWhaleBack(c,x,y,k,frame,at) {
 // The little silhouettes in the book are also the actual objects in the windows.
 const ink='#243247', light='#ffe2a1', sail='#fff3d4'
 function silhouette(c,key,t,frame) {
+  const glow=frame?.sky ? seaState(frame).foam : 1
+  const glint=snowTint('#718aa1',light,glow)
   function stroke(col,w,...points) {
     c.beginPath()
     c.moveTo(points[0],points[1])
@@ -88,8 +90,8 @@ function silhouette(c,key,t,frame) {
       const [dx,dy]=frame?pennant(frame,5,x):[4,0]
       stroke(ink,1.4,x,-4,x,h,x+dx,h+1+dy,x,h+2)
       if(!x && key==='whiteSail') {
-        stroke(sail,0,-2,-25,-14,-8,-2,-8)
-        stroke(light,0,1,-22,14,-7,1,-7)
+        stroke(snowTint('#8396ad',sail,glow),0,-2,-25,-14,-8,-2,-8)
+        stroke(glint,0,1,-22,14,-7,1,-7)
       } else {
         for(let y=h+5;y<-5;y+=5) line(x-4,y,x+4,y)
         stroke(ink,.55,x-5,-4,x,h+5,x+6,-4)
@@ -112,10 +114,18 @@ function silhouette(c,key,t,frame) {
     stroke(sail,1,-21,-4,-20,-11,-17,-13)
   } else if(key==='farCliff') {
     shape(-33,0,-20,-7,-13,-23,10,-27,11,-11,20,-13,26,-3,34,0)
-    for(let x=-11;x<10;x+=5) stroke('#637487',2,x,-21,x-5,-5)
+    for(let x=-11;x<10;x+=5) stroke(snowTint('#374962','#637487',glow),2,x,-21,x-5,-5)
+    if(frame) stroke('#c0cddd90',.85,-19,-8,-13,-23,10,-27)
   } else if(key==='paleSand' || key==='circlingGulls') {
     if(key==='paleSand') {
-      stroke(light,0,-34,1,-11,-5,14,-5,34,1)
+      stroke(glint,0,-34,1,-11,-5,14,-5,34,1)
+      if(frame) {
+        stroke('#8c582c75',0,-32,1,-7,-1,8,-2,31,1)
+        for(let i=0;i<14;i++) {
+          const x=i*7%36-18
+          stroke('#75542f88',.55,x,-1-i%3,x+1+i%2,-1-i%3)
+        }
+      }
       for(let x=-14;x<14;x+=8) stroke(ink,2,x,-5,x+1,-8,x+4,-8)
     } else {
       for(let i=0;i<5;i++) {
@@ -126,10 +136,17 @@ function silhouette(c,key,t,frame) {
     }
   } else if(key==='brokenOar') {
     stroke('#502f2c',4,-21,-1,18,-8)
-    stroke('#467993',0,1,-9,20,-13,23,-6,5,-4)
-    stroke(light,1,2,-9,19,-12)
+    stroke(snowTint('#24364f','#467993',glow),0,1,-9,20,-13,23,-6,5,-4)
+    stroke(glint,1,2,-9,19,-12)
   } else if(key==='secondArch') {
-    for(const [x,y] of [[10,-21],[-9,-29]]) shape(x-24,0,x-17,y+6,x-5,y,x+10,y+3,x+20,0,x+10,0,x+5,y+12,x-5,y+10,x-10,y+14,x-13,0)
+    for(const [x,y] of [[10,-21],[-9,-29]]) {
+      shape(x-24,0,x-17,y+6,x-5,y,x+10,y+3,x+20,0,x+10,0,x+5,y+12,x-5,y+10,x-10,y+14,x-13,0)
+      if(frame) {
+        stroke('#43576c',0,x-24,0,x-17,y+6,x-5,y,x-13,y+9,x-20,0)
+        stroke(snowTint('#697787','#f6b97c',glow),.85,x-17,y+6,x-5,y,x+9,y+3)
+        stroke('#141f38',1,x+5,y+12,x+11,-2)
+      }
+    }
   } else {
     shape(-29,0,-9,-8,7,-9,25,0)
     shape(-5,-6,-3,-25,3,-25,6,-6)
@@ -140,10 +157,66 @@ function silhouette(c,key,t,frame) {
   }
 }
 
+// Only the oar floats. The tide uncovers sand and wet stone at fixed
+// bearings. Keep the original silhouettes for the sketches in the book.
+export function sightWater(key,frame) {
+  const sea=seaState(frame)
+  const {motion,time,date}=frame
+  const pulse=motion?Math.sin(time*1.7):0
+  const wave=(.4+2*sea.surf)*pulse*sea.energy
+  const depth=date.drop*.34
+  const sand=key==='paleSand'
+  const oar=key==='brokenOar'
+  const width=sand?.5+date.drop/12:1
+  const edge=depth+(oar?wave:wave*.28)
+  return {sea,width,edge,drift:oar && motion?sea.drift*5:0,
+    roll:oar?pulse*(.06+.18*sea.surf):0,depth}
+}
+
+function waterMarks(c,key,frame,water) {
+  const {sea,edge,depth}=water
+  const {time:t}=frame
+  const beacon=key==='capeLight'
+  const oar=key==='brokenOar'
+  const span=oar?20:32
+  const foam=snowTint('#516f86','#e5f4ed',sea.foam)
+  c.save()
+  if(!oar && key!=='paleSand' && depth) {
+    c.fillStyle='#182a3bc9'
+    // Keep the opening of the second arch clear down to the sea.
+    if(key==='secondArch') {
+      for(const x of [-32,-13,1,21]) c.fillRect(x,0,8,depth)
+    } else c.fillRect(-24,0,44,depth)
+  }
+  for(let i=0;i<9;i++) {
+    const ripple=Math.sin(2*t+i*3.4)
+    c.fillStyle=beacon?'#ffd882bb':'#152b4385'
+    c.fillRect((beacon?0:Math.sin(i*7)*span*.66)+ripple*(1+sea.surf*3)-3,
+      edge+2+i*(beacon?1.5:.6),4+i%4,.7)
+    c.fillStyle=foam
+    c.fillRect(span*(i/4-1)+sea.drift*ripple+3*Math.sin(i*12),edge+ripple*.7,
+      1.5+sea.surf*2+Math.cos(5*i+t),.55)
+  }
+  c.restore()
+}
+
 export function drawSight(c,key,x,y,k,t,frame) {
   c.save()
   c.translate(x,y)
   c.scale(k,k)
+  if(frame && ['paleSand','brokenOar','farCliff','secondArch','capeLight','unlitTower'].includes(key)) {
+    const water=sightWater(key,frame)
+    c.translate(water.drift,0)
+    c.scale(water.width,1)
+    waterMarks(c,key,frame,water)
+    if(key==='brokenOar') {
+      c.translate(0,water.edge+4)
+      if(water.roll) c.rotate(water.roll)
+    } else if(key==='paleSand') {
+      c.translate(0,water.edge)
+      c.scale(1,water.width)
+    }
+  }
   silhouette(c,key,t,frame)
   c.restore()
 }

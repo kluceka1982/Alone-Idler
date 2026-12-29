@@ -2,7 +2,10 @@ import { landscapeBuffer, random } from './pixels.js'
 import { bluff, pine } from './terrain4.js'
 import { plantWind } from './wind.js'
 import { distantLighthouse } from './buildings.js'
-import { snowTint } from './winter.js'
+import { snowTint, winterDepth } from './winter.js'
+import { moisture } from './moisture.js'
+import { roofMelt, snowRetreat } from './thaw.js'
+import { shadowAt, surfaceLight } from './lighting.js'
 import { post } from './construction.js'
 
 const ink='#191927', gold='#e6a650', oak='#8b492f'
@@ -26,7 +29,29 @@ function tree({ctx},x,y,h,snow,bend,distant=false) {
   ctx.restore()
 }
 
-function stone(p,x,y,r,snow) {
+// Quantise only the paint on the cached hillside, never the weather itself.
+export function ridgeLight(c) {
+  const water=moisture(c),light=surfaceLight(c,water)
+  const melt=Math.max(roofMelt(c),snowRetreat(c))*(1-water.ice)
+  const step=n=>Math.round(n*16)/16
+  const {sky}=c
+  return {
+    film:step(Math.max(water.film,melt)), rime:step(winterDepth(c).rime),
+    dx:x=>step(shadowAt(sky,x-c.x)),
+    dy:step(sky.shadowY), shade:step(sky.shadowAlpha*sky.direct*(1-light.flash)),
+  }
+}
+
+export function ridgeShadow(p,x,y,r,height,light) {
+  if(!light?.shade) return
+  const dx=height*light.dx(x),dy=height*light.dy
+  p.ctx.save()
+  p.ctx.globalAlpha=light.shade*.68
+  p.poly('#18223b',x-r,y,x+r,y,x+dx+r*.64,y+dy,x+dx-r*.64,y+dy)
+  p.ctx.restore()
+}
+
+function stone(p,x,y,r,snow,light) {
   const {poly,rect,line,oval}=p
   const rand=random(167+x*513+y*317+r)
   const h=r*rand(44,110)/100,top=y-h
@@ -36,6 +61,7 @@ function stone(p,x,y,r,snow) {
   const lip=top+h*rand(35,58)/100,knee=y-h*rand(12,22)/100
   const split=x+r*rand(-35,36)/100,foot=split+r*rand(-33,17)/100
   const rim=lip-h*.08
+  ridgeShadow(p,x,y,r,h,light)
   oval('#23302b48',x+r*.23,y,r*1.22,h*.22)
   oval('#161c27a6',x,y,r,h*.13)
   poly('#172233',x-r,y-h*.09,left,lip,a,rise,b,fall,right,rim,x+r,y-1,x+r*.57,y+.5,x-r*.6,y)
@@ -71,6 +97,17 @@ function stone(p,x,y,r,snow) {
     rect(moss,u,v,1,(bare?0:depth)+snow)
     rect(sun,u,v,.75,.5)
   }
+  if(light?.film || light?.rime) {
+    p.ctx.save()
+    p.ctx.globalAlpha=light.film
+    poly('#17284580',left,lip,split,rim,right,rim,x+r-1,y-1,x-r+1,y-1)
+    line('#bae5eb',left,lip,split,rim,.75)
+    line('#97bbcf',split,rim,foot,knee,.5)
+    p.ctx.globalAlpha=light.rime
+    line('#d9f3ff',a,rise-1,b,fall-1,1.5)
+    line('#a2cde4',left,lip,a,rise)
+    p.ctx.restore()
+  }
   // Grass breaks up the contact shadow at the foot of the boulder.
   const grass=snowTint('#657135','#b0c5d0',snow)
   for(let j=0;j<3;j++) {
@@ -84,13 +121,21 @@ function stone(p,x,y,r,snow) {
   }
 }
 
-function headland(p,snow,lit,bend) {
+function headland(p,snow,lit,bend,season) {
   const {ctx,rect,line}=p,rand=random(322)
   ctx.save()
   ctx.translate(88,84)
   const ridge=x=>10+Math.max(0,-x-22,x-58)*.84
   bluff(p.fine??p,-62,104,ridge,70,234)
-  if(snow) for(let x=-62;x<104;x++) rect(snowTint('#798847','#ebf3ee',snow),x,ridge(x)-2,1,2)
+  const [base,dark,leaf,light]=grasses[season].map((c,i)=>snowTint(c,winter[i],snow))
+  const turf=random(993)
+  for(let x=-62;x<104;x++) {
+    const y=ridge(x)
+    rect(dark,x,y,1,turf(2,5))
+    rect(base,x,y-2,1,3)
+    if(x%3===0) line(leaf,x,y,x+bend*.5,y-turf(2,5))
+    if(x%5===0) rect(light,x,y-2,2,1)
+  }
   for(let i=-76;i<94;i+=8) {
     if(i<-22 || i>59) tree(p,i,Math.round(20+Math.max(0,-i-28,i-62)*.63),rand(16,44),snow,bend,true)
   }
@@ -151,30 +196,47 @@ function meadow(p,w,h,ground,season,snow) {
       line(j%3?light:base,tip,v,(tip+u)/2,(b+v)/2,.35)
     }
   }
+}
+
+function tallGrass(p,w,h,ground,season,snow,bend) {
+  const {rect,oval,line}=p,rand=random(739)
+  const [,dark,leaf,light]=grasses[season].map((c,i)=>snowTint(c,winter[i],snow))
+  const area=w*(h-ground(w))
+  const sway=bend*(season===3?.24:.46)*(1-snow)
+  for(let i=0;i<area/170;i++) {
+    const x=rand(0,w),y=rand(Math.ceil(ground(x)+2),h)
+    for(let j=-1;j<=1;j++) {
+      const height=rand(3,6)*(1-.8*snow)
+      const tip=x+j*2+sway*height/4
+      line(j?leaf:dark,x+j,y,tip,y-height,.5)
+      line(light,tip,y-height,tip+.5,y-height+1,.5)
+    }
+  }
   if(season>1) return
   // Sea thrift and small white flowers grow in pockets among the grass.
   for(let i=0;i<area/920;i++) {
-    const a=rand(0,w),b=rand(Math.ceil(crest(a)+5),h)
+    const a=rand(0,w),b=rand(Math.ceil(ground(a)+2),h)
     const pink=rand(0,2)
     const count=rand(4,9)
     for(let j=0;j<count;j++) {
       const u=a+rand(-7,7),v=b+rand(-3,3),t=v-rand(2,6)
-      if(v<crest(u)+1) continue
-      line(dark,u-1,v,u,t,.5)
-      oval(pink?'#a55055':'#bc8236',u,t,1,.75)
-      rect(pink?'#f68e8b':'#ffe6ac',u-.75,t-.75,1.5,1)
-      rect(pink?'#ffd4b1':'#fffcef',u-.75,t-1,1,.5)
+      if(v<ground(u)-2) continue
+      const tip=u+sway*(v-t)/4
+      line(dark,u-1,v,tip,t,.5)
+      oval(pink?'#a55055':'#bc8236',tip,t,1,.75)
+      rect(pink?'#f68e8b':'#ffe6ac',tip-.75,t-.75,1.5,1)
+      rect(pink?'#ffd4b1':'#fffcef',tip-.75,t-1,1,.5)
     }
   }
 }
 
-function footpath(p,w,h,x,y,bx,by,snow) {
+function footpath(p,w,h,x,y,bx,by,snow,{film,rime}) {
   const {rect,line}=p,rand=random(932)
   const start=Math.round(w*.4)-19
   const shoulder=snowTint('#846544','#a3b6c5',snow)
-  const earth=snowTint('#926d52','#918e8b',snow)
-  const track=snowTint('#b28b62','#c1c4bd',snow)
-  const grit=snowTint('#e7c090','#edf3f0',snow)
+  const earth=snowTint(snowTint('#926d52','#594747',film),'#918e8b',snow)
+  const track=snowTint(snowTint('#b28b62','#746366',film),'#c1c4bd',snow)
+  const grit=snowTint('#e7c090','#edf3f0',Math.max(snow,rime))
   for(let a=bx;a<x+5;a++) {
     const t=(a-bx)/(x+5-bx)
     const b=by+6+(y-by)*t+2*Math.sin(t*5)
@@ -198,13 +260,20 @@ function footpath(p,w,h,x,y,bx,by,snow) {
     line('#9b7762',a-15,b,a+14,b+1,3)
     line('#dec394',a-14,b,a+3,b)
     for(let i=0;i<12;i++) rect('#503c345e',a+rand(-14,12),b+rand(1,7)/4,rand(1,4),.5)
+    p.ctx.save()
+    p.ctx.globalAlpha=rime
+    line('#e1f4fe',a-14,b,a+12,b+1)
+    p.ctx.globalAlpha=film
+    p.oval('#30405699',a-2,b-3,10,1.75)
+    rect('#b1d1dc',a-7,b-3,7,.75)
+    rect('#95b4ce',a+2,b-4,4,.5)
+    p.ctx.restore()
   }
 }
 
-function hillside(q,w,h,x,y,bx,by,ground,season,snow) {
+function hillside(q,w,h,x,y,bx,by,ground,snow,light) {
   const p=q.fine??q,rand=random(832)
-  meadow(p,w,h,ground,season,snow)
-  footpath(p,w,h,x,y,bx,by,snow)
+  footpath(p,w,h,x,y,bx,by,snow,light)
   const rocks=[]
   for(let i=0;i<12;i++) {
     const a=i%2?rand(0,bx-34):rand(x+36,w)
@@ -214,39 +283,59 @@ function hillside(q,w,h,x,y,bx,by,ground,season,snow) {
     const a=rand(0,w)
     if(Math.abs(a-(w*.4-19))>41) rocks.push([a,h-rand(-4,15),rand(8,21)])
   }
-  for(const [a,b,r] of rocks.sort((a,b)=>a[1]-b[1])) stone(p,a,b,r,snow)
+  for(const [a,b,r] of rocks.sort((a,b)=>a[1]-b[1])) stone(p,a,b,r,snow,light)
   for(let a=bx+27;a<x-61;a+=20) {
     const b=ground(a), end=ground(a+20)
+    ridgeShadow(p,a,b,1.5,13,light)
+    p.ctx.save()
+    p.ctx.globalAlpha=light.shade*.7
+    const dx=10*light.dx(a)
+    q.line('#17223a',a+dx,b+light.dy*10,a+20+dx,end+light.dy*10,2)
+    p.ctx.restore()
     post(q,a,b+1,13)
     q.line(gold,a,b-10,a+20,end-10)
     q.line(oak,a,b-9,a+20,end-9,2)
+    p.ctx.save()
+    p.ctx.globalAlpha=light.rime
+    q.line('#e1f4ff',a,b-11,a+20,end-11)
+    p.ctx.restore()
     if(a+20>=x-61) post(q,a+20,end+1,13)
   }
   // Keep the lookout rock beside the junction, level with the keeper.
-  stone(p,bx+42,by+7,11,snow)
+  stone(p,bx+42,by+7,11,snow,light)
 }
 
-// The grass and path need no repaint when the crowns move or the lamp turns on.
-let terrain,cape,slope,stamp,capeStamp,slopeStamp
-export function prepareRidge(p,{w,h},c,x,y,bx,by,lit,snow) {
+// Keep the dense turf and the path cached independently of the gusts.
+let terrain,cape,slope,turf,stamp,capeStamp,slopeStamp,turfStamp
+export function prepareRidge(p,{w,h},c,x,y,bx,by,lit,snow,light) {
   const bend=Math.round(3*plantWind(c)), season=c.date.season
-  const shoreKey=[!!p.fine,snow,lit,bend].join()
+  const shoreKey=[!!p.fine,snow,lit,bend,season].join()
   if(shoreKey!==capeStamp) {
     cape=landscapeBuffer(cape,224,168,p.fine)
-    headland(cape,snow,lit,bend)
+    headland(cape,snow,lit,bend,season)
     capeStamp=shoreKey
   }
-  const landKey=[w,h,!!p.fine,season,snow].join()
+  const grassKey=[w,h,!!p.fine,season,snow].join()
+  const landKey=[grassKey,light.film,light.rime,light.shade,light.dy,
+    ...[0,bx,x,w].map(light.dx)].join()
   const key=landKey+','+bend
   if(key!==stamp) {
     const ground=a=>by-3-(by-y)*Math.max(0,Math.min(1,(a-bx-25)/(x-bx-55)))+
       Math.min(12,Math.max(0,bx-a-23)*.16)
     const top=y-20
+    if(grassKey!==turfStamp) {
+      turf=landscapeBuffer(turf,w,h-top,p.fine)
+      turf.ctx.save()
+      turf.ctx.translate(0,-top)
+      meadow(turf.fine??turf,w,h,ground,season,snow)
+      turf.ctx.restore()
+      turfStamp=grassKey
+    }
     if(landKey!==slopeStamp) {
       slope=landscapeBuffer(slope,w,h-top,p.fine)
       slope.ctx.save()
       slope.ctx.translate(0,-top)
-      hillside(slope,w,h,x,y,bx,by,ground,season,snow)
+      hillside(slope,w,h,x,y,bx,by,ground,snow,light)
       slope.ctx.restore()
       slopeStamp=landKey
     }
@@ -256,6 +345,8 @@ export function prepareRidge(p,{w,h},c,x,y,bx,by,lit,snow) {
       const a=rand(0,w)
       if(a<bx-19 || a>x+36) tree(terrain,a,Math.round(ground(a))+12,rand(21,a>x?84:52),snow,bend)
     }
+    terrain.ctx.drawImage(turf.canvas,0,top,w,h-top)
+    tallGrass(terrain.fine??terrain,w,h,ground,season,snow,bend)
     terrain.ctx.drawImage(slope.canvas,0,top,w,h-top)
     for(const d of [-1,1]) for(let i=0;i<4;i++) {
       const a=d<0?i*11:w-i*9

@@ -318,18 +318,22 @@ function seal4({poly,line,oval,rect},lift,blink) {
   }
 }
 
-export function mothAt({hour,seasonal,motion,elapsed}) {
+export function mothAt(frame) {
+  const {hour,seasonal,motion,elapsed,rain,storm,thunderstorm,fog}=frame
   if(hour<18 || hour>=22 || seasonal.crickets<.12) return
   const t=motion?elapsed/1000%97:6
   if(t>17) return
-  const flight=Math.max(0,1-t/4,(t-13)/4)
-  return {flight,wing:flight?Math.sin(t*23):.6,look:1-flight}
+  const fade=Math.max(0,1-t/4,(t-13)/4)
+  const shelter=Math.min(1,Math.max(3*rain,4*storm,4*thunderstorm,fog*.8,insectWind(frame).gust))
+  const flight=fade*(1-shelter)
+  const wing=(flight?Math.sin(t*23):.6)*(1-shelter)-shelter
+  return {flight,wing,look:1-fade,shelter}
 }
 
-export function drawMoth(p,{flight,wing}) {
+export function drawMoth(p,{look,wing,shelter}) {
   const spread=4+2*wing
-  p.ctx.globalAlpha=1-flight
-  p.glow(0,0,10,'#ffc16966')
+  p.ctx.globalAlpha=look
+  p.glow(0,0,10-5*shelter,'#ffc16966')
   for(const s of [-1,1]) {
     p.poly('#692e27',0,-2,s*spread,-5,s*spread,1,s*2,4,0,3)
     p.poly('#ffdd97',0,-2,s*spread,-4,s*(spread-1),1,s*2,3)

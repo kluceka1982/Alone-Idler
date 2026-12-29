@@ -1,6 +1,6 @@
 import { LAMP_X, towerDepth } from './anchors.js'
 
-const depthScale=270
+export const depthScale=270
 
 export function createCamera() {
   let x = 0, y = 0, targetX = 0, targetY = 0

@@ -116,9 +116,10 @@ export function keeper4(p,pose) {
     line('#998273',-10,-9,-3,-10,.75)
     for(const x of [-4,-10]) {
       const foot=x+(x===-4?-pose.swing:pose.swing)
-      line(ink,x,-7,foot,-1,4)
-      line('#43475a',x+1,-7,foot+1,-1,1.5)
-      boot(p,foot,4)
+      const y=4-(pose.tuck??0)
+      line(ink,x,-7,foot,y-5,4)
+      line('#43475a',x+1,-7,foot+1,y-5,1.5)
+      boot(p,foot,y)
     }
   } else {
     boot(p,-4,0)

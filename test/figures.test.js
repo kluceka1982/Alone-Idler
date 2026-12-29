@@ -13,7 +13,7 @@ function brush() {
   const finite=(...args)=>assert.ok(args.every(Number.isFinite))
   const paint=(color,...args)=>finite(...args)
   const ctx={
-    globalAlpha:1,translate:finite,scale:finite,
+    globalAlpha:1,translate:finite,scale:finite,rotate:finite,
     save(){ stack.push(this.globalAlpha) },
     restore(){ this.globalAlpha=stack.pop() },
   }
@@ -35,7 +35,7 @@ test('4× work strokes and overlapping throws leave the foreground ready for wea
       const state={task:task==='feed'?null:task,progress:1000*t,motion:true,elapsed:90000,light:84,levels:{lens:2}}
       const frame=scene.step(1000/24,world,state)
       const pose=Object.freeze(keeperPose(state,world.layout,t,task==='feed' && feedingAt(t,50)))
-      if(task==='wood') drawWoodcutter(p,pose)
+      if(task==='wood') drawWoodcutter(p,pose,frame)
       else drawKeeper(p,frame,frame,pose)
       p.check()
     }

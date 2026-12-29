@@ -11,7 +11,7 @@ import { coastalLight, coastalSky } from './panorama.js'
 import { baskingSeal, nightStars } from './seasons.js'
 import { fineBuildings, fineTerrain, island, islandShadows } from './island.js'
 import { facadeLight, houseShade } from './buildings.js'
-import { houseShadeAlpha, surfaceLight } from './lighting.js'
+import { beaconHalo, houseShadeAlpha, surfaceLight } from './lighting.js'
 import { drawKeeper, drawWoodcutter, keeperPose } from './keeper.js'
 import { animate, beam, createWaves, landingLight, pierPiles } from './motion.js'
 import { createRain, createSnow, drawRainSplashes, precipitationLayer } from './particles.js'
@@ -106,14 +106,14 @@ function drawBeam(p, ray, { light, lampX, lampY }) {
   ctx.save()
   ctx.translate(lampX+light.startX,lampY+light.startY)
   ctx.rotate(light.rotation)
-  ctx.globalAlpha = power*(.94-.48*light.facing)
+  ctx.globalAlpha = power*(.91+.09*light.dz-.48*light.facing)
   ctx.drawImage(ray,0,-light.diameter/2,light.length,light.diameter)
   ctx.restore()
 }
 
-function drawGlow(p, { light, lampX, lampY, sky }) {
+function drawGlow(p, { light, lampX, lampY }) {
   const { ctx } = p
-  ctx.globalAlpha = Math.min(1,light.power*(1.12-.52*sky.daylight+.28*light.facing))
+  ctx.globalAlpha = beaconHalo(light)
   p.glow(lampX,lampY,54+24*light.facing,'#ffae4177')
   p.glow(lampX,lampY,23,'#ffe693e6')
   p.glow(lampX,lampY,10,'#fffcd6')
@@ -218,11 +218,11 @@ export function startCoast(canvas, resolution, state, scene) {
     pierFog(sea,world,frame)
     if (state.campfire) drawCamp(sea,world,frame)
     if (watch.task) watch.progress = (watch.progress+delta) % (tasks[watch.task].seconds*1000)
-    const pose = keeperPose(watch,layout,time,null,frame.fire)
+    const pose = keeperPose(watch,layout,time,null,frame.fire,null,frame)
     if (pose.task==='wood') {
       sea.ctx.save()
       sea.ctx.translate(x+pose.x,y+pose.y)
-      drawWoodcutter(sea,pose)
+      drawWoodcutter(sea,pose,frame)
       sea.ctx.restore()
     } else drawKeeper(sea,world,frame,pose)
     revealEdge(sea,world,front.rail,cover)

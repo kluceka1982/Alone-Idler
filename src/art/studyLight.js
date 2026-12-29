@@ -1,4 +1,4 @@
-import { pool, windowSlant } from './lighting.js'
+import { pool, windowReach, windowSlant } from './lighting.js'
 import { clearsDesk } from './detail4.js'
 import { landscapeBuffer } from './pixels.js'
 
@@ -101,7 +101,7 @@ export function bedroomWindowLight(p,{bed:x,floor:y,pane},frame,{sun,moon,flash}
   // The gaps between panes remain dark as the projection crosses the boards.
   const slant=windowSlant(frame.sky,{sun,moon})
   const span=pane.width/pane.cols
-  const reach=90-35*frame.sky.elevation
+  const reach=90*windowReach(frame.sky)
   const wash=p.gradient(y+21,y+reach,[[0,'#eefaff00'],[.22,moon>sun || flash?'#a1ceff52':'#ffe6ac50'],[1,'#e1efff00']])
   ctx.globalAlpha=Math.min(1,sun+.72*moon+flash)
   if(ctx.globalAlpha) for(let i=0;i<pane.cols;i++) {
@@ -149,12 +149,15 @@ function sunlight(p,l,frame,{sun,glint},table) {
   const {sky,time}=frame
   const span=pane.width/pane.cols
   const slant=sky.shadowX*56
+  const reach=windowReach(sky)
+  const end=floor+(l.h-floor)*reach
   const x=pane.x+pane.width*sky.sunX
   const edge=x+slant*0.23
   const width=Math.round(Math.min(37,span*0.76))
   ctx.globalAlpha=sun
-  poly('#ffe9ad24',x-width,pane.bottom,x+width,pane.bottom,
-    x+width+slant,l.h,x-width+slant,l.h)
+  const shaft=p.gradient(pane.bottom,end,[[0,'#ffe9ad30'],[1,'#ffe9ad00']])
+  poly(shaft,x-width,pane.bottom,x+width,pane.bottom,
+    x+width+slant,end,x-width+slant,end)
   p.glow(edge,desk-4,84,'#fff0be52')
   // A thin mullion shadow splits the reflection on the tabletop.
   table.ctx.globalAlpha=glint
@@ -168,9 +171,10 @@ function sunlight(p,l,frame,{sun,glint},table) {
     rect('#fff9da',edge+(i%5-2)*5+3*Math.sin(time+i),desk-3-t*23)
   }
   ctx.globalAlpha=sun
+  const boards=p.gradient(floor,end,[[0,'#ffedb943'],[1,'#ffedb906']])
   for(let i=0;i<pane.cols;i++) {
     const a=pane.x+i*span+slant, b=a+span-4
-    poly('#ffedb937',a,floor+1,b,floor+1,b+slant/3,l.h,a+slant/3,l.h)
+    poly(boards,a,floor+1,b,floor+1,b+slant*reach/3,end,a+slant*reach/3,end)
   }
 }
 

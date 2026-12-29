@@ -60,15 +60,16 @@ function roof(p,snow) {
   bolt(p,0,-69)
 }
 
-function windowFrame(p) {
+function windowFrame(p,warmth) {
   const {rect,oval,line}=p
+  const glass=(day,night)=>snowTint(day,night,warmth)
   rect('#1a132494',-11,-52,23,13)
-  for(const [w,c] of [[10,ink],[9,'#deb172'],[8,'#693826'],[7,'#ffb04f']]) {
+  for(const [w,c] of [[10,ink],[9,'#deb172'],[8,'#693826'],[7,glass('#41556c','#ffb04f')]]) {
     oval(c,0,-52,w,w*.75)
     rect(c,-w,-52,2*w,10)
   }
-  rect('#ffe194',-6,-52,12,9)
-  rect('#fff4be',-5,-51,10,5)
+  rect(glass('#66869a','#ffe194'),-6,-52,12,9)
+  rect(glass('#b2d8de','#fff4be'),-5,-51,10,5)
   for(const x of [-3,2]) {
     rect('#713625',x,-55.5,1,13)
     rect('#f89849',x+1,-55,.5,12)
@@ -81,7 +82,7 @@ function windowFrame(p) {
   rect(flax,-10,-43,20,.75)
 }
 
-function interior(p,print) {
+function interior(p,print,warmth) {
   const {rect,line,poly,oval}=p
   rect(ink,-23,-36,46,37)
   rect('#42262b',-16,-30,32,22)
@@ -123,7 +124,10 @@ function interior(p,print) {
   rect('#f09836',-3,-30,3,4)
   rect(flax,-2.5,-29.5,2,3)
   oval('#ffedac',-1.5,-28,.5,1)
+  p.ctx.save()
+  p.ctx.globalAlpha=.22+.78*warmth
   p.glow(-1.5,-28,12,'#ff912a88')
+  p.ctx.restore()
   // The keeper sits on the low crate beside the slip.
   rect(ink,5,-4,14,6)
   rect('#84412a',6,-3,12,4)
@@ -193,7 +197,7 @@ function tackle(p) {
   for(let i=0;i<3;i++) rect(flax,30,-25+i,4,.5)
 }
 
-const facade=layer(-53,-76,94,(p,n,snow,print)=>{
+const facade=layer(-53,-76,94,(p,n,snow,print,warmth)=>{
   const {rect,line,poly}=p,r=random(568)
   for(const x of [-39,-21,18,37]) plank(p,r,x,-39,3,42,'#75412d',true)
   rect(ink,-40,0,81,3)
@@ -223,14 +227,14 @@ const facade=layer(-53,-76,94,(p,n,snow,print)=>{
       const top=-65+Math.round(.68*Math.abs(i+2))
       plank(p,r,i,top,3.75,-top,['#964829','#a8532d','#813827','#b35d33'][r(0,3)],true)
     }
-    interior(p,print && n===5)
+    interior(p,print && n===5,warmth)
     for(const x of [-24,21]) plank(p,r,x,-36,3,36,'#a95930',true)
   }
   if(n===5) {
     door(p,r,-41)
     door(p,r,24)
     tackle(p)
-    windowFrame(p)
+    windowFrame(p,warmth)
   }
   rect(ink,-43,-41,86,5)
   plank(p,r,-42,-40,84,3.5,'#8e462c')
@@ -238,9 +242,60 @@ const facade=layer(-53,-76,94,(p,n,snow,print)=>{
   if(n>=4) roof(p,snow)
 })
 
-export function boathouse(p,x,y,n,snow,print) {
+// Keep moving drops and glints off the cached boards and out of the doorway.
+function weathering(p,n,{stone,light,melt,time,motion}) {
+  const {ctx,poly,rect,line}=p.fine??p
+  const {film,rime}=stone
+  if(film) {
+    ctx.globalAlpha=film
+    poly('#152c487d',4,-69,23,-69,60,-39,45,-39)
+    for(let i=0;i<7;i++) {
+      const x=12+i*5,y=-66+i*4
+      rect('#bed6eb9c',x,y,4+i%3,.75)
+      rect('#9dbeda8c',x+6,y,3,.5)
+    }
+    for(const d of [-1,1]) {
+      rect('#20203554',d<0?-41:24,-34,17,34)
+      for(let i=0;i<4;i++) rect('#aed0db66',d*(25+i*4),-6-(i*7%5),.5,2+i%3)
+      line('#b7d6de',0,-70,d*47,-37,.75)
+    }
+    rect('#b9dae5',46,-37,13,.75)
+  }
+  if(rime) {
+    ctx.globalAlpha=rime
+    for(const d of [-1,1]) {
+      line('#d8effa',0,-71,d*47,-37.5,1.25)
+      rect('#d9f4fc',d<0?-41:24,-36,17,1)
+    }
+    line('#b2d8ed',45,-37,61,-38,1.5)
+    rect('#eafaff',1,-72,22,1)
+  }
+  if(melt) {
+    ctx.globalAlpha=Math.min(1,3*melt)
+    for(const a of [-47,47,58]) {
+      const u=motion?(time*1.35+Math.abs(a)*.37)%1:0
+      rect('#c4ecfa',a,-35,1,1.5)
+      rect('#dcfaff',a,-34+25*u*u,.75,1+u)
+    }
+  }
+  if(n===5) {
+    ctx.globalAlpha=light.sun*.47+light.moon*.28
+    for(const a of [-5,0,5]) line('#f1fbff',a-1,-50,a+1,-52,.75)
+    ctx.globalAlpha=light.twilight*.36
+    p.glow(-1.5,-21,16,'#ffb655b0')
+  }
+}
+
+export function boathouse(p,x,y,n,snow,print,weather) {
   if(n===1) surveySite(p,x,y,27)
-  if(n>=2) facade(p,x,y,118,n,snow,print)
+  if(n<2) return
+  const warmth=Math.round(16*weather.light.twilight)/16
+  facade(p,x,y,118,n,snow,print,warmth)
+  if(n<4) return
+  p.ctx.save()
+  p.ctx.translate(x,y)
+  weathering(p,n,weather)
+  p.ctx.restore()
 }
 
 function pile(p,x,top,bottom) {

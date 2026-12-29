@@ -1,7 +1,7 @@
 import { clearBehind, random, surface, weatherSurface } from './pixels.js'
 import { weatherBuffer, weatherLayer } from './weatherLayer.js'
 import { masonry, plank, windowFrame } from './study.js'
-import { bedsideLamp, curtain, nightstand } from './furnishings.js'
+import { bedsideLamp, createCurtains, nightstand } from './furnishings.js'
 import { createWindowGlass } from './interior.js'
 import { bedroomWall, candle } from './bedroomWall.js'
 import { armchair, hearth, firelight, yarnBall } from './hearth.js'
@@ -159,7 +159,7 @@ function seaChest(p,x,y) {
   }
 }
 
-function paint(p,l,shown,sleeping) {
+function paint(p,l,shown,sleeping,glow) {
   const {bed:x,floor:y,pane,w,h,scale,chair}=l
   const {rect,oval}=p
   const rand=random(711)
@@ -192,10 +192,10 @@ function paint(p,l,shown,sleeping) {
     for(const dir of [1,-1]) {
       const a=dir===1 ? left-4 : left+width+4
       oval(honey,a-7*dir,pane.y-6,3)
-      curtain(p,a,pane.y-4,dir,pane.height+5)
     }
   }
-  bedroomWall(p,l,shown.picture,sleeping)
+  const lit={...p,glow}
+  bedroomWall(lit,l,shown.picture,sleeping)
   const ledge=left+width-30
   for(const [i,c] of ['#9d573a','#346483','#944234'].entries()) {
     const a=ledge-10+i%2*4, b=bottom-5-i*5
@@ -208,14 +208,14 @@ function paint(p,l,shown,sleeping) {
       rect('#f1b457',a+22,b,.5,4)
     }
   }
-  candle(p,ledge,bottom-15,12,sleeping)
-  if(width>135) candle(p,ledge-20,bottom,14,sleeping)
+  candle(lit,ledge,bottom-15,12,sleeping)
+  if(width>135) candle(lit,ledge-20,bottom,14,sleeping)
   if(shown.runner) runner(p,Math.round((chair+foot)/2)-7,y+7,Math.round((foot-chair)/2)-8)
 }
 
 function furniture(p,l,shown,sleeping) {
   const {bed:x,floor:y}=l
-  const {rect,oval,ctx,glow}=p
+  const {oval,ctx}=p
   ctx.save()
   ctx.translate(x*(p.density??1),y*(p.density??1))
   if(p.density===4) {
@@ -232,12 +232,6 @@ function furniture(p,l,shown,sleeping) {
   if(shown.lamp) {
     const base=shown.nightstand ? -30 : 0
     bedsideLamp(p,-24,base)
-    if(p.density!==4) {
-      ctx.globalCompositeOperation='screen'
-      glow(-24,base-19,sleeping?32:49,'#ff8b219c')
-      glow(-24,base-19,19,'#ffdf84bc')
-      ctx.globalCompositeOperation='source-over'
-    }
   }
   ctx.restore()
   hearth(p,l)
@@ -324,7 +318,10 @@ export function createBedroom({w,h},layer,lightLayer) {
   // Only the little fire and its reflection move on this layer at 4×.
   const left=local.stove-48,top=local.floor-72
   const lighting=weatherLayer(place,front,()=>weatherSurface(96,92))
+  const candles=weatherBuffer(layer,'bedroom',w,floor)
   const shade=weatherBuffer(layer,'bedroom',w,h)
+  const drapes=[1,-1].map(()=>roomActor(layer,'bedroom',42,pane.height+10,0,0,shade(false).sprite))
+  const curtains=[]
   const reflections=lightLayer('bedroom',0,local.floor-130,local.bed+124,224,sx,sy)
   const moth=roomActor(layer,'bedroom',24,24,12,12)
   const keeper=roomActor(layer,'bedroom',120,146,65,123)
@@ -334,18 +331,21 @@ export function createBedroom({w,h},layer,lightLayer) {
   const thread=roomActor(layer,'bedroom',38,15,0,1)
   const wool=roomActor(layer,'bedroom',52,38,12,12)
   const pet=roomActor(layer,'bedroom',60,60,30,44)
-  const hems=[]
+  const chairMasks=[]
   let lastTime,lastFine,lastTravel,lastLift,lastElapsed
   return {
     pane,layout,
     showDetail:art.showDetail,
     draw(frame,pieces,scene,cat) {
-      const {time,sky,sleeping}=frame
+      const {time,sleeping}=frame
       const present=scene?.room==='bedroom' && !sleeping
       const visitor=mothAt(frame)
       if(visitor) {
-        const x=pane.x+pane.width*1.5/pane.cols
-        moth(true,art.fine,x+visitor.flight*20*Math.sin(time*3),pane.y+pane.height*.3-18*visitor.flight,1,p=>drawMoth(p,visitor))
+        // Fold the wings against the sheltered side of the nearest glazing bar.
+        const span=pane.width/pane.cols
+        const x=pane.x+span*1.5-visitor.shelter*(span*.5-5)
+        const y=pane.y+pane.height*.3-visitor.flight*Math.min(18,pane.height*.18)
+        moth(true,art.fine,x+visitor.flight*20*Math.sin(time*3),y,1,p=>drawMoth(p,visitor))
       } else moth(false)
       drawGlass(frame,art.fine)
       const {pixels:light,sprite:evening}=shade(art.fine)
@@ -354,30 +354,27 @@ export function createBedroom({w,h},layer,lightLayer) {
         if(art.fine) {
           warmth.position.set(left*sx,top*sy)
           warmth.scale.set(sx/4,sy/4)
-          roomShadows(light,layout,{shade:1})
-          light.ctx.save()
-          light.ctx.globalCompositeOperation='destination-out'
-          light.glow(stove,floor-35*scale,68*scale,'#ffffffed')
-          light.ctx.restore()
-        }
-        else {
-          warmth.scale.set(sx,sy)
-          light.ctx.clearRect(0,0,w,h)
-          light.rect('#100d291c',0,0,w,h)
-          for(const a of [0,w]) light.glow(a,h*0.6,Math.round(w*0.18),'#080d2266')
-          light.glow(stove+10*scale,floor-35*scale,82*scale,'#ff752522')
-          light.ctx.clearRect(pane.x,pane.y,pane.width,pane.height)
-        }
+        } else warmth.scale.set(sx,sy)
+        roomShadows(light,layout,{shade:1})
+        light.ctx.save()
+        light.ctx.globalCompositeOperation='destination-out'
+        light.glow(stove,floor-35*scale,68*scale,'#ffffffed')
+        light.ctx.restore()
         evening.texture.source.update()
       }
       const levels=surfaceLight(frame)
-      const shadeLevel=art.fine ? .05+.32*levels.twilight : 1-sky.daylight*(.42+.43*sky.direct)
+      const shadeLevel=.05+.32*levels.twilight
       evening.alpha=Math.max(0,shadeLevel-.12*levels.moon)*(1-.65*levels.flash)
+      const bulbs=candles(art.fine)
+      bulbs.sprite.alpha=(.32+.68*levels.twilight)*(1-.72*levels.flash)
       reflections(art.fine,p=>bedroomLight(p,local,frame,levels,pieces??{}))
       const key=[sleeping,...bedroomPieces.map(k=>!!pieces?.[k]?.shown)].join()
       art.paint(key,room=>{
         const shown=Object.fromEntries(bedroomPieces.map(k=>[k,pieces?.[k]?.shown]))
-        paint(room,layout,shown,sleeping)
+        // Cache the candle and garland halos separately from the wall.
+        bulbs.pixels.ctx.clearRect(0,0,w,floor)
+        paint(room,layout,shown,sleeping,bulbs.pixels.glow)
+        bulbs.sprite.texture.source.update()
         if(art.fine) {
           room.ctx.save()
           room.ctx.scale(sx,sy)
@@ -391,6 +388,26 @@ export function createBedroom({w,h},layer,lightLayer) {
         }
         lastTime=undefined
       })
+      const n=art.fine?4:1
+      const draped=pieces?.drapes?.shown
+      if(draped) {
+        curtains[n]??=createCurtains(pane,n,true)
+        chairMasks[n]??=roomMask(n,pane.x-12,pane.bottom-40,46,60,q=>{
+          q.ctx.scale(sx,sy)
+          q.ctx.translate(local.chair*n,local.seat*n)
+          armchair(q)
+        })
+      }
+      let hem
+      drapes.forEach((show,i)=>{
+        const x=i?pane.x+pane.width-30:pane.x-12,y=pane.y-4
+        const canvas=show(draped,art.fine,x,y,1,p=>{
+          p.ctx.translate(-n*x,-n*y)
+          curtains[n](p,frame,false,i?-1:1)
+          if(!i) clearBehind(p,chairMasks[n],n)
+        })
+        if(!i && canvas) hem={canvas,x,y}
+      })
       sleeper(sleeping,art.fine,frame.sleepTime)
       const {travel=0,lift=0}=cat??{}
       if(travel!==lastTravel || lift!==lastLift || lastFine!==art.fine) {
@@ -403,7 +420,15 @@ export function createBedroom({w,h},layer,lightLayer) {
         fire.ctx.save()
         if(art.fine) fire.ctx.translate(-left,-top)
         firelight(fire,local,time)
-        if(!art.fine) bedroomWindowLight(fire,local,frame,levels)
+        if(!art.fine) {
+          bedroomWindowLight(fire,local,frame,levels)
+          if(pieces?.lamp?.shown) {
+            const y=local.floor-(pieces.nightstand?.shown?49:19)
+            fire.ctx.globalAlpha=levels.lamp
+            fire.glow(local.bed-24,y,sleeping?32:49,'#ff8b219c')
+            fire.glow(local.bed-24,y,19,'#ffdf84bc')
+          }
+        }
         fire.ctx.restore()
         warmth.texture.source.update()
         lastFine=art.fine
@@ -461,20 +486,12 @@ export function createBedroom({w,h},layer,lightLayer) {
       pet(cat && !byHand && !nested,art.fine,cat?.x,cat?.y,scale,p=>{
         if(cat.action==='curl') dozingCat(p,time)
         else drawCat(p,{...cat,x:0,y:0},time)
-        if(cat.action==='tail' && pieces?.drapes?.shown) {
-          const n=p.density??1
-          const x=pane.x-4
-          // On low windows the armchair also reaches across the hem.
-          hems[n]??=roomMask(n,x,pane.bottom-12,36,32,q=>{
-            curtain(q,x,pane.y-4,1,pane.height+5)
-            q.ctx.scale(sx,sy)
-            q.ctx.translate(local.chair*n,local.seat*n)
-            armchair(q)
-          })
+        if(cat.action==='tail' && hem) {
           // The drape belongs to the wall, the cat to the scaled furniture.
           p.ctx.scale(1/scale,1/scale)
           p.ctx.translate(-cat.x*n,-cat.y*n)
-          clearBehind(p,hems[n],n)
+          clearBehind(p,hem,n)
+          clearBehind(p,chairMasks[n],n)
         }
         if(cat.basket) {
           const n=p.density??1

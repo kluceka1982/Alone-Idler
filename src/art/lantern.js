@@ -4,10 +4,62 @@ import { towerFigures } from './lanternKeeper.js'
 import { floorboards, staircase } from './lanternFloor.js'
 import { random } from '../random.js'
 import { posts, railTop, windows as panes } from './lanternCamera.js'
-import { gullFlight } from './panorama.js'
+import { gullFlight, sunBearing } from './panorama.js'
+import { fade, paneSun } from './weather.js'
 import { rainSlope } from './particles.js'
 import { windView, wrap } from './wind.js'
 import { paneMoisture } from './moisture.js'
+
+const roof=[.55,.723,.81,.81,.723,.55]
+
+// Project onto the same four openings as the discs. Fade a shadow out
+// behind the posts at a change of bearing, then in at the next window.
+export function lanternLight(f,w) {
+  const {sky,hour,date,rain,snow,storm,thunderstorm,fog,flash}=f
+  const pane=panes.find(p=>p.direction===sunBearing(hour))
+  const u=paneSun(hour,date.extension)
+  const source=pane.left+pane.span*Math.max(0,Math.min(1,u))
+  const sun=sky.shadowAlpha*2*sky.daylight*fade(Math.min(u,1-u)*12)
+  const moon=sky.moonlight*sky.direct
+  const reach=1-.65*sky.elevation
+  const slope=x=>Math.max(-1,Math.min(1,(x/w-source)*2.1))
+  const haze=Math.min(1,Math.max(fog,.69*rain,.82*snow,.45*storm,.54*thunderstorm))
+  const lit=f.light.power*(1-sky.daylight*.7*sky.direct)*(1-.55*flash)
+  return {sun,slope,reach,moon,haze,lit}
+}
+
+// Grow from the sill and the seams of the five panes. Keep the centre
+// clear and the roots fixed as the tips thaw in daylight.
+function iceRims(c,{w,top},f) {
+  const {path,oval}=brushes(c)
+  const rand=random(722),cold=Math.sqrt(f.frost)
+  const thaw=(1-cold)*f.sky.daylight*f.sky.direct
+  c.save()
+  c.globalAlpha=cold
+  for(let i=0;i<posts.length-1;i++) {
+    const left=posts[i]*w+4,right=posts[i+1]*w-4
+    for(let x=left;x<right;x+=3) {
+      const rim=1-Math.min(1,Math.min(x-left,right-x)/19)
+      const y=34-cold*(rand(2,7)+rim*11)
+      path('#d6f2ff91',1,x,34,x+1,y)
+      for(let j=y+1;j<33;j+=3) path('#e9fcff86',.7,x-1,j,x+1,j+2,x+3,j-1)
+    }
+    for(const dir of [1,-1]) {
+      const x=dir===1?left:right
+      const start=-top*roof[dir===1?i:i+1]+7
+      for(let y=start;y<31;y+=7) {
+        const size=cold*rand(2,9),dy=rand(0,1)?1:-1
+        path('#dff7ff77',.8,x,y,x+dir*size,y+dy*size)
+        for(let j=2;j<size;j+=2) {
+          const a=x+dir*j,b=y+dy*j
+          path('#cef2ff99',.65,a+dir*2,b,a,b,a,b+dy*2)
+        }
+        if(thaw>.15 && size>2) oval('#d1f4ff99',x+dir*size,y+dy*size+1,.7,1+thaw)
+      }
+    }
+  }
+  c.restore()
+}
 
 export function lanternWindows(c,f,{w,top}) {
   const {path,oval}=brushes(c)
@@ -44,17 +96,7 @@ export function lanternWindows(c,f,{w,top}) {
     }
     c.restore()
   }
-  if(frost) {
-    const rand=random(722),cold=Math.sqrt(frost)
-    c.save()
-    c.globalAlpha*=cold
-    for(let i=0;i<w;i+=3) {
-      const y=45-cold*rand(4,19)
-      path('#d6f2ff91',1,i,45,i+3,y)
-      for(let j=y;j<43;j+=3) path('#e9fcff86',.7,i-1,j,i+2,j+4,i+6,j)
-    }
-    c.restore()
-  }
+  if(frost) iceRims(c,{w,top},f)
   return f.wildlife.gulls>0 && gullFlight(f.elapsed)!==null
 }
 
@@ -80,27 +122,46 @@ function rigging(c,x,y,side) {
   c.restore()
 }
 
-function structure(c,view,f,s,lamp) {
+function structure(c,view,f,s,lamp,levels) {
   const {w,top,bottom}=view
   const {box,oval,path,metal}=brushes(c)
   const {light,sky}=f
-  const lit=light.power*(1-sky.daylight*.7)
+  const {lit,haze,sun,reach,slope,moon}=levels
   const rail=s.workshop?.pieces.brassRail?.shown
-  const ceiling=[.55,.723,.81,.81,.723,.55].map(v=>-top*v)
+  const ceiling=roof.map(v=>-top*v)
   const floor=[62,52,47,47,52,62]
   const roofX=x=>lamp+(x-lamp)*.82
   floorboards(c,view,s.workshop?.pieces.wovenMat?.shown)
-  halo(c,lamp,76,108,'#ffb54e4b')
+  if(moon || f.flash) {
+    c.save()
+    c.globalAlpha=Math.min(1,moon*.8+f.flash)
+    const x=panes[0].span*w,shift=(bottom-52)*.85
+    const wash=c.createLinearGradient(0,52,0,bottom)
+    wash.addColorStop(0,'#c7e6ff55')
+    wash.addColorStop(1,'#93bafe05')
+    for(let i=0;i<6;i++) {
+      const a=i*x/6,b=a+x/6-2
+      path(wash,0,a,62-i*1.6,b,60-i*1.6,b+shift,bottom,a+shift,bottom)
+    }
+    halo(c,x,64,78,'#9ccfff55')
+    c.restore()
+  }
   // The passing shaft is visible through the panes. The metalwork
   // catches its own highlights, including when the lens turns away.
   if(lit) {
     c.save()
     c.globalAlpha=lit
-    const dx=light.dx*w*(.65-.39*f.fog),dy=light.dz*95
+    halo(c,lamp,76,108,'#ffb54e4b')
+    const dx=light.dx*w*(.65-.39*haze),dy=light.dz*95*(1-.5*haze)
     const g=c.createLinearGradient(lamp,0,lamp+dx,dy)
     g.addColorStop(0,'#ffd6809f')
-    g.addColorStop(1,'rgba(255,198,75,'+(.2*(1-f.fog))+')')
+    g.addColorStop(1,'rgba(255,198,75,'+(.2*(1-haze))+')')
     path(g,0,lamp,-10,lamp+dx,dy-41,lamp+dx,dy+39,lamp,10)
+    if(haze) {
+      c.globalAlpha=lit*haze
+      halo(c,lamp+dx*.5,dy*.5,66,'#ffe5a469')
+      c.globalAlpha=lit
+    }
     oval('#ffd27591',lamp+light.dx*56,91+light.dz*14,13,2)
     halo(c,lamp+light.dx*61,73+light.dz*18,61,'#ffb0428c')
     c.restore()
@@ -174,11 +235,14 @@ function structure(c,view,f,s,lamp) {
         halo(c,x,-5,40,'#ffb03d76')
         c.restore()
       }
-      if(sky.shadowAlpha) {
-        const shift=sky.shadowX*(bottom-45)
+      if(sun) {
+        const length=(bottom-a)*reach,shift=slope(x)*length
         c.save()
-        c.globalAlpha*=2*sky.shadowAlpha*sky.daylight
-        path('#170f234a',0,x-3,a,x+4,a,x+shift+10,bottom,x+shift-8,bottom)
+        c.globalAlpha*=sun
+        const shadow=c.createLinearGradient(x,a,x+shift,a+length)
+        shadow.addColorStop(0,'#170f2377')
+        shadow.addColorStop(1,'#170f2300')
+        path(shadow,0,x-3,a,x+4,a,x+shift+10,a+length,x+shift-8,a+length)
         c.restore()
       }
     }
@@ -219,8 +283,8 @@ function structure(c,view,f,s,lamp) {
   // A low sun casts narrow strips of colour through the prisms.
   if(s.levels.lens && sky.elevation<.32 && sky.sunAlpha) {
     c.save()
-    c.globalAlpha=sky.direct*sky.sunAlpha*.57*(1-sky.elevation/.32)
-    const dx=sky.shadowX*135
+    c.globalAlpha=sun*.57*(1-sky.elevation/.32)
+    const dx=slope(lamp)*135
     for(const [i,col] of ['#ff6c7f','#ffac67','#fadd7e','#82dad4'].entries())
       path(col,2.4,lamp+dx*.2,57+i*2,lamp+dx,95+i*2)
     c.restore()
@@ -251,7 +315,8 @@ export function drawLantern(p,world,f,s,scene,cat,view) {
   c.scale(k,k)
   c.translate(0,top)
   const birds=lanternWindows(c,f,view)
-  structure(c,view,f,s,lamp)
+  const levels=lanternLight(f,w)
+  structure(c,view,f,s,lamp,levels)
   // Sort at the point where each sprite meets the floor. A near object
   // passes in front of the glass, a far one disappears behind the pedestal.
   const queue=[]
@@ -288,7 +353,7 @@ export function drawLantern(p,world,f,s,scene,cat,view) {
   box(shade,0,-top,w,bottom+top)
   const night=1-f.sky.daylight
   if(night) {
-    c.globalAlpha=night
+    c.globalAlpha=night*(1-.28*levels.moon)
     box(f.light.power?'#11163139':'#1116318f',0,-top,w,bottom+top)
     if(f.light.power) {
       c.globalCompositeOperation='screen'
@@ -300,8 +365,10 @@ export function drawLantern(p,world,f,s,scene,cat,view) {
     c.globalAlpha=1
   }
   if(f.flash) {
-    c.globalAlpha=f.flash*.23
-    box('#071126',0,-top,w,bottom+top)
+    c.globalCompositeOperation='screen'
+    c.globalAlpha=f.flash*.17
+    box('#adcaff',0,-top,w,bottom+top)
+    halo(c,panes[0].span*w*.5,0,w*.56,'#e2f5ffcc')
   }
   c.restore()
   return catAction

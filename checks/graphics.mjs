@@ -60,6 +60,11 @@ const server=await createServer({
     transform(code,id) {
       if(id.endsWith('/src/main.js')) return code+'\nwindow.sample={state,view,ui}'
       if(id.endsWith('/art/cliffs.js')) return code+'\nexport { dome, observatory, belfry }'
+      if(id.endsWith('/art/headland.js')) return code.replace('if(!beam.alpha) return','if(!beam.alpha || p.omitShaft) return')
+      // Repeated pixel reads otherwise switch individual sprites to a
+      // different downsampling path midway through the beam comparison.
+      if(id.endsWith('/art/pixels.js')) return code.replace("canvas.getContext('2d')",
+        "canvas.getContext('2d',window.comparingCliffs?{willReadFrequently:true}:undefined)")
       if(id.endsWith('/art/construction.js')) return code+'\nexport { weatherVane }'
       if(id.endsWith('/art/fresnel.js')) return code+'\nexport { clockwork, cog }'
       if(id.endsWith('/art/shore.js')) return code
@@ -74,7 +79,8 @@ const server=await createServer({
         .replace('const current = frame.step(', 'const current = window.frame = frame.step(')
         .replace('world.x = current.x', 'window.sceneWorld = world; world.x = current.x')
         .replace('updateGround(coast)', 'window.sight=weather?.sight; window.headlands=weather?.cliffs; updateGround(coast)')
-        .replace('baskingSeal(sea,world,current)', 'window.checkSea?.(sea,weather); baskingSeal(sea,world,current)')
+        // Check the wave mask before the wet rock edges are painted back on top.
+        .replace('windowTide(sea,world,weather.rocks,picture)', 'window.checkSea?.(sea,weather); windowTide(sea,world,weather.rocks,picture)')
         .replace('animate(sea,world,mirror,', 'window.mirror=mirror; animate(sea,world,mirror,')
         .replace('const pose = keeperPose(', 'const pose = window.pose = window.testPose??keeperPose(')
         .replace('const visit=leisure.cat.step(', 'const visit=window.catVisit??leisure.cat.step(')
@@ -1160,6 +1166,7 @@ async function verifyShore(page) {
 
 async function verifyBayAndCliffs(page) {
   await page.evaluate(async()=>{
+    window.comparingCliffs=true
     const {projectBeacon}=await import('/src/art/perspective.js')
     const {drawBay,bayLayout,shelteredWater}=await import('/src/art/bay.js')
     const {cape}=await import('/src/art/bayTerrain.js')
@@ -1206,7 +1213,7 @@ async function verifyBayAndCliffs(page) {
       const sample=make(190,112)
       function buildings(n,snow,angle) {
         sample.ctx.clearRect(0,0,190,112)
-        belfry(sample,40,104,n,angle,snow,{x:10,y:-12})
+        belfry(sample,40,104,n,angle,snow,{x:10,y:-12},frame)
         observatory(sample,135,104,n,0,snow)
         return sample.ctx.getImageData(0,0,190*scale,112*scale).data
       }
@@ -1235,13 +1242,14 @@ async function verifyBayAndCliffs(page) {
       state.journal=journal
       // Isolate the strandline and wall from the waves. A tide change
       // can uncover stones but cannot move the seat or the marker.
-      function shore(drop,tide,stage=5,snow=0) {
-        const c={time:1,date:{drop,tide}},sea={foam:0,energy:0}
+      function shore(drop,tide,stage=5,snow=0,time=1,motion=false) {
+        const c={time,motion,date:{drop,tide,hours:[22,4,10,16][tide]},light:{power:0,exposure:1},wind:0,fog:0}
+        const sea={foam:0,energy:0,surf:0,wind:0,drift:0}
         sample.ctx.clearRect(0,0,190,112)
         beach(sample,112,-8,snow,c,sea)
         const crop=(x,y,w,h)=>sample.ctx.getImageData(x*scale,y*scale,w*scale,h*scale).data
         const wash=crop(46,75,18,14)
-        breakwater(sample,190,{tip:90,base:44,count:8},stage,snow,c,sea)
+        breakwater(sample,190,{tip:90,base:44,count:8},stage,snow,c,sea,{x:20,scale:.47,depth:36},-8)
         return {wash,seat:crop(86,21,42,26),birds:crop(138,29,44,16),pool:crop(133,48,20,7),
           foot:crop(94,53,24,7),wall:crop(80,20,110,60)}
       }
@@ -1250,6 +1258,11 @@ async function verifyBayAndCliffs(page) {
         throw Error('Tide at the beach or wall at '+scale+'x')
       if(!changed(high.birds,shore(0,1).birds) || !changed(low.pool,shore(6,3).pool))
         throw Error('Missing sandpipers or rock pool at '+scale+'x')
+      // With the surface glints suppressed, only the shrimp crosses the pool.
+      if(!changed(shore(6,2,5,0,2,true).pool,shore(6,2,5,0,6,true).pool) ||
+        changed(low.pool,shore(6,2,5,0,6,false).pool) ||
+        changed(shore(6,3,5,0,2,true).pool,shore(6,3,5,0,6,true).pool))
+        throw Error('Shrimp outside low tide or wrong motion at '+scale+'x')
       let prior=low.wall
       for(let stage=4;stage>=1;stage--) {
         const next=shore(6,2,stage).wall
@@ -1309,21 +1322,24 @@ async function verifyBayAndCliffs(page) {
       if(!bare[3] || changed(bare,seat()) || !sample.ctx.getImageData(40*scale,16*scale,1,1).data[3])
         throw Error('Rowboat layers at '+scale+'x')
       const noWater={...clear,rect:(color,...args)=>{if(!water.has(color)) clear.rect(color,...args)}}
-      const noBeam={...clear,poly:(color,...args)=>{
-        if(color!=='#ffdf862b' && color!=='#ffe89e38') clear.poly(color,...args)
-      }}
+      const noBeam={...clear,omitShaft:true}
       for(const elapsed of [890000,11100000,14120000,26820000]) {
         view.frameRoom('cliffs')
         state.elapsed=elapsed
         ticker.update(ticker.lastTime+100)
         const tower=Math.round(w*.19),start=tower+2
-        const gold=foreground().getImageData(start*scale,(horizon+28)*scale,1,1).data
+        // Isolate occlusion from cloud tint, spray and the rotating light.
+        actual.ctx.clearRect(0,0,w,h)
+        const clearDay={...frame,sky:{...frame.sky,daylight:1,direct:1,moonlight:0},
+          fog:0,snow:0,rain:0,flash:0,surf:0,storm:0,thunderstorm:0,light:{...frame.light,power:0,exposure:1}}
+        drawCliffs(actual,sceneWorld,clearDay,state)
+        const gold=actual.ctx.getImageData(start*scale,(horizon+28)*scale,1,1).data
         if(gold[0]!==230 || gold[1]!==166 || gold[2]!==80) throw Error('Hidden headland rail at '+[scale,elapsed])
 
         if(w===276) {
           // The irregular crown sways in front of the rock. Look for its
           // needles across the tip instead of sampling a single trunk pixel.
-          const tip=foreground().getImageData((tower-20)*scale,(horizon+31)*scale,9*scale,8*scale).data
+          const tip=actual.ctx.getImageData((tower-20)*scale,(horizon+31)*scale,9*scale,8*scale).data
           if(!tip.some((r,i)=>i%4===0 && r===20 && tip[i+1]===44 && tip[i+2]===45))
             throw Error('Hidden pine tip at '+[scale,elapsed])
         }
@@ -1337,7 +1353,7 @@ async function verifyBayAndCliffs(page) {
           const cliff=draw===drawCliffs
           const top=cliff?horizon-53:bayLayout(bay).capeY-133
           for(const time of cliff?[21.03,26.5,1.5]:[21.03,26.5]) {
-            const light=projectBeacon(time,w,90,3)
+            const light={...projectBeacon(time,w,90,3),exposure:1}
             const c={...frame,light,fog:0,lowFog:0}
             const left=light.dz>0?Math.floor(w*.7):0
             const area=[left,top,w-left,54].map(n=>n*scale)
@@ -1398,7 +1414,7 @@ async function verifyBayAndCliffs(page) {
       // The cached headland includes the lantern room, but not the rotating beam.
       for(const light of [0,90]) {
         clear.ctx.clearRect(0,0,w,h)
-        drawCliffs(clear,sceneWorld,frame,{...state,light})
+        drawCliffs(clear,sceneWorld,{...frame,light:{...projectBeacon(0,w,light,3),exposure:1}},{...state,light})
         const lamp=clear.ctx.getImageData((Math.round(w*.19)-2)*scale,(horizon-30)*scale,1,1).data
         if((lamp[0]>150)!==!!light) throw Error('Stale cliff lantern at '+[scale,light])
       }
@@ -1421,6 +1437,7 @@ async function verifyBayAndCliffs(page) {
         }
       }
     }
+    delete window.comparingCliffs
     view.frameRoom('coast')
     Object.assign(state,saved)
     choice.value=previous

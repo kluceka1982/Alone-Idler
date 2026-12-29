@@ -166,7 +166,8 @@ export function createLeisure(state, random = Math.random) {
     const now=state.elapsed
     if (state.task || state.sleepSince!=null || (state.campfire && !weather.rain)) shelter=null
     else if (retreat || exposed(weather)) {
-      shelter ??= { ...breaks.watch, key:'shelter', room:'study', status:'Schutz am Fenster', since:now }
+      shelter ??= { ...breaks.watch, key:'shelter', room:'study', since:now }
+      shelter.status=exposed(weather) || weather.rain>.1 || weather.snow>.1 ? 'Schutz am Fenster' : breaks.watch.status
       shelter.clearSince=null
     } else if (shelter) {
       if (weather.rain>.1 || weather.snow>.1) shelter.clearSince=null
@@ -233,6 +234,7 @@ export function createLeisure(state, random = Math.random) {
           return
         }
         current.badWeather ??= now
+        if(current.key==='binoculars') current.seekCover=!!exposed(weather)
         if (now-current.badWeather >= retreatDelay) {
           // A passing ship can disappear in the fog without closing the gallery.
           if (current.key==='binoculars' && !unavailable(state,'lookout',weather)) {
@@ -246,7 +248,16 @@ export function createLeisure(state, random = Math.random) {
         }
         return
       }
+      // Rewind the walk only. Availability, observations and the next
+      // interruption all use the original activity clock.
+      if (current.badWeather!=null && current.action!=='rowboat' && state.motion) {
+        current.resume={from:current.badWeather,at:now}
+      }
       current.badWeather = undefined
+      if (current.resume && now-current.resume.at>=current.resume.at-current.resume.from) {
+        if(current.action==='walk') current.walkPause=(current.walkPause??0)+2*(current.resume.at-current.resume.from)
+        delete current.resume
+      }
       if(current.key==='polish' && state.horizon.notch.length===2 &&
         now-Math.max(current.since,state.horizon.notch[1])>=observationTime) {
         state.horizon.notch.push(now)
@@ -299,6 +310,8 @@ export function createLeisure(state, random = Math.random) {
   }
   function snapshot() {
     const activity=current && {key:current.key, since:current.since, until:current.until, bedside:current.bedside, sit:current.sit}
+    if(current?.resume) activity.resume=current.resume
+    if(current?.walkPause) activity.walkPause=current.walkPause
     if(current?.action==='rowboat') Object.assign(activity,{launched:current.launched,found:current.found})
     return {activity,cat:cat.snapshot(),lastInput,ready,badWeather:current?.badWeather,shelter}
   }
@@ -323,6 +336,14 @@ export function createLeisure(state, random = Math.random) {
     if (!report.slept && typeof key==='string' && Object.hasOwn(breaks,key) &&
         start(key,manual,activity,retreat?saved.badWeather:undefined,true) && frozen) {
       current.since=activity.since
+      const resume=activity.resume
+      if(frozenWatch && !retreat && valid(resume?.from) && valid(resume.at) &&
+          resume.from>=current.since && resume.at-resume.from<retreatDelay &&
+          state.elapsed-resume.at<resume.at-resume.from) {
+        current.resume={from:resume.from,at:resume.at}
+      }
+      if(current.action==='walk' && valid(activity.walkPause) && activity.walkPause<=state.elapsed-current.since)
+        current.walkPause=activity.walkPause
       if(current.action==='rowboat') {
         current.launched=valid(activity.launched)?Math.min(activity.launched,current.since):current.since
         if(state.journal?.[activity.found]>=current.since) current.found=activity.found

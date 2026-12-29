@@ -38,6 +38,7 @@ test('only drops in the rotating shaft catch the light after dark',()=>{
   }
   const lit=sample({}), dark=sample({light:{...frame.light,power:0}})
   assert.deepEqual(sample({sky:{daylight:1}}),dark)
+  assert.deepEqual(sample({sky:{daylight:1,direct:0}}),lit)
   const caught=lit.filter((drop,i)=>drop.color!==dark[i].color)
   assert.ok(caught.length>0 && caught.length<dark.length/2)
   assert.ok(caught.every(drop=>drop.x<frame.lampX && drop.alpha>dark[lit.indexOf(drop)].alpha))

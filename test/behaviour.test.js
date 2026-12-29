@@ -6,7 +6,8 @@ import { createCatLife } from '../src/game/catLife.js'
 import { createSceneFrame, viewport } from '../src/sceneFrame.js'
 import { leisurePose } from '../src/art/leisure.js'
 import { drawOuting } from '../src/art/outings.js'
-import { shelterPose } from '../src/art/keeper.js'
+import { keeperPose, shelterPose } from '../src/art/keeper.js'
+import { createTracks, winterCoat } from '../src/art/snowfall.js'
 import { boatTrip, oarPose } from '../src/art/bay.js'
 import { wildlifeAt } from '../src/art/wildlife.js'
 import { lanternCamera } from '../src/art/lanternCamera.js'
@@ -17,6 +18,111 @@ import { drawSight } from '../src/art/horizon.js'
 const world=viewport(1440,900,0)
 const pose=(key,ms,motion=true)=>leisurePose({elapsed:5000+ms,motion},world.layout,
   {...breaks[key],since:0,badWeather:5000},0)
+
+function outdoorWatch(elapsed) {
+  const state={...newGame(0),elapsed,motion:true,autoSleep:false,autoLeisure:false}
+  const leisure=createLeisure(state,()=>.9)
+  const sample=at=>{
+    state.elapsed=at
+    leisure.step(false)
+    return keeperPose(state,world.layout,0,null,false,leisure.scene)
+  }
+  return {state,leisure,sample}
+}
+
+test('a short winter squall turns the keeper round on the stairs, leaving only walked prints',()=>{
+  const {state,leisure,sample}=outdoorWatch(52230000)
+  assert.ok(leisure.start('jetty'))
+  const tracks=createTracks()
+  let last,turn
+  for(let at=52260000;at<=52300000;at+=100) {
+    const p=sample(at)
+    const marks=tracks({elapsed:at,snowCover:1,snow:.6,wind:.6},world.layout,p,{})
+    if(last) assert.ok(Math.hypot(p.x-last.x,p.y-last.y)<6)
+    if(at===52276000) {
+      assert.ok(marks.length>1)
+      assert.ok(marks.every(m=>m.x<=p.x))
+    }
+    if(at===52280000) turn=p.x
+    if(at===52285000) {
+      assert.ok(p.x<turn && p.striding && !p.homeward)
+      const saved=structuredClone({...state,paused:true,frozenScene:leisure.snapshot()})
+      const restored=createLeisure(saved)
+      restored.restore({})
+      assert.deepEqual(keeperPose(saved,world.layout,0,null,false,restored.scene),p)
+    }
+    last=p
+  }
+  assert.ok(last.jetty)
+  assert.equal(state.manualLeisure,'jetty')
+  assert.equal(leisure.scene.since,52230000)
+  assert.equal(leisure.scene.badWeather,undefined)
+})
+
+test('a walk turns home in the first rain and ends on the original deadline',()=>{
+  const {leisure,sample}=outdoorWatch(59000)
+  assert.ok(leisure.start('walk'))
+  const start=sample(65000)
+  const halfway=sample(75000)
+  const end=sample(84999)
+  assert.ok(!halfway.right && start.x>halfway.x && halfway.x>end.x)
+  assert.equal(sample(85000).indoor.status,'Schutz am Fenster')
+  for(const key of ['hammock','blossoms','carve','lookout','harmonica','stars']) {
+    assert.ok(pose(key,19000).striding,key)
+    assert.ok(!pose(key,19000,false).striding,key)
+  }
+})
+
+test('a fine evening ends the hammock break with a window view, not a storm warning',()=>{
+  const {state,leisure,sample}=outdoorWatch(1330000)
+  state.workshop={pieces:{hammock:{shown:true,at:0}}}
+  assert.ok(leisure.start('hammock'))
+  sample(1350000)
+  assert.equal(sample(1369999).action,'walk')
+  assert.equal(sample(1370000).indoor.status,'Am Fenster')
+  assert.equal(state.manualLeisure,undefined)
+})
+
+test('a dry gale or heavy snow leaves the fire burning while the keeper watches from inside',()=>{
+  for(const elapsed of [3374000,23224000]) {
+    const {state}=outdoorWatch(elapsed)
+    state.campfire=60000
+    const frame=createSceneFrame().step(0,world,state)
+    assert.ok(frame.fire)
+    const before=structuredClone(state)
+    assert.equal(keeperPose(state,world.layout,0,null,true).indoor.action,'watch')
+    assert.deepEqual(state,before)
+    assert.equal(keeperPose({...state,task:'fish'},world.layout,0,null,true).task,'fish')
+  }
+})
+
+test('a roof keeps snow off the cap, breath drifts with the wind in either profile',()=>{
+  const sample=(right,crosswind,sheltered=false)=>{
+    const snow=[],breath=[]
+    winterCoat({ctx:{save(){},restore(){}},line:()=>snow.push(1),oval:(_,x)=>breath.push(x)},
+      0,0,{wind:1,crosswind,frost:1,snow:1,snowCover:1,time:1,motion:true},{right,sheltered})
+    return {snow,breath:breath[0]}
+  }
+  assert.equal(sample(false,1,true).snow.length,0)
+  assert.equal(sample(false,1).snow.length,2)
+  assert.ok(sample(false,1).breath>sample(false,-1).breath)
+  assert.ok(sample(true,1).breath<sample(true,-1).breath)
+})
+
+test('reading light, wind and sea affect posture without moving the seat or occupied hands',()=>{
+  const frame=elapsed=>createSceneFrame().step(0,world,{...newGame(0),elapsed,motion:true})
+  const reader={action:'read',sheltered:true,handX:-10,handY:-9}
+  assert.equal(shelterPose(reader,frame(270000)).readLight,1)
+  assert.ok(!shelterPose(reader,frame(990000)).readLight)
+  const rough=frame(49146000)
+  const seat={jetty:true,action:'sit',breath:0,swing:2,x:12,y:93}
+  const high=shelterPose(seat,rough)
+  const low=shelterPose(seat,{...rough,date:{...rough.date,drop:6}})
+  assert.ok(high.tuck>low.tuck && high.swing<seat.swing && high.collar)
+  assert.equal(high.y,seat.y)
+  const working=shelterPose({...seat,jetty:false,task:'fish',handY:-9},rough)
+  assert.ok(working.tilt && working.handY===-9)
+})
 
 test('the last gesture winds down once and stays down until shelter',()=>{
   for(const [key,field] of [['harmonica','play'],['binoculars','glass'],['stars','tilt'],['blossoms','reach'],['shower','reach']]) {
@@ -64,6 +170,19 @@ test('the keeper examines the seasonal flower in the garden',()=>{
     drawOuting({line(){},oval:c=>petals.push(c)},pose('blossoms',0),{date:{season},wind:0})
     assert.ok(petals.filter(c=>c===colour).length>=5)
   }
+})
+
+test('the flower in hand closes with the bed at night and stays dry under glass',()=>{
+  const sample=(elapsed,rain,glassBed)=>{
+    const frame=createSceneFrame().step(0,world,{...newGame(0),elapsed,motion:true})
+    let petals=0
+    drawOuting({line(){},oval:c=>{if(c==='#ffdc62') petals++}},
+      {...pose('blossoms',0),glassBed},{...frame,rain})
+    return petals
+  }
+  assert.equal(sample(270000,0,true),1)
+  assert.equal(sample(990000,1,false),1)
+  assert.equal(sample(990000,1,true),5)
 })
 
 test('snow and squalls quiet the wildlife and the keeper protects his cap with a free hand',()=>{

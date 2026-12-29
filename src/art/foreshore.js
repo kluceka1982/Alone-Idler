@@ -2,14 +2,15 @@ import { landscapeBuffer, random } from './pixels.js'
 import { snowTint } from './winter.js'
 import { ink, layer } from './harbour.js'
 import { boards, post } from './construction.js'
-import { sprayDrift } from './wind.js'
+import { plantWind, sprayDrift } from './wind.js'
 import { moisture, rainRing } from './moisture.js'
 import { tideDrop } from '../game/calendar.js'
 import { birdWind } from './wildlife.js'
+import { distantReflection } from './headland.js'
 
 // A fractured block of granite. The split continues down the front face
 // from the ridge. Salt darkens the lower stones, where snow won't settle.
-function granite(p,x,y,w,h,seed,snow,wet=false) {
+function granite(p,x,y,w,h,seed,snow,wet=false,weather) {
   const {poly,line,rect,oval}=p,r=random(seed*173+658)
   const top=y-h,left=x-w,right=x+w
   const a=x-w*r(23,68)/100,b=x+w*r(24,62)/100
@@ -20,6 +21,13 @@ function granite(p,x,y,w,h,seed,snow,wet=false) {
   const face=wet?'#44485a':['#58596a','#676676','#545365'][r(0,2)]
   const slab=wet?'#67656b':['#95857a','#a1907f','#86808a'][r(0,2)]
   const rim=snowTint(wet?'#9c9b95':'#dcc19a','#f7fcff',snow)
+  if(weather?.shade) {
+    p.ctx.save()
+    p.ctx.globalAlpha=weather.shade*.65
+    const dx=h*weather.dx,dy=h*weather.dy
+    poly('#1c233b',left,y-1,right,y-1,x+dx+w*.68,y+dy,x+dx-w*.68,y+dy)
+    p.ctx.restore()
+  }
   oval('#13172589',x+.6,y,w*1.07,h*.2)
   poly('#101a2b',left,y-1,l,lip,a,high,b,low,u,lip-1,right,y-2,right-3,y,x,y+1)
   poly(wet?'#283044':'#36394c',left+1,y-2,l,lip,a,high,b,low,u,lip,right-1,y-2,foot,y-.5)
@@ -58,6 +66,21 @@ function granite(p,x,y,w,h,seed,snow,wet=false) {
       rect(tip,j,k,.75,.5)
     } else rect(i%2?'#e7d2ab66':'#29263866',j,k,r(2,7)/4,.5)
   }
+  if(weather) {
+    p.ctx.save()
+    if(weather.film) {
+      p.ctx.globalAlpha=weather.film
+      poly('#14294170',l,lip,a,high,b,low,u,lip-1,right-1,y-2,foot,y-1,left+1,y-2)
+      line('#c5e1ed',l,lip,split,lip,.75)
+      line('#98bdcf',split,lip,knee,y-h*.26,.5)
+    }
+    if(weather.rime) {
+      p.ctx.globalAlpha=weather.rime
+      line('#b0d1ea',l,lip,a,high,1)
+      line('#edfaff',a,high-.5,b,low-.5,1.25)
+    }
+    p.ctx.restore()
+  }
   if(!wet) {
     if(w>12) for(let i=0;i<Math.floor(w*.5);i++) {
       const j=x+r(-5,5)*w/10,k=lip+r(1,6)*h/18
@@ -73,16 +96,21 @@ function granite(p,x,y,w,h,seed,snow,wet=false) {
   }
 }
 
-function marram(p,x,y,height,seed,snow) {
+const blades=[
+  ['#37482e','#79974e','#c7d477'],['#49472a','#85833c','#d9b861'],
+  ['#543e2a','#a0733e','#ebb460'],['#47463e','#777660','#bca884'],
+]
+
+function marram(p,x,y,height,seed,snow,season,bend) {
   const {line,oval}=p,r=random(seed)
-  const shadow=snowTint('#49472a','#7f96a5',snow)
-  const leaf=snowTint('#85833c','#b2bdb2',snow)
-  const light=snowTint('#d9b861','#f4f4e3',snow)
+  const [shadow,leaf,light]=blades[season].map((c,i)=>snowTint(c,['#7f96a5','#b2bdb2','#f4f4e3'][i],snow))
+  const sway=bend*(1-.82*snow)*(season===3?.5:1)
   oval('#38293760',x+2,y,6,1.25)
   for(let i=0;i<21;i++) {
     const a=x+r(-16,16)/4,b=y+r(-3,3)/4
-    const u=a+r(-18,30)/4,v=b-height*r(32,100)/100
-    const mid=(a+u)/2+r(-6,4)/4
+    const lean=r(-18,30)/4,length=height*r(32,100)/100
+    const u=a+lean+sway*length*.105,v=b-length*(1-.035*Math.abs(sway))
+    const mid=a+lean/2+r(-6,4)/4+sway*length*.024
     line(shadow,a,b,mid,(v+b)/2,1)
     line(i%3?leaf:shadow,mid,(v+b)/2,u,v,.75)
     line(i%4?leaf:light,a-.25,b,mid-.25,(v+b)/2,.5)
@@ -124,7 +152,8 @@ function shell(p,x,y,tilt) {
   }
 }
 
-function sand(p,h,drop,snow,film) {
+function sand(p,h,drop,snow,weather) {
+  const {film}=weather
   const {rect,oval,line}=p,r=random(354)
   const dry=snowTint(snowTint('#dea96b','#af7853',film),'#d4e1e6',snow)
   const sun=snowTint(snowTint('#ffdc94','#cfac8e',film),'#f7fcff',snow)
@@ -169,29 +198,37 @@ function sand(p,h,drop,snow,film) {
   }
   for(const [x,y,tilt] of [[15,14,-1],[32,33,.5],[21,47,1],[51,h-6,0]]) shell(p,x,y,tilt)
   for(const [x,y,w,height] of [[4,4,24,17],[24,8,11,8],[30,21,12,8],[41,23,6,5],[5,41,17,11]])
-    granite(p,x,y,w,height,x+height,snow)
+    granite(p,x,y,w,height,x+height,snow,false,weather)
   for(let i=0;i<10;i++) pebble(p,r(8,38),r(19,28),r(3,9)/4,i%5)
-  for(const [x,y,height] of [[5,-8,8],[11,4,12],[23,7,6],[3,36,9],[9,42,15],[15,43,9]])
-    marram(p,x,y,height,x*36,snow)
   if(h>85) {
-    granite(p,19,h*.68,18,14,875,snow)
-    marram(p,12,h*.68,19,971,snow)
+    granite(p,19,h*.68,18,14,875,snow,false,weather)
     shell(p,41,h*.75,-1)
   }
-  granite(p,3,h+4,17,11,218,snow)
-  marram(p,7,h-1,12,517,snow)
+  granite(p,3,h+4,17,11,218,snow,false,weather)
 }
 
+// A gust only repaints the tufts, leaving the same shells and stones in place.
+const dunes=layer(0,-24,80,(p,season,bend,snow)=>{
+  for(const [x,y,h] of [[5,-8,8],[11,4,12],[23,7,6],[3,36,9],[9,42,15],[15,43,9]])
+    marram(p,x,y,h,x*36,snow,season,bend)
+})
+
+const tuft=(height,seed)=>layer(-18,-24,28,(p,season,bend,snow)=>{
+  marram(p,0,0,height,seed,snow,season,bend)
+})
+const tallTuft=tuft(19,971),edgeGrass=tuft(12,517),headGrass=tuft(11,471)
+
 let bank,bankKey
-export function beach(p,h,horizon,snow,c,sea) {
+export function beach(p,h,horizon,snow,c,sea,stone) {
   const y=horizon+63,height=h-y,drop=c.date.drop
   const film=Math.round(32*moisture(c).film)/32
-  const key=[height,!!p.fine,drop,snow,film].join()
+  const weather={...stone,film:Math.max(film,stone?.film??0),dx:stone?.dx(25)}
+  const key=[height,!!p.fine,drop,snow,weather.film,weather.rime,weather.dx,weather.dy,weather.shade].join()
   if(bankKey!==key) {
     bank=landscapeBuffer(bank,112,height+24,p.fine)
     bank.ctx.save()
     bank.ctx.translate(0,24)
-    sand(bank,height,drop,snow,film)
+    sand(bank,height,drop,snow,weather)
     bank.ctx.restore()
     bankKey=key
   }
@@ -214,6 +251,10 @@ export function beach(p,h,horizon,snow,c,sea) {
   }
   ctx.restore()
   ctx.drawImage(bank.canvas,0,y-24,112,height+24)
+  const season=c.date.season??0,bend=Math.round(3*plantWind(c))
+  dunes(p,0,y,48,season,bend,snow)
+  if(height>85) tallTuft(p,12,y+height*.68,36,season,bend,snow)
+  edgeGrass(p,7,h-1,36,season,bend,snow)
   // A thin advancing film runs over the wet margin, clear of the dry dune.
   ctx.save()
   ctx.globalAlpha=sea.foam*(.2+.65*force)
@@ -262,8 +303,9 @@ function marker(p,snow) {
   rect(snowTint('#c39258','#e5f1fc',snow),-3,-20,6.5,1)
 }
 
-const wall=layer(-22,-25,70,(p,count,stage,snow,drop)=>{
+const wall=layer(-22,-25,70,(p,count,stage,snow,drop,film,rime,dx,dy,shade)=>{
   const {ctx,oval,rect}=p,r=random(174)
+  const weather={film,rime,dx,dy,shade}
   const start=Math.max(0,Math.ceil(count*(4-stage)*.36))
   const row=i=>Math.round(i/count*22)
   for(let i=start;i<=count;i++) {
@@ -282,10 +324,18 @@ const wall=layer(-22,-25,70,(p,count,stage,snow,drop)=>{
   for(let i=start;i<=count;i++) {
     const x=i*14,y=row(i)
     const height=i===0?10:i<=6?9+i*7%4:r(8,15)
-    granite(p,x,y+1,r(10,15),height,161+i,snow)
+    granite(p,x,y+1,r(10,15),height,161+i,snow,false,weather)
     if(stage>=3) {
       granite(p,x-r(2,7),y+r(4,6),r(7,11),r(5,9),8+i,0,true)
       if(i%3!==1) granite(p,x+2,y+6,4,4,98+i,0,true)
+      // Salt marks the old high-water edge as the lower face dries.
+      if(drop>1) {
+        ctx.save()
+        ctx.globalAlpha=(drop-1)*.13*(1-.85*film)
+        rect('#c4cfb9',x-6,y+4,3,.75)
+        rect('#a5bcb9',x-2,y+4.5,2,.5)
+        ctx.restore()
+      }
       if(i%4===1 || i%4===2) for(let j=0;j<12;j++) {
         const a=x-5+r(0,15)/4,b=y+r(1,14)/4
         rect('#294536',a,b,1.25,2)
@@ -299,15 +349,16 @@ const wall=layer(-22,-25,70,(p,count,stage,snow,drop)=>{
   }
 })
 
-const head=layer(-70,-39,45,(p,snow)=>{
-  granite(p,-44,0,18,11,190,snow)
-  granite(p,-9,2,37,29,387,snow)
-  granite(p,-26,1,13,9,621,snow)
-  marram(p,-7,-19,11,471,snow)
+const head=layer(-70,-39,45,(p,snow,film,rime,dx,dy,shade)=>{
+  const weather={film,rime,dx,dy,shade}
+  granite(p,-44,0,18,11,190,snow,false,weather)
+  granite(p,-9,2,37,29,387,snow,false,weather)
+  granite(p,-26,1,13,9,621,snow,false,weather)
 })
 
-export function shoreRocks(p,w,h,snow) {
-  head(p,w,h,70,snow)
+export function shoreRocks(p,w,h,snow,c,stone) {
+  head(p,w,h,70,snow,stone.film,stone.rime,stone.dx(w-22),stone.dy,stone.shade)
+  headGrass(p,w-7,h-19,36,c.date.season,Math.round(3*plantWind(c)),snow)
 }
 
 function sandpiper(p,x,y,nod,tuck,fluff) {
@@ -346,16 +397,36 @@ function pool(p,x,y) {
 }
 
 // The reflection moves within the exposed lip of the basin.
-function poolLight({rect},x,y,t) {
-  for(let i=0;i<4;i++) {
-    const a=x+2+Math.sin(t*2+i)*.75
-    rect(i===1?'#ad6952':'#cfbda3',a,y-2+i,2.75-i*.25,.75)
+function poolLight({rect},x,y,t,sea) {
+  const ripple=.24+.62*sea.wind+.36*sea.surf
+  for(let i=0;i<5;i++) {
+    const a=x+2+Math.sin(t*2+i)*ripple,w=4-i*.5
+    rect(i===1?'#bb6447':'#eadac0',a-w/2,y-2+i,w,.85)
+    if(i===3) rect('#3c424e',a-2,y+1,4,.5)
+    if(i===4) rect('#793d38',a-1,y+2,2,.75)
   }
   rect('#d9f4d7',x-6+Math.sin(t),y-.5,3,.5)
-  rect('#b9e6d9',x+1+Math.cos(t),y+1,5,.5)
+  rect('#b9e6d9',x+3+Math.cos(t),y+1,4,.5)
 }
 
-export function breakwater(p,w,{tip,base,count},stage,snow,c,sea) {
+// The shrimp crosses the inverted tower within the little pool. Its
+// swimming cycle is independent of the keeper's observation timer.
+function shrimp(p,x,y,t) {
+  const {rect,line,oval}=p.fine??p
+  const phase=t*.78,dir=Math.cos(phase)>=0?1:-1
+  const u=x+5*Math.sin(phase),v=y+.56*Math.sin(phase*2)
+  const tail=v+.55*Math.sin(t*7)
+  line('#6c3935',u-2*dir,tail,u+dir,v,1.5)
+  line('#ffa671',u-2*dir,tail,u+dir,v,.85)
+  oval('#ffc792',u+dir,v,.9,.8)
+  rect('#372834',u+dir,v-.25,.5,.5)
+  line('#f5cd9b',u+dir,v-.5,u+dir*3.5,v-1.25,.4)
+  line('#ffdfaa',u+dir,v,u+dir*3,v+.5,.4)
+  for(const d of [-1,1]) line('#ec845b',u-2*dir,tail,u-3*dir,tail+d*.65,.6)
+  if(p.fine) for(let i=-1;i<=1;i++) line('#ffc792',u+i,v+.5,u+i-.5*dir,v+1.25,.25)
+}
+
+export function breakwater(p,w,{tip,base,count},stage,snow,c,sea,source,horizon,stone) {
   if(stage<5) {
     post(p,tip,base,17)
     post(p,w-16,base+17,18)
@@ -364,7 +435,8 @@ export function breakwater(p,w,{tip,base,count},stage,snow,c,sea) {
   }
   if(stage===1) return
   const {time,date}=c
-  wall(p,tip,base,w-tip+22,count,stage,snow,date.drop)
+  const film=Math.max(stone?.film??0,Math.round(8*sea.surf*sea.wind*(1-snow))/8)
+  wall(p,tip,base,w-tip+22,count,stage,snow,date.drop,film,stone?.rime,stone?.dx(tip),stone?.dy,stone?.shade)
   if(stage>=4) {
     p.ctx.save()
     const force=.75*sea.surf+.25*sea.wind
@@ -414,7 +486,20 @@ export function breakwater(p,w,{tip,base,count},stage,snow,c,sea) {
     p.ctx.globalAlpha=reveal
     pool(p,x,y)
     p.ctx.globalAlpha=reveal*sea.foam*(1-.45*sea.wind)*(1-.48*c.fog)
-    poolLight(p,x,y,time)
+    poolLight(p,x,y,time,sea)
+    // The stone and paint still reflect when the lamp is out. Only the
+    // passing shaft puts a moving gold line across the water.
+    const shine=distantReflection(c.light,x-source.x,y-horizon,source.depth,source.scale)
+    if(shine) {
+      p.ctx.globalAlpha=reveal*shine*(1-.48*c.fog)*(1-.4*sea.wind)
+      const pen=p.fine??p
+      for(let i=0;i<3;i++) {
+        const a=x-5+c.light.dx*9+Math.sin(2*time+i)*1.5
+        pen.rect(i===1?'#fff3ac':'#fdb957b3',a+i,y-1+i,8-2*i,.75)
+      }
+    }
+    p.ctx.globalAlpha=reveal*(.78+.22*sea.foam)
+    shrimp(p,x,y,c.motion?time:0)
     rainRing(p,c,x,y,8,reveal)
   }
   p.ctx.restore()

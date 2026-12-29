@@ -22,6 +22,23 @@ export function shadowAt(sky,x) {
   return reach*(west*Math.max(-1,Math.min(1,offset+x/span))-(1-west))
 }
 
+// The three west windows show only the left-hand portion of the coast.
+// Measure the light from the centre of that opening, not from the tower.
+export function windowSky(coast,span) {
+  const {sky,x}=coast
+  const west=sky.westLight
+  const clamp=u=>Math.max(0,Math.min(1,u))
+  const moonSlant=1-2*clamp(sky.moonX/span)
+  if(!west) return {...sky,moonSlant}
+  const disc=clamp((x-west.offset*west.span)/span)
+  return {...sky,moonSlant,shadowX:shadowAt(sky,span/2-x),
+    sunX:sky.sunX+(disc-sky.sunX)*west.west}
+}
+
+export function windowReach(sky) {
+  return 1-.39*sky.elevation
+}
+
 // Both discs can be above the horizon during a summer dawn. Let the
 // brighter one lead the light on the boards without swapping sides.
 export function windowSlant(sky,{sun,moon}) {
@@ -34,15 +51,25 @@ export function houseShadeAlpha({sky,rain,storm,thunderstorm,flash}) {
     .1*storm+.15*thunderstorm)*(1-flash*.6)
 }
 
-// Keep the lens visible at a distance even in daylight. The projected
-// cone and its halo follow the power, spread and exposure of the real lamp.
-export function distantBeam({power,exposure=1,spread,rotation,dz,facing},width) {
-  const strength=Math.min(1,power*exposure)
+// Full direct sunlight washes out the warm glints in both kinds of shower.
+export function precipitationContrast({sky,flash=0}) {
+  return (1-sky.daylight*(sky.direct??1))*(1-.55*flash)
+}
+
+// Exposure already includes the season's daylight, cloud and mist.
+export function beaconHalo({power,exposure=1,dz,facing}) {
+  return Math.min(1,power*exposure*(.92+.08*dz+.28*facing))
+}
+
+// Keep the inclination and foreshortening of the coast projection.
+export function distantBeam(light,width) {
+  const {power,exposure=1,spread,rotation,dz,facing}=light
+  const length=(light.length+Math.hypot(light.startX,light.startY))*(.92+.36*power)
   return {
-    alpha:strength*(.91+.09*dz-.48*facing),
-    halo:Math.min(1,strength*(1+.28*facing)),
-    reach:Math.cos(rotation)*width*(.69+.31*power),
-    radius:width*spread*.29,
+    alpha:power*exposure*(.91+.09*dz-.48*facing),
+    halo:beaconHalo(light),
+    length,rotation,
+    radius:width*spread*.29/(1-dz/3.5),
   }
 }
 

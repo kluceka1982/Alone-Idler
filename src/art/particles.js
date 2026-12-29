@@ -1,5 +1,6 @@
 import { random, surface, weatherSurface } from './pixels.js'
 import { beamLight } from './perspective.js'
+import { precipitationContrast } from './lighting.js'
 import { impactDrift, rainSlope, wrap } from './wind.js'
 import { seaState } from './sea.js'
 import { insectWind } from './wildlife.js'
@@ -93,8 +94,9 @@ export function drawRain(p,world,frame,index) {
 }
 
 function rainPass(p,world,frame,index,splashes) {
-  const {time:t,rain:amount,particleStep:step=1,light,lampX,lampY,sky}=frame
-  const beam=!splashes && light?.power && sky.daylight<1 ? beamLight(light,lampX,lampY) : null
+  const {time:t,rain:amount,particleStep:step=1,light,lampX,lampY}=frame
+  const contrast=!splashes && light?.power ? precipitationContrast(frame) : 0
+  const beam=contrast ? beamLight(light,lampX,lampY) : null
   const plane = planes[index]
   const length = Math.max(1,Math.round(plane.length*amount))
   const wind = rainSlope(frame)
@@ -121,7 +123,7 @@ function rainPass(p,world,frame,index,splashes) {
     if(bounds && (x>bounds.right+length*Math.max(0,wind)+6 || y<bounds.top-2 ||
       y>bounds.bottom+length+2)) continue
     if (!splashes) {
-      const lit=beam ? beam(x-length*wind/2,y-length/2)*(1-sky.daylight) : 0
+      const lit=beam ? contrast*beam(x-length*wind/2,y-length/2) : 0
       if(lit) p.ctx.globalAlpha=Math.min(1,opacity+lit*Math.sqrt(amount))
       if(p.fine) streak(p,x,y,length,wind,index,lit>.1)
       else p.line(lit>0.1?'#fff5b9':'#c9e6ff',x,y,x-length*wind,y-length)
@@ -156,6 +158,7 @@ export function drawSnow(p,world,frame,index) {
   const flakes=world.flakes[index]
   const near=index===2
   const beam=beamLight(light,lampX,lampY)
+  const contrast=precipitationContrast(frame)
   const brightness=Math.sqrt(snow)
   const bounds=world.windowBounds
   for(let i=0;i<flakes.length;i+=particleStep) {
@@ -167,7 +170,7 @@ export function drawSnow(p,world,frame,index) {
     const x=wrap(flake.x+driftTime*flake.speed*0.09+sway,world.w)
     if(bounds && x>bounds.right+3) continue
     const lamp=near && !bounds && !frame.openSea ? Math.max(0,1-Math.hypot(x-frame.x-world.layout.lampPost+13,y-frame.y-54)/19) : 0
-    const shaft=beam(x,y)
+    const shaft=contrast*beam(x,y)
     const lit=Math.max(shaft,lamp*(1-frame.sky.daylight*.8))
     // Thin out a light flurry while retaining a few bright flakes.
     const density=Math.min(1,snow*2.7)*(i%3 ? snow : 1)

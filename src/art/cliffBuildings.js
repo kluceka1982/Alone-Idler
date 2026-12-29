@@ -1,6 +1,7 @@
 import { random, weatherSurface } from './pixels.js'
 import { drift4 } from './winter.js'
 import { profile } from './keeper4.js'
+import { sideWind } from './wind.js'
 
 const ink='#101523', iron='#2b2c39', steel='#657080', dark='#42252a'
 const gold='#e59b49', pale='#ffe6a1', teal='#44736d'
@@ -140,10 +141,6 @@ const frame=sprite(72,88,36,80,(p,n,snow)=>{
   }
   rect(ink,-.75,-74,1.5,11)
   rect(gold,-.5,-74,.5,10)
-  poly('#692638',.5,-73,6,-72,10,-70.5,17,-70.5,9,-68,4,-68,.5,-66)
-  poly('#cb4830',.5,-73,5,-72,8,-70.5,16,-70.5,9,-69,5,-69,.5,-67)
-  poly('#f1813b',1,-72.5,4,-72,6,-70,3,-70.5,1,-69.5)
-  line('#ffbf56',1,-73,9,-70.75,.5)
   oval(ink,0,-74,1.25)
   oval(gold,-.25,-74.25,.75)
   rect(pale,-.75,-74.75,.75,.5)
@@ -197,9 +194,31 @@ export function bell(p,x,y,angle=0) {
   p.ctx.restore()
 }
 
-export function bellStand(p,x,y,n,angle,snow,grip) {
+// The mast belongs to the roof sprite. The cloth follows the wind
+// projected onto this view, shortening when it points towards the viewer.
+export function pennant(c) {
+  const wind=sideWind(c),speed=Math.abs(wind)
+  const tension=Math.min(1,1.35*speed)
+  const flutter=c.motion?Math.sin(c.time*6)*speed:0
+  const reach=wind*(23-5*tension)
+  const fall=(1-tension)*(6+2*c.rain)
+  return {reach,fall,flutter}
+}
+
+function flag(p,x,y,c) {
+  const {reach,fall,flutter}=pennant(c)
+  const {poly,line}=p.fine??p
+  const mid=x+reach*.46,fold=y+fall*.42-flutter
+  const tip=x+reach,end=y+fall+2.6+flutter*1.6
+  poly('#692638',x-1,y,mid,fold+1,tip,end,mid,fold+5,x+1,y+7)
+  poly('#cb4830',x,y,mid,fold+1,tip,end,mid,fold+4,x,y+6)
+  line('#ffb050',x,y,mid,fold+1,.75)
+}
+
+export function bellStand(p,x,y,n,angle,snow,grip,c) {
   p.ctx.drawImage(frame(n,snow),x-36,y-80,72,88)
   if(n!==5) return
+  flag(p,x,y-73,c)
   bell(p,x,y-40,angle)
   const {line,oval}=p.fine??p
   const end=x+grip.x,bottom=y+grip.y
@@ -214,18 +233,26 @@ export function bellStand(p,x,y,n,angle,snow,grip) {
   oval('#ffd482',end,bottom-.5,.75,1)
 }
 
-export function lantern(p,x,y) {
+export function lantern(p,x,y,strength) {
   const {rect,poly,line,oval}=p.fine??p
+  p.ctx.save()
+  p.ctx.globalAlpha=strength
   p.glow(x,y,16,'#ff9b397f')
+  p.ctx.globalAlpha=1
   poly(ink,x-4.25,y-3,x-2,y-5,x+2,y-5,x+4.25,y-3,x+3.25,y+4,x-3.25,y+4)
+  rect('#84452b',x-3,y-3,6,6.75)
+  p.ctx.globalAlpha=.22+.78*strength
   rect('#ff9c31',x-3,y-3,6,6.75)
   rect(pale,x-2.25,y-2.75,4.5,6)
   oval('#ffffde',x,y+.5,1.5,2.5)
+  p.ctx.globalAlpha=1
   for(const d of [-1,1]) line('#754027',x+d*2,y-3,x+d*1.5,y+3,.5)
   rect(ink,x-4,y+3.25,8,1.75)
   rect(gold,x-3.5,y+3.5,6,.5)
   rect('#bd6a35',x-3,y-4,6,.5)
+  p.ctx.globalAlpha=strength
   p.glow(x,y,7,'#ffc5545e')
+  p.ctx.restore()
 }
 
 const copper=sprite(72,40,36,40,(p,n,snow)=>{
@@ -288,12 +315,35 @@ const copper=sprite(72,40,36,40,(p,n,snow)=>{
   })
 })
 
-export function dome(p,open,snow) {
+export function dome(p,open,snow,optics) {
   const panel=copper(0,snow)
   const step=p.fine?4:1
   const gap=Math.round(step*open*shutterTravel)/step
   p.ctx.drawImage(panel,0,0,144,160,-36-gap,-40,36,40)
   p.ctx.drawImage(panel,144,0,144,160,gap,-40,36,40)
+  if(!optics) return
+  const {light:{sun,moon,flash,film},slant,rime}=optics
+  const {ctx,rect,line}=p.fine??p
+  ctx.save()
+  // Follow the curved copper ribs on each sliding half, never the gap.
+  for(const d of [-1,1]) {
+    const side=d*gap
+    const specular=moon>sun?'#c2e6ff':'#ffe19b'
+    const strength=moon>sun?moon*(d<0?.85:.22):sun*(.52-.5*d*slant)
+    const rib=moon>sun?.52:.32+.42*Math.abs(slant)
+    for(let i=5;i<30;i++) {
+      const radius=34*Math.sqrt(1-(i/34)**2)
+      const x=side+d*radius*rib
+      ctx.globalAlpha=Math.min(.85,(strength*(.55+film*.38)+flash*.78)*(1-snow*.8))
+      rect(flash>.2?'#e4faff':specular,x,-i,1+(i%4===0),1)
+      if(i%5===0) rect('#fffde4',x+d*3,-i,2,.5)
+    }
+    ctx.globalAlpha=.76*rime
+    line('#d9f6ff',side+d*2,-2.5,side+d*32,-2.5)
+    ctx.globalAlpha=film*.8
+    for(let i=3;i<30;i+=6) rect('#b9deed',side+d*i,-2,1,1+i%4)
+  }
+  ctx.restore()
 }
 
 function arch(p,x,y,r,width,bottom) {
@@ -433,8 +483,8 @@ const masonry=sprite(88,84,44,76,(p,n,snow)=>{
   })
 })
 
-const telescope=sprite(60,62,30,62,(p,length)=>{
-  const {ctx,oval,rect,line,poly}=p
+const observer=sprite(60,62,30,62,p=>{
+  const {oval,rect,line,poly}=p
   oval('#211f31',0,-8,22,20)
   p.glow(11,-12,19,'#ffb34eb0')
   rect(ink,-3,-26,7,26)
@@ -447,9 +497,9 @@ const telescope=sprite(60,62,30,62,(p,length)=>{
   line('#c57a30',13,-7,5,-10,2.25)
   line(gold,13,-7,5,-10,.75)
   oval('#ffdda3',5,-9,1.5)
-  ctx.save()
-  ctx.translate(0,-14)
-  ctx.rotate(1.18)
+})
+
+const barrel=sprite(48,14,47,7,({rect},length)=>{
   rect(ink,-length,-5,length,10)
   for(const [y,h,c] of [[-4,8,'#743627'],[-3.5,5,'#ce7632'],[-3,1.5,'#ffcc6d'],[-2.5,.5,pale],[2,1.25,'#4c2832']])
     rect(c,-length,y,length,h)
@@ -464,7 +514,10 @@ const telescope=sprite(60,62,30,62,(p,length)=>{
   rect(ink,-length-1.5,-5,2,10)
   rect('#76bfc2',-length-1,-4,1,8)
   rect('#ddfffa',-length-1,-3,.5,2.5)
-  ctx.restore()
+})
+
+const mount=sprite(46,24,23,24,p=>{
+  const {rect,line,oval}=p
   line(ink,0,-17,8,-16,2.5)
   oval(ink,0,-14,5.75)
   oval('#af622d',0,-14,5)
@@ -484,16 +537,54 @@ const telescope=sprite(60,62,30,62,(p,length)=>{
   rect('#ffc478',-8,-1.5,19,.5)
 })
 
-export function observatoryBody(p,x,y,n,open,snow) {
+function telescope(p,open,optics) {
+  const {ctx,line,oval,rect}=p.fine??p
+  const {lift=0,angle=1.18,light}=optics??{}
+  const length=12+Math.round(32*Math.max(0,open-.7)/.3)
+  ctx.drawImage(observer(),-30,-62,60,62)
+  if(lift) {
+    line(ink,0,-15,0,-14-lift,7)
+    line('#a86132',0,-15,0,-14-lift,5)
+    line(pale,-1,-15,-1,-14-lift)
+    for(let i=7;i<lift;i+=7) rect(steel,-3,-14-i,7,1.5)
+    oval(ink,0,-14-lift,5)
+    oval('#c77a38',0,-14-lift,4)
+  }
+  ctx.save()
+  ctx.translate(0,-14-lift)
+  ctx.rotate(angle)
+  ctx.drawImage(barrel(length),-47,-7,48,14)
+  if(light) {
+    ctx.globalAlpha=Math.min(1,light.moon*.85+light.sun*.65+light.flash)
+    rect('#e2faff',-length,-3.5,length-4,.75)
+    oval('#e3ffff',-length-1,-2,1,1.5)
+  }
+  ctx.restore()
+  if(lift>6) rivet(p.fine??p,0,-14-lift)
+  ctx.drawImage(mount(),-23,-24,46,24)
+}
+
+export function observatoryBody(p,x,y,n,open,snow,optics) {
   p.ctx.drawImage(masonry(n,snow),x-44,y-76,88,84)
   if(n<4) return
   p.ctx.save()
-  p.ctx.translate(x,y-41)
-  if(open) {
-    // The barrel starts extending only once the shutters clear its path.
-    const length=12+Math.round(32*Math.max(0,open-.7)/.3)
-    p.ctx.drawImage(telescope(length),-30,-62,60,62)
+  if(n===5 && optics) {
+    const {rect,oval}=p.fine??p
+    const {twilight,flash,film}=optics.light
+    p.ctx.globalAlpha=Math.min(1,.92*(1-twilight)+flash)
+    for(const a of [x-20,x+20]) {
+      oval('#617a8b',a,y-23,3.75)
+      rect('#466079',a-4,y-23,8,9)
+      for(const d of [-1,1]) {
+        rect(flash?'#ecffff':'#aecbd4',a+d*2-1,y-22,2.25,2.5)
+        rect(film?'#87afbd':'#7699ac',a+d*2-1,y-18,2.25,2)
+      }
+      rect(dark,a-.5,y-27,1,13)
+    }
+    p.ctx.globalAlpha=1
   }
-  dome(p,open,snow)
+  p.ctx.translate(x,y-41)
+  if(open) telescope(p,open,optics)
+  dome(p,open,snow,optics)
   p.ctx.restore()
 }

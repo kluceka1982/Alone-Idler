@@ -1,60 +1,30 @@
 import { gestureAge } from '../game/diorama.js'
 import { pipeDuration, retreatDelay } from '../game/leisure.js'
 import { arborRoute, pierWalkY, stairRoute } from './anchors.js'
-import { drawOuting, gait, outingPose, stance } from './outings.js'
+import { drawOuting, followRoute, outingPose, retreat, stance, withdraw } from './outings.js'
 import { smokeAir, smokeWind } from './wind.js'
 
 const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
-
-// Use the same landings as the steps and the cat. The route is sampled
-// afresh after a resize, with a shorter walk from the bench.
-function walkHome(pose,u,arbor) {
-  const route=pose.jetty ? [...stairRoute].reverse() : arbor ? [...arborRoute].reverse() : [stairRoute[0]]
-  let x=pose.x,y=pose.y,total=0
-  for(const [a,b] of route) {
-    total+=Math.hypot(a-x,b-y)
-    x=a
-    y=b
-  }
-  let distance=u*total
-  const pace=gait(u,total,pose.scale)
-  pose.handX=-5+Math.round(4*pace.step)
-  pose.handY=-9
-  pose.jetty=false
-  for(const [i,[a,b]] of route.entries()) {
-    const dx=a-pose.x,dy=b-pose.y,length=Math.hypot(dx,dy)
-    if(distance<=length) {
-      // The pier leads to the lower flight, then the turn behind the lamp.
-      if(pose.onPier && i>0) {
-        pose.onPier=false
-        pose.stairs=true
-      }
-      if(pose.stairs && i>1) pose.upperSteps=true
-      pose.right=dx>0
-      pose.x+=Math.round(dx*distance/length)
-      // On level planks only the swinging foot lifts off the walking line.
-      pose.y+=Math.round(dy*distance/length)
-      break
-    }
-    pose.x=a
-    pose.y=b
-    distance-=length
-  }
-  return pace
-}
 
 // Object positions share the keeper's local pixel grid in both resolutions.
 // Several unequal intervals keep the hand gestures apart from the breathing.
 export function leisurePose(state,layout,scene,breath) {
   const { action, place, since } = scene
   const t = state.motion ? (state.elapsed-since)/1000 : 0
-  const weather=scene.badWeather==null ? 0 : (state.elapsed-scene.badWeather)/1000
+  const turn=retreat(state,scene)
+  const weather=turn.seconds
   if(action==='hammock') {
     const sitUp=state.motion?ease(weather/2):Number(scene.badWeather!=null)
     const rise=state.motion?ease((weather-2)/2):sitUp
+    if(weather>4) {
+      const {x,y,width}=layout.hammock
+      const standing={task:null,action:'walk',breath,scale:.86,right:true,...stance(1),
+        x:x+Math.round(4.3*Math.min(1,width/40)),y:y+14,handX:-4,handY:-9}
+      return withdraw(standing,[[28,22],stairRoute[0]],turn,6)
+    }
     return {task:null,action,t,...layout.hammock,sitUp,...stance(rise),breath}
   }
-  if(place!=='bank' && place!=='steg' && place!=='laube') return outingPose(state,layout,scene,breath,t)
+  if(place!=='bank' && place!=='steg' && place!=='laube') return outingPose(state,layout,scene,breath,t,turn)
   const age = gestureAge(t,scene.tempo,false)
   const lift = age < 6 ? Math.sin(age*Math.PI/6)**2 : 0
   const jetty = place==='steg'
@@ -80,7 +50,7 @@ export function leisurePose(state,layout,scene,breath) {
   } else {
     pose.handY-=Math.round(2*lift)
   }
-  if (place==='laube') Object.assign(pose,layout.arbor,{scale:.84})
+  if (place==='laube') Object.assign(pose,layout.arbor,{scale:.84,sheltered:true})
   // Glance up from the book or cup between hand movements.
   if(scene.tempo==='lively' && age>13 && age<17) pose.look=Math.min(1,pose.look+1)
   if(!state.motion) {
@@ -88,7 +58,7 @@ export function leisurePose(state,layout,scene,breath) {
     return pose
   }
 
-  if(weather>0) pose.homeward=true
+  if(weather>0) pose.homeward=!turn.reverse
   const arbor=place==='laube'
   const walk=jetty?8:arbor?4:3
   const leave=retreatDelay/1000-walk
@@ -131,7 +101,12 @@ export function leisurePose(state,layout,scene,breath) {
     pose.handX=Math.round(-9+6*rise)
     pose.handY=-9
     if(jetty) pose.y-=Math.round((93-pierWalkY)*rise)
-    const pace=weather>=leave?walkHome(pose,Math.min(1,(weather-leave)/walk),arbor):undefined
+    let pace
+    if(weather>=leave) {
+      const route=jetty ? [...stairRoute].reverse() : arbor ? [...arborRoute].reverse() : [stairRoute[0]]
+      pace=followRoute(pose,route,Math.min(1,(weather-leave)/walk),turn.reverse)
+      pose.sheltered=arbor && pose.x<layout.arbor.x+18
+    }
     Object.assign(pose,stance(rise,pace,jetty))
   }
   return pose
@@ -232,5 +207,15 @@ export function drawPastime(p,pose,frame) {
     }
   } else if (action==='read') {
     readingBook(p,pose)
+    if(pose.readLight) {
+      // A small hooded lamp clips to the near cover.
+      p.ctx.save()
+      p.ctx.globalAlpha*=pose.readLight
+      line(ink,-20,-12,-21,-17,2)
+      rect('#af662d',-23,-18,5,2)
+      rect('#fff4ab',-22,-16,3,1)
+      glow(-18,-14,12,'#ffc46091')
+      p.ctx.restore()
+    }
   } else if(action!=='sit') drawOuting(p,pose,frame)
 }

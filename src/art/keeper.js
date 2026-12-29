@@ -1,5 +1,6 @@
 import { tasks } from '../game/rules.js'
 import { calendar } from '../game/calendar.js'
+import { weatherAt } from '../game/weather.js'
 import { corkDip, fishingTrip, landedFish } from './fishing.js'
 import { LAMP_Y } from './anchors.js'
 import { drawFeeding } from './gulls.js'
@@ -16,7 +17,7 @@ const coat='#a45b21'
 const seam='#de8c31'
 const rim='#ffd481'
 
-export function keeperPose(state,layout,time,feeding,atFire = false,leisure) {
+export function keeperPose(state,layout,time,feeding,atFire = false,leisure,frame) {
   if(state.sleepSince != null) return {task:'sleep'}
   const task=state.task
   const phase=task && state.motion ? state.progress/(1000*tasks[task].seconds) : 0.45
@@ -51,7 +52,14 @@ export function keeperPose(state,layout,time,feeding,atFire = false,leisure) {
   }
   if(leisure?.room && leisure.room!=='coast') return {task:null,indoor:leisure}
   if(leisure) return leisurePose(state,layout,leisure,breath)
-  if(atFire) return {task,phase,breath,atFire,x:layout.camp.x+25,y:layout.camp.y}
+  if(atFire) {
+    // The fire keeps burning. A window pose must not start a leisure
+    // activity or change the cat's visit, the fuel clock or automatic sleep.
+    const weather=frame??weatherAt(state.elapsed)
+    if(Math.max(weather.storm,weather.thunderstorm)>.5 || weather.snow>.7)
+      return {task:null,indoor:{key:'shelter',action:'watch',place:'fenster',room:'study',since:0}}
+    return {task,phase,breath,atFire,x:layout.camp.x+25,y:layout.camp.y}
+  }
   if(state.motion && state.autoLeisure!==false && state.jobs) {
     const visit=siteVisit(state,layout,breath)
     if(visit) return visit
@@ -148,22 +156,41 @@ function portrait(p,x,y,tilt) {
   ctx.restore()
 }
 
-// Keep working hands on their tools and leave sheltered seats alone.
+// Only free hands reach for the cap. A gust can still lift the collar
+// during a cast without moving the float or the keeper's grip.
 export function shelterPose(pose,frame) {
-  const strength=frame.wildlife.brace
-  if(!strength || pose.task || pose.scale || pose.waterY!=null || pose.rise ||
-    (pose.action && pose.action!=='sit' && pose.lower!==1)) return pose
-  const hold=strength*(frame.motion ? .84+.16*Math.sin(frame.time*2) : 1)
-  return {...pose,collar:strength,tilt:-.26*strength,look:-Math.round(2*strength),
-    handX:-10-Math.round(3*hold),handY:-8-Math.round(13*hold)+pose.breath,
+  const sea=seaState(frame)
+  if(pose.action==='read' && frame.sky) {
+    const light=frame.sky.daylight*(.65+.35*frame.sky.direct)+.35*frame.sky.moonlight*frame.sky.direct
+    const readLight=ease((.55-light)/.55)*(1-(pose.close??0))
+    if(readLight) pose={...pose,readLight,tilt:-.14*readLight,look:-1-Math.round(readLight)}
+  }
+  if(pose.sheltered || pose.waterY!=null) return pose
+  if((pose.jetty || pose.breakwater) && !pose.rise && frame.date) {
+    const low=frame.date.drop/6
+    const spray=ease(sea.surf*(1-.68*low))
+    pose={...pose,look:-Math.round(2*low+spray),tilt:-.12*low-.16*spray,
+      swing:(pose.swing??0)*(1-.9*spray),tuck:Math.round(3*spray),
+      stretch:pose.breakwater?spray:pose.stretch}
+  }
+  const strength=Math.max(frame.wildlife.brace,ease((sea.wind-.55)/.43))
+  if(!strength || (pose.task && !frame.wind)) return pose
+  const against=(pose.right?-1:1)*sea.drift
+  const tilt=(pose.tilt??0)-strength*(.18+.08*against)
+  if(pose.task || pose.rise || pose.homeward || (pose.action && pose.action!=='sit'))
+    return {...pose,collar:strength,tilt}
+  const hold=strength*(frame.motion ? .95+.05*Math.sin(frame.time*2) : 1)
+  return {...pose,collar:strength,tilt,look:Math.min(pose.look??0,-Math.round(2*strength)),
+    handX:-10-Math.round(2*hold),handY:-8-Math.round(10*hold)+pose.breath,
     swing:(pose.swing??0)*(1-strength)}
 }
 
 function collar(p,pose,head) {
   if(!pose.collar) return
-  const y=head+6-3*pose.collar
-  p.line('#66222a',-9,y,1,y+1,3)
-  p.line('#d75a32',-9,y-1,1,y)
+  const y=head+7-2*pose.collar
+  const x=pose.task==='light'?-4:-7+Math.round(3*(pose.rise??0))
+  p.line('#66222a',x,y,2,y-2,2)
+  p.line('#d75a32',x,y-1,2,y-3)
 }
 
 export function drawKeeper(p,world,frame,pose) {
@@ -191,7 +218,7 @@ export function drawKeeper(p,world,frame,pose) {
     collar(p.fine,pose,head-1)
     const reach=task==='fish'?pose.reach:0
     winterCoat(p,task==='light'?-1.5+pose.sweep:-4.5-1.25*reach+3*rise,
-      head+(task==='light'?pose.sweep:reach-1),frame)
+      head+(task==='light'?pose.sweep:reach-1),frame,pose)
     if(pose.action) drawPastime(p,pose,frame)
     if(task==='feed') drawFeeding(p,pose,frame)
     ctx.restore()
@@ -217,9 +244,10 @@ export function drawKeeper(p,world,frame,pose) {
     rect('#38404b',-9,-9,10,2)
     for (const x of [-4,-10]) {
       const foot=x+(x===-4?-pose.swing:pose.swing)
-      line(ink,x,-7,foot,1,4)
-      rect(ink,foot-2,2,6,2)
-      rect('#86563a',foot-2,2,3)
+      const y=2-(pose.tuck??0)
+      line(ink,x,-7,foot,y-1,4)
+      rect(ink,foot-2,y,6,2)
+      rect('#86563a',foot-2,y,3)
     }
   } else if(seated) {
     // One foot tucked back, the other planted beneath the bowed knee.
@@ -252,7 +280,7 @@ export function drawKeeper(p,world,frame,pose) {
   line('#9a5340',0,head+3,4,head+1)
   portrait(p,neck-(task?0:1),head+(task||pose.action?0:1),pose.tilt)
   collar(p,pose,head)
-  winterCoat(p,neck-(task?0:1),head+(task||pose.action?0:1),frame)
+  winterCoat(p,neck-(task?0:1),head+(task||pose.action?0:1),frame,pose)
 
   const handX=pose.handX ?? (seated?-10:-14)
   const handY=pose.handY ?? (task?-12+breath:-8)
@@ -295,7 +323,7 @@ function ease(t) {
 }
 
 // A separate, smaller silhouette for the distant clearing. Two strokes per round.
-export function drawWoodcutter(p,{cycle}) {
+export function drawWoodcutter(p,{cycle},frame) {
   const {rect,oval,line}=p
   const lift=ease(cycle/0.32)
   const strike=ease((cycle-0.34)/0.14)
@@ -332,6 +360,13 @@ export function drawWoodcutter(p,{cycle}) {
   const rig={lean,shoulder,top,hx,hy,dx,dy,ax,ay,elbow}
   if(p.fine) chop4(p.fine,rig)
   else chop(p,rig)
+  if(frame && (frame.frost || frame.snow)) {
+    p.ctx.save()
+    p.ctx.translate(lean+1,top)
+    p.ctx.scale(-.67,.67)
+    winterCoat(p,0,0,frame,{right:true})
+    p.ctx.restore()
+  }
   const t=(cycle-0.48)/0.19
   if(t>0 && t<1) {
     for(const [vx,h] of [[-6,5],[5,7],[9,4],[7,2]]) {

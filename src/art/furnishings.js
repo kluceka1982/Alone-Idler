@@ -165,20 +165,28 @@ export function curtain({rect,line,density},x,y,dir,h) {
   }
 }
 
+export function windowDraft(frame) {
+  if(!frame.motion) return 0
+  const gust=Math.max(frame.storm,frame.thunderstorm,frame.seasonal?.leaves??0)
+  return sideWind(frame)*(.48+.52*gust)
+}
+
 // Hang only the linen the keeper has put up. The top and the brass tie
 // stay fixed, with a little more play in the free hem below the tie.
-export function createCurtains(pane,density=1) {
-  const {x,y,width,height}=pane
+export function createCurtains(pane,density=1,upstairs=false) {
+  const {x,y,width}=pane
+  const height=pane.height+(upstairs?5:0)
+  const inset=upstairs?4:5
   const cloth=density===4?roomGrid(20,height+3):surface(20,height+3)
   curtain(cloth,0,0,1,height)
   return (p,frame,withFlowers,side)=>{
-    const {storm,thunderstorm,time,motion,seasonal}=frame
-    const draft=motion ? Math.max(storm,.65*thunderstorm,seasonal?.leaves??0)*sideWind(frame) : 0
+    const {time}=frame
+    const draft=windowDraft(frame)*(upstairs?.75:1)
     const ctx=p.ctx
     for(const dir of [1,-1]) {
       if(side && side!==dir) continue
       ctx.save()
-      ctx.translate((x+(dir===1?0:width)-5*dir)*density,(y-3)*density)
+      ctx.translate((x+(dir===1?0:width)-inset*dir)*density,(y-(upstairs?4:3))*density)
       ctx.scale(dir,1)
       if(!draft) ctx.drawImage(cloth.canvas,0,0)
       else for(let row=0;row<height+3;row+=3) {

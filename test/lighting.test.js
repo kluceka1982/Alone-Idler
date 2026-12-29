@@ -1,14 +1,16 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createSceneFrame, viewport } from '../src/sceneFrame.js'
-import { distantBeam, shadowAt, surfaceLight, windowSlant } from '../src/art/lighting.js'
+import { beaconHalo, distantBeam, shadowAt, surfaceLight, windowSlant } from '../src/art/lighting.js'
+import { distantReflection, headlandVisibility, tidalShelf } from '../src/art/headland.js'
+import { pennant } from '../src/art/cliffBuildings.js'
 import { beaconExposure, beamAxis, projectBeacon, waveScale } from '../src/art/perspective.js'
 import { animate, pierPiles, signalReflection } from '../src/art/motion.js'
 import { coastalLight, coastalSky } from '../src/art/panorama.js'
 import { skyView } from '../src/art/weather.js'
 import { drawFixtures } from '../src/art/construction.js'
 import { bedroomWindowLight } from '../src/art/studyLight.js'
-import { waterLight } from '../src/art/sea.js'
+import { seaState, waterLight } from '../src/art/sea.js'
 import { MAX_LEVEL } from '../src/game/rules.js'
 
 const view=viewport(1440,900)
@@ -77,6 +79,63 @@ test('the distant beam shares the main lamp power, exposure and lens spread',()=
   assert.ok(bright.alpha>beam(50,5,1).alpha)
   assert.ok(bright.radius>beam(100,0,1).radius)
   assert.ok(bright.halo>beam(100,5,.5).halo)
+})
+
+test('all views share the inclination of the sweep and the contrast of the halo',()=>{
+  const project=t=>distantBeam({...projectBeacon(t,view.w,90,3),exposure:.85},view.w)
+  const side=project(0),near=project(7),away=project(21)
+  assert.ok(Math.sin(near.rotation)>.99 && Math.sin(away.rotation)<-.99)
+  assert.ok(away.length<near.length && near.length<side.length)
+  assert.ok(beaconHalo(scene(888000).light)<beaconHalo(scene(270000).light))
+  assert.ok(beaconHalo(scene(888000).light)<beaconHalo(scene(3747000).light))
+  assert.equal(beaconHalo({...scene(270000).light,power:0}),0)
+})
+
+test('low morning fog leaves the lantern clear while snow and spray veil the cape',()=>{
+  const f=scene(63960000)
+  const calm={wind:0,surf:0}
+  const low=headlandVisibility(f,calm)
+  const full=headlandVisibility({...f,lowFog:0},calm)
+  assert.ok(low.tower>full.tower && low.shore===full.shore)
+  const clear={...f,snow:0,fog:0,lowFog:0}
+  const spray=headlandVisibility(clear,{wind:1,surf:1})
+  const white=headlandVisibility({...clear,snow:1,meanWind:1},calm)
+  assert.ok(white.tower<spray.tower && spray.shore<spray.tower && spray.tower<1)
+  assert.deepEqual(headlandVisibility(clear,calm),{tower:1,shore:1})
+})
+
+test('the pennant reverses with the trees, hangs in a lull and settles in still mode',()=>{
+  const frame={wind:1,crosswind:1,time:.25,rain:0,motion:true}
+  const a=pennant(frame),b=pennant({...frame,crosswind:-1})
+  const calm=pennant({...frame,wind:0})
+  assert.ok(a.reach>0 && b.reach===-a.reach)
+  assert.ok(!calm.reach && calm.fall>a.fall && a.flutter)
+  assert.equal(pennant({...frame,motion:false}).flutter,0)
+})
+
+test('both distant ledges uncover wet rock without moving the summit or the tide clock',()=>{
+  const f=scene(270000)
+  function sample(drop,side) {
+    const stones=[]
+    const p={ctx:{save(){},restore(){},translate(){},scale(){}},line(){},rect(){},
+      poly:(_,x,water,a,top)=>stones.push({top,water})}
+    tidalShelf(p,{...f,date:{...f.date,drop}},seaState(f),0,0,side)
+    return stones
+  }
+  for(const side of [-1,1]) {
+    const high=sample(0,side),low=sample(6,side)
+    assert.ok(high.length<low.length)
+    assert.equal(high[0].top,low[0].top)
+    assert.ok(high[0].water<low[0].water)
+  }
+})
+
+test('the gold line in the basin follows the lamp past the pool and vanishes when unlit',()=>{
+  const flash=(time,power)=>distantReflection({...projectBeacon(time,view.w,power,3),exposure:.8},-65,101,22,.62)
+  assert.ok(flash(7.5,90)>flash(7.5,30))
+  assert.equal(flash(7.5,0),0)
+  assert.equal(flash(21,90),0)
+  assert.equal(flash(0,90),0)
 })
 
 test('both rows of reflected timber reach the actual tide line at either density',()=>{

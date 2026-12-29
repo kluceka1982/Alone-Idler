@@ -8,7 +8,12 @@ const colours=['#ffe166','#ff798c','#b296ec','#eff7ff']
 export const flowers=['#ffdc62','#ff8790','#bb9cf5','#f1f8ff']
 
 // The keeper's hand and the pressed specimen show the same flower.
-export function blossom(p,x,y,season) {
+export function blossom(p,x,y,season,closed=0) {
+  if(closed>.5) {
+    p.oval('#36563b',x,y+1,2,1.5)
+    p.oval(flowers[season],x,y-1,1.5,2)
+    return
+  }
   const petals=[5,7,10,5][season]
   const radius=season===2?3:2
   for(let i=0;i<petals;i++) {

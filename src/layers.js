@@ -71,7 +71,7 @@ export function createLayers(stage) {
     // Leave room beneath the runner for the two rows of controls in portrait.
     const lift=lantern?Math.round(Math.max(.06*view.h,.1*view.h-.24*Math.max(0,view.h-view.w))):0
     view.lanternHorizon=view.horizon-lift
-    const scale=side ? .48 : pane ? windowScale(view,pane) : 1
+    const scale=pane ? windowScale(view,pane) : 1
     const dx=pane ? pane.x : 0
     const dy=pane ? Math.round(pane.y+pane.height*0.72-view.horizon*scale) : 0
     for(const [name,plane] of Object.entries(planes)) {

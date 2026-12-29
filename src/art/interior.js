@@ -12,7 +12,7 @@ import { at, roomPose } from './roomKeeper.js'
 import { backrest, drawStudyKeeper } from './studyKeeper.js'
 import { weatherBuffer } from './weatherLayer.js'
 import { rainSlope, streak } from './particles.js'
-import { wrap } from './wind.js'
+import { sideWind, wrap } from './wind.js'
 import { enamel } from './study4.js'
 import { feeder } from './home.js'
 import { looseThread } from './traces.js'
@@ -189,7 +189,7 @@ export function createWindowGlass(pane,layer,room) {
 export function createInterior(layout,layer,lightLayer) {
   const {x,y,width,height}=layout.pane
   const drop=Math.round(Math.min(52,height*.48))
-  const outside=roomActor(layer,'room',72,56,52,52)
+  const outside=roomActor(layer,'room',86,62,58,54)
   const drawGlass=createWindowGlass(layout.pane,layer,'room')
   const art=roomArt('room',layout,layer)
   const curtains=[],kettles=[]
@@ -219,10 +219,10 @@ export function createInterior(layout,layer,lightLayer) {
       })
       const {deskMask}=furniture
       const levels=roomLight(frame)
-      const fine=art.fine && surfaceLight(frame)
+      const lightLevels=surfaceLight(frame)
       const {pixels:front,sprite:warmth}=lighting(art.fine)
       warmth.label='study-lighting'
-      if(fine) levels.shade=(levels.shade-.12*fine.moon)*(1-.55*fine.flash)
+      levels.shade=Math.max(0,levels.shade-.12*lightLevels.moon)*(1-.55*lightLevels.flash)
       roomShadows(front,layout,levels)
       if(frame.traces?.ring) {
         front.ctx.save()
@@ -234,6 +234,11 @@ export function createInterior(layout,layer,lightLayer) {
       if(frame.traces?.rug) at(front,layout.w*.77-29,layout.floor+9,()=>looseThread(front,frame.traces.rug))
       // The cord, roof and visiting bird all hang outside the glass and sash.
       outside(workshop?.pieces.feeder?.shown,art.fine,x+Math.round(width*.73),y+drop,1,p=>{
+        const n=p.density??1
+        const swing=frame.motion?sideWind(frame)*(.065+.07*Math.max(frame.storm,frame.thunderstorm)):0
+        p.ctx.translate(0,-drop*n)
+        p.ctx.rotate(swing*(.7+.36*Math.sin(frame.time*2.7)+.16*Math.sin(frame.time*4.1)))
+        p.ctx.translate(0,drop*n)
         p.line('#3d2430',0,-drop,0,-28,2)
         p.line('#d1984e',0,-drop,0,-28)
         feeder(p,frame.date.season===3,frame.wildlife.feeder,frame)
@@ -268,7 +273,7 @@ export function createInterior(layout,layer,lightLayer) {
       })
       reflectedLight(front,layout,frame,levels,backrest(furniture))
       fireAndLamp(front,layout,frame.time,art.fine,action)
-      light(art.fine,p=>deskLight(p,layout,frame,fine,action))
+      light(art.fine,p=>deskLight(p,layout,frame,lightLevels,action))
       if(!art.fine) keepsakes(front,layout,journal)
       if(second && !art.fine) {
         const {second:x,desk:y}=layout

@@ -88,7 +88,7 @@ export function buoyPositions(width) {
 
 
 export function windowScale(view,pane) {
-  return Math.max(Math.min(pane.width/(view.w*0.26),pane.height*0.71/49),pane.height*0.72/view.horizon)
+  return pane.cameraScale ?? Math.max(Math.min(pane.width/(view.w*0.26),pane.height*0.71/49),pane.height*0.72/view.horizon)
 }
 
 // Keep all three bearings in the opening, clear of the wooden mullions.

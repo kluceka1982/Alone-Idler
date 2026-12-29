@@ -6,11 +6,11 @@ import { sideWind } from './wind.js'
 import { drawPuddles } from './squall.js'
 import { moisture } from './moisture.js'
 
-// Store impressions, not a queue of movements. Boots follow the route
-// between supports. Paws touch down along the cat's actual walk.
+// Sample both sets of footprints at the moving figures. A change of task
+// can leave a mark at the destination, never a trail ahead of the boots.
 export function createTracks() {
   const marks=[]
-  let last,previous,paw,pawDown,oldLayout
+  let last,previous,boot,paw,pawDown,oldLayout
   return ({elapsed,snowCover,snow,wind},layout,keeper,cat)=>{
     const dt=(elapsed-last)/1000
     last=elapsed
@@ -18,6 +18,7 @@ export function createTracks() {
     const here=Math.abs(keeper.x+(cat.makeRoom??0)-layout.benchX)<=3?'bench':pier?'pier':null
     // Keep impressions on their supports after rotating the phone.
     if(oldLayout && oldLayout!==layout) {
+      boot=null
       for(const mark of marks) {
         if(mark.y<=23 && mark.x<door.x) mark.x=door.x+(mark.x-door.x)*(layout.benchX-door.x)/(oldLayout.benchX-door.x)
         if(mark.y>=82 && mark.x<-24) mark.x=-24+(mark.x+24)*(layout.end+24)/(oldLayout.end+24)
@@ -27,6 +28,7 @@ export function createTracks() {
     if(!snowCover || !(dt>=0 && dt<8)) {
       marks.length=0
       previous=here
+      boot=null
       paw=null
       pawDown=cat.track
       return marks
@@ -40,17 +42,20 @@ export function createTracks() {
       marks.push({x,y,small,depth:1})
       if(marks.length>96) marks.shift()
     }
-    if(previous!==here) {
-      for(const path of [previous,here]) {
-        if(path==='bench') {
-          for(let x=door.x-7,i=0;x>layout.benchX+5;x-=6,i++) stamp(x,21+i%2*2)
-        } else if(path==='pier') {
-          for(const [i,{a,b}] of lowerSteps.entries()) stamp(a+10+i%2*4,b+1)
-          for(let x=-25,i=0;x>layout.end+18;x-=7,i++) stamp(x,pierWalkY-1+i%2)
-        }
+    if(keeper.striding || keeper.action==='walk' || keeper.action==='inspect') {
+      const {x,y}=keeper
+      if(!boot || Math.hypot(x-boot.x,y-boot.y)>=6) {
+        boot={x,y,side:!boot?.side}
+        stamp(x,y+(boot.side?0:-1))
       }
-      previous=here
+    } else {
+      if(!boot && previous!==here && here) {
+        if(pier) stamp(layout.end+18,pierWalkY-1)
+        else stamp(layout.benchX+5,21)
+      }
+      boot=null
     }
+    previous=here
     if(cat.room==='coast' && cat.action==='walk') {
       if(!paw || Math.hypot(cat.x-paw.x,cat.y-paw.y)>=5) {
         stamp(cat.x,cat.y+(paw?.side?1:-1),true)
@@ -248,18 +253,29 @@ export function winterShore(p,{x,y,layout},frame,marks) {
   ctx.restore()
 }
 
-export function winterCoat(p,x,y,{frost,snow,snowCover,motion,time}) {
+export function winterCoat(p,x,y,frame,{sheltered,right,tilt}={}) {
+  const {frost,snow,snowCover,motion,time}=frame
   if(!frost && !snow) return
   const {ctx,line,oval}=p
   ctx.save()
-  ctx.globalAlpha=Math.sqrt(snow*snowCover)
-  line('#e1f3ff',x-5,y-6,x-1,y-7)
-  line('#f8fdff',x-1,y-7,x+3,y-6)
+  if(!sheltered && snow && snowCover) {
+    ctx.save()
+    if(tilt) {
+      ctx.translate(x,y)
+      ctx.rotate(tilt)
+      ctx.translate(-x,-y)
+    }
+    ctx.globalAlpha=Math.sqrt(snow*snowCover)
+    line('#e1f3ff',x-5,y-6,x-1,y-7)
+    line('#f8fdff',x-1,y-7,x+3,y-6)
+    ctx.restore()
+  }
   const u=time%6/1.8
   if(motion && u<1) {
     ctx.globalAlpha=Math.max(frost,snow)*.48*Math.sin(u*Math.PI)
-    oval('#e0f3ff',x-8-u*8,y+5-u*6,1+u*4,1+u*2)
-    oval('#c9deed',x-9-u*11,y+4-u*7,1+u*2,1+u*2)
+    const drift=(right?-1:1)*sideWind(frame)*(sheltered?3:14)*u*u
+    oval('#e0f3ff',x-8-u*6+drift,y+5-u*6,1+u*4,1+u*2)
+    oval('#c9deed',x-9-u*8+drift,y+4-u*7,1+u*2,1+u*2)
   }
   ctx.restore()
 }

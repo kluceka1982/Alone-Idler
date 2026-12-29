@@ -8,11 +8,12 @@ import { matchesSight, observationTime, sightAt } from '../game/lantern.js'
 import { pennant, reef } from './navigation.js'
 import { seaState } from './sea.js'
 import { shadowAt } from './lighting.js'
-import { fade, paneSun } from './weather.js'
+import { fade, paneSun, snowVeil } from './weather.js'
+import { snowTint, winterDepth } from './winter.js'
 import { birdWind } from './wildlife.js'
 import { tideDrop } from '../game/calendar.js'
 
-const sunBearing=hour=>hour<9?'east':hour<15?'south':'west'
+export const sunBearing=hour=>hour<9?'east':hour<15?'south':'west'
 const opposite={east:'west',south:'north',west:'east'}
 const starSeeds={west:0,north:613,east:1291,south:2027}
 
@@ -20,7 +21,8 @@ export function panoramaWeather(frame,direction) {
   // Only the west window faces the lightning over the arch. The flash
   // still lights up the clouds and water on the other bearings.
   if(frame.flash && direction!=='west') frame={...frame,boltX:undefined,flash:frame.flash*.46}
-  if(frame.wonder?.key==='heatLightning' && direction!=='west') return {...frame,wonder:undefined}
+  if(direction!=='west' && ['heatLightning','whale','migration'].includes(frame.wonder?.key))
+    return {...frame,wonder:undefined}
   if(frame.wonder?.key==='redSky' && direction!=='west') {
     const strength=direction==='east'?.17:.46
     return {...frame,wonder:{...frame.wonder,alpha:frame.wonder.alpha*strength}}
@@ -105,9 +107,11 @@ function rock(p,x,y,r,h,grass=false) {
     p.path(stone[Math.max(0,lit-1)],0,x+i,y+1,x+i+lean*cut,y-cut,x+i+lean*cut+1.5,y-cut,x+i+1.5,y+1)
     if(i%3===0) p.path(stone[4],.65,top,v,top-lean*cut,v+cut)
     if(grass) {
-      box(day?'#5c6447':'#233438',top,v-2,1.5,4)
-      box(day?'#a6985f':'#51594c',top,v-2,1.5,1)
+      box(p.land.grass,top,v-2,1.5,4)
+      box(p.land.tip,top,v-2,1.5,1)
     }
+    if(p.land.snow && Math.abs(u)<.78 && i%5!==0)
+      box(p.land.snow,top,v-(grass?2:1),1.6,1)
     if(i%4===0) {
       const height=Math.max(0,Math.sin(t*2+u*8))*(sea.energy+3*sea.surf+8*sea.gale)
       p.foam('#edf9f7ab',x+i+height*p.drift*.6,edge-1-height,2,.9)
@@ -207,10 +211,11 @@ function east(p,note,frame) {
   }
   for(let i=0;i<w*.34;i++) {
     const u=i/(w*.34),y=-Math.floor((1-u)*(19+7*Math.sin(9*u)))
-    box(day?'#364f58':'#192e3d',i,y,1.1,1-y)
+    box(p.land.wood,i,y,1.1,1-y)
     if(i%2===0) {
       const h=rand(3,14)*(1-u)
-      path(day?'#2b424e':'#112330',0,i-2,y+2,i,y-h,i+2,y+1)
+      path(p.land.tree,0,i-2,y+2,i,y-h,i+2,y+1)
+      if(p.land.snow && h>4) box(p.land.snow,i-.5,y-h,1,1.5)
     }
   }
   rock(p,w*.1,6,40,9,true)
@@ -323,41 +328,45 @@ function drawGulls({w,c,path,t},frame,direction) {
   }
 }
 
+export function horizonVisibility(frame) {
+  const {fog=0,rain=0,storm=0,thunderstorm=0}=frame
+  const spray=Math.max(storm,thunderstorm)*.22
+  return (1-.92*fog)*(1-snowVeil(frame))*(1-.36*rain)*(1-spray)
+}
+
+export function headlandColours(frame) {
+  const {sky,date,seasonStrength=1,flash=0}=frame
+  const {cover,rime}=winterDepth(frame)
+  const snow=Math.max(cover,.34*rime)
+  const sun=sky.daylight*(.6+.4*sky.direct)
+  const moon=(frame.ambientMoon??sky.moonlight)*sky.direct
+  const light=Math.min(1,sun+.24*moon+.58*flash)
+  const colour=(night,base,tones)=>snowTint(night,snowTint(base,tones[date.season],seasonStrength),light)
+  const tip=colour('#455363','#a6985f',['#a6b565','#bdab64','#bd8249','#998975'])
+  const ice=snowTint('#627b95','#edf6fa',light)
+  return {
+    grass:colour('#233438','#5c6447',['#607c4e','#516938','#8b593b','#686059']),
+    wood:colour('#192e3d','#364f58',['#48695a','#335859','#72564d','#495b68']),
+    tree:colour('#112330','#2b424e',['#375651','#264952','#624139','#344854']),
+    tip:snowTint(tip,ice,snow),snow:snow>.02?snowTint('#44556b',ice,snow):null,
+  }
+}
+
 function panoramaBrush(c,w,frame) {
   const sea=seaState(frame)
   const p={c,...brushes(c),w,rand:random(1729),t:frame.time,day:frame.sky.daylight>.4,sea,
-    drop:frame.date.drop,drift:sprayDrift(frame,.55,sea.drift)}
-  p.foam=(colour,x,y,w,h)=>{
-    const alpha=c.globalAlpha
-    c.globalAlpha=alpha*sea.foam
-    p.box(colour,x,y,w,h)
-    c.globalAlpha=alpha
+    land:headlandColours(frame),drop:frame.date.drop,drift:sprayDrift(frame,.55,sea.drift)}
+  p.foam=function(colour,x,y,w,h) {
+    const alpha=this.c.globalAlpha
+    this.c.globalAlpha=alpha*sea.foam
+    this.box(colour,x,y,w,h)
+    this.c.globalAlpha=alpha
   }
   return p
 }
 
-export function drawPanorama(front,world,frame,state,direction=state.horizon.direction) {
-  const {ctx:c}=front
-  const {w,h,horizon:y}=world
-  const {sky,time:t,fog,date}=frame
-  const k=Math.min(w/355,h/300)
-  const p=panoramaBrush(c,w/k,frame)
-  c.save()
-  c.translate(0,y)
-  c.scale(k,k)
-  c.globalAlpha=(1-.92*fog)*(.74+.26*sky.daylight)
-  if(direction==='north') {
-    // Fade the complete group into the mist. Fading individual strokes
-    // lets the rear reflections show through the nearest rock at dusk.
-    const top=Math.ceil(90*k),height=top+Math.ceil(48*k)
-    const stacks=front.stacks=landscapeBuffer(front.stacks,w,height,front.fine)
-    stacks.ctx.save()
-    stacks.ctx.translate(0,top)
-    stacks.ctx.scale(k,k)
-    north(panoramaBrush(stacks.ctx,p.w,frame))
-    stacks.ctx.restore()
-    c.drawImage(stacks.canvas,0,-top/k,p.w,height/k)
-  }
+function landscape(p,frame,direction) {
+  if(direction==='north') north(p)
   if(direction==='east') east(p,frame.eastShip,frame)
   if(direction==='south') south(p,frame)
   if(direction==='west') {
@@ -365,6 +374,31 @@ export function drawPanorama(front,world,frame,state,direction=state.horizon.dir
     rock(p,p.w*.84,42,12,9)
     rock(p,p.w*.055,60,27,19)
   }
+}
+
+export function drawPanorama(front,world,frame,state,direction=state.horizon.direction) {
+  const {ctx:c}=front
+  const {w,h,horizon:y}=world
+  const {sky,time:t,fog}=frame
+  const k=Math.min(w/355,h/300)
+  const p=panoramaBrush(c,w/k,frame)
+  c.save()
+  c.translate(0,y)
+  c.scale(k,k)
+  const visibility=horizonVisibility(frame)
+  c.globalAlpha=visibility*(.74+.26*sky.daylight)
+  if(front.canvas && (direction==='north' || visibility<.99)) {
+    // Fade the group once so overlapping cliff faces cannot cumulatively
+    // punch through a squall. All bearings reuse the same strip.
+    const top=Math.ceil(90*k),height=top+Math.ceil(88*k)
+    const stacks=front.stacks=landscapeBuffer(front.stacks,w,height,front.fine)
+    stacks.ctx.save()
+    stacks.ctx.translate(0,top)
+    stacks.ctx.scale(k,k)
+    landscape({...p,c:stacks.ctx,...brushes(stacks.ctx)},frame,direction)
+    stacks.ctx.restore()
+    c.drawImage(stacks.canvas,0,-top/k,p.w,height/k)
+  } else landscape(p,frame,direction)
   // A note stays in the book even after the tide or weather has turned.
   const note=state.horizon.pending[direction]
   if(note && direction!=='east' && matchesSight(state,note.key,state.elapsed)) {
@@ -386,8 +420,10 @@ export function drawPanorama(front,world,frame,state,direction=state.horizon.dir
         drawSight(c,note.key,a,b,1.27,t,frame)
       }
     } else {
-      c.globalAlpha=1-.82*fog
-      drawSight(c,note.key,x,20+Math.sin(t)*.5,1.27,t)
+      c.globalAlpha=(.1+.9*visibility)*(.68+.32*p.sea.foam)
+      // The centre shoal ends just above this channel, even at low water.
+      const oar=note.key==='brokenOar'
+      drawSight(c,note.key,x+(oar?22:0),oar?36:20,1.27,t,frame)
     }
   }
   drawGulls(p,frame,direction)

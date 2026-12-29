@@ -205,6 +205,18 @@ export function fresnel(c,f,level,service) {
     for(let j=-3;j<=3;j++) oval('#ffda86',w*j/4,y+6-3*(j/3)**2,.9)
   }
   // Brief reflections on the glass and on the lip of the rotating ring.
+  const silver=Math.min(1,.68*sky.moonlight*sky.direct+f.flash)
+  if(silver) {
+    c.save()
+    c.globalAlpha=silver
+    path('#bedaef',1.5,-r+3,-h+4,-r+3,30)
+    path('#d4edff',1,-r+5,-h,-r*.34,-h-5,0,-h-5)
+    for(const y of [-h,36]) {
+      halo(c,-r*.74,y,14,'#aedcff8c')
+      oval('#effaff',-r*.74,y,5,1)
+    }
+    c.restore()
+  }
   if(level>=2) {
     c.save()
     c.globalAlpha=.13+.33*sky.daylight*sky.direct

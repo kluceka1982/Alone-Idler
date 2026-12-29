@@ -303,12 +303,16 @@ function sparkle(p,x,y,r) {
   p.ctx.drawImage(cache[r],Math.round(x*scale)/scale-r,Math.round(y*scale)/scale-r,2*r,2*r)
 }
 
+// A reflection stops at a rock. Passing animals and low mist can cover it.
+export const crossesHeadland=wonder=>
+  wonder?.key==='whale' || wonder?.key==='migration' || wonder?.key==='mistSea'
+
 export function drawWonder(p,{w,h,horizon:y},frame,discoveryMask=false) {
   const {wonder,motion,date,particleStep=1}=frame
   if(!wonder) return
   const {key,alpha}=wonder
   const u=motion?wonder.progress:0.33, t=motion?wonder.age:0
-  const rand=random(4468)
+  const rand=random(4468+(frame.sky?.starSeed??0))
   const grid=p.fine??p
   p.ctx.save()
   p.ctx.globalAlpha=alpha

@@ -354,13 +354,16 @@ test('all constellations and the optional star chart clear the clock and each ot
   for(const [width,height,header] of [[568,224,0],[844,294,0],[320,484,82],[390,760,82],[1280,748,104]]) {
     const view=viewport(width,height)
     const skyInset=Math.ceil(header*view.h/height)
-    for(const {points} of Object.values(constellations)) {
+    for(const [key,{points}] of Object.entries(constellations)) {
       const {x,y,scale,chartX,chartY}=skyLayout({...view,skyInset},points)
-      assert.ok(chartY-6>=skyInset && chartX+38<=view.w)
+      assert.ok(chartY-6>=skyInset && chartX-37>=0 && chartX+38<=view.w)
       for(const [a,b] of points) {
         const px=Math.round(x+a*3*scale), py=Math.round(y+b*2.7*scale)
-        assert.ok(py-7>=skyInset && py+7<view.horizon-56)
-        assert.ok(px>=7 && px+7<chartX-37)
+        const floor=key==='skiff'?29:key==='anchor'?76:56
+        assert.ok(py-7>=skyInset && py+7<view.horizon-floor)
+        assert.ok(px>=7 && px+7<view.w)
+        assert.ok(px+7<chartX-37 || px-7>chartX+38)
+        if(key==='skiff') assert.ok(px-7>view.w*.33 && px+7<view.w*.78-50)
       }
     }
   }
