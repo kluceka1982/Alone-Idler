@@ -28,7 +28,7 @@ export const invitations = {
   curtains: {name:'Den Leinenvorhang lüften',where:'Stube',near:'fenster',piece:'curtains'},
   drapes: {name:'Am Nachtvorhang rascheln',where:'Schlafzimmer',near:'sessel',piece:'drapes'},
   basket: {name:'Die Decke glattstreichen',where:'Katzenkorb',near:'sessel',piece:'basket'},
-  feeder: {name:'Auf die Vögel zeigen',where:'Stubenfenster',near:'fenster',piece:'feeder'},
+  feeder: {name:'Auf das Vogelhäuschen zeigen',where:'Stubenfenster',near:'fenster',piece:'feeder'},
 }
 const habits=Object.keys(invitations).filter(k=>invitations[k].piece)
 

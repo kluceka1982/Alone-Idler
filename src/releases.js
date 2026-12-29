@@ -1,6 +1,21 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.40.91',
+    title: 'Die Schwelle am Bootshaus',
+    story: 'Nach dem Schauer fand ich die Katze auf der Schwelle des Bootshauses. Zwischen den nassen Bohlen war gerade noch ein Stück Holz für alle vier Pfoten trocken geblieben.',
+  },
+  {
+    version: '0.40.90',
+    title: 'Ein Kreis auf dem Wasser',
+    story: 'Vom Nordfenster aus sah ich einen Wal abtauchen. Ich blieb am Fenster, bis sich der letzte Ring auf dem Wasser verlor.',
+  },
+  {
+    version: '0.40.89',
+    title: 'Auf einem Bein',
+    story: 'Bei Hochwasser habe ich mich auf den Wellenbrecher gesetzt. Neben mir rückten drei Strandläufer zusammen. Erst zog einer ein Bein an, dann die beiden anderen.',
+  },
+  {
     version: '0.40.88',
     title: 'Der Falter im Gras',
     story: 'Bei den ersten Tropfen sah ich den gelben Falter zwischen die Halme schlüpfen. Die Katze machte sich auf den Heimweg. Ich ging ihr nach.',

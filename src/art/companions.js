@@ -2,6 +2,7 @@ import { door } from './anchors.js'
 import { gait, stance } from './outings.js'
 import { windPulse } from './weather.js'
 import { moisture } from './moisture.js'
+import { sideWind, sprayDrift } from './wind.js'
 
 const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
 
@@ -40,6 +41,13 @@ export function doorstep(cat,keeper,frame,age,cycle) {
     if(age>40 && !keeper.homeward) cat.action='sleep'
     return
   }
+  if(Math.max(frame.storm,frame.thunderstorm)>.35 || frame.rain>.4) {
+    if(keeper.action==='shower') cat.x-=15
+    cat.tucked=true
+    cat.dir=sideWind(frame)>0?-1:1
+    if(age>10) cat.action='sleep'
+    return
+  }
   // Only an idle keeper can come over from the bench. Never interrupt a
   // chosen activity, even for an invitation.
   const together=snowy && !keeper.task &&
@@ -49,7 +57,8 @@ export function doorstep(cat,keeper,frame,age,cycle) {
     cat.firstSnow=frame.motion?age:6.5
     cycle=cat.firstSnow-4
   }
-  const reach=frame.motion?ease(cycle-1)-ease(cycle-4):.8
+  const wet=winter?0:moisture(frame).film
+  const reach=(frame.motion?ease(cycle-1)-ease(cycle-4):.8)*(1-.65*wet)
   if(keeper.action==='shower') cat.x-=15
   cat.x+=Math.round(reach*7)
   cat.paw=reach>.5
@@ -60,7 +69,11 @@ export function doorstep(cat,keeper,frame,age,cycle) {
   cat.leaf=!winter && cycle<12
   if(cat.leaf) {
     cat.leafSeason=frame.date.season
-    cat.leafWet=moisture(frame).film
+    cat.leafWet=wet
+    const drift=sprayDrift(frame,.6,sideWind(frame))
+    const flutter=frame.motion?Math.sin(frame.time*6):0
+    cat.leafDrift=drift*(1-wet)*(3+2*flutter)
+    cat.leafLift=Math.abs(cat.leafDrift)*(.4+.4*flutter)
   }
   if(winter && cycle>=4.5) cat.dir=-1
   if(cycle>=12) cat.action='sleep'

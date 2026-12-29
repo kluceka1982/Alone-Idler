@@ -5,6 +5,7 @@ import { boards, post } from './construction.js'
 import { sprayDrift } from './wind.js'
 import { moisture, rainRing } from './moisture.js'
 import { tideDrop } from '../game/calendar.js'
+import { birdWind } from './wildlife.js'
 
 // A fractured block of granite. The split continues down the front face
 // from the ridge. Salt darkens the lower stones, where snow won't settle.
@@ -309,16 +310,17 @@ export function shoreRocks(p,w,h,snow) {
   head(p,w,h,70,snow)
 }
 
-function sandpiper(p,x,y,nod) {
+function sandpiper(p,x,y,nod,tuck,fluff) {
   const {rect,line,oval,poly}=p
   oval('#1d20338c',x,y,4.5,.75)
   for(const a of [-1,1]) {
-    line('#492e29',x+a,y-4,x+a-.5,y,.75)
-    line('#e4aa64',x+a,y-3,x+a-.5,y,.5)
-    rect('#96704f',x+a-1.5,y,1.5,.5)
+    const foot=y-(a===1?4*tuck:0)
+    line('#492e29',x+a,y-4,x+a-.5,foot,.75)
+    line('#e4aa64',x+a,y-3,x+a-.5,foot,.5)
+    rect('#96704f',x+a-1.5,foot,1.5,.5)
   }
-  oval(ink,x,y-5,4.5,2.75)
-  oval('#e0d1b4',x,y-5,4,2.25)
+  oval(ink,x,y-5,4.5+fluff,2.75+fluff)
+  oval('#e0d1b4',x,y-5,4+fluff,2.25+fluff)
   oval('#fff1cd',x-1,y-4,2.75,1.25)
   poly('#463c40',x-3,y-7,x+2,y-8,x+6,y-5,x+1,y-4)
   oval('#96735a',x+.5,y-6,3,1.25)
@@ -386,9 +388,18 @@ export function breakwater(p,w,{tip,base,count},stage,snow,c,sea) {
     p.ctx.restore()
   }
   if(stage!==5) return
-  if(date.tide===0) for(const i of [4,5,6]) {
-    const y=base+Math.round(i/count*22)-8-i*7%4
-    sandpiper(p,tip+i*14,y,Math.sin(time*2+i)>.7?2:0)
+  if(date.tide===0) {
+    const {shelter}=birdWind(c)
+    const fluff=Math.max(shelter,snow,c.frost??0,date.season===3?.6:0)
+    const active=(c.sky?.daylight??1)*(1-.8*fluff)
+    for(const i of [4,5,6]) {
+      const y=base+Math.round(i/count*22)-8-i*7%4
+      const x=tip+i*14+(5-i)*3.5*fluff
+      const beat=Math.sin(time*.49-(i-4)*.68)
+      const tuck=c.motion?Math.max(0,Math.min(1,(beat+.8-.8*active)*4)):Number(i!==5)
+      const nod=active*2*Math.max(0,Math.sin(time*2+i))**4+(1-active)*1.25
+      sandpiper(p,x,y,nod,tuck,fluff)
+    }
   }
   // The stones stay damp on either side of low water. Only expose the
   // basin during the same watch in which the shrimp can be seen.

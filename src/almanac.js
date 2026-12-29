@@ -116,8 +116,9 @@ export function catchBook(state, firstCatches) {
   const midnight = nextWindow(at, x => x.phase !== c.phase)
   const season = nextWindow(at, x => x.season !== c.season)
   const count = species.filter((_, i) => state.journal?.[fishKey(i)] !== undefined).length
-  let html = '<div class="lead"><small>' + conditions(at) + '</small><h3>Jetzt am Steg · ' +
-    species[c.fish] + '</h3><p>Welche Art du fängst, entscheidet sich beim Einholen der Leine. Dein erster Fang jeder Art bleibt im Buch, auch wenn du den Fisch freilässt oder verfütterst.</p></div>'
+  let html = '<div class="lead"><small>' + conditions(at) + '</small><h3>Jetzt fangbar · ' +
+    species[c.fish] + '</h3><p>Am Fischersteg kannst du bei jedem Wetter angeln, vom Ruderboot aus nur bei ruhiger See.</p>'+
+    '<p>Welche Art du fängst, entscheidet sich beim Einholen der Leine. Dein erster Fang jeder Art bleibt im Buch, auch wenn du den Fisch freilässt oder verfütterst.</p></div>'
   if (state.fish === capacity(state,'fish')) html += '<p>Dein Korb ist voll. Schaffe Platz für den nächsten Fang.</p>' +
     button('feed','Möwen füttern …') + button('release','1 Fisch freilassen')
   html += '<details id="fishing-calendar"><summary>Gezeiten, Mond und Jahreszeiten</summary><dl class="forecast">' + [
@@ -128,7 +129,7 @@ export function catchBook(state, firstCatches) {
   for (const [i, name] of species.entries()) {
     const found = state.journal?.[fishKey(i)]
     const when = found !== undefined ? 'Erster Fang · ' + stamp(found) :
-      i === c.fish ? 'Jetzt am Steg' : 'Ab ' + stamp(nextWindow(at, x => x.fish === i))
+      i === c.fish ? 'Jetzt ist Fangzeit' : 'Ab ' + stamp(nextWindow(at, x => x.fish === i))
     const row = '<b>' + (found !== undefined ? '✓ ' : '') + name + '</b> · ' + seasons[Math.floor(i/2)] +
       ' · <span class="hours">' + (i%2 ? '01–13 Uhr' : '13–01 Uhr') + '</span><small>' + when + '</small>'
     const style = ' class="species' + (i === c.fish ? ' biting' : '') + '"'

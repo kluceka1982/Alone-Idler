@@ -236,7 +236,7 @@ export function createInterior(layout,layer,lightLayer) {
       outside(workshop?.pieces.feeder?.shown,art.fine,x+Math.round(width*.73),y+drop,1,p=>{
         p.line('#3d2430',0,-drop,0,-28,2)
         p.line('#d1984e',0,-drop,0,-28)
-        feeder(p,frame.date.season===3,frame.wildlife.feeder)
+        feeder(p,frame.date.season===3,frame.wildlife.feeder,frame)
       },-1)
       if(frame.wetBoots) {
         const {ctx,oval,rect}=front

@@ -1,7 +1,7 @@
 import { random } from '../random.js'
 import { landscapeBuffer } from './pixels.js'
 import { brushes } from './lanternProps.js'
-import { drawSight } from './horizon.js'
+import { drawSight, drawWhaleBack } from './horizon.js'
 import { halo } from './fresnel.js'
 import { sprayDrift, windView } from './wind.js'
 import { matchesSight, observationTime, sightAt } from '../game/lantern.js'
@@ -9,6 +9,8 @@ import { pennant, reef } from './navigation.js'
 import { seaState } from './sea.js'
 import { shadowAt } from './lighting.js'
 import { fade, paneSun } from './weather.js'
+import { birdWind } from './wildlife.js'
+import { tideDrop } from '../game/calendar.js'
 
 const sunBearing=hour=>hour<9?'east':hour<15?'south':'west'
 const opposite={east:'west',south:'north',west:'east'}
@@ -61,7 +63,8 @@ export function panoramaSky(frame,direction) {
   const moon=direction==='west'
   const moonAlpha=moon?sky.moonAlpha:0
   const moonlight=moon && frame.date?.phase!==1?sky.moonlight:0
-  return {...frame,...windView(frame,direction),openSea:true,light:{...light,power:0},sky:{...sky,
+  return {...frame,...windView(frame,direction),openSea:true,ambientMoon:frame.date?.phase===1?0:sky.moonlight,
+    light:{...light,power:0},sky:{...sky,
     starSeed:starSeeds[direction],sunX:sun?paneSun(hour,frame.date?.extension):sky.sunX,
     sunAlpha:sun?sky.sunAlpha:0,moonAlpha,moonlight}}
 }
@@ -220,7 +223,8 @@ function east(p,note,frame) {
   }
 }
 
-function south(p,date) {
+function south(p,frame) {
+  const {date,sky}=frame
   const {w,box,path,rand,day,t}=p
   // The shoals still colour the water when the last sand is submerged.
   const exposed=date.tide===0?0:Math.max(0,(date.drop-1)/5)
@@ -248,14 +252,25 @@ function south(p,date) {
     }
     if(i===0 && exposed>.4) {
       const birds=random(1730)
+      const {shelter,drift}=birdWind(frame)
+      const feeding=sky.daylight*(1-shelter)
+      // Water starts rising at 10:00, before the clock changes tide at 13:00.
+      const retreat=date.hours>=10?Math.min(1,(6-tideDrop(date.hours))/2.5):0
+      const alpha=p.c.globalAlpha
+      p.c.globalAlpha*=.25+.75*frame.wildlife.birdLight
       for(let j=0;j<25;j++) {
-        const u=birds(12,56)/100,a=x+r*u,b=shore(u)+shoal(u)*exposed*birds(2,7)/10
+        const spot=birds(12,56)/100
+        const u=Math.max(.12,spot+(.35-spot)*.58*shelter-drift*.035+feeding*.012*Math.sin(t*.8+j))
+        const a=x+r*u,b=shore(u)+shoal(u)*exposed*birds(2,7)/10*(1-.8*retreat)
         box('#6e634e',a,b,birds(1,5),1)
         if(j%3===0) {
-          path('#342f38',.7,a,b,a,b-3,a+1,b-4)
-          box('#fff1cd',a-1,b-3,3,1.5)
+          const peck=feeding*Math.max(0,Math.sin(t*3+j))**4
+          const back=b-3+(1-feeding)
+          path('#342f38',.7,a,b,a,back,a+1+peck,back-1+3*peck)
+          box('#fff1cd',a-1,back,3,1.5)
         }
       }
+      p.c.globalAlpha=alpha
     }
   }
   rock(p,w*.94,53,20,7)
@@ -288,17 +303,21 @@ function drawGulls({w,c,path,t},frame,direction) {
   if(!flight || direction!==flight.direction || !frame.wildlife.gulls) return
   const {progress,sign,formation,height,scale}=flight
   const tail=formation.at(-1)[0]*scale
-  const u=frame.motion?progress:.5
+  const {drift,gust}=birdWind(frame)
+  const tailwind=sign*sprayDrift(frame,7,drift)
+  // Keep the crossing in its original slot, with extra time over the
+  // centre of the window when the flock beats into a headwind.
+  const u=frame.motion?progress-.055*tailwind*Math.sin(2*Math.PI*progress):.5
   const distance=(w+tail+24)*u-12
   const lead=sign===1?distance:w-distance
   const rise=Math.sin(u*Math.PI)*8+Math.sin(13*u)*3
-  c.globalAlpha=frame.wildlife.gulls*Math.min(1,progress*10,(1-progress)*10)
+  c.globalAlpha=frame.wildlife.gulls*Math.min(1,progress*10,(1-progress)*10)*(1-.3*gust)
   for(const [i,[behind,offset]] of formation.entries()) {
     const phase=t*(.72+i*.03)+i*2.4
     const x=lead-sign*(behind+Math.sin(phase)*2)*scale
-    const y=-height-rise+offset*scale+Math.sin(phase*.8)*2
-    const glide=Math.max(0,Math.sin(phase))
-    const tip=scale*(3.3*Math.sin(t*5.2+i*1.6)*glide-.8)
+    const y=-height-rise+offset*scale+Math.sin(phase*.8)*(2+3*gust)+8*gust
+    const beat=fade((Math.sin(phase)-.55*tailwind+.15)*1.5)
+    const tip=scale*(3.3*Math.sin(t*5.2+i*1.6+gust*Math.sin(t*3))*beat-.8)
     const r=6*scale
     path(i%3?'#213045':'#ffebc1',1.25*scale,x-r,y+tip,x-r*.5,y-scale,x,y+scale,x+r*.5,y-scale,x+r,y+tip)
   }
@@ -340,7 +359,7 @@ export function drawPanorama(front,world,frame,state,direction=state.horizon.dir
     c.drawImage(stacks.canvas,0,-top/k,p.w,height/k)
   }
   if(direction==='east') east(p,frame.eastShip,frame)
-  if(direction==='south') south(p,date)
+  if(direction==='south') south(p,frame)
   if(direction==='west') {
     rock(p,p.w*.91,38,28,23,true)
     rock(p,p.w*.84,42,12,9)
@@ -352,8 +371,24 @@ export function drawPanorama(front,world,frame,state,direction=state.horizon.dir
     const x=p.w*.51
     c.globalAlpha=1
     halo(c,x,9,33,'#ffde8a77')
-    c.globalAlpha=1-.82*fog
-    drawSight(c,note.key,x,20+Math.sin(t)*.5,1.27,t)
+    if(note.key==='whaleBack') {
+      drawWhaleBack(c,x,20,1.27,frame,note.at)
+    } else if(note.key==='wildGeese' || note.key==='circlingGulls') {
+      // The marker stays available after the last goose has flown past.
+      const geese=note.key==='wildGeese'
+      const age=geese?Math.max(0,(frame.elapsed-note.at)/28000):0
+      if(age<1) {
+        const u=frame.motion?age:0
+        const {drift,gust}=birdWind(frame)
+        const a=x+(geese?u*p.w*.6:0)+drift*11
+        const b=(geese?-5-u*18:5)+gust*5
+        c.globalAlpha=frame.wildlife.birdLight*(1-.6*fog)*(1-fade((age-.8)*5))
+        drawSight(c,note.key,a,b,1.27,t,frame)
+      }
+    } else {
+      c.globalAlpha=1-.82*fog
+      drawSight(c,note.key,x,20+Math.sin(t)*.5,1.27,t)
+    }
   }
   drawGulls(p,frame,direction)
   c.restore()

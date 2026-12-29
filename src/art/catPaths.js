@@ -4,7 +4,11 @@ import { bayLayout } from './bay.js'
 import { birdX } from './home.js'
 import { roomPose } from './roomKeeper.js'
 import { atWindow, doorstep } from './companions.js'
-import { insectWind } from './wildlife.js'
+import { birdWind, insectWind } from './wildlife.js'
+import { beePosition } from './terrace.js'
+import { moisture } from './moisture.js'
+import { seaState } from './sea.js'
+import { tideDrop } from '../game/calendar.js'
 
 const clamp=t=>Math.max(0,Math.min(1,t))
 const smooth=t=>clamp(t)**2*(3-2*clamp(t))
@@ -133,7 +137,7 @@ function travel(origin,destination,t,world,redirect=false) {
   return {t}
 }
 
-function play(cat,t,world,keeper,frame) {
+function play(cat,t,world,keeper,frame,rest,state) {
   const {place}=cat
   const {bedLayout:b,layout:l}=world
   const still=!frame.motion
@@ -201,20 +205,38 @@ function play(cat,t,world,keeper,frame) {
     cat.paw=still || Math.sin(t*5)>0
   }
   if(place==='meadow') {
+    const u=still?1:cycle
+    const edge=world.w-l.centre
+    const reach=Math.min(16,edge-12-cat.x)
+    const climb=cat.y-Math.round(64-.17*(cat.x+reach))
+    const sunny=frame.sky.daylight*frame.sky.direct>.5 && !frame.wet
+    // Once she has climbed up, finish the roll and walk down even in shade.
+    // A passing patch of sun must not place her halfway through a roll.
+    const start=Math.round(age-cycle)
+    if(rest.start!==start || u<=14) {
+      rest.start=start
+      rest.stone=sunny && frame.wildlife.butterfly
+    }
+    if(u<15 && sunny && frame.wildlife.butterfly) rest.stone=true
+    if(sunny || rest.stone && u<36) cat.stone={x:cat.x+reach,y:cat.y-climb}
+    if(rest.stone && u>14 && u<36) {
+      const step=smooth((u-14)/3)-smooth((u-33)/3)
+      cat.x+=Math.round(reach*step)
+      cat.dir=u>32?-1:1
+      cat.action=step<1?'walk':'sleep'
+      cat.roll=smooth((u-19)/2)-smooth((u-26)/2)
+      cat.y-=Math.round((climb+2)*step)
+      return cat
+    }
     if(!frame.wildlife.butterfly) {
       cat.action=cycle>9 || !frame.sky.daylight ? 'sleep' : 'sit'
       cat.dir=-1
       cat.paw=cat.action==='sit' && cycle<3
       return cat
     }
-    const u=still?1:cycle
-    const edge=world.w-l.centre
     const {drift,gust}=insectWind(frame)
     const lift=smooth(frame.wildlife.flutter)*(1-.68*gust)
     const stem=cat.x+12
-    const reach=Math.min(16,edge-12-cat.x)
-    const climb=cat.y-Math.round(64-.17*(cat.x+reach))
-    if(frame.sky.daylight*frame.sky.direct>.5 && !frame.wet) cat.stone={x:cat.x+reach,y:cat.y-climb}
     const chase=smooth((lift-.2)/.4)
     const hop=chase*Math.sin(Math.PI*clamp((u-1.6)/.9))
     const offset=chase*(smooth((u-1.6)/.9)-smooth((u-12)/2))
@@ -233,28 +255,37 @@ function play(cat,t,world,keeper,frame) {
     const perch=56-.17*stem
     cat.butterfly={x:Math.min(edge-7,stem+(x-stem)*lift),y:perch+(y-perch)*lift,
       wing:-.9+lift*(.9+Math.sin(u*11)),rest:1-lift}
-    if(cat.stone && u>14 && u<36) {
-      const step=smooth((u-14)/3)-smooth((u-33)/3)
-      cat.x+=Math.round(reach*step)
-      cat.dir=u>32?-1:1
-      cat.action=step<1?'walk':'sleep'
-      cat.roll=smooth((u-19)/2)-smooth((u-26)/2)
-      cat.y-=Math.round((climb+2)*step)
-      delete cat.butterfly
-    }
   }
   if(place==='door') doorstep(cat,keeper,frame,age,cycle)
   if(place==='arbor') {
-    cat.paw=age<6 && Math.sin(age*5)>0
+    const wet=frame.rain>.1 || moisture(frame).damp>.25
+    cat.paw=wet && age<6 && Math.sin(age*5)>0
+    if(cat.paw) cat.shake=Math.round(2*Math.sin(age*24))
     if(age>15) cat.action='sleep'
   }
   if(place==='bees') {
-    if(frame.wildlife.forage>.1) cat.focus=.45+.4*Math.sin(age*1.6)
+    if(frame.wildlife.forage>.1) {
+      const bee=beePosition(state,l,frame)
+      cat.dir=bee.x>cat.x?1:-1
+      cat.gaze=Math.round(3*Math.tanh((bee.y-cat.y+7)/16))
+    }
     else { cat.action='sit'; cat.dir=1 }
   }
   if(place==='camp') {
     cat.rest=age
-    cat.tucked=frame.wildlife.brace>0
+    cat.tucked=frame.wildlife.brace>0 || frame.wind>.63
+    if(frame.wind>.75 || frame.storm>.4 || frame.thunderstorm>.4) cat.action='sit'
+  }
+  if(place==='dock') {
+    const damp=moisture(frame).film
+    const shade=1-frame.sky.daylight*frame.sky.direct
+    const shelter=smooth(Math.max(damp,shade-.15))
+    // Move from the exposed boards to the threshold between the doors.
+    const offset=Math.round(16*shelter*(still?1:smooth(age/1.5)))
+    cat.x-=offset
+    cat.tucked=shelter>.45
+    if(!still && offset && age<1.5) cat.action='walk'
+    else if(damp>.25) cat.action='sit'
   }
   if(place==='pier') {
     cat.paw=keeper.task==='fish' && keeper.reel>0 && keeper.reel<1
@@ -273,8 +304,26 @@ function play(cat,t,world,keeper,frame) {
       cat.action=cycle>8 ? 'sleep' : 'sit'
       cat.dir=1
     }
+    const sea=seaState(frame)
+    const high=1-tideDrop(frame.date.hours)/6
+    const spray=high*smooth((sea.surf+.35*sea.wind-.35)/.7)
+    const back=Math.max(0,Math.min(6,l.lampPost-l.pierCatX-3))
+    cat.x+=Math.round(back*spray)
+    if(!cat.paw && !cat.gull && cat.action!=='stalk') {
+      if(spray>.4) {
+        cat.action='sit'
+        cat.dir=-1
+        cat.tucked=true
+      } else if(sea.surf<.35 && sea.wind<.4 && cycle<8) {
+        cat.dir=-1
+        cat.gaze=Math.round(3*(still?1:smooth(cycle/2)-smooth((cycle-6)/2)))
+      }
+    }
   }
-  if(place==='bench' && age>14) cat.action='sleep'
+  if(place==='bench' && (age>14 || still)) {
+    cat.action='sleep'
+    cat.tucked=frame.frost>.2 || frame.snowCover>.05 || frame.snow>0
+  }
   if(place==='paper' && keeper.indoor?.action==='write') cat.letter=still?4:age
   if(place==='window' && keeper.indoor?.action==='watch') {
     atWindow(cat,frame,world.roomLayout,age)
@@ -289,8 +338,9 @@ function play(cat,t,world,keeper,frame) {
 export function createIslandCat(day) {
   const localCat=createCat(day)
   let last,source,local,journey=0,diversion
+  let rest={},previous
   let quiltX=49,shift
-  let butterfly
+  let butterfly,gull
   // The cat sets off for the door as soon as rain starts. Finish folding
   // the wings at the verge independently of her route and invitation.
   function shelter(pose,frame) {
@@ -303,16 +353,35 @@ export function createIslandCat(day) {
       pose.butterfly={x,y:y+(56-.17*x-y)*u,wing:wing-(wing+1)*u,
         rest:rest+(1-rest)*u,alpha:1-u*u}
     } else butterfly=undefined
+    // Keep the last perch while the cat turns back towards the house.
+    // A resumed watch or a still scene must never replay an old take-off.
+    if(pose.gull && frame.motion) gull={...pose.gull,at:frame.elapsed}
+    else if(gull && frame.motion && pose.room==='coast' && !frame.wildlife.pierGull &&
+      frame.elapsed>=gull.at && frame.elapsed-gull.at<1400) {
+      const age=(frame.elapsed-gull.at)/1000
+      const u=smooth(age/1.4)
+      const {drift}=birdWind(frame)
+      pose.gull={x:gull.x-(45-8*drift)*u,y:gull.y-32*u-5*Math.sin(Math.PI*u),
+        flight:gull.flight+(1-gull.flight)*u,flap:Math.sin(17*age),landing:false}
+      pose.lookBack=Math.sin(Math.PI*u)
+      if(pose.action==='sleep') pose.action='sit'
+    } else gull=undefined
     return pose
   }
-  return (frame,world,keeper,visit,journal,woven,feeder)=>{
+  function draw(frame,world,keeper,visit,journal,woven,feeder,state) {
     const route=(place,spot)=>path(place,world,spot,quiltX)
     if(last!==visit) {
       if(journey===null && visit.from===last.place && visit.since>=last.since) {
         const from=diversion??route(last.from,source??local)
         const elapsed=(visit.since-last.since)/1000
         diversion=travel(from,route(last.place,local),elapsed,world,true).path
+      } else if(previous && visit.from===last.place && ['dock','meadow','pier'].includes(last.place)
+        && previous.room===last.room && previous.action!=='jump') {
+        // Start from the actual boards or stone, including a shift towards shelter.
+        diversion=route(last.place,local)
+        diversion[diversion.length-1]={...diversion.at(-1),x:previous.x,y:previous.y}
       } else diversion=undefined
+      rest={}
       shift=undefined
       source=local
       last=visit
@@ -352,16 +421,58 @@ export function createIslandCat(day) {
       else if(journal.shore!==undefined) Object.assign(cat,{action:'sit',dir:1})
       return {...cat,place}
     }
-    const pose=place==='study'?cat:play({...cat,place,from:visit.from},t-journey,world,keeper,frame)
+    const pose=place==='study'?cat:play({...cat,place,from:visit.from},t-journey,world,keeper,frame,rest,state)
     const watching=place==='feeder' || (feeder && frame.date.season===3 && ['sill','window'].includes(pose.place))
     if(watching && !pose.window && !['walk','jump','sleep'].includes(pose.action)) {
       const u=frame.wildlife.feeder
       if(u!=null) {
-        const x=birdX(u)
+        const x=birdX(u,frame)
         return {...pose,action:'gaze',dir:x>0?1:-1,focus:.25+.45*clamp((x+18)/24)}
       }
       if(place==='feeder') return {...pose,action:frame.sky.daylight ? 'sit' : 'sleep',dir:-1}
     }
     return shelter(pose,frame)
+  }
+
+  // Keep the itinerary, invitations and discoveries on their original clock.
+  // Use the ordinary path planner for the detour and for the walk back.
+  let scheduled,visible,thunder,startled=-Infinity
+  return (frame,world,keeper,visit,journal,woven,feeder,state={})=>{
+    const {elapsed,storm=0,thunderstorm=0}=frame
+    const gale=Math.max(storm,thunderstorm)
+    const hide=visit.place==='bees'?gale>.35:visit.place==='camp' && gale>.65
+    const place=hide?'door':visit.place
+    if(scheduled!==visit || visible.place!==place) {
+      const redirect=scheduled===visit
+      const leaving=scheduled && visit.from===scheduled.place
+      const from=redirect || leaving?visible.place:visit.from
+      visible=redirect || hide || from!==visit.from ?
+        {place,from,since:redirect?elapsed:visit.since,room:hide?'coast':visit.room} : visit
+      scheduled=visit
+    }
+    const pose=draw(frame,world,keeper,visible,journal,woven,feeder,state)
+    previous=pose
+    if(pose.room==='coast' || pose.room==='bay') {
+      const {daylight,direct=1,moonlight=0}=frame.sky
+      const light=daylight*(.55+.45*direct)+.52*moonlight*direct+(frame.flash??0)
+      const warm=pose.place==='camp'?.65:0
+      pose.shade=clamp(1-Math.max(warm,light))*(pose.room==='bay'?.45:.74)
+      pose.mist=frame.fog??0
+    }
+    // The local study cat already reacts to the same delayed thunder event.
+    if(frame.thunder!=null && frame.thunder!==thunder) {
+      thunder=frame.thunder
+      if(frame.motion && place!=='study') startled=elapsed
+    }
+    const reaction=(elapsed-startled)/2400
+    if(frame.motion && reaction>=0 && reaction<1 && !['study','sleep','clue'].includes(place)
+      && !['walk','jump'].includes(pose.action) && !pose.roll) {
+      pose.action='startle'
+      pose.focus=reaction
+      pose.paw=false
+      pose.tucked=false
+      pose.gaze=-2
+    }
+    return pose
   }
 }

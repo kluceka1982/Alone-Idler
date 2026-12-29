@@ -163,7 +163,7 @@ export function keeper4(p,pose) {
   }
 }
 
-export function tackle4({rect,oval,line,poly},{tipX,tipY,midX,midY,floatX:x,floatY:y,bow,sag,grip,reel,time}) {
+export function tackle4({rect,oval,line},{tipX,tipY,midX,midY,floatX:x,floatY:y,bow,sag,grip}) {
   line(ink,-6,grip+3,midX,midY,1.5)
   line('#c58b4b',-6,grip+3,midX,midY,.75)
   line(ink,midX,midY,tipX,tipY,1)
@@ -178,16 +178,6 @@ export function tackle4({rect,oval,line,poly},{tipX,tipY,midX,midY,floatX:x,floa
   oval('#ee4225',x,y-2,1.5,2)
   rect('#ffebb3',x-1.5,y-3.5,3,1.5)
   rect('#fffde4',x-.75,y-4.25,1.5,1.5)
-  if(reel>.12) {
-    const flip=Math.round(Math.sin(time*15)*2)
-    poly('#7ec6ca',x,y+8,x+4+flip,y+13,x+flip,y+12,x-3+flip,y+13)
-    line('#e1f7e1',x,y+9,x-3+flip,y+13,.5)
-    oval(ink,x,y+6,3,5)
-    oval('#71afba',x,y+6,2.5,4.5)
-    oval('#d2efdb',x-1,y+6,1.25,3.75)
-    oval(ink,x-.75,y+3.75,.75)
-    for(let i=0;i<4;i++) line('#ebffec',x+.5,y+5+i,x+1.5,y+4.5+i,.5)
-  }
 }
 
 export function chop4(p,{lean:x,shoulder:y,top,hx,hy,dx,dy,ax,ay,elbow}) {

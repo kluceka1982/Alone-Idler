@@ -50,13 +50,18 @@ export function specimen(f) {
   const s=f.season, dark='#352537', ink=inks[s]
   let picture=''
   if (f.id==='fish') {
-    const flat=['Flunder','Scholle','Steinbutt'].includes(f.name)
-    const color=['#6c939a','#a48249','#486e88','#5a927e','#96834e','#9a7341','#86957a','#796449'][Number(f.key.slice(5))]
-    picture='<path fill="'+color+'" d="'+(flat?'M3 12l7 3 12-10 14 8 2 6-14 10-14-10-7 3z':
-      'M2 10l9 5 10-6 10 2 7 6-4 4-14 2-9-5-9 5 2-6z')+'"/>'+
-      '<path fill="none" d="M12 17l15 2m4-6-3 4 2 4M20 14l-4 3 6 1" stroke="#f8d993"/>'+
-      '<circle fill="#fff2b7" cx="33" cy="16" r="2"/>'+
-      (flat?'<path stroke="#db7337" stroke-width="3" d="M21 11h2m1 11h2m-11-8h2"/>':'<path d="M17 12l2 3m2-5 2 4m2-4 2 4"/>')
+    const id=Number(f.key.slice(5))
+    const color=['#9fbec1','#b09362','#538eb6','#5a927e','#96834e','#9a7341','#c4c6a9','#796449'][id]
+    const body=id===7?'M3 12l7 3Q20-7 37 15v4Q20 40 10 19l-7 3z':
+      id===1 || id===5?'M3 12l7 3 12-10 14 8 2 6-14 10-14-10-7 3z':
+      id===3?'M2 12l7 4 14-3 8 3h8v1l-10 1-7 2-13-2-7 4 2-5z':
+      'M2 10l9 5 10-6 10 2 7 6-4 4-14 2-9-5-9 5 2-6z'
+    const marks=['M12 15l9-5 9 2','M12 15l10-7 7 3m-16 8 10 7','M17 12l2 3m2-5 2 4m2-4 2 4',
+      'M9 16l14-2','M35 20l-1 5-2 1','M21 11h2m1 11h2m-11-8h2','M16 15h2','M17 12h1m6-4h1m0 14h1m-8 0h1']
+    picture='<path fill="'+color+'" d="'+body+'"/>'+
+      '<path fill="none" stroke="#f8d993" d="'+(id===3?'M12 17h12':'M12 17l15 2m4-6-3 4 2 4M20 14l-4 3 6 1')+'"/>'+
+      '<circle fill="#fff2b7" cx="'+(id===3?27:33)+'" cy="16" r="'+(id===3?1:2)+'"/>'+
+      '<path fill="none" '+(id===5?'stroke="#ff813d" stroke-width="3" ':'')+'d="'+marks[id]+'"/>'
   } else if (f.id==='bee' && s===2) {
     picture='<path d="M5 8h30v6H5z" fill="#b77943"/><path d="M8 14h24v13H8z" fill="#e1ae65"/>'+
       '<path d="M16 12q4 2 7 0c0 6 6 8 4 14-2 7-14 6-14-1 0-5 5-7 3-13z" fill="#ffca55"/>'+

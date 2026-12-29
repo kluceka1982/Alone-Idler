@@ -1,5 +1,7 @@
 import { at, ink } from './roomKeeper.js'
 import { slingDrop } from './anchors.js'
+import { snowTint, winterDepth } from './winter.js'
+import { birdWind } from './wildlife.js'
 
 const brass='#e69e45', light='#ffe5a0', oak='#8b4328'
 const clamp=t=>Math.max(0,Math.min(1,t))
@@ -65,15 +67,17 @@ export function easel(p,stroke=0) {
   if(stroke) line('#fff0bc',-12,-19,-12+10*stroke,-21,2)
 }
 
-export function feeder(p,winter,time) {
+export function feeder(p,winter,time,frame) {
   const {line,rect,poly,oval}=p
+  const {cover,rime}=frame?winterDepth(frame):{cover:winter?1:0,rime:0}
   for (const x of [-11,10]) {
     rect(ink,x,-18,3,17)
     rect(brass,x,-17,1,15)
   }
   poly(ink,-18,-16,0,-30,18,-16,18,-14,-18,-14)
   poly('#a33c27',-15,-16,0,-28,15,-16)
-  for(const d of [-1,1]) line(winter?'#e7f2ef':light,0,-29,16*d,-17,winter?3:1)
+  const edge=snowTint(light,'#e7f2ef',Math.max(cover,.75*rime))
+  for(const d of [-1,1]) line(edge,0,-29,16*d,-17,1+2*cover)
   for(let i=0;i<4;i++) {
     const w=2+i*3
     line('#712929',-w,-25+i*3,w,-25+i*3)
@@ -93,13 +97,14 @@ export function feeder(p,winter,time) {
   if(t>18) return
   const flight=clamp(1-t/2)+clamp((t-16)/2)
   const hop=Math.max(0,1-Math.abs(t-6)*2)
-  const x=birdX(t), y=-8-4*hop-25*flight
+  const x=birdX(t,frame), y=-8-4*hop-25*flight
+  const fluff=Math.max(cover,rime)*(1-flight)
   const d=t<11?1:-1
   const peck=t>8 && t<11?3*Math.max(0,Math.sin(t*6)):0
   for (const a of [-2,1]) line(ink,x+a,y+2,x+a,y+5)
   line(ink,x-3*d,y,x-9*d,y-3,2)
-  oval(ink,x,y,6,4)
-  oval('#ffc35e',x+1*d,y+1,4,3)
+  oval(ink,x,y,6+fluff,4+fluff)
+  oval('#ffc35e',x+d,y+1,4+fluff,3+fluff)
   oval('#456580',x-2*d,y-1,4,2)
   if(flight) line('#283c53',x,y,x-6*d,y-6+6*Math.cos(t*21),3)
   oval(ink,x+4*d,y-3+peck,3)
@@ -107,8 +112,10 @@ export function feeder(p,winter,time) {
   rect('#ede5ce',x+2*d,y-2+peck,3,2)
   line(brass,x+7*d,y-2+peck,x+9*d,y-2+peck)
 }
-export function birdX(t) {
-  return -6+10*clamp(t-5.5)-32*clamp(1-t/2)-42*clamp((t-16)/2)
+export function birdX(t,frame) {
+  const perch=-6+10*clamp(t-5.5)
+  const shelter=frame?birdWind(frame).gust:0
+  return perch*(1-.65*shelter)-32*clamp(1-t/2)-42*clamp((t-16)/2)
 }
 
 export function rocker(p,front) {

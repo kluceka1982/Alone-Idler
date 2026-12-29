@@ -12,6 +12,22 @@ export function insectWind(frame) {
   return {drift,gust}
 }
 
+// Keep the ambient moonlight even in windows facing away from the moon.
+// The softer weather option only changes the painted precipitation.
+function birdLight(sky,weather) {
+  const {daylight,moonlight=0,direct=1}=sky
+  const veil=Math.max(weather.rain,weather.snow,weather.fog)
+  return clamp(.24+.76*daylight+.38*moonlight*direct)*(1-.66*veil)
+}
+
+export function birdWind(frame) {
+  const {wind=0,rain=0,snow=0,storm=0,thunderstorm=0}=frame
+  const drift=sprayDrift(frame,1.4,wind?sideWind(frame):0)
+  const gust=clamp((wind-.36)/.5)
+  const shelter=Math.max(gust,rain,snow,storm,thunderstorm)
+  return {drift,gust,shelter}
+}
+
 // Spring and autumn meet the summer peak without a dip at midnight.
 function fireflySeason({season,day=1,hours}) {
   if(season===3) return 0
@@ -42,6 +58,7 @@ export function wildlifeAt(date,sky,weather,time,motion) {
   return {
     brace:Math.min(1,Math.max(0,(Math.max(gale,snow)-.35)*2)),
     feeder:feeder<=18 ? feeder : null,
+    birdLight:birdLight(sky,weather),
     gulls:sky.daylight*Math.max(0,1-shelter/.7)*Math.max(0,1-fog/.8),
     pierGull:clear && !date.night && meanWind<.45 && !rain && !snow && !gale,
     butterfly, bees,

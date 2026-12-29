@@ -12,12 +12,12 @@ import { netShed } from './terrace.js'
 import { winterDepth } from './winter.js'
 import { wetBoards } from './moisture.js'
 import { LAMP_Y } from './anchors.js'
-import { drawKeeper, keeperPose } from './keeper.js'
+import { drawKeeper, fishing, keeperPose } from './keeper.js'
 import { drawCoastCat } from './cat.js'
 import { serviceVessel } from './shipping.js'
 import { channelDistance, reef } from './navigation.js'
 import { retreatDelay } from '../game/leisure.js'
-import { calmAt, fishingCheckInterval } from '../game/bay.js'
+import { fishingTrip } from './fishing.js'
 
 const ink='#191b29', bark='#482729', oak='#8d492a', gold='#ecab60', cream='#ffe09c'
 const origin={x:0,y:0}
@@ -201,27 +201,9 @@ export function shelteredWater(p,world,c) {
 
 const ease=u=>u<=0?0:u>=1?1:u*u*(3-2*u)
 
-// Only the rules move the angler to the pier. Find the start of rough
-// water in this clock interval, so resizing or reloading keeps the stroke.
-function fishingReturn(now) {
-  let low=now-now%fishingCheckInterval
-  const end=low+fishingCheckInterval
-  if(calmAt(now) || calmAt(end) || !calmAt(low)) return 0
-  let high=now
-  while(high-low>1) {
-    const mid=Math.floor((high+low)/2)
-    if(calmAt(mid)) low=mid
-    else high=mid
-  }
-  return ease((now-high)/(end-high))
-}
-
 // Use the original launch clock, even if the sea turns during push-off.
 export function boatTrip(s,scene,motion) {
-  if(s.boatFishing) {
-    const back=motion?fishingReturn(s.elapsed):0
-    return {underway:true,returning:back>0,distance:1-back,rowing:back>0}
-  }
+  if(s.boatFishing) return fishingTrip(s,motion)
   const underway=scene?.action==='rowboat'
   const returning=underway && scene.badWeather!=null
   const at=returning?scene.badWeather:s.elapsed
@@ -297,7 +279,7 @@ export function drawBay(p,world,c,s,scene,cat) {
   const sea=seaState(c)
   const house=phase(s,'boathouse'), boat=phase(s,'rowboat')
   const shelter=phase(s,'breakwater')
-  const {underway,returning,distance,rowing}=boatTrip(s,scene,c.motion)
+  const {underway,returning,distance,rowing,trailing}=boatTrip(s,scene,c.motion)
   const beaconY=capeY-44+LAMP_Y*.62
   const beacon=distantBeam(c.light,w)
   // Low morning fog still leaves the upper tower in the light.
@@ -397,14 +379,21 @@ export function drawBay(p,world,c,s,scene,cat) {
     }
     boatSeats(p,bx,by)
     if(underway) {
-      const pose=s.boatFishing && !returning?keeperPose({...s,boatFishing:false},world.layout,t):seated
+      const angler=s.boatFishing && (!rowing || trailing)?keeperPose({...s,boatFishing:false},world.layout,t):null
+      if(trailing) {
+        ctx.save()
+        ctx.translate(bx-5,by-1)
+        fishing(p,{...angler,cast:1,reach:1,breath:0,waterY:2},c)
+        ctx.restore()
+      }
+      const pose=rowing || !angler?seated:angler
       const hauling=scene?.key==='salvage' && (!returning || scene.found)
       const hand=hauling && salvage(p,bx,by,c,s,scene,rowing)
       const grip=rowing?{handX:stroke.handX,handY:stroke.handY}:hand || {right:scene?.key==='lookBack'}
       drawKeeper(p,origin,c,{...pose,...grip,x:bx+3,y:by-6,waterY:7})
     }
     boatSide(p,bx,by)
-    if(!s.boatFishing || returning) oar(p,bx,by,stroke,rowing,c,sea,chop,returning)
+    if(!s.boatFishing || rowing) oar(p,bx,by,stroke,rowing,c,sea,chop,returning)
   } else if(boat) hull(p,bx,y-3,boat)
   if(shelter) breakwater(p,w,layout,shelter,snow,c,sea)
   if(scene?.key==='breakwaterWatch') drawKeeper(p,origin,c,{...seated,...seat})

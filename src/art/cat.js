@@ -293,13 +293,27 @@ function rollingCat({oval,line,poly,rect,fine},roll,time) {
   }
 }
 
-// At island scale keep the ears, whiskers and the stripe of light on the
-// curled tail on whole pixels, even when the cat is only eight pixels tall.
-export function drawCoastCat(p,world,cat,time) {
+// Tint the opaque strokes together. Fog softens the silhouette but leaves
+// the coat opaque, including where she crosses a bright window or lamp.
+function coatBrush(p,shade,mist) {
+  if(!shade && !mist) return p
+  const colours=new Map()
+  function tint(c) {
+    if(c.length!==7) return c
+    if(!colours.has(c)) {
+      const night=c===fur?'#070e1c':c===sheen?'#192139':'#344360'
+      const colour=snowTint(c,night,shade)
+      colours.set(c,snowTint(colour,'#98a9ba',.29*mist))
+    }
+    return colours.get(c)
+  }
+  const stroke=paint=>(c,...points)=>paint(tint(c),...points)
+  const brush=q=>({rect:stroke(q.rect),line:stroke(q.line),poly:stroke(q.poly),oval:stroke(q.oval)})
+  return {...brush(p),fine:p.fine && brush(p.fine)}
+}
+
+function playmates(p,world,cat) {
   const {ctx,rect,oval,line,poly,fine}=p
-  const asleep=cat.action==='sleep', walking=cat.action==='walk' || cat.action==='jump'
-  const stalk=cat.action==='stalk'
-  ctx.save()
   if(cat.gull) {
     const {x,y,flight,flap}=cat.gull
     ctx.save()
@@ -345,6 +359,18 @@ export function drawCoastCat(p,world,cat,time) {
     brush.line('#3d2430',0,-2,0,2,1)
     ctx.restore()
   }
+}
+
+// At island scale keep the ears, whiskers and the stripe of light on the
+// curled tail on whole pixels, even when the cat is only eight pixels tall.
+export function drawCoastCat(p,world,cat,time) {
+  const {ctx}=p
+  const coat=coatBrush(p,cat.shade??0,cat.mist??0)
+  const {rect,oval,line,poly,fine}=coat
+  const asleep=cat.action==='sleep', walking=cat.action==='walk' || cat.action==='jump'
+  const stalk=cat.action==='stalk'
+  ctx.save()
+  if(cat.gull || cat.butterfly) playmates(p,world,cat)
   if(cat.stone) {
     ctx.save()
     ctx.translate(world.x+cat.stone.x,world.y+cat.stone.y)
@@ -358,13 +384,13 @@ export function drawCoastCat(p,world,cat,time) {
   if(cat.action!=='jump') oval('#08091890',0,0,9,1)
   else if(cat.shadowY!=null) oval('#08091860',0,cat.shadowY,7,1)
   if(cat.roll>0) {
-    rollingCat(p,cat.roll,time)
+    rollingCat(coat,cat.roll,time)
     ctx.restore()
     return
   }
   if(cat.leaf) {
     const season=cat.leafSeason??2,wet=cat.leafWet??0
-    const a=cat.paw?8:12-wet*2,tip=-2+wet
+    const a=(cat.paw?8:12-wet*2)+(cat.leafDrift??0),tip=-2+wet-(cat.leafLift??0)
     const blade=['#96ba56','#579251','#b85b29'][season]
     const vein=['#e4f48e','#b7d36b','#ffb337'][season]
     line(snowTint(blade,'#374439',wet*.75),a-2,0,a+3,tip,2)
@@ -384,7 +410,7 @@ export function drawCoastCat(p,world,cat,time) {
     line(fur,-6,0,2,0,2)
     line('#85492e',-7,-2,-5,-1)
     line('#d6823d',-5,-1,0,-1)
-    rect('#ffc57a',4,0,3)
+    if(!cat.tucked) rect('#ffc57a',4,0,3)
   } else if(stalk) {
     const stride=Math.round(Math.sin(time*6))
     for(const side of [-1,1]) line(fur,side*4,-3,side*(5+stride),0,2)
@@ -415,7 +441,15 @@ export function drawCoastCat(p,world,cat,time) {
     line(rim,7,paw,9,paw)
     if(cat.snow) rect('#eaf4ff',8,paw+1,2)
   }
-  const x=walking||stalk?6:cat.tucked?2:asleep?4:2, y=stalk?-6:walking?-8:cat.tucked?-3:asleep?-5:-11-(cat.rise??0)
+  const x=walking||stalk?6:cat.tucked?2:asleep?4:2
+  const y=(stalk?-6:walking?-8:cat.tucked?(asleep?-3:-8):asleep?-5:-11-(cat.rise??0))
+    -Math.round(3*(cat.lookBack??0))+(cat.gaze??0)
+  const turn=cat.lookBack>.2 && cat.dir>0
+  if(turn) {
+    ctx.save()
+    ctx.translate(2*x,0)
+    ctx.scale(-1,1)
+  }
   oval(fur,x,y,4,3)
   poly(fur,x-4,y,x-4,y-5,x,y-2,x+3,y-5,x+4,y)
   line(rim,x-4,y-6,x-2,y-3)
@@ -424,6 +458,7 @@ export function drawCoastCat(p,world,cat,time) {
   rect(asleep?'#ffca79':'#ffd35b',x+1,y,2)
   rect('#ffe5a0',x+4,y+1)
   rect('#bd7d55',x+4,y+2,3)
+  if(turn) ctx.restore()
   if(fine) {
     const {line,oval,poly,rect}=fine
     const back=stalk?-7:walking?-8:asleep?-7-(Math.sin(time*2.35)>.6?1:0):-9
@@ -432,10 +467,14 @@ export function drawCoastCat(p,world,cat,time) {
       line('#4c4051',i-6,v+1,i-5,v+2,.5)
       line(i%2?'#ffe5a0':'#c0774c',i-6,v,i-5,v-.25,.5)
     }
-    if(!walking && !stalk) {
+    if(!walking && !stalk && !cat.tucked) {
       line('#9e5036',-7,-.5,-2,0,.5)
       line('#ffbc65',-4,-.5,1,-1,.5)
       oval('#eb9057',4,0,1.5,.5)
+    }
+    if(turn) {
+      ctx.translate(2*x,0)
+      ctx.scale(-1,1)
     }
     poly('#764141',x-3.5,y-4,x-2,y-2,x-3.5,y-1.5)
     line('#ffcf86',x-4,y-5.5,x-2,y-3.5,.5)

@@ -61,6 +61,7 @@ function findConditions(text) {
 }
 
 function seasonalConditions(item) {
+  if(item.id==='fish') return seasons[item.season]+' · '+item.when+' · Jedes Wetter am Fischersteg<br>Ruderboot · Nur bei ruhiger See'
   return seasons[item.season]+' · '+item.when+' · Jedes Wetter'
 }
 
@@ -69,7 +70,7 @@ function search(state,item,inside) {
   const details='<small>'+item.place+'<br>'+seasonalConditions(item)+'</small>'
   if (item.id==='fish') {
     const start=nextWindow(now,item.matches)
-    return details+'<p>'+(start===now?'Diesen Fisch kannst du jetzt am Steg angeln.':'Nächste Fangzeit ab '+stamp(start)+'.')+' Entscheidend ist, wann du die Leine einholst.</p>'+button('book','Zum Fangbuch')
+    return details+'<p>'+(start===now?'Jetzt ist Fangzeit für diesen Fisch.':'Nächste Fangzeit ab '+stamp(start)+'.')+' Entscheidend ist, wann du die Leine einholst.</p>'+button('book','Zum Fangbuch')
   }
   const first=firstTrace(j,item,state.built)
   if (first===undefined) {

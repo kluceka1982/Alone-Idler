@@ -109,9 +109,13 @@ function originalFlower(j,season) {
   return j.herb!==undefined && calendar(j.herb).season===season
 }
 
+// A first catch records the time, not which of these places it came from.
+export const fishingPlace='Fischersteg oder Ruderboot'
+export const fishingSites=['Fischersteg','Ruderboot']
+
 export function album(j,season,built) {
   const fish = [season*2,season*2+1].map(i=>({
-    key:fishKey(i), name:species[i], id:'fish', kind:'Fische', place:'Fischersteg', season,
+    key:fishKey(i), name:species[i], id:'fish', kind:'Fische', place:fishingPlace, season,
     when:i%2?'Ebbe oder Niedrigwasser · 01–13 Uhr':'Flut oder Hochwasser · 13–01 Uhr', matches:c=>c.fish===i,
   }))
   return [...fish,...finds.filter(f=>f.season===season).map(f=>

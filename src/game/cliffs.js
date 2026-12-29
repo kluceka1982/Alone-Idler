@@ -31,7 +31,7 @@ export const constellations={
 }
 export const starAt=date=>date.hours>=21?'tern':date.hours<3?'anchor':'skiff'
 export const cliffNotes={
-  tern:['Die Seeschwalbe','Gerade als die letzte Schwalbe im Dunkeln verschwand, fand ich ihre ausgebreiteten Flügel im Fernrohr wieder. Einen Stern an der Spitze musste ich zweimal einzeichnen.','Sternbilder','Sternwarte','Die Seeschwalbe'],
+  tern:['Die Seeschwalbe','Die Sterne im Fernrohr erinnerten mich an eine Seeschwalbe, die ich einmal über dem Steg hatte gleiten sehen. Den Stern an der Flügelspitze musste ich zweimal einzeichnen.','Sternbilder','Sternwarte','Die Seeschwalbe'],
   anchor:['Der Anker','Nach Mitternacht stand ein kleiner Anker über dem Dach. Ich habe ihn auf dem Papier am Ring aufgehängt, damit ich morgen noch weiß, wo oben war.','Sternbilder','Sternwarte','Der Anker'],
   skiff:['Die Jolle','Eine Handbreit über der See lag eine Jolle mit einem einzigen Segel. Als ich die Kuppel zuschob, verschwand zuerst der Kiel. Durch den letzten Spalt sah ich noch den Stern an der Mastspitze.','Sternbilder','Sternwarte','Die Jolle'],
   fogCutter:['Drei kurze Schläge','Noch bevor ich den Kutter sah, klopfte der Fischer dreimal gegen den Mast. Ich zog am Seil der Nebenglocke. Beim Anlegen rief er mir zu, dass er das Ufer erst am letzten Pfahl erkannt hatte.'],

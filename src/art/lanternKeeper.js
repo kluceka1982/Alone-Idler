@@ -313,13 +313,15 @@ export function towerFigures(p,world,f,s,scene,cat,view,place,service,birds) {
   const facing=chase?-Math.sign(light.dz):Math.sign(lamp-location.x)
   const dir=(pose.action?Math.sign(pose.dx):facing)||1
   if(chase) place(project(chasing[0]-light.dz*.08,chasing[1]),()=>oval(edge,0,2,5,1.8))
+  let resting=birds?'gaze':'sleep'
+  if(storm) resting=pet?'startle':'sleep'
+  if(chase) resting=f.motion?'walk':'gaze'
+  const catAction=pose.action??(cat.action==='startle'?'startle':resting)
   place(location,()=>{
     c.translate(0,-pose.height)
     if(pose.action!=='jump') oval('#160e208f',0,0,14,2.4)
     c.scale(.81*size,.81*size)
-    let resting=birds?'gaze':'sleep'
-    if(storm) resting=pet?'startle':'sleep'
-    if(chase) resting=f.motion?'walk':'gaze'
-    drawCat(p,{x:0,y:0,dir,action:pose.action??resting,flight:pose.flight,focus:0},t)
+    drawCat(p,{x:0,y:0,dir,action:catAction,flight:pose.flight,focus:cat.focus??0},t)
   })
+  return catAction
 }

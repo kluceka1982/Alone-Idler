@@ -280,7 +280,7 @@ export function drawLantern(p,world,f,s,scene,cat,view) {
       towerPiece(c,'catPad',0,0)
     } else sailcloth(c)
   },size)
-  towerFigures(p,world,f,s,scene,cat,view,place,service,birds)
+  const catAction=towerFigures(p,world,f,s,scene,cat,view,place,service,birds)
   for(const item of queue.sort((a,b)=>a.depth-b.depth)) item.draw()
   const shade=c.createRadialGradient(lamp,0,12,lamp,0,w*.87)
   shade.addColorStop(0,'#140f1b00')
@@ -304,4 +304,5 @@ export function drawLantern(p,world,f,s,scene,cat,view) {
     box('#071126',0,-top,w,bottom+top)
   }
   c.restore()
+  return catAction
 }

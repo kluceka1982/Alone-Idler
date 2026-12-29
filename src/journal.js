@@ -1,5 +1,5 @@
 import { calendar, fishKey, moons, seasons, species, tides, yearOf } from './game/calendar.js'
-import { album, albumStatus, collectFind, findEntries, pendingFinds, stoveDream } from './game/collections.js'
+import { album, albumStatus, collectFind, findEntries, fishingPlace, fishingSites, pendingFinds, stoveDream } from './game/collections.js'
 import { sketch } from './art/charts.js'
 import { plates, sheetId, sketchCoast, surveyChoices, surveySubject } from './game/surveys.js'
 import { albumDrawing, collectionPage, sheetEntry, surveyCard, surveyPage, surveySheets, surveyShelf, wonderPage } from './album.js'
@@ -21,12 +21,12 @@ import { sightSketch } from './art/horizon.js'
 import { cliffNotes } from './game/cliffs.js'
 
 const firstCatches=[
-  'Im Wasser sah ich zunächst nur einen silbernen Streifen. Erst als ich den Hering über die Bohlen hob, konnte ich den dunklen Rücken und die feinen Schuppen an den Seiten unterscheiden.',
+  'Im Wasser sah ich zunächst nur einen silbernen Streifen. Erst als ich den Hering aus dem Wasser hob, konnte ich den dunklen Rücken und die feinen Schuppen an den Seiten unterscheiden.',
   'Ich meinte schon, der Haken säße am Grund fest. Dann gab die Leine nach, und eine Flunder kam breit und flach durch das Wasser nach oben.',
   'Die dunklen Streifen auf dem Rücken meiner ersten Makrele hätte ich gern abgezeichnet. Bei jeder Wendung schimmerte die Haut dazwischen in einem anderen Blau.',
-  'Den langen, schmalen Schnabel des Hornhechts sah ich zuerst aus dem Wasser ragen. Ich musste mich weit über die Kante des Stegs beugen, um die Leine kurz genug zu fassen.',
+  'Den langen, schmalen Schnabel des Hornhechts sah ich zuerst aus dem Wasser ragen. Ich musste mich weit vorbeugen, um die Leine dicht über dem Haken zu fassen.',
   'Als ich den Haken löste, strich mir der kleine Bartfaden am Kinn des Dorsches über den Finger. Das hat so gekitzelt, dass mir der Fisch beinahe wieder entglitten wäre.',
-  'Auf dem braunen Rücken der Scholle sitzen lauter kleine rötliche Flecken. Im Wasser hatte ich sie kaum ausmachen können. Auf den grauen Bohlen fielen sie mir sofort ins Auge.',
+  'Auf dem braunen Rücken der Scholle sitzen lauter kleine rötliche Flecken. Im Wasser hatte ich sie kaum ausmachen können. Als ich den Haken löste, fielen sie mir sofort ins Auge.',
   'Der Wittling hat die Leine mit lauter kurzen Rucken in Bewegung gehalten. Eine ganze Weile tanzte der Korken auf der Stelle, ehe er endlich unterging.',
   'Als der Steinbutt flach vor mir lag, habe ich mit der Hand nachgemessen. Er war beinahe so breit wie lang. Über die raue Haut bin ich nur ganz vorsichtig gestrichen.',
 ]
@@ -57,7 +57,7 @@ const entries={
   lamp:['Ein warmer Schimmer','Den Fuß der kleinen Lampe habe ich so lange poliert, bis sich die Flamme der Kerze im Messing spiegelte.'],
   picture:['Der schmale Rahmen','Auf meinem Küstenbild ziehen zwei Möwen ihre Kreise. Eine davon wäre beinahe unter dem Rahmen verschwunden. Ich habe ihn noch einmal schmaler gehobelt.'],
   nightstand:['Zwei Schubladen','Der Nachttisch ist fertig. Mit einem Rest Kerzenwachs habe ich die Leisten eingerieben, und nun gleiten beide Schubladen fast lautlos auf.'],
-  ...Object.fromEntries(species.map((name,i)=>[fishKey(i),[name,firstCatches[i],'Fische','Fischersteg',name]])),
+  ...Object.fromEntries(species.map((name,i)=>[fishKey(i),[name,firstCatches[i],'Fische',fishingPlace,name]])),
   shelter:['Unter dem Dach','Vorhin habe ich die letzten Scheite unter das neue Dach am Waldweg geschoben. Eines war zu lang. Jetzt liegt es quer vor den anderen und hält sie an ihrem Platz.'],
   rack:['Silberne Reihe','Die Fische hängen zum Trocknen am Steg. Wenn der Wind vom Land her weht, drehen sie mir alle auf einmal ihre silberne Seite zu.'],
   barrel:['Unter der Traufe','Ich habe das Fass so lange hin und her gerückt, bis die Rinne genau über der Öffnung endete. Jeden Tropfen, der hier vom Dach läuft, kann ich jetzt auffangen.'],
@@ -115,10 +115,10 @@ Mit meiner Zeichnung hat es also seine Richtigkeit. Ich hätte nie gedacht, dass
 
 Ich habe den Stuhl herangezogen. Gewöhnlich genügt mir ein Blick, um zu sehen, was ihr Interesse geweckt hat. Diesmal kann ich beim besten Willen nichts entdecken.
 
-Sie sitzt noch immer da und wartet.`],
+Sie hat länger gewartet als ich.`],
   return:['Ein heller Rand',`Bevor ich hinausging, hatte ich mir die Stelle auf dem Schreibtisch noch genau angesehen. Ich hätte aus dem Kopf sagen können, wo die Bücher lagen und wie weit die Lampe von der Tischkante entfernt stand.
 
-Als ich wieder in die Stube kam, fiel ein heller Streifen Licht auf die Tischkante. Die Katze saß noch am Fenster und sah unverwandt auf die Stelle neben der Lampe.`],
+Als ich wieder in die Stube kam, fiel ein heller Streifen Licht auf die Tischkante. Gleich dahinter, neben der Lampe, lag die Stelle, auf die die Katze so lange geschaut hatte.`],
   cup:['Für wen?',`Meine Tasse steht links bei den Büchern. Wenn ich sie in die Hand nehme, liegt mein Daumen von selbst auf dem kleinen Sprung in der Glasur. Ich kenne die Stelle inzwischen so gut, dass ich kaum noch darauf achte.
 
 Rechts neben der Öllampe steht eine zweite Tasse. Ich habe die Hand darum gelegt und gleich wieder zurückgezogen. Sie ist noch heiß.
@@ -129,7 +129,7 @@ Ich habe doch nur für mich aufgegossen.`,'Fundstücke','Schreibtisch','Zweite T
 }
 
 const steps={
-  map:['Die alte Seekarte','Heute Abend saß die Katze ungewöhnlich lange vor der alten Seekarte rechts vom Fenster. Ich habe sie zweimal gerufen, aber sie hat nicht einmal mit dem Ohr gezuckt. Als ich schließlich zu ihr hinüberging, fiel mir auf, wie wenig ich mir die Karte seit meiner Ankunft eigentlich angesehen habe.','Zur Seekarte','map'],
+  map:['Die alte Seekarte','Eines Abends saß die Katze am Fenster und schaute lange zur alten Seekarte hinüber. Ich habe sie zweimal gerufen. Nicht einmal ein Ohr hat sie gerührt. Die Karte hängt rechts vom Fenster. Ich will sie mir einmal genauer ansehen.','Zur Seekarte','map'],
   three:['Unter dem Bogen','Schau vom Steg aus durch den Felsbogen im Westen. Zähle die Lichter für deine erste Skizze.','Zum Felsbogen','arch'],
   tide:['Höchster Wasserstand','Deine Skizze liegt im Archiv. Um 22 Uhr steht das Wasser am höchsten. Du kannst bis dahin weiterarbeiten oder das Spiel schließen. Die Spur bleibt dir auch später erhalten.'],
   glass:['Am Fenster der Stube','Die Katze schaut zum Fenster. Sieh durch die Scheibe und vergleiche die Lichter mit deiner Skizze vom Steg.','Zum Fensterglas','glass'],
@@ -149,7 +149,7 @@ const pauses={
   tide:'Am Pfahl habe ich eine Kerbe entdeckt. Beim nächsten hohen Wasser will ich sehen, ob die See sie erreicht.',
   glass:'Die Höhe des Wassers habe ich am Rand der Skizze vermerkt. Am nächsten Abend will ich das Blatt ans Fenster halten.',
   shore:'Ich habe die Skizze in die Jackentasche gesteckt. Beim nächsten Abendlicht gehe ich wieder hinunter zum Steg.',
-  cat:'Seit ich vom Steg zurück bin, liegt die Katze zusammengerollt auf meinem Stuhl. Ich lasse sie noch ein wenig schlafen.',
+  cat:'Als ich vom Steg zurückkam, fand ich ein paar schwarze Haare auf meinem Stuhl. Die Katze hat sich wohl wieder auf meinem Kissen zusammengerollt.',
   return:'Den Platz rechts neben der Lampe lasse ich heute frei. Morgen sehe ich nach meinem Rundgang noch einmal nach.',
   cup:'Ich hänge erst den Mantel an den Haken neben der Tür. Dann sehe ich nach, was die Katze am Schreibtisch entdeckt hat.',
 }
@@ -424,7 +424,7 @@ export function createJournal(state,{view,save,bell,fogSignal,openFeeding,relax,
   function archiveControls() {
     const kinds=['Karten','Skizzen','Fundstücke','Muscheln','Pflanzen','Briefe','Träume','Sternbilder','Schiffe','Katze']
     if(filters.includeBooks) kinds.push('Fische','Naturwunder','Bienen','Horizontbeobachtungen')
-    const locations=[...new Set(Object.values(entries).map(e=>e[3]).filter(Boolean))].sort()
+    const locations=[...new Set(Object.values(entries).flatMap(e=>e[3]===fishingPlace?fishingSites:e[3]).filter(Boolean))].sort()
     const conditions=[...seasons,...tides,...moons,'Regen','Trocken','Nebel','Schneefall','Frost','Sturm','Gewitter','Schneesturm']
     if(!kinds.includes(filters.category)) filters.category=''
     if(!locations.includes(filters.place)) filters.place=''

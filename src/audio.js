@@ -520,6 +520,16 @@ export function createAudio() {
     }
   }
 
+  // Change the inflection of the existing calls without changing their
+  // gain, their bus or the gap before the next distant gull.
+  function birdCall(buffer,bus,elapsed,at,volume) {
+    const {fog,rain,snow,wind,storm,thunderstorm}=weatherAt(elapsed??0)
+    const muffled=Math.max(fog,rain,snow)
+    const strain=Math.max(storm,thunderstorm,wind)
+    const voice=playSample(buffer,bus,at,volume)
+    voice.playbackRate.value*=1+.09*strain-.12*muffled-(calendar(elapsed??0).night ? .05 : 0)
+  }
+
   function effect(kind,elapsed=lastFrame) {
     if(kind==='fogBell' || kind==='answer') {
       if(held || sleeping) return false
@@ -531,18 +541,18 @@ export function createAudio() {
     if(kind==='wildGeese' || kind==='circlingGulls') {
       if(sleeping) return false
       // The open lookout sits above the low-pass filter of the cottage.
-      if(kind==='wildGeese') playSample(sounds.wildGeese,background)
+      if(kind==='wildGeese') birdCall(sounds.wildGeese,background,elapsed)
       else {
         const now=context.currentTime
-        playSample(sounds.gull,background,now,1.35)
-        playSample(sounds.gull,background,now+1.23,.86)
-        playSample(sounds.gull,background,now+2.72,.52)
+        birdCall(sounds.gull,background,elapsed,now,1.35)
+        birdCall(sounds.gull,background,elapsed,now+1.23,.86)
+        birdCall(sounds.gull,background,elapsed,now+2.72,.52)
         nextGull=now+18+Math.random()*34
       }
       return true
     }
     if(kind==='gull') {
-      playSample(sounds.gull,buses.feedback)
+      birdCall(sounds.gull,buses.feedback,elapsed)
       nextGull=context.currentTime+18+Math.random()*34
       return true
     }

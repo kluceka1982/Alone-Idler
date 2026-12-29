@@ -212,21 +212,24 @@ function flightTarget(s,layout,i) {
   return [-48+3*i,35]
 }
 
+// The cat follows the first visible bee on its actual route to the flowers.
+export function beePosition(s,layout,c,i=0,wind=insectWind(c)) {
+  const [target,top]=flightTarget(s,layout,i)
+  const x=hiveX(layout)-7
+  const t=c.time*(.64+i*.07)+i*1.6
+  const u=.5-.5*Math.cos(t)
+  const arc=Math.sin(Math.PI*u)
+  return {x:x+(target-x)*u+wind.drift*6*arc,
+    y:37+(top-37)*u-(s.plot===2?20:7)*(1-.55*wind.gust)*arc+1.5*Math.sin(t*5),t}
+}
+
 function bees(p,s,layout,c) {
   const {forage}=c.wildlife
   if(!forage) return
-  const {drift,gust}=insectWind(c)
-  const x=hiveX(layout)-7,count=c.date.season?4:2
+  const wind=insectWind(c),count=c.date.season?4:2
   for(let i=0;i<count && i<count*forage;i++) {
     p.ctx.globalAlpha=Math.min(1,count*forage-i)
-    const [target,top]=flightTarget(s,layout,i)
-    const t=c.time*(.64+i*.07)+i*1.6
-    const u=.5-.5*Math.cos(t)
-    // Both endpoints stay fixed. A headwind slows the outward leg and
-    // helps the bee home, with a shallower arc in gusts.
-    const arc=Math.sin(Math.PI*u)
-    const a=x+(target-x)*u+drift*6*arc
-    const b=37+(top-37)*u-(s.plot===2?20:7)*(1-.55*gust)*arc+1.5*Math.sin(t*5)
+    const {x:a,y:b,t}=beePosition(s,layout,c,i,wind)
     p.rect(ink,a,b,3,2)
     p.rect('#ffb526',a+1,b,1,2)
     p.oval('#fff4ce',a+1,b-1,1,Math.abs(Math.sin(c.time*19+i)))

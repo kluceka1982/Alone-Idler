@@ -8,6 +8,7 @@ import { pool, shadowAt } from './lighting.js'
 import { plantWind, smokeAir, smokeWind, sprayDrift } from './wind.js'
 import { snowTint } from './winter.js'
 import { moisture } from './moisture.js'
+import { tideDrop } from '../game/calendar.js'
 
 export function beam(scale=1) {
   const length = 320
@@ -325,10 +326,15 @@ export function animate(p, world, shore, frame, landing) {
   const gulls=frame.wildlife?.gulls??0
   if(!gulls) return
   ctx.globalAlpha=gulls
+  const ebb=tideDrop(date.hours)/6
+  const breeze=sprayDrift(frame,2,sea.drift)
   for(const [dx,dy,i] of [[-0.18,-62,0],[-0.22,-68,1],[-0.25,-58,2]]) {
-    const left = Math.round(x-shift.x*0.5+(dx-0.1)*w+Math.sin(t*0.15+i*0.6)*11)
-    const top = Math.round(y-shift.y*0.5+dy+Math.cos(t*0.5+i)*2)
-    const wing = Math.round(Math.sin(t*2.7+i)*1.15)
+    if(i===2 && date.season===3) break
+    const turn=t*.15+i*.6
+    const dip=ebb**2*(.5+.5*Math.cos(turn))**2
+    const left = Math.round(x-shift.x*.5+(dx-.16+.1*ebb)*w+Math.sin(turn)*16+breeze*12)
+    const top = Math.round(y-shift.y*.5+dy+Math.cos(t*.5+i)*2+dip*42+sea.wind*6)
+    const wing = Math.round(Math.sin(t*2.7+i)*1.15*(1-.65*Math.max(0,Math.sin(turn*4))))
     if(p.fine) {
       p.fine.oval('#202238',left,top,.875,.625)
       for(const s of [-1,1]) {

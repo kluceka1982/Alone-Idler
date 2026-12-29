@@ -1,3 +1,5 @@
+import { birdWind } from './wildlife.js'
+
 const ink = '#18243b'
 const white = '#fff8df'
 const grey = '#a4b9c9'
@@ -82,22 +84,26 @@ function fish({rect,oval,poly,fine},x,y) {
   }
 }
 
-export function drawFeeding(p,{feeding,handX,handY}) {
+export function drawFeeding(p,{feeding,handX,handY},frame) {
   const {time,index} = feeding
-  if(index && time<interval) drawThrow(p,time+interval)
-  drawThrow(p,time,handX,handY)
+  const air=birdWind(frame)
+  const visibility=.36+.64*frame.wildlife.birdLight
+  if(index && time<interval) drawThrow(p,time+interval,air,visibility)
+  drawThrow(p,time,air,visibility,handX,handY)
 }
 
-function drawThrow(p,t,handX,handY) {
+function drawThrow(p,t,{drift,shelter},visibility,handX,handY) {
   const {ctx} = p
   const flight = t-catchTime
-  const x = -45+57*flight
-  const y = -34-39*flight*flight
+  // Both paths meet the unaltered toss at the same beak position and time.
+  const x = -45+(57+drift*8-6*shelter)*flight
+  const y = -34-(39-23*shelter)*flight*flight
+  const flap=t*12+Math.sin(4*t)*shelter
   ctx.save()
-  ctx.globalAlpha = Math.min(1,t*3,(feedingDuration-t)*2)
+  ctx.globalAlpha = visibility*Math.min(1,t*3,(feedingDuration-t)*2)
   ctx.scale(-1,1)
-  gull(p,-x+25,y-22+5*Math.sin(t*5),Math.sin(t*12))
-  gull(p,-x,y,Math.sin(t*14+1))
+  gull(p,-x+25-drift*5,y-22+8*shelter+5*Math.sin(t*5),Math.sin(flap))
+  gull(p,-x,y,Math.sin(flap+2*t+1))
   ctx.restore()
 
   if (t < release) fish(p,handX-2,handY-1)
@@ -106,7 +112,7 @@ function drawThrow(p,t,handX,handY) {
     fish(p,-20-25*u,-17-14*u-72*u*(1-u))
   } else {
     ctx.save()
-    ctx.globalAlpha = Math.min(1,(feedingDuration-t)*2)
+    ctx.globalAlpha = visibility*Math.min(1,(feedingDuration-t)*2)
     fish(p,Math.round(x),Math.round(y)+3)
     ctx.restore()
   }

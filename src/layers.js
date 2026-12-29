@@ -144,7 +144,7 @@ export function createLayers(stage) {
       haloMask.ctx.restore()
       ctx.drawImage(haloMask.canvas,0,0,w,world.horizon)
     } else if(sky) ctx.drawImage(sky.texture.source.resource,0,0,sky.width,sky.height)
-    else drawWonder(mask,world,frame)
+    else drawWonder(mask,world,frame,true)
     ctx.save()
     ctx.globalCompositeOperation='destination-out'
     function cover(sprite) {

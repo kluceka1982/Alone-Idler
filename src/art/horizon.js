@@ -1,5 +1,66 @@
 import { sightings } from '../game/lantern.js'
 import { pennant } from './navigation.js'
+import { seaState } from './sea.js'
+import { sprayDrift } from './wind.js'
+import { snowTint } from './winter.js'
+
+// The sketch keeps the whole silhouette. In the north window the whale
+// surfaces once, leaving a ring while the note remains available.
+export function drawWhaleBack(c,x,y,k,frame,at) {
+  const {sky,motion,elapsed,rain=0,snow=0,fog=0}=frame
+  const u=motion?Math.max(0,(elapsed-at)/26000):.34
+  if(u>=1) return
+  const sea=seaState(frame)
+  const drift=sprayDrift(frame,.9,sea.drift)
+  const light=Math.min(1,sea.foam+.38*(frame.ambientMoon??0)*(sky.direct??1))
+  const rim=snowTint('#668398','#def5f4',light)
+  const lift=Math.max(0,Math.min(1,u*5,(.63-u)*4))
+  const breath=Math.max(0,1-Math.abs(u-.32)*6)
+  const age=Math.max(0,(u-.48)/.52)
+  const bob=motion?Math.sin(frame.time*2)*sea.surf:0
+  c.save()
+  c.translate(x+k*(5-16*Math.min(.63,u)),y+k*bob)
+  c.scale(k,k)
+  c.globalAlpha*=(1-.85*fog)*(1-.7*Math.max(rain,snow))
+  if(lift) {
+    c.save()
+    c.scale(1,lift)
+    c.fillStyle=snowTint('#10192d','#243247',light)
+    c.beginPath()
+    c.moveTo(-28,0)
+    for(const [a,b] of [[-16,-6],[-6,-8],[3,-7],[7,-11],[9,-6],[25,0]]) c.lineTo(a,b)
+    c.fill()
+    c.strokeStyle=rim
+    c.beginPath()
+    c.moveTo(-16,-6)
+    c.lineTo(-6,-8)
+    c.lineTo(1,-7)
+    c.stroke()
+    c.restore()
+  }
+  c.strokeStyle=rim
+  c.globalAlpha*=light
+  if(breath) {
+    for(const s of [-1,1]) {
+      c.beginPath()
+      c.moveTo(-20,-4*lift)
+      for(let j=1;j<=9;j++) {
+        const a=-20+breath*(drift*j*1.6+s*j*j*.1)
+        const b=-4*lift-breath*(3*j-.21*j*j)
+        c.lineTo(a,b)
+        if(j>5) c.fillRect(a+s*2,b+2+j%3,.8,1)
+      }
+      c.stroke()
+    }
+  }
+  if(age) {
+    c.globalAlpha*=Math.min(1,age*5,(1-age)*3)
+    c.beginPath()
+    c.ellipse(drift*age*10,1,13+age*25,1+age*4,0,0,Math.PI*2)
+    c.stroke()
+  }
+  c.restore()
+}
 
 // The little silhouettes in the book are also the actual objects in the windows.
 const ink='#243247', light='#ffe2a1', sail='#fff3d4'
@@ -14,7 +75,7 @@ function silhouette(c,key,t,frame) {
   const shape=(...p)=>stroke(ink,0,...p)
   const line=(...p)=>stroke(ink,1,...p)
   const bird=(x,y,n,col=ink)=>{
-    const tip=Math.sin(t*4+n)*2
+    const tip=Math.sin(t*4+n+(frame?.wind??0)*Math.sin(t*2+n))*2
     stroke(col,1.3,x-5,y+tip,x-2,y-1,x,y+1,x+2,y-1,x+5,y+tip)
   }
   function flock(y,col) {
@@ -59,7 +120,8 @@ function silhouette(c,key,t,frame) {
     } else {
       for(let i=0;i<5;i++) {
         const angle=t*.58+i*Math.PI*2/5
-        bird((20+i)*Math.cos(angle),-19+7*Math.sin(angle)+2*Math.sin(i+t),i,sail)
+        const colour=frame && frame.sky.daylight<.35?'#aab9cf':sail
+        bird((20+i)*Math.cos(angle),-19+7*Math.sin(angle)+2*Math.sin(i+t),i,colour)
       }
     }
   } else if(key==='brokenOar') {

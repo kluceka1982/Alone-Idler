@@ -80,7 +80,7 @@ export function createWorkshop(state,actions,prices,readVolume,timerText) {
       '<h3>Ein Platz zum Arbeiten</h3><p>An der Werkbank kann ich Stücke für die Stube und das Schlafzimmer anfertigen und nach jedem Winter meine Aufzeichnungen binden. Sobald der erste Band im Regal steht, will ich mir eigene Ziele setzen.</p></div>' +
       (state.plot < 2 ? '<p>Stelle zuerst unter „Insel &amp; Vorräte“ das Gewächshaus fertig.</p>' : '') +
       purchase('bench','Werkbank bauen')
-    return (tower?'<p>Die schlichte Einrichtung bleibt im Turm. Die neuen Stücke kannst du jederzeit kostenlos aufstellen und wegräumen.</p>':'<p>In der Hängematte zwischen den Kiefern kannst du im Frühling und Sommer von 10 bis 18 Uhr dösen, wenn der Boden trocken ist und weder Regen noch Nebel aufziehen. Das Vogelhäuschen kommt vors Stubenfenster. Im Winter kommen die Vögel von selbst. Alle Stücke kannst du kostenlos wegräumen und wieder aufstellen.</p>') +
+    return (tower?'<p>Die schlichte Einrichtung bleibt im Turm. Die neuen Stücke kannst du jederzeit kostenlos aufstellen und wegräumen.</p>':'<p>In der Hängematte zwischen den Kiefern kannst du im Frühling und Sommer von 10 bis 18 Uhr dösen, wenn der Boden trocken ist und weder Regen noch Nebel aufziehen. Das Vogelhäuschen kommt vors Stubenfenster. Im Winter kommen die Vögel bei Tageslicht und ruhigem Wetter von selbst. Du kannst der Katze das Häuschen im Winter auch zeigen, wenn es leer ist. Alle Stücke kannst du kostenlos wegräumen und wieder aufstellen.</p>') +
       (tower?lanternPieces:[...furniture,...outdoor]).map(key => {
         const shown = w.pieces[key]?.shown
         return '<article>' + furnishingIcon(key) + '<h3>' + recipes[key].name + '</h3>' +

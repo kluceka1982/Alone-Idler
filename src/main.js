@@ -107,7 +107,7 @@ function tick(returning=false) {
         if(view.panorama && horizon.direction!==dir) continue
         const note=horizon.pending[dir]
         if(note && note.at>state.elapsed-report.duration &&
-          (note.key==='wildGeese' || note.key==='circlingGulls')) audio.effect(note.key)
+          (note.key==='wildGeese' || note.key==='circlingGulls')) audio.effect(note.key,note.at)
       }
     }
   }
@@ -214,7 +214,7 @@ const ui = createUI(state, {
     if (!spend(state,amount)) return false
     wake(state)
     if (key === 'wood') leisure.stop()
-    audio.effect(key === 'wood' ? 'select' : 'gull')
+    audio.effect(key === 'wood' ? 'select' : 'gull',state.elapsed)
     save(state)
     return true
   },

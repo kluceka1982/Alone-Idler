@@ -6,6 +6,7 @@ import { moisture } from './moisture.js'
 import { insectWind } from './wildlife.js'
 import { seaState } from './sea.js'
 import { tideDrop } from '../game/calendar.js'
+import { snowTint } from './winter.js'
 
 // Keep a clean copy of the cliffs. Hot air refracts only a few rows above
 // the waterline and leaves a warm, still veil with movement disabled.
@@ -143,37 +144,79 @@ export function seasonalShore(p,{x,y,layout},frame,garden=false,openBed=garden) 
   ctx.restore()
 }
 
-// A sheltered rock below the arch, clear of the line and float.
+// Tint opaque fur and whiskers together without showing the rock through them.
+function sealBrush(q,shade) {
+  const colours=new Map()
+  function tint(c) {
+    if(!colours.has(c)) colours.set(c,snowTint(c,'#152340',shade))
+    return colours.get(c)
+  }
+  const stroke=paint=>(c,...points)=>paint(tint(c),...points)
+  return {rect:stroke(q.rect),poly:stroke(q.poly),line:stroke(q.line),oval:stroke(q.oval)}
+}
+
+// The ledge stays fixed below the arch. Only the wet skirt follows the tide.
 export function baskingSeal(p,world,frame) {
-  const {hour,date,seasonal,time,motion}=frame
-  if(hour<18 || hour>=21 || date.day%2 || seasonal.crickets<.12) return
-  const u=(hour-18)*60
-  const alpha=Math.min(1,u/8,(180-u)/8,(seasonal.crickets-.12)*4)
-  const lift=motion?Math.max(0,Math.sin(time*.23))**4:.8
-  const {ctx,poly,oval,line}=p
+  const {hour,date,seasonal,time,motion,rain=0,fog=0}=frame
+  const {ctx}=p,q=p.fine??p
+  const sea=seaState(frame)
+  const shade=Math.min(.76,1-sea.foam+.22*rain+.15*fog)
+  const edge=snowTint('#ffcc8f','#708da9',Math.min(1,shade*1.6))
+  const wave=motion?Math.sin(time*2.7)*(.3+sea.surf):0
+  const water=Math.round(tideDrop(date.hours)+wave)
+  const unit=p.fine?.5:1
   ctx.save()
-  ctx.globalAlpha=alpha
   ctx.translate(sealRockX(world.w,frame.shift.x),world.horizon+58+Math.round(frame.shift.y*.6))
-  oval('#233049',0,1,16,2)
-  poly('#172235',-15,0,-9,-5,6,-6,15,0)
-  poly('#626174',-14,0,-9,-5,6,-6,0,-3)
-  line('#c79463',-9,-5,6,-6)
-  const blink=motion && Math.abs(time%5.5-4.4)<.09
+  q.oval('#182940bb',0,water+1,16,2)
+  q.poly('#172235',-15,water,-9,-5,6,-6,15,water)
+  q.poly(snowTint('#626174','#263450',shade),-13,water,-9,-5,6,-6,0,-3)
+  if(water>0) q.poly('#27374d',-15,water,-13,0,-5,1,8,0,15,water)
+  q.line(edge,-9,-5,6,-6,unit)
   if(p.fine) {
-    const q=p.fine
     q.poly('#40455b',-13,0,-8,-3.5,-5,-3.75,-8,-1.5,-5,-1)
     q.poly('#31364c',-4,-1.5,2,-4.75,6,-5.5,9,-3.5,5,-4,2,-2)
-    q.line('#eab480',-10,-4,-8.5,-5,.5)
-    q.oval('#141e33',-1,-5.25,8,.75)
-    for(const [x,y,w] of [[-17,1,7],[-12,1.75,5],[5,2,9],[12,1,4],[-3,3,6]]) {
-      q.rect('#6691a9',x,y,w,.5)
-      q.rect(x < -5?'#ffcf95':'#afd0df',x+1,y,w*.55)
+    q.line(edge,-10,-4,-8.5,-5,.5)
+  }
+  ctx.save()
+  ctx.globalAlpha*=sea.foam
+  for(const [x,y,w] of [[-17,1,7],[-12,1.75,5],[5,2,9],[12,1,4],[-3,3,6]]) {
+    q.rect('#6691a9',x,water+y,w,unit)
+    q.rect(x< -5?edge:'#afd0df',x+1+wave,water+y,w*(.55+.4*sea.surf),unit)
+  }
+  ctx.restore()
+  if(hour<18 || hour>=21 || date.day%2 || seasonal.crickets<.12) {
+    ctx.restore()
+    return
+  }
+  const u=(hour-18)*60
+  const alpha=Math.min(1,u/8,(180-u)/8,(seasonal.crickets-.12)*4)
+  const slide=motion?Math.max(0,(u-172)/8):0
+  const dive=Math.min(1,slide*1.4)**2
+  const alert=motion?Math.max(0,Math.sin(time*.23))**4:.8
+  const lift=Math.min(1,alert+sea.wind*.55+Math.max(0,wave)*.36)*(1-Math.min(.95,rain*2))*(1-dive)
+  const blink=motion && Math.abs(time%5.5-4.4)<.09+rain*.5
+  ctx.save()
+  ctx.globalAlpha*=alpha
+  q.oval('#141e33',-1,-5.25,8*(1-dive),.75)
+  if(slide) {
+    ctx.beginPath()
+    ctx.rect(-24,-18,42,18+water)
+    ctx.clip()
+    ctx.translate(-Math.round(5*dive),Math.round((14+water)*dive))
+  }
+  const brush=sealBrush(q,shade)
+  if(p.fine) seal4(brush,lift,blink)
+  else seal(brush,Math.round(2*lift),blink)
+  ctx.restore()
+  if(slide>.4) {
+    const age=(slide-.4)/.6
+    const drift=sprayDrift(frame,age*2,sea.drift)
+    ctx.globalAlpha*=Math.min(1,alpha*3)*sea.foam
+    for(const s of [-1,1]) {
+      const x=-6+drift*age*6+s*(3+age*10)
+      q.line('#dcf4ff',x,water,x-s*4,water+1+age*2,unit)
+      q.rect('#91b9ce',x-s*6,water+2+age*3,4,unit)
     }
-    seal4(q,lift,blink)
-  } else {
-    line('#ffcf95',-17,1,-9,1)
-    line('#9bbcd5',5,2,16,2)
-    seal(p,Math.round(2*lift),blink)
   }
   ctx.restore()
   return true
@@ -196,6 +239,8 @@ function seal({oval,poly,line,rect},lift,blink) {
   oval(cream,-9,y+1,2,1)
   poly(cream,-9,y+2,-7,y+1,-4,-7,-5,-6,-7,-6)
   rect(sun,-9,y-3,4)
+  line(cream,-10,y+1,-13,y+2)
+  line(cream,-10,y+1,-13,y)
   rect('#10192d',-11,y)
   rect('#10192d',-8,y,2)
   if(!blink) {

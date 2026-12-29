@@ -1,4 +1,6 @@
 import { tasks } from '../game/rules.js'
+import { calendar } from '../game/calendar.js'
+import { corkDip, fishingTrip, landedFish } from './fishing.js'
 import { LAMP_Y } from './anchors.js'
 import { drawFeeding } from './gulls.js'
 import { keeper4, chop4, tackle4 } from './keeper4.js'
@@ -18,7 +20,8 @@ export function keeperPose(state,layout,time,feeding,atFire = false,leisure) {
   if(state.sleepSince != null) return {task:'sleep'}
   const task=state.task
   const phase=task && state.motion ? state.progress/(1000*tasks[task].seconds) : 0.45
-  if(state.boatFishing) return {task:null,indoor:{room:'bay'},boatPhase:phase}
+  if(state.boatFishing) return {task:null,indoor:{room:'bay'},
+    boatPhase:fishingTrip(state,state.motion).rowing?undefined:phase}
   if(leisure?.room==='bay') return {task:null,indoor:{room:'bay'}}
   const breath=Math.round(Math.sin(time*2.35)*0.65)
   if(state.motion && feeding) {
@@ -33,7 +36,9 @@ export function keeperPose(state,layout,time,feeding,atFire = false,leisure) {
     const cast=Math.min(1,phase/0.16)
     const reel=Math.max(0,(phase-0.8)/0.2)
     const reach=cast*(1-reel)
-    return { task,phase,breath,onPier:true,x:layout.end+18,y:85,cast,reel,reach }
+    // As in recordCatches, use the end of this round across tide and season changes.
+    const fish=state.elapsed==null?undefined:calendar(state.elapsed+tasks.fish.seconds*1000-state.progress).fish
+    return { task,phase,breath,onPier:true,x:layout.end+18,y:85,cast,reel,reach,fish }
   }
   if(task==='light') {
     // Keep the cloth on the glass above the gallery rail.
@@ -78,24 +83,26 @@ function floatRings(p,x,y,frame) {
   p.ctx.restore()
 }
 
-function fishing(p,pose,frame) {
-  const {time,swell,date}=frame
+export function fishing(p,pose,frame) {
+  const {swell,date}=frame
   const wind=sideWind(frame)
-  const {cast,reel,reach}=pose
-  const {rect,line,oval}=p
+  const {cast,reel,reach,fish=date.fish}=pose
+  const dip=corkDip(fish,pose.phase)
+  const {rect,line}=p
   const hand=-9, grip=-12+pose.breath
   // Start and finish over open water, clear of the end post and its lantern.
   const tipX=Math.round(-28-11*reach+14*Math.sin(Math.PI*cast))
-  const tipY=Math.round(-44+19*reach+pose.breath)
+  const tipY=Math.round(-44+19*reach+pose.breath+dip*.5)
   const floatX=Math.round(-28-23*reach)+Math.round(2*wind)
   // The boat already rises with the tide. Only a fixed pier needs the drop.
   const water=pose.waterY??(21+date.drop)
-  const floatY=Math.round(-24+(24+water)*reach-24*Math.sin(Math.PI*cast)-swell*2)
+  const floatY=Math.round(-24+(24+water)*reach-24*Math.sin(Math.PI*cast)-swell*2)+dip
   const midX=Math.round((tipX+hand)/2), midY=Math.round((tipY+grip)/2)-3
   const sag=Math.round((tipY+floatY)/2)
   const bow=Math.round((tipX+floatX)/2)+Math.round(3*wind)
-  if(cast===1 && reel===0) floatRings(p,floatX,floatY,frame)
-  if(p.fine) return tackle4(p.fine,{tipX,tipY,midX,midY,floatX,floatY,bow,sag,grip,reel,time})
+  if(cast===1 && reel===0) floatRings(p,floatX,floatY-dip,frame)
+  if(reel>.12) landedFish(p,frame,fish,reel,floatX,floatY,water)
+  if(p.fine) return tackle4(p.fine,{tipX,tipY,midX,midY,floatX,floatY,bow,sag,grip})
   line(ink,hand+3,grip+3,midX,midY,2)
   line('#c39458',hand+3,grip+3,midX,midY)
   line('#edbc74',midX,midY,tipX,tipY)
@@ -104,13 +111,6 @@ function fishing(p,pose,frame) {
   rect(ink,floatX-2,floatY-4,5,5)
   rect('#fff4bb',floatX-1,floatY-4,3,2)
   rect('#ff4925',floatX-1,floatY-2,3,2)
-  if(reel>0.12) {
-    const flip=Math.round(Math.sin(time*15)*2)
-    oval('#273149',floatX,floatY+6,3,5)
-    oval('#b3d5ce',floatX,floatY+6,2,4)
-    rect(ink,floatX-1,floatY+4)
-    p.poly('#88a9aa',floatX,floatY+8,floatX-3+flip,floatY+13,floatX+4+flip,floatY+13)
-  }
 }
 
 // A low cap, shaded eye and drooping grey whiskers in left profile.
@@ -193,7 +193,7 @@ export function drawKeeper(p,world,frame,pose) {
     winterCoat(p,task==='light'?-1.5+pose.sweep:-4.5-1.25*reach+3*rise,
       head+(task==='light'?pose.sweep:reach-1),frame)
     if(pose.action) drawPastime(p,pose,frame)
-    if(task==='feed') drawFeeding(p,pose)
+    if(task==='feed') drawFeeding(p,pose,frame)
     ctx.restore()
     return
   }
@@ -278,7 +278,7 @@ export function drawKeeper(p,world,frame,pose) {
     rect('#ffbf63',neck-8,head+3,2)
     fireGlow(p,frame)
   }
-  if(task==='feed') drawFeeding(p,pose)
+  if(task==='feed') drawFeeding(p,pose,frame)
   ctx.restore()
 }
 

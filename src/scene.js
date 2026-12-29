@@ -487,9 +487,11 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
     const journal=state.journal??{}
     const pieces=state.workshop?.pieces
     const visit=leisure.cat.step(leisure.scene,current)
-    const cat=stepCat(current,world,pose,visit,journal,pieces?.rug?.shown,pieces?.feeder?.shown)
+    const cat=stepCat(current,world,pose,visit,journal,pieces?.rug?.shown,pieces?.feeder?.shown,state)
     const roomCat=cat.room===controls.room?cat:null
-    const horn=audio.ambience(current,pose,controls.room,roomCat?.action==='curl'?'sleep':roomCat?.action)
+    // In the lantern room the floor projection decides whether she is
+    // resting or still running after the beam. Wait for that pose below.
+    const horn=!lantern && audio.ambience(current,pose,controls.room,roomCat?.action==='curl'?'sleep':roomCat?.action)
     discoveries.clear()
     if(controls.room!=='coast') {
       if(!diorama.active && !upstairs) chapterSpot(state,controls.room,world,discoveries)
@@ -514,6 +516,7 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
       const betweenTicks=(lantern || cliffs) && picture.motion && !state.paused ?
         Math.max(0,Math.min(100,Date.now()-state.savedAt)):0
       if(lantern) {
+        let action
         const elapsed=picture.elapsed+betweenTicks
         const outlook={...(panorama?weatherView:picture),elapsed,eastShip:easternSighting(state,elapsed)}
         if(panorama) {
@@ -522,8 +525,9 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
           precipitationLayer(front,world,weatherView,2)
         } else {
           drawWindowViews(front,sea,outlook,resolution,sun,moon)
-          drawLantern(front,world,outlook,state,leisure.scene,roomCat,towerView)
+          action=drawLantern(front,world,outlook,state,leisure.scene,roomCat,towerView)
         }
+        audio.ambience(current,pose,controls.room,action)
         foreground.texture.source.update()
         return
       }

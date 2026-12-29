@@ -8,7 +8,7 @@ import { drawCamp } from './campfire.js'
 import { disc, landscape } from './coast.js'
 import { headlands, offshoreRocks } from './headlands.js'
 import { coastalLight, coastalSky } from './panorama.js'
-import { nightStars } from './seasons.js'
+import { baskingSeal, nightStars } from './seasons.js'
 import { fineBuildings, fineTerrain, island, islandShadows } from './island.js'
 import { facadeLight, houseShade } from './buildings.js'
 import { houseShadeAlpha, surfaceLight } from './lighting.js'
@@ -204,6 +204,7 @@ export function startCoast(canvas, resolution, state, scene) {
     animate(sea,world,mirror,coastalSky(frame),landing)
     drawRainSplashes(sea,world,frame)
     maskSea(sea,world,{cliffs:coast,rocks})
+    baskingSeal(sea,world,frame)
     bayFog(sea,world,frame)
     precipitationLayer(sea,world,frame,0)
     precipitationLayer(sea,world,frame,1)

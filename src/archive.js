@@ -1,5 +1,6 @@
 import { calendar, moons, seasons, tides } from './game/calendar.js'
 import { weatherConditions } from './game/weather.js'
+import { fishingPlace, fishingSites } from './game/collections.js'
 
 // Keep the fog that made the ship visible in the record and in each filter,
 // even when frost or snowfall takes precedence in the usual weather label.
@@ -18,7 +19,8 @@ export function archiveMatcher({filters,read,bookmarks},open=new Set()) {
   const words=normalize(query).split(/\s+/).filter(Boolean)
   const seen=new Set(read), saved=new Set(bookmarks)
   return (key,kind,location,at,...text)=>{
-    if(category && category!==kind || place && place!==location) return false
+    if(category && category!==kind) return false
+    if(place && place!==location && !(location===fishingPlace && fishingSites.includes(place))) return false
     if(bookmarkedOnly && !saved.has(key)) return false
     // Let the reader finish an open note even after its feather disappears.
     if(unreadOnly && seen.has(key) && !open.has(key)) return false
