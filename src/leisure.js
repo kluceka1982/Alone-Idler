@@ -43,6 +43,7 @@ export function leisureMenu(cards,state,actions,invite) {
     return '<div class="pastimes" role="group" aria-label="'+places[id].name+'"><h3 data-place="'+id+'">'+places[id].name+'</h3>'+
       (['galerie','hoehe'].includes(id) && lanternOpen(state)?'<button data-lantern>'+icon('lantern')+'Laternenkammer</button>':'')+
       (place==='steg'?'<button data-jetty></button>':'')+
+      (place==='waldweg'?'<button data-chop></button>':'')+
       (id==='steg' && state.built.landing!==undefined?'<button data-bay>'+icon('landing')+'Zur kleinen Bucht</button>':'')+
       (id==='waldweg' && cliffsOpen(state)?'<button data-cliffs>'+icon('observatory')+'Zu den oberen Klippen</button>':'')+
       (id==='bucht' && state.built.rowboat!==undefined?'<button data-boat-fish></button>':'')+
@@ -92,11 +93,12 @@ export function leisureMenu(cards,state,actions,invite) {
     const reasons=Object.fromEntries(Object.keys(breaks).map(key=>[key,unavailable(state,key,weather)]))
     const active=leisure.current?.key
     const full=isFull(state,'fish')
+    const woodFull=place==='waldweg' && isFull(state,'wood')
     const bedside=leisure.current?.place==='sessel' && leisure.current.key!=='lamplight' ? leisure.current.bedside : leisure.cat.chairTaken
     const date=calendar(state.elapsed)
     const snow=weather.snowCover>0
     const limits=Object.fromEntries(Object.keys(invitations).map(k=>[k,catRestriction(k,date,weather,state)]))
-    const stamp=[state.task,state.boatFishing,active,full,view.room,bedside,date.season,snow,...Object.values(limits),...Object.values(reasons)].join()
+    const stamp=[state.task,state.boatFishing,active,full,woodFull,view.room,bedside,date.season,snow,...Object.values(limits),...Object.values(reasons)].join()
     if (last===stamp) return
     last=stamp
     const note=cards.querySelector('#pause-note')
@@ -116,6 +118,11 @@ export function leisureMenu(cards,state,actions,invite) {
     if (fishing) {
       fishing.disabled=full
       fishing.innerHTML=icon('catch')+(full?'Fischen · Lager voll':state.task==='fish'&&!state.boatFishing?'Fischen beenden':'Fischen')
+    }
+    const chopping=cards.querySelector('[data-chop]')
+    if (chopping) {
+      chopping.disabled=woodFull
+      chopping.innerHTML=icon(tasks.wood.icon)+(woodFull?'Holz hacken · Lager voll':state.task==='wood'?'Holzhacken beenden':'Holz hacken')
     }
     const boat=cards.querySelector('[data-boat-fish]')
     if (boat) {
@@ -154,6 +161,7 @@ export function leisureMenu(cards,state,actions,invite) {
     else if ('cliffs' in data) view.showCliffs()
     else if ('boatFish' in data) actions.select('fish',true)
     else if ('jetty' in data) actions.select('fish')
+    else if ('chop' in data) actions.select('wood')
     else if ('stop' in data) {
       leisure.stop()
       actions.save()

@@ -1,6 +1,16 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.40.104',
+    title: 'Die Dochtschere',
+    story: 'Ich habe die kleine Schere an einen Haken neben der Lampe gehängt. Heute Abend konnte ich gleich oben in der Laternenkammer den Docht kürzen. Nun brennt die Flamme wieder ruhig.',
+  },
+  {
+    version: '0.40.103',
+    title: 'Die Axt am Waldweg',
+    story: 'Ich habe die Axt am Waldweg an den alten Baumstumpf gelehnt. Nun kann ich gleich dort ein paar Scheite für den Ofen spalten.',
+  },
+  {
     version: '0.40.102',
     title: 'Ein Faden Rauch',
     story: 'Ich habe die Kerze auf dem Bücherstapel ausgeblasen. Während der goldene Schein auf den Dielen verblasste, stieg vom Docht ein dünner Faden Rauch auf. Am Fensterkreuz verlor ich ihn aus den Augen.',

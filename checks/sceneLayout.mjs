@@ -269,7 +269,7 @@ try {
         await page.keyboard.press('Escape')
         await press('to-lantern')
         await page.waitForFunction(()=>document.getElementById('tower-stairs').style.width)
-        await check('lantern',['tower-stairs','from-lantern','laterne','tower-bench','observation-book'])
+        await check('lantern',['tower-stairs','from-lantern','tend-lamp','laterne','tower-bench','observation-book'])
         await press('tower-stairs')
         await page.waitForSelector('#plus')
         for(const zoom of [125,150]) {

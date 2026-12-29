@@ -3,6 +3,7 @@ import { surveySubject } from './game/surveys.js'
 import { panorama } from './art/album.js'
 import { button, stamp } from './almanac.js'
 import { calendar } from './game/calendar.js'
+import { isFull, tasks } from './game/rules.js'
 
 const comparisons=[
   'Von oben sehe ich den Bug des Wracks. Er weist tatsächlich zum Land.',
@@ -62,7 +63,7 @@ export function horizonPage(s,article) {
 
 export function setupLantern(s,actions,shop) {
   const $=id=>document.getElementById(id)
-  const windows=$('lantern-windows'), book=$('observation-book')
+  const windows=$('lantern-windows'), book=$('observation-book'), lamp=$('tend-lamp')
   windows.innerHTML=['west','north','east','south'].map(dir=>
     '<button class="spot" data-window="'+dir+'" title="'+directions[dir]+'" aria-label="'+directions[dir]+'"><span>'+directions[dir]+'</span></button>').join('')
   $('tower-bench').onclick=()=>shop.open('lantern')
@@ -76,9 +77,13 @@ export function setupLantern(s,actions,shop) {
     const secs=watch===null?0:Math.ceil((watch+observationTime-s.elapsed)/1000)
     const notes=Object.keys(pending).length
     const label=secs?directions[direction]+' · '+secs+' s':notes?'◆ '+notes+' · Buch':hasBook(s)?'Beobachtungsbuch':'Aussicht'
-    const status=[label,direction,actions.view.panorama,...Object.keys(pending)].join()
+    const full=isFull(s,'light')
+    const tending=s.task==='light'
+    const status=[label,direction,actions.view.panorama,full,tending,...Object.keys(pending)].join()
     if(last===status) return
     last=status
+    lamp.disabled=full
+    lamp.textContent=full?'Leuchtkraft voll':tending?'Wartung beenden':tasks.light.name
     book.textContent=label
     for(const b of windows.children) {
       const dir=b.dataset.window

@@ -82,6 +82,10 @@ export function createUI(state, actions) {
   const { refresh: refreshJournal, readVolume, openDream } = createJournal(state,{...actions,showMessage,openFeeding:()=>openStock('fish')})
   const shop = createWorkshop(state,actions,prices,readVolume,timerText)
   const refreshLantern=setupLantern(state,actions,shop)
+  $('#tend-lamp').onclick=()=>{
+    actions.select('light')
+    update()
+  }
   $('#to-bedroom').insertAdjacentHTML('afterbegin',glyph('moon'))
   $('#bed-bench').insertAdjacentHTML('afterbegin',glyph('hammer'))
   $('#bed-bench').onclick = () => shop.open('bedroom')
