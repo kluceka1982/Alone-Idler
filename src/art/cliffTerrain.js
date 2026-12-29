@@ -6,7 +6,9 @@ import { snowTint, winterDepth } from './winter.js'
 import { moisture } from './moisture.js'
 import { roofMelt, snowRetreat } from './thaw.js'
 import { shadowAt, surfaceLight } from './lighting.js'
-import { post } from './construction.js'
+import { phase, post } from './construction.js'
+import { cliffsOpen } from '../game/cliffs.js'
+import { cliffChartroom } from './anchors.js'
 
 const ink='#191927', gold='#e6a650', oak='#8b492f'
 
@@ -230,9 +232,14 @@ function tallGrass(p,w,h,ground,season,snow,bend) {
   }
 }
 
+// The two short walks across the grass meet the same bend as the steps.
+function pathCentre(w,bx,t) {
+  const start=Math.round(w*.4)-19
+  return start+(bx+24-start)*t+3*Math.sin(t*4)
+}
+
 function footpath(p,w,h,x,y,bx,by,snow,{film,rime}) {
   const {rect,line}=p,rand=random(932)
-  const start=Math.round(w*.4)-19
   const shoulder=snowTint('#846544','#a3b6c5',snow)
   const earth=snowTint(snowTint('#926d52','#594747',film),'#918e8b',snow)
   const track=snowTint(snowTint('#b28b62','#746366',film),'#c1c4bd',snow)
@@ -246,7 +253,7 @@ function footpath(p,w,h,x,y,bx,by,snow,{film,rime}) {
     rect(track,a,b-r*.48,1,r)
     for(let i=0;i<5;i++) rect(i%2?grit+'99':'#402f323d',a,b+rand(-8,8),rand(2,13)/4,.5)
   }
-  const centre=t=>start+(bx+24-start)*t+3*Math.sin(t*4)
+  const centre=t=>pathCentre(w,bx,t)
   for(let b=h;b>=by+5;b--) {
     const t=(h-b)/(h-by-5),a=centre(t),r=19-8*t+rand(-4,5)/4
     rect(shoulder,a-r,b,r*2,1)
@@ -271,9 +278,65 @@ function footpath(p,w,h,x,y,bx,by,snow,{film,rime}) {
   }
 }
 
-function hillside(q,w,h,x,y,bx,by,ground,snow,light) {
+export function hutSites({w,h,horizon},bx,s) {
+  if(!cliffsOpen(s)) return []
+  // Portrait leaves a deeper meadow below the bell. Stagger the two
+  // roofs there and keep both doorsteps above the foreground rocks.
+  const extra=h-horizon-125
+  const scale=extra<25?1.25:1.5
+  const sites=[]
+  function site(key,x,base,steps,turn) {
+    const stage=phase(s,key)
+    if(!stage) return
+    const join=base-turn
+    const path=pathCentre(w,bx,(h-join)/(h-horizon-74))
+    sites.push({key,stage,x:Math.round(x),y:base-steps,base,scale,path,join})
+  }
+  const smokeX=Math.round(Math.min(bx-57,Math.max(bx-96,w*.17)))
+  const smokeY=horizon+104+Math.round(extra*.36)
+  site('smokehouse',smokeX,smokeY,0,13)
+  // On wide screens the path to the dome climbs more gently behind the roof.
+  const drop=Math.max(0,Math.min(11,Math.round((w-550)/40)))
+  site('hut',Math.min(w*.4+158,w*.68),horizon+100+drop+Math.round(extra*.67),Math.round(8*scale),3)
+  const rack=phase(s,'rack'),charts=phase(s,'chartroom')
+  if(rack) {
+    const x=smokeX+Math.round(16*scale)+17
+    const y=Math.max(horizon+101,smokeY-7)
+    sites.push({key:'rack',x,y,base:y,join:y,path:x,scale:1,stage:rack})
+  }
+  if(charts) sites.push({key:'chartroom',stage:charts,...cliffChartroom({w,horizon})})
+  return sites
+}
+
+function steppingStones(p,{key,x,scale,base,path,join},snow,light) {
+  const {oval,rect,line}=p
+  if(key==='rack') {
+    for(const d of [-11,11]) oval('#211d2980',x+d,base,4,1.5)
+    return
+  }
+  const rand=random(x)
+  const door=x-4*scale
+  const edge=snowTint('#ceb690','#f2fbff',Math.max(snow,light.rime))
+  const charts=key==='chartroom'
+  const count=Math.round((Math.hypot(path-door,base-join)-12)/10)
+  for(let i=0;i<count;i++) {
+    const t=i/count
+    const bend=Math.sin(t*Math.PI)
+    const a=door+(path-door-Math.sign(path-door)*10)*t+rand(-1,1)-(charts?13*bend:0)
+    const b=base+4+(join-base-4)*t+6*bend+rand(-2,2)
+    const r=rand(3,5),stone=snowTint(snowTint(rand()?'#9c8972':'#918579','#65585a',light.film),'#b2bcc2',snow)
+    oval('#30273488',a,b+1,r+.5,2)
+    oval(stone,a,b,r,2)
+    line(edge,a-r+1,b-1,a+1,b-1.5,.75)
+    rect('#46343c80',a+1,b+1,r-1,1)
+  }
+  oval('#211d2980',x,base,16*scale,2*scale)
+}
+
+function hillside(q,w,h,x,y,bx,by,ground,snow,light,sites) {
   const p=q.fine??q,rand=random(832)
   footpath(p,w,h,x,y,bx,by,snow,light)
+  for(const site of sites) steppingStones(p,site,snow,light)
   const rocks=[]
   for(let i=0;i<12;i++) {
     const a=i%2?rand(0,bx-34):rand(x+36,w)
@@ -283,7 +346,12 @@ function hillside(q,w,h,x,y,bx,by,ground,snow,light) {
     const a=rand(0,w)
     if(Math.abs(a-(w*.4-19))>41) rocks.push([a,h-rand(-4,15),rand(8,21)])
   }
-  for(const [a,b,r] of rocks.sort((a,b)=>a[1]-b[1])) stone(p,a,b,r,snow,light)
+  for(const [a,b,r] of rocks.sort((a,b)=>a[1]-b[1])) {
+    // Leave the sills and the two walks free of boulders.
+    if(sites.some(({x,base,path,join})=>b>=join-3 && b-r<=base+10 &&
+        a+r>=Math.min(x-18,path) && a-r<=Math.max(x+18,path))) continue
+    stone(p,a,b,r,snow,light)
+  }
   for(let a=bx+27;a<x-61;a+=20) {
     const b=ground(a), end=ground(a+20)
     ridgeShadow(p,a,b,1.5,13,light)
@@ -307,7 +375,7 @@ function hillside(q,w,h,x,y,bx,by,ground,snow,light) {
 
 // Keep the dense turf and the path cached independently of the gusts.
 let terrain,cape,slope,turf,stamp,capeStamp,slopeStamp,turfStamp
-export function prepareRidge(p,{w,h},c,x,y,bx,by,lit,snow,light) {
+export function prepareRidge(p,{w,h},c,x,y,bx,by,lit,snow,light,sites) {
   const bend=Math.round(3*plantWind(c)), season=c.date.season
   const shoreKey=[!!p.fine,snow,lit,bend,season].join()
   if(shoreKey!==capeStamp) {
@@ -317,7 +385,7 @@ export function prepareRidge(p,{w,h},c,x,y,bx,by,lit,snow,light) {
   }
   const grassKey=[w,h,!!p.fine,season,snow].join()
   const landKey=[grassKey,light.film,light.rime,light.shade,light.dy,
-    ...[0,bx,x,w].map(light.dx)].join()
+    ...[0,bx,x,w].map(light.dx),...sites.map(site=>site.key)].join()
   const key=landKey+','+bend
   if(key!==stamp) {
     const ground=a=>by-3-(by-y)*Math.max(0,Math.min(1,(a-bx-25)/(x-bx-55)))+
@@ -335,7 +403,7 @@ export function prepareRidge(p,{w,h},c,x,y,bx,by,lit,snow,light) {
       slope=landscapeBuffer(slope,w,h-top,p.fine)
       slope.ctx.save()
       slope.ctx.translate(0,-top)
-      hillside(slope,w,h,x,y,bx,by,ground,snow,light)
+      hillside(slope,w,h,x,y,bx,by,ground,snow,light,sites)
       slope.ctx.restore()
       slopeStamp=landKey
     }

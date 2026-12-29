@@ -92,7 +92,7 @@ function paintIsland(layout, frame, state, fine) {
     const overlay=surface(shore.canvas.width,shore.canvas.height)
     overlay.ctx.translate(layout.originX*4,layout.originY*4)
     const brush=quarterGrid(overlay)
-    facadeLight(brush,layout,frame,levels)
+    facadeLight(brush,layout,frame,levels,walls.house.garden)
     overlay.ctx.globalAlpha=1
     landingLight(brush,layout,frame,levels,pier,terrain.front)
     layer(overlay)

@@ -14,6 +14,7 @@ import { tideDrop } from '../game/calendar.js'
 const clamp=t=>Math.max(0,Math.min(1,t))
 const smooth=t=>clamp(t)**2*(3-2*clamp(t))
 const point=(room,x,y,action='sit',dir=1)=>({room,x,y,action,dir})
+const arborScale=.6
 
 // A path is described by supports, from the entrance to the chosen spot.
 // Reversing the old path gives the walk back, even after a resize.
@@ -54,8 +55,10 @@ function path(place,world,local,quiltX) {
     case 'knee': return [landing,carpet,foot]
     case 'yarn': return [landing,carpet,foot,bed(b.woolX-20*k,b.woolY+4*k)]
     case 'door': return [doorstep]
-    case 'arbor': return [...arborRoute.map(([x,y])=>coast(x,y)),coast(l.arbor.x+22,l.arbor.y),
-      {...coast(l.arbor.x+12,l.arbor.y-8,'sit',-1),perch:place}]
+    // Reach the terrace at the smaller scale, then land on the folded blanket.
+    case 'arbor': return [...arborRoute.map(([x,y])=>coast(x,y)),
+      {...coast(l.arbor.x+22,l.arbor.y),scale:arborScale},
+      {...coast(l.arbor.x+10,l.arbor.y-9,'sit',-1),scale:arborScale,perch:place}]
     case 'bees': return [doorstep,coast(l.benchX+16,21,'gaze',-1)]
     case 'bench': return [doorstep,coast(l.benchX+27,21),{...coast(l.benchCatX,14,'sit',-1),perch:place}]
     case 'tower': return [point('lantern',0,0,'curl')]
@@ -111,6 +114,10 @@ function travel(origin,destination,t,world,redirect=false) {
       const u=t/duration
       const lift=jump?leapHeight(height,u,outside):0
       const pose=point(start.room,Math.round(start.x+dx*u),Math.round(start.y+dy*u-lift),jump?'jump':'walk',dx<0?-1:1)
+      if(start.scale || end.scale) {
+        const scale=start.scale??1
+        pose.scale=scale+((end.scale??1)-scale)*smooth(u)
+      }
       if(jump) pose.flight=u
       // Cross the woven rim at the crest, while all four paws are above it.
       if(basket && (start.inBasket?u<.5:u>=.5)) pose.inBasket=true

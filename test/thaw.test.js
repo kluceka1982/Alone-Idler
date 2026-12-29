@@ -6,6 +6,7 @@ import { roofMelt, snowRetreat } from '../src/art/thaw.js'
 import { winterShore } from '../src/art/snowfall.js'
 import { drawArbor, drawTerrace } from '../src/art/terrace.js'
 import { drawSites } from '../src/art/construction.js'
+import { hutSites } from '../src/art/cliffTerrain.js'
 import { snowTint, winterDepth } from '../src/art/winter.js'
 
 const view=viewport(1440,900,1)
@@ -76,6 +77,43 @@ test('damp stone outlasts the last snow without making rain, frost or night drip
   }
   assert.deepEqual(ice(midnight),[])
   assert.deepEqual(shore(at(spring+90000)),[])
+})
+
+test('both huts leave the shore only when the cliff path opens, including work in progress',()=>{
+  const state={built:{hut:0,smokehouse:0},jobs:{},levels:{lens:0},store:3}
+  const bx=Math.round(view.w*.33)
+  const roofs=s=>paint(true,p=>{
+    drawSites(p,s,view.layout,noon)
+    drawTerrace(p,s,view.layout,noon)
+  }).filter(m=>m.color===snowTint('#788389','#e1eff0',winterDepth(noon).cover) && m.a===5)
+  assert.equal(roofs(state).length,2)
+  assert.deepEqual(hutSites(view,bx,state),[])
+  for(const s of [{...state,store:5},{...state,journal:{scope:0}}]) {
+    assert.equal(roofs(s).length,0)
+    assert.deepEqual(hutSites(view,bx,s).map(site=>[site.key,site.stage]),[['smokehouse',5],['hut',5]])
+    assert.deepEqual(hutSites(view,bx,{...s,built:{}}),[])
+    const building={...s,built:{},elapsed:0,jobs:{hut:3600000}}
+    assert.deepEqual(hutSites(view,bx,building).map(site=>[site.key,site.stage]),[['hut',1]])
+  }
+})
+
+test('cliff roofs and steps stay on opposite sides of the path in portrait and landscape',()=>{
+  const s={built:{hut:0,smokehouse:0,rack:0,chartroom:0},store:5}
+  for(const [width,height] of [[276,284],[320,568],[390,844],[1440,900],[844,390],[1920,500]]) {
+    const world=viewport(width,height)
+    const [left,right,rack,charts]=hutSites(world,Math.round(world.w*.33),s)
+    assert.ok(rack.x-13>left.x+16*left.scale && rack.x+14<left.path-13)
+    assert.ok(charts.x+19*charts.scale<world.w)
+    assert.ok(charts.x-18*charts.scale>Math.round(world.w*.78)+36 ||
+      charts.y-31*charts.scale>world.horizon+38)
+    assert.ok(charts.x-18*charts.scale>right.x+16*right.scale)
+    assert.ok(left.x+16*left.scale<left.path-19)
+    assert.ok(right.x-16*right.scale>right.path+19)
+    for(const {x,y,scale,base} of [left,right]) {
+      assert.ok(x>16*scale && x+16*scale<world.w)
+      assert.ok(y-30*scale>world.horizon+40 && base+12<world.h)
+    }
+  }
 })
 
 test('hut, annex, arbor, hive, smokehouse and net shed share the changing snow line',()=>{

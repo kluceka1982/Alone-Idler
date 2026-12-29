@@ -1,11 +1,58 @@
 import { random, weatherSurface } from './pixels.js'
-import { drift4 } from './winter.js'
+import { drift4, snowTint } from './winter.js'
+import { outbuilding } from './construction.js'
 import { profile } from './keeper4.js'
 import { sideWind } from './wind.js'
 
 const ink='#101523', iron='#2b2c39', steel='#657080', dark='#42252a'
 const gold='#e59b49', pale='#ffe6a1', teal='#44736d'
 export const shutterTravel=21
+
+// The copper gable picks up the colour of the dome. A broad, three-light
+// window faces out to sea above the drawing table.
+export function chartHouse(p,stage,snow) {
+  outbuilding(p,0,0,18,stage,snow)
+  if(stage<4) return
+  const {rect,poly,line}=p
+  poly(ink,-18,-16,0,-31,19,-16)
+  for(let i=0;i<6;i++) {
+    const r=2+i*2.5,y=-28+i*2
+    rect('#60352b',-r,y,2*r+1,2)
+    rect(snowTint('#c16b38','#eefaff',snow),-r,y,r,1)
+    rect(snowTint('#934731','#bcd1df',snow),0,y,r+1,1)
+  }
+  rect(ink,-17,-17,35,3)
+  rect(teal,-16,-16,33,1)
+  for(const d of [-1,1]) {
+    line(ink,0,-30,17*d,-17,2)
+    line(snowTint(d<0?'#ffc073':'#ce7842','#ffffff',snow),0,-30,17*d,-17)
+  }
+  rect(ink,-13,0,27,3)
+  rect('#8c8375',-12,1,25)
+  if(stage!==5) return
+  rect(ink,-1,-13,12,11)
+  for(const x of [0,3.5,7]) rect('#ffd478',x,-12,2.5,8)
+  rect('#76432b',0,-9,10)
+  rect(gold,-1,-3,12)
+  rect(ink,-10,0,10,3)
+  rect('#d29c62',-9,1,9)
+  rect(ink,-11,3,12,2)
+  rect('#aa7d51',-10,3,10)
+  const q=p.fine??p
+  q.oval(ink,0,-21,4)
+  q.oval(gold,0,-21,3.5)
+  q.oval('#20354a',0,-21,3)
+  q.poly(pale,-3,-21,-1,-22,0,-25,1,-22,3,-21,1,-20,0,-17,-1,-20)
+  if(p.fine) {
+    q.line('#ffc475',-16,-16.5,16,-16.5,.5)
+    for(const x of [0,3.5,7]) {
+      q.rect('#fff1aa',x,-8,2.5,3.5)
+      q.rect('#fff9dc',x,-12,.5,8)
+    }
+    q.rect('#4c4334',0,-21,.75,2)
+    q.rect('#ffbc4c',-1,-3.5,12,.5)
+  }
+}
 
 // Paint in world units on the same quarter-pixel grid as the coast.
 // Each moving part keeps just its current frame, independent of its position.

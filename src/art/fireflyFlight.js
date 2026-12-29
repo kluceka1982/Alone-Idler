@@ -118,8 +118,9 @@ function curious(flies,t,cat,edge,light) {
   const turn=Math.tanh((path(catPath,t+.18)[0]-path(catPath,t-.18)[0])*1.9)
   const opacity=light*hold(t,0,.7,11.3,12)
   const dir=side*mix(turn,-1,hold(t,2,2.7,4.1,4.55))
-  const reflection={x:cat.x+side*6.25,y:cat.y-12.25,r:11,color:'#e0e465',
-    alpha:signal*clamp((17-Math.hypot(x-6,y+11))/22)}
+  const scale=cat.scale??1
+  const reflection={x:cat.x+side*6.25*scale,y:cat.y-12.25*scale,r:11*scale,color:'#e0e465',
+    alpha:signal*clamp((17-Math.hypot(x-6*scale,y+11*scale))/22)}
   flies.push({t,id:0,x:cat.x+x*side,y:cat.y+y+.55*cos(t*3),dir,tilt:.24*sin(t*1.6),signal,opacity,reflection})
 }
 

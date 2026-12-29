@@ -1,5 +1,6 @@
 import { door, LAMP_Y, stairRoute, pierWalkY } from './anchors.js'
 import { buildTime } from '../game/construction.js'
+import { cliffsOpen } from '../game/cliffs.js'
 import { harmonicaPeriod, retreatDelay } from '../game/leisure.js'
 import { blossom, flowerPose } from './garden.js'
 
@@ -87,13 +88,17 @@ export function siteVisit(s,l,breath) {
     const t=age%180-18
     if(t<0 || t>=40 || end-s.elapsed<(40-t)*1000) continue
     const path=[[l.benchX,19]]
-    const pier={pier:l.end+26,rack:l.lampPost+32,nets:Math.max(-76,l.lampPost+46)+19,landing:l.end+86}[key]
+    const toCliffs=['hut','smokehouse','rack','chartroom'].includes(key) && cliffsOpen(s)
+    const forest=key==='shelter' || toCliffs
+    const pier=toCliffs?undefined:{pier:l.end+26,rack:l.rack.x+Math.round(14*l.rack.scale),
+      nets:l.nets.x+Math.round(19*l.nets.scale),landing:l.end+86}[key]
     if(pier!==undefined) path.push(...stairRoute,[pier,pierWalkY])
-    else if(key==='shelter' || key==='hut') {
+    else if(forest || key==='hut') {
       path.push(stairRoute[0],[28,22])
-      // Inspect the woodshed from the bend, along the same path as a stroll.
-      if(key==='shelter') path.push(forestBend(l.clearing))
-    } else if(['garden','greenhouse','chartroom'].includes(key)) path.push([l.garden.x+14,21])
+      // The path to the cliffs passes the woodshed at the upper bend.
+      if(forest) path.push(forestBend(l.clearing))
+    } else if(key==='chartroom') path.push([l.chartroom.x-17,l.chartroom.y+1])
+    else if(['garden','greenhouse'].includes(key)) path.push([l.garden.x+14,21])
     else if(key==='barrel') path.push([l.compact?-46:-52,21])
     else continue
     const lengths=path.slice(1).map(([x,y],i)=>Math.hypot(x-path[i][0],y-path[i][1]))
@@ -105,12 +110,12 @@ export function siteVisit(s,l,breath) {
     while(i<lengths.length-1 && distance>lengths[i]) distance-=lengths[i++]
     const [x,y]=path[i], [a,b]=path[i+1], u=distance/lengths[i]
     const pace=gait(t<20?travel:1-travel,total)
-    const hit=travel===1 && t>duration+2 && t<duration+6 ? Math.sin(Math.PI*t)**2 : 0
-    const right=travel===1?key==='hut'||key==='shelter'||key==='barrel':(a>x)===(t<20)
+    const hit=!toCliffs && travel===1 && t>duration+2 && t<duration+6 ? Math.sin(Math.PI*t)**2 : 0
+    const right=travel===1?forest || ['hut','barrel','chartroom'].includes(key):(a>x)===(t<20)
     return {task:null,action:'inspect',breath,t,hit,right,...stance(ease(Math.min(t,40-t)),pace),
       x:Math.round(x+(a-x)*u),y:Math.round(y+(b-y)*u),
       stairs:pier!==undefined && i>0 && i<4,upperSteps:pier!==undefined && (i===1 || i===2),
-      onPier:pier!==undefined && i===4,forest:key==='shelter' && i>=2,look:travel===1?-2:0,
+      onPier:pier!==undefined && i===4,forest:forest && i>=2,look:travel===1?-2:0,
       handX:travel===1?-10:-5+Math.round(4*pace.step),handY:-10-Math.round(6*hit)}
   }
 }

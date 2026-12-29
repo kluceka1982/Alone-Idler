@@ -23,6 +23,17 @@ export const towerDepth = 42
 export const moonFraction = 0.215
 export const moonTravel = .03
 
+// Leave the dome and the walking route clear. On narrow screens the
+// chart room sits on the next ledge down from the observatory.
+export function cliffChartroom({w,horizon}) {
+  const dome=Math.round(w*.78)
+  const narrow=w-dome<90
+  const scale=narrow?1.125:1.375
+  const x=narrow?w-30:dome+Math.min(78,Math.round((w-dome+36)/2))
+  const y=horizon+(narrow?76:43)
+  return {x,y,scale,base:y+4,path:dome,join:horizon+38}
+}
+
 // Keep the western arc continuous through midnight, even on a change of season.
 export function discPositions({w,horizon},hour,elevation) {
   const angle=hour*Math.PI/12
@@ -59,13 +70,21 @@ export function coastLayout(w,h,horizon,pier,centre = Math.round(w*0.67+Math.max
   const coilX=post<=-63?Math.max(-63,post+9):Math.min(-63,post-9)
   // Leave the post behind the cat's tail without crowding the angler.
   const pierCatX=Math.max(end+33,Math.min(end+39,lampPost-10))
-  const gardenScale=w<360?.78:1
+  const compact=w<360
+  const gardenScale=compact?.78:1
+  // Fit both structures between the lamp post and the crates on a short pier.
+  const rack=compact ? {x:lampPost+13,scale:.67} : {x:lampPost+18,scale:1}
+  const nets=compact ? {x:Math.max(-76,lampPost+33),y:79,scale:.72}
+    : {x:Math.max(-76,lampPost+46),y:78,scale:1}
   return {
-    centre, clearing, camp, compact:w<360, originX, originY, width: originX+w-centre+16, height: originY+h-horizon+10,
+    centre, clearing, camp, compact, originX, originY, width: originX+w-centre+16, height: originY+h-horizon+10,
     sign:{x:Math.max(clearingX,65),y:clearing.y-46},
     hammock,
     garden:{x:Math.round(-127*gardenScale),width:Math.round(52*gardenScale)},
-    arbor:{x:w<360?-96:-108,y:48},
+    chartroom:{x:compact?-70:-91,y:19,scale:compact?.62:.78},
+    // On the short terrace the pier lamp leaves less room below the bench.
+    arbor:compact ? {x:-99,y:48} : {x:-108,y:53},
+    rack,nets,
     benchX:Math.round(-71*gardenScale),
     // The cottage narrows in portrait, but the cat still needs nine pixels for her tail.
     benchCatX:Math.floor(-56*gardenScale)-9,

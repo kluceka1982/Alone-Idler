@@ -266,21 +266,20 @@ function weatherVane(p,x,stage,bearing) {
   }
 }
 
-function dryingRack(p,x,stage,c) {
-  if (!stage) return
-  if (stage===1) return boards(p,x-10,76,15)
-  for (const a of [x-11,x+11]) post(p,a,79,stage===2?11:24)
+export function dryingRack(p,stage,c) {
+  if (stage===1) return boards(p,-10,-3,15)
+  for (const a of [-11,11]) post(p,a,0,stage===2?11:24)
   if (stage<3) return
-  p.rect(ink,x-13,54,27,3)
-  p.rect(edge,x-12,55,25,1)
+  p.rect(ink,-13,-25,27,3)
+  p.rect(edge,-12,-24,25,1)
   // The shore faces west. A breeze from the land turns the whole row.
   const land=Math.max(0,-c.eastWind)*c.wind*windEnergy(c)
   const silver=land*(c.motion?1+.3*Math.sin(c.time*3):1)>.09
   const sway=c.motion ? plantWind(c)*(1.2+.65*Math.sin(c.time*3)) : 0
   if (stage>=4) for (let i=-8;i<=8;i+=4) {
     const dx=stage===5 ? Math.round(sway*(1+i%3*.08)) : 0
-    const a=x+i+dx,y=61+i%3
-    p.line('#b4956f',x+i,56,a,y)
+    const a=i+dx,y=-18+i%3
+    p.line('#b4956f',i,-23,a,y)
     if (stage===5) {
       p.poly('#7699a5',a-2,y-1,a+2,y-1,a,y+3)
       p.oval(ink,a,y+5,silver?2:1.5,4)
@@ -288,7 +287,7 @@ function dryingRack(p,x,stage,c) {
       p.rect(silver?'#fffcef':'#f4dfa5',a-1,y+4,silver?2:1,3)
       p.rect(ink,a,y+7,1,1)
       if (p.fine) {
-        p.fine.line('#dbb26e',x+i+.5,56,a+.5,y,.5)
+        p.fine.line('#dbb26e',i+.5,-23,a+.5,y,.5)
         p.fine.line(silver?'#ffffff':'#e2e8de',a-.75,y+3,a-.25,y+7,.5)
         p.fine.rect('#435672',a+.75,y+3,.5,4)
         p.fine.rect('#dae3dd',a,y+6.5,.75,.5)
@@ -347,11 +346,29 @@ function stoneFooting(p,x,y,width,snow) {
   }
 }
 
+export function storageHut(p,x,y,stage,snow) {
+  stoneFooting(p,x-13,y,26,snow)
+  outbuilding(p,x,y,19,stage,snow)
+  if(stage>=3) for(let i=0;i<2;i++) {
+    const a=x-9-i,b=y+3*i
+    p.rect(ink,a,b,12+2*i,4)
+    p.rect('#675f58',a+1,b,10+2*i,3)
+    p.rect(snowTint('#b09a7d','#e1eff0',snow),a+1,b,10+2*i)
+  }
+}
+
 // The rack and path lights stand in front of the winter verge and treads.
 export function drawFixtures(p,s,layout,c) {
   p.ctx.save()
   p.ctx.translate(c.x,c.y)
-  dryingRack(p,layout.lampPost+18,phase(s,'rack'),c)
+  const stage=phase(s,'rack')
+  if(stage && !cliffsOpen(s)) {
+    p.ctx.save()
+    p.ctx.translate(layout.rack.x,79)
+    p.ctx.scale(layout.rack.scale,1)
+    dryingRack(p,stage,c)
+    p.ctx.restore()
+  }
   lamps(p,phase(s,'lamps'),1-c.sky.daylight)
   p.ctx.restore()
 }
@@ -361,22 +378,12 @@ export function drawSites(p,s,layout,c) {
   p.ctx.save()
   p.ctx.translate(c.x,c.y)
   const hut=phase(s,'hut'),{cover:snow}=winterDepth(c)
-  if(hut) {
-    stoneFooting(p,30,11,26,snow)
-    outbuilding(p,43,11,19,hut,snow)
-    if(hut>=3) for(let i=0;i<2;i++) {
-      const a=34-i,b=11+3*i
-      p.rect(ink,a,b,12+2*i,4)
-      p.rect('#675f58',a+1,b,10+2*i,3)
-      p.rect(snowTint('#b09a7d','#e1eff0',snow),a+1,b,10+2*i)
-    }
-  }
+  if(hut && !cliffsOpen(s)) storageHut(p,43,11,hut,snow)
   const addition=phase(s,'chartroom')
-  if(addition) {
-    // Fit the annex between the glasshouse and the bench.
+  if(addition && !cliffsOpen(s)) {
     p.ctx.save()
-    p.ctx.translate(compact?-72:-93,20)
-    const scale=compact?.62:.78
+    const {x,y,scale}=layout.chartroom
+    p.ctx.translate(x,y)
     p.ctx.scale(scale,scale)
     outbuilding(p,0,0,16,addition,snow)
     if(addition===5) {

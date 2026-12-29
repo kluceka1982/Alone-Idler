@@ -1,5 +1,5 @@
 import { chimney, door, LAMP_Y } from './anchors.js'
-import { random, surface } from './pixels.js'
+import { clearBehind, random, surface } from './pixels.js'
 import { pool } from './lighting.js'
 import { snowyGallery, snowyRoof } from './winter.js'
 
@@ -37,7 +37,7 @@ export function distantLighthouse(p,lit,cover) {
   ctx.restore()
 }
 
-export function facadeLight(p,{compact},{sky,light,wicks},{sun,moon,lamp,film,flash}) {
+export function facadeLight(p,{compact},{sky,light,wicks},{sun,moon,lamp,film,flash},garden) {
   const {ctx,rect,glow}=p
   // Follow the taper and bowed courses of the tower. The bright side
   // changes at noon, while the moon always shines from the left.
@@ -77,6 +77,7 @@ export function facadeLight(p,{compact},{sky,light,wicks},{sun,moon,lamp,film,fl
     for(const y of [12,16]) rect('#f79b4877',x-1,y,12,.5)
   }
   ctx.restore()
+  if(garden) clearBehind(p,garden,4)
 
   // Only the near half of the sweep strikes the front rail.
   if(light.power && light.dz>0) {

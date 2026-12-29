@@ -18,7 +18,7 @@ const minute=60000
 
 test('site visits pass behind the upper lamp and in front of it on the lower flight',()=>{
   for(const key of ['pier','rack','nets','landing']) {
-    const s={...stocked(),motion:true,autoLeisure:true}
+    const s={...stocked(),store:4,motion:true,autoLeisure:true}
     s.jobs={[key]:buildTime(s,key)}
     for(const {layout} of [viewport(320,482),viewport(1280,748)]) {
       const crossings=new Set()
@@ -29,6 +29,18 @@ test('site visits pass behind the upper lamp and in front of it on the lower fli
         crossings.add([p.right,p.upperSteps].join())
       }
       assert.equal(crossings.size,4)
+    }
+  }
+})
+
+test('the keeper takes the forest path for the rack and chart room once the cliffs open',()=>{
+  for(const key of ['rack','chartroom']) {
+    const s={...stocked(),motion:true,autoLeisure:true,elapsed:35000}
+    s.jobs={[key]:buildTime(s,key)}
+    for(const {layout} of [viewport(320,482),viewport(1280,748)]) {
+      const pose=keeperPose(s,layout,35)
+      assert.ok(pose.forest && pose.right && !pose.onPier)
+      assert.equal(pose.hit,0)
     }
   }
 })

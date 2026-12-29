@@ -31,7 +31,7 @@ import { createTracks } from './art/snowfall.js'
 import { createTraces } from './art/traces.js'
 import { sling } from './art/home.js'
 import { Application } from 'pixi.js'
-import { detailSurface, landscapeBuffer, surface, weatherSurface } from './art/pixels.js'
+import { clearBehind, detailSurface, landscapeBuffer, surface, weatherSurface } from './art/pixels.js'
 import { landscape, disc } from './art/coast.js'
 import { fineBuildings, fineTerrain, island, islandShadows } from './art/island.js'
 import { cottageWindows, darkWindows, glazing, houseShade, facadeLight } from './art/buildings.js'
@@ -178,9 +178,12 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
       const panes=Object.keys(darkWindows).map(room=>{
         const pixels=detailSurface(-140,-22,124,44,scale)
         pixels.ctx.translate(140*scale,22*scale)
+        pixels.ctx.save()
         if(layout.compact) pixels.ctx.scale(.78,1)
         const draw=scale===4?glazing4:glazing
         for(const [x,key] of cottageWindows) if(key===room) draw(pixels,x*scale)
+        pixels.ctx.restore()
+        if(house.garden) clearBehind(pixels,house.garden,scale)
         return {room,pixels,sprite:layer('house',pixels)}
       })
       const sprites=[forest,ground,landing,walls,shadow,chamber,...panes.map(p=>p.sprite)]
@@ -263,7 +266,7 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
         }
         ctx.restore()
       }
-      return {sprites,position,update,reflect,maskFigures,forestRail:land.rail,front,
+      return {sprites,position,update,reflect,maskFigures,forestRail:land.rail,front,garden:house.garden,
         get cover(){return settle?.cover ?? terrain.settle?.cover}}
     }
     const facade=lightLayer('gallery',-138,-116,178,144)
@@ -293,7 +296,7 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
       const changed=active.update(current)
       const detailed=active===fine
       const levels=detailed && surfaceLight(current)
-      const windows=facade(detailed,p=>facadeLight(p,layout,current,levels),current.x,current.y)
+      const windows=facade(detailed,p=>facadeLight(p,layout,current,levels,active.garden),current.x,current.y)
       const planks=landing(detailed,p=>landingLight(p,layout,current,levels,state.levels.pier,active.front),current.x,current.y)
       const {study,bedroom}=current.wicks
       if(changed || switched || lastDrop!==current.date.drop || lastFlash!==current.flash ||

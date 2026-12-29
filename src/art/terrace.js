@@ -1,5 +1,7 @@
-import { boards, outbuilding, phase, post, storeCrates, surveySite } from './construction.js'
+import { boards, outbuilding, phase, post, storeCrates } from './construction.js'
+import { arbor } from './arbor.js'
 import { DAY } from '../game/calendar.js'
+import { cliffsOpen } from '../game/cliffs.js'
 import { readyStep } from '../game/chapters.js'
 import { pendingFinds } from '../game/collections.js'
 import { drawBee, hive } from './apiary.js'
@@ -18,38 +20,6 @@ function platform(p,x,y,w) {
   if(p.fine) for(let i=2;i<w;i+=5) {
     p.fine.rect('#522e29',x+i,y,.5,2)
     p.fine.rect(cream,x+i+1,y+1,.5,.5)
-  }
-}
-
-function arbor(p,x,y,n,snow) {
-  platform(p,x-19,y,40)
-  if(n===1) return surveySite(p,x,y,11)
-  for(const a of [x-17,x+18]) post(p,a,y,n===2?12:26)
-  if(n<3) return
-  p.rect(ink,x-19,y-27,40,3)
-  p.rect(sun,x-18,y-26,38,1)
-  for(const a of [-1,1]) {
-    p.line(ink,x+a*17,y-18,x+a*10,y-25,2)
-    p.line(wood,x+a*17,y-19,x+a*11,y-25)
-  }
-  if(n===3) return boards(p,x-8,y,14)
-  p.rect('#111426ce',x-17,y-34,34,2)
-  p.rect('#161b27ac',x-15,y-24,31,3)
-  p.poly(ink,x-21,y-25,x-16,y-32,x+16,y-32,x+23,y-25)
-  for(let i=0;i<3;i++) {
-    const a=x-15-2*i,b=y-31+i*2
-    p.rect(snowTint('#415448','#b0c9d4',snow),a,b,31+4*i,2)
-    p.rect(snowTint('#8c9d5a','#f4fcff',snow),a,b,30+4*i,1)
-    if(p.fine) for(let j=2;j<30+4*i;j+=4) p.fine.rect('#1b2826',a+j-i,b,.5,2)
-  }
-  if(n===5) {
-    for(const a of [x-12,x+13]) post(p,a,y,15)
-    for(const b of [y-15,y-12,y-8]) {
-      p.rect(ink,x-15,b,32,3)
-      p.rect(wood,x-14,b,30,2)
-      p.rect(sun,x-14,b,30,1)
-      if(p.fine) for(const a of [x-12,x+13]) p.fine.oval(ink,a,b+.8,.5)
-    }
   }
 }
 
@@ -114,7 +84,7 @@ function wall(p,x,y,n,season,width,{cover=0,rime=0}={}) {
   }
 }
 
-function smokehouse(p,x,y,n,c,burning) {
+export function smokehouse(p,x,y,n,c,burning) {
   if(n===5 && burning) {
     // Stagger the puffs around the entire cycle so the flue never
     // releases a single row of smoke with a long gap behind it.
@@ -296,7 +266,7 @@ export const terraceIcons={
   hive:p=>{p.ctx.scale(1.15,1.15);hive(p,14,26,5,false)},
   herbs:p=>plants(p,16,23,5,1),
   wall:p=>wall(p,2,19,5,2,24),
-  arbor:p=>{p.ctx.scale(.72,.8);arbor(p,21,32,5,false)},
+  arbor:p=>{p.ctx.scale(.7,.82);p.ctx.translate(22,29);arbor(p,5)},
   nets:p=>netShed(p,15,28,5,still),
   smokehouse:p=>smokehouse(p,15,30,5,still,true),
 }
@@ -348,8 +318,8 @@ export function drawArbor(p,s,layout,c) {
   const stage=phase(s,'arbor')
   if(!stage) return
   p.ctx.save()
-  p.ctx.translate(c.x,c.y)
-  arbor(p,layout.arbor.x,layout.arbor.y,stage,winterDepth(c).cover)
+  p.ctx.translate(c.x+layout.arbor.x,c.y+layout.arbor.y)
+  arbor(p,stage,c)
   p.ctx.restore()
 }
 
@@ -391,7 +361,7 @@ export function drawTerrace(p,s,layout,c,near=[]) {
     }
     p.ctx.globalAlpha=1
   }
-  if(stage('smokehouse')) {
+  if(stage('smokehouse') && !cliffsOpen(s)) {
     p.ctx.save()
     if(layout.compact) p.ctx.scale(.82,1)
     smokehouse(p,-21,48,stage('smokehouse'),c,s.smokeUntil)
@@ -399,9 +369,13 @@ export function drawTerrace(p,s,layout,c,near=[]) {
   }
   storeCrates(p,s.store)
   if(stage('nets')) {
-    const x=Math.max(-76,layout.lampPost+46)
-    platform(p,x-14,78,29)
-    netShed(p,x,78,stage('nets'),c)
+    const {x,y,scale}=layout.nets
+    p.ctx.save()
+    p.ctx.translate(x,y)
+    p.ctx.scale(scale,scale)
+    platform(p,-14,0,29)
+    netShed(p,0,0,stage('nets'),c)
+    p.ctx.restore()
   }
   if(stage('shelter')===5 && depth.cover) {
     p.ctx.globalAlpha=depth.cover

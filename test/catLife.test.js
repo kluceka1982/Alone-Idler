@@ -248,6 +248,34 @@ test('the bench supports the cat sitting and asleep, alone and beside the keeper
   }
 })
 
+test('the cat fits on the folded blanket and keeps her size through both jumps',()=>{
+  for(const world of [island(320,568),island(1440,900)]) {
+    const {arbor}=world.layout
+    const s=noon(),frame=createSceneFrame(),draw=createIslandCat(1)
+    const visit={from:'door',place:'arbor',since:s.elapsed}
+    function at(trip,ms) {
+      s.elapsed=trip.since+ms
+      return draw(frame.step(0,world,s),world,arbor,trip,{})
+    }
+    const up=at(visit,1850)
+    assert.equal(up.action,'jump')
+    const arrival=at(visit,3000)
+    assert.equal(arrival.action,'sit')
+    assert.equal(up.scale,arrival.scale)
+    const nap=at(visit,20000)
+    assert.equal(nap.action,'sleep')
+    for(const cat of [arrival,nap]) {
+      assert.equal(cat.y,arbor.y-9)
+      assert.ok(cat.x-8*cat.scale>=arbor.x+5 && cat.x+8*cat.scale<=arbor.x+15)
+    }
+    const back={from:'arbor',place:'door',since:s.elapsed}
+    const leap=at(back,250)
+    assert.equal(leap.action,'jump')
+    assert.equal(leap.scale,arrival.scale)
+    assert.equal(at(back,3000).scale??1,1)
+  }
+})
+
 test('the keeper and cat pass behind the ropes and in front of gear on short and long piers',()=>{
   for(const [w,h] of [[320,568],[1440,900]]) for(const pier of [0,1]) {
     const world=island(w,h,pier),{layout}=world

@@ -150,7 +150,11 @@ header #update {
 :is(#bay-controls,#cliff-controls) { position:absolute; bottom:3%; left:2%; right:2%; display:flex; justify-content:space-between; pointer-events:none }
 :is(#bay-controls,#cliff-controls) button { pointer-events:auto; padding:8px 12px; font:400 clamp(18px,2vw,22px)/1 var(--display) }
 :is(#bay-controls,#cliff-controls) button:hover { background:#36576c }
-.watching :is(#bay-controls,#cliff-controls) { visibility:hidden }
+.watching :is(#bay-controls,#cliff-controls,#cliff-chartroom) { visibility:hidden }
+@media (max-width: 800px) {
+  #cliff-controls { bottom:4px }
+  #cliff-controls button { padding:6px 10px }
+}
 #lantern-controls { position:absolute; inset:0; pointer-events:none }
 #lantern-controls button { pointer-events:auto }
 .watching #lantern-controls { visibility:hidden }

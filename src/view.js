@@ -1,4 +1,4 @@
-import { archX, windowScale } from './art/anchors.js'
+import { archX, cliffChartroom, windowScale } from './art/anchors.js'
 import { fitTargets } from './targets.js'
 import { setupSceneTooltip } from './sceneTooltip.js'
 import { actionLabel } from './language.js'
@@ -45,6 +45,7 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
     $('lantern-controls').hidden=!lantern
     $('bay-controls').hidden=!bay
     $('cliff-controls').hidden=!cliffs
+    if(!cliffs) $('cliff-chartroom').hidden=true
     world.inert=lantern || bay || cliffs || !$('entry').hidden
     for (const id of ['plus','minus','zoom']) $(id).hidden=world.inert
     canvas.setAttribute('aria-label',lantern?'Laternenkammer':bay?'Die kleine Bucht':cliffs?'Obere Klippen':'Küste – bei Zoom mit Pfeiltasten oder Ziehen verschieben')
@@ -250,7 +251,7 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
       onChange?.(true)
     }
   }
-  $('to-chartroom').onclick=()=>{
+  $('cliff-chartroom').onclick=$('to-chartroom').onclick=()=>{
     if($('entry').hidden) $('enter').click()
     showChartroom(true)
     $('wall-papers').focus({preventScroll:true})
@@ -323,8 +324,14 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
   apply()
   // Keep the same button through camera movement and the bobbing of a bottle.
   const discoveries=new Map()
-  function positionDiscoveries(spots,{w,h},room='coast') {
+  function positionDiscoveries(spots,{w,h,horizon},room='coast') {
     finds.clear()
+    if(room==='cliffs' && state.built.chartroom!==undefined) {
+      const {x,y,scale}=cliffChartroom({w,horizon})
+      const entrance=$('cliff-chartroom')
+      entrance.hidden=false
+      anchor(finds,entrance,w,h,x,y-12*scale,30*scale,28*scale)
+    }
     for(const [key,button] of discoveries) {
       if(spots.has(key)) continue
       if(document.activeElement===button) canvas.focus({preventScroll:true})

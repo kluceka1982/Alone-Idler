@@ -1,13 +1,14 @@
 import { random } from './pixels.js'
 import { wrap } from './wind.js'
-import { prepareRidge, ridgeLight, ridgeShadow } from './cliffTerrain.js'
+import { hutSites, prepareRidge, ridgeLight, ridgeShadow } from './cliffTerrain.js'
 import { surfaceLight } from './lighting.js'
 import { drawHeadland, tidalShelf } from './headland.js'
 import { seaState, waterLight } from './sea.js'
-import { bell, bellStand, dome, lantern, observatoryBody, shutterTravel } from './cliffBuildings.js'
+import { bell, bellStand, chartHouse, dome, lantern, observatoryBody, shutterTravel } from './cliffBuildings.js'
 import { winterDepth } from './winter.js'
 import { LAMP_Y, moonFraction, moonTravel, nearMoon } from './anchors.js'
-import { boards, phase, post } from './construction.js'
+import { boards, dryingRack, phase, post, storageHut } from './construction.js'
+import { smokehouse } from './terrace.js'
 import { patterns } from '../game/chapters.js'
 import { drawKeeper } from './keeper.js'
 import { followRoute, retreat, stance, withdraw } from './outings.js'
@@ -60,6 +61,44 @@ function observatory(p,x,y,n,open,snow,optics) {
     for(const a of [-37,37]) post(p,x+a,y,49)
     site(p,x-5,y+4,25)
   }
+}
+
+function drawHut(p,{key,stage,x,y,base,scale},c,snow,ridge,burning) {
+  if(key==='rack') {
+    if(stage>=2) for(const d of [-11,11]) ridgeShadow(p,x+d,y,1.5,stage===2?11:24,ridge)
+    p.ctx.save()
+    p.ctx.translate(x,y)
+    dryingRack(p,stage,c)
+    if(stage>=3 && snow) {
+      p.ctx.globalAlpha=snow
+      p.rect('#eefaff',-13,-26,27)
+    }
+    p.ctx.restore()
+    return
+  }
+  const store=key==='hut'
+  if(stage>=2) ridgeShadow(p,x,base,12*scale,base-y+23*scale,ridge)
+  p.ctx.save()
+  p.ctx.translate(x,y)
+  p.ctx.scale(scale,scale)
+  if(key==='chartroom') chartHouse(p,stage,snow)
+  else if(store) storageHut(p,0,0,stage,snow)
+  else smokehouse(p,0,0,stage,c,burning)
+  if(stage>=4 && key!=='chartroom') {
+    // Painted fascia and brass pins under the eaves.
+    const roof=store?-19:-16
+    const q=p.fine??p
+    q.rect(store?'#376965':'#933d2e',-13,roof+1,27,1)
+    if(p.fine) {
+      q.rect(store?'#8eb6a1':'#ec9862',-13,roof+1,27,.5)
+      for(const a of [-11,11]) q.rect(sun,a,roof+1,.75,.75)
+      for(const d of [-1,1]) {
+        q.line(ink,0,roof-8,14*d,roof+1,1)
+        q.line(gold,0,roof-8,14*d,roof+1,.5)
+      }
+    }
+  }
+  p.ctx.restore()
 }
 
 function ship(p,left,right,y,age,c,sea) {
@@ -220,7 +259,8 @@ export function drawCliffs(p,world,c,s,scene,shipSince,beat=Infinity,betweenTick
   const lx=Math.round(.19*w),ly=horizon+23
   const source={x:lx,y:ly,scale:.47,depth:36+c.date.drop*.65,mirrored:true}
   const lamp=ly+LAMP_Y*source.scale
-  const {terrain,cape}=prepareRidge(p,world,c,x,y,bx,by,s.light>0,snow,ridge)
+  const sites=hutSites(world,bx,s)
+  const {terrain,cape}=prepareRidge(p,world,c,x,y,bx,by,s.light>0,snow,ridge,sites)
   const halo=drawHeadland(p,world,c,sea,source,()=>{
     ctx.drawImage(cape.canvas,lx-88,ly-84,224,168)
     tidalShelf(p,c,sea,lx+78,ly+13,1)
@@ -250,6 +290,7 @@ export function drawCliffs(p,world,c,s,scene,shipSince,beat=Infinity,betweenTick
   if(domeStage>=2) ridgeShadow(p,x,y,33,domeStage>=4?66:34,ridge)
   belfry(p,bx,by,bellStage,swing,snow,grip,c)
   observatory(p,x,y,domeStage,open,snow,{...optics,light,slant:ridge.dx(x),rime:ridge.rime})
+  for(const site of sites) drawHut(p,site,c,snow,ridge,s.smokeUntil)
   if(turn && (turn.seconds>shutterSeconds || (!c.motion && !open))) {
     const pose={task:null,breath:0,x:x-5,y:y+3,right:false,look:-1}
     const outside=c.motion?turn.seconds-shutterSeconds:3.4
@@ -299,4 +340,18 @@ export function drawCliffs(p,world,c,s,scene,shipSince,beat=Infinity,betweenTick
     ctx.globalAlpha=1
   }
   if(bellStage===5) lantern(p,bx-21,by-20,warmth)
+  for(const {key,stage,x,y,scale} of sites) {
+    if(stage!==5) continue
+    if(key==='hut') {
+      ctx.globalAlpha=warmth
+      p.glow(x+6*scale,y-10*scale,11*scale,'#ffb64282')
+    } else if(key==='chartroom') {
+      ctx.globalAlpha=warmth
+      p.glow(x+5*scale,y-8*scale,13*scale,'#ffb541a0')
+    } else if(key==='smokehouse' && s.smokeUntil) {
+      ctx.globalAlpha=light.fire
+      p.glow(x+7*scale,y-3*scale,10*scale,'#ff8321c0')
+    }
+    ctx.globalAlpha=1
+  }
 }

@@ -328,6 +328,21 @@ function woodlot(p,{x,y}) {
   p.ctx.restore()
 }
 
+// Reuse the garden's silhouette for the window lights. During construction
+// the open spaces between the ribs still let the bedroom light through.
+function plantGarden(house,{compact},plot,building,scale) {
+  if(!plot && !building) return
+  const width=compact?.78:1
+  const left=-154*width
+  const bed=detailSurface(Math.floor(left),-19,54,46,scale)
+  bed.ctx.translate((left-bed.x)*scale,(-16-bed.y)*scale)
+  bed.ctx.scale(width,1)
+  if(scale===4) garden4(bed,plot,building)
+  else garden(bed,plot,building,null)
+  house.ctx.drawImage(bed.canvas,bed.x*scale,bed.y*scale)
+  house.garden=bed
+}
+
 // Each cached plane shares the same local origin, including the reflection source.
 export function island(layout,lit,pier,plot,building,season,roomLights) {
   const {width,height,originX,originY,waterline}=layout
@@ -362,11 +377,8 @@ export function island(layout,lit,pier,plot,building,season,roomLights) {
   if(layout.compact) house.ctx.scale(0.78,1)
   cottage(house,roomLights)
   if(!layout.compact) winch(house)
-  if (plot || building) {
-    house.ctx.translate(-154,-16)
-    garden(house,plot,building,null)
-  }
   house.ctx.restore()
+  plantGarden(house,layout,plot,building,1)
   tower(house)
   drawGallery(glass,lit,1)
   if(winter) {
@@ -480,11 +492,8 @@ export function fineBuildings(layout,lit,plot,building,season,roomLights) {
   if(layout.compact) walls.ctx.scale(0.78,1)
   cottage4(walls,roomLights)
   if(!layout.compact) winch4(quarterGrid(walls))
-  if(plot || building) {
-    walls.ctx.translate(-154*4,-16*4)
-    garden4(walls,plot,building)
-  }
   walls.ctx.restore()
+  plantGarden(walls,layout,plot,building,4)
   tower4(walls)
   drawGallery(chamber,lit,4)
   const shade=houseShade(walls,{originX:-walls.x,originY:-walls.y,compact:layout.compact},plot,4,roomLights)

@@ -803,7 +803,7 @@ async function verifyShore(page) {
     const {drawCoastCat}=await import('/src/art/cat.js')
     const {shipping}=await import('/src/art/shipping.js')
     const {stairLamp,pierLamp}=await import('/src/art/anchors.js')
-    const {drawFixtures,post}=await import('/src/art/construction.js')
+    const {drawFixtures,drawSites,post}=await import('/src/art/construction.js')
     const {drawLanding}=await import('/src/art/bay.js')
     const {drawShore,landingView}=await import('/src/art/shore.js')
     const {maskPierWater,shoreline}=await import('/src/art/motion.js')
@@ -923,7 +923,9 @@ async function verifyShore(page) {
           checkFixture(x-2,y-12,5,6)
           checkFixture(x,y-6,1,4)
         }
-        checkFixture(layout.lampPost+28,60,3,7)
+        const {rack}=layout
+        const left=Math.ceil(10*rack.scale)
+        checkFixture(rack.x+left,60,Math.floor(13*rack.scale)-left,7)
       }
       const times=[890000,3845000,11100000,8160000,14120000,16790000,20590000,26820000]
       const bed=(scale===4?weatherSurface:surface)(64,48)
@@ -1067,6 +1069,24 @@ async function verifyShore(page) {
         if(before.some((v,i)=>mask[i|3]===255 && v!==after[i]))
           throw Error(name+' obscured at '+scale+'x, time '+state.elapsed)
       }
+      // Check the window and crate fronts against the same terrace without the nearer roofs.
+      function terraceDetails(sheet,built) {
+        sheet.ctx.clearRect(0,0,w,h)
+        const s={...state,store:4,journal:{},jobs:{},built:{chartroom:0,...built}}
+        drawSites(sheet,s,layout,frame)
+        drawArbor(sheet,s,layout,frame)
+        drawTerrace(sheet,s,layout,frame)
+        const {x,y,scale:size}=layout.chartroom
+        return [
+          crop(sheet.ctx,frame.x+x-6*size,frame.y+y-11*size,11*size,6*size),
+          crop(sheet.ctx,frame.x-57,frame.y+51,25,14),
+        ]
+      }
+      const clearView=terraceDetails(expected,{})
+      const fullView=terraceDetails(actual,{arbor:0,hive:0,nets:0,smokehouse:0,hut:0})
+      for(const [i,name] of ['Chart room window','Supply crates'].entries()) {
+        unchanged(clearView[i],clearView[i],fullView[i],name)
+      }
       // Only open gaps between the boards should reveal passing bees.
       for(const elapsed of [990000,11059000]) {
         state.elapsed=elapsed
@@ -1175,6 +1195,7 @@ async function verifyBayAndCliffs(page) {
     const {depot}=await import('/src/art/depot.js')
     const {boatSeats,boatSide}=await import('/src/art/rowboat.js')
     const {drawCliffs,dome,observatory,belfry}=await import('/src/art/cliffs.js')
+    const {hutSites}=await import('/src/art/cliffTerrain.js')
     const {drawRain,drawSnow}=await import('/src/art/particles.js')
     const {surface,weatherSurface}=await import('/src/art/pixels.js')
     const {ticker,stage}=stageApp
@@ -1182,7 +1203,7 @@ async function verifyBayAndCliffs(page) {
     const choice=document.querySelector('#art-preview'),previous=choice.value
     const foreground=()=>stage.children.find(g=>g.label==='foreground').children.find(s=>s.visible).texture.source.resource.getContext('2d')
     const water=new Set(['#13193370','#c2e9e9a1','#ffcd79a1','#df7a3988','#69a5ab93','#d1f1e0cf'])
-    Object.assign(state,{motion:true,store:5,task:null,light:90,built:{...state.built,landing:0,boathouse:0,rowboat:0,breakwater:0,fogBell:0,observatory:0}})
+    Object.assign(state,{motion:true,store:5,task:null,light:90,built:{...state.built,landing:0,boathouse:0,rowboat:0,breakwater:0,fogBell:0,observatory:0,smokehouse:0,hut:0,rack:0,chartroom:0}})
     // The mobile canvas grows when the coastal zoom controls disappear.
     // Read the horizon only after the new layout has been rendered.
     view.frameRoom('cliffs')
@@ -1333,6 +1354,21 @@ async function verifyBayAndCliffs(page) {
         const clearDay={...frame,sky:{...frame.sky,daylight:1,direct:1,moonlight:0},
           fog:0,snow:0,rain:0,flash:0,surf:0,storm:0,thunderstorm:0,light:{...frame.light,power:0,exposure:1}}
         drawCliffs(actual,sceneWorld,clearDay,state)
+        // Compare the doorways and the hanging fish with the empty meadow.
+        clear.ctx.clearRect(0,0,w,h)
+        const built={...state.built}
+        delete built.hut
+        delete built.smokehouse
+        delete built.rack
+        delete built.chartroom
+        drawCliffs(clear,sceneWorld,clearDay,{...state,built})
+        const sites=hutSites(sceneWorld,Math.round(w*.33),state)
+        if(sites.length!==4) throw Error('Missing cliff sites')
+        for(const {key,x,y} of sites) {
+          const top=key==='rack'?y-20:y-12
+          const detail=p=>p.ctx.getImageData((x-8)*scale,top*scale,8*scale,11*scale).data
+          if(!changed(detail(actual),detail(clear))) throw Error('Missing '+key+' at '+scale+'x')
+        }
         const gold=actual.ctx.getImageData(start*scale,(horizon+28)*scale,1,1).data
         if(gold[0]!==230 || gold[1]!==166 || gold[2]!==80) throw Error('Hidden headland rail at '+[scale,elapsed])
 
@@ -1668,6 +1704,9 @@ try {
       localStorage.setItem('licht-ueber-der-see:v1',JSON.stringify(data))
     },seed)
     if(stairCheck || homeCheck || weatherCheck) {
+      // Use the same rasterisation for the live foreground and the reference
+      // canvases from the first frame, before repeated pixel reads begin.
+      if(stairCheck) await page.addInitScript(()=>{window.comparingCliffs=true})
       await setup(page,4)
       if(weatherCheck) {
         await verifyWeather(page)

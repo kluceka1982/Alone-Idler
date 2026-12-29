@@ -1,6 +1,41 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.40.125',
+    title: 'Die Windrose am Giebel',
+    story: 'Heute früh habe ich die Heringe neben der Räucherhütte in den Wind gehängt. Auf dem Weg zur Sternwarte sah ich die erste Sonne auf der kleinen Windrose am Giebel der Kartenstube.',
+  },
+  {
+    version: '0.40.124',
+    title: 'Trittsteine im Gras',
+    story: 'Oben auf den Klippen habe ich flache Steine ins Gras gelegt. Vom Weg führen sie links zur Räucherhütte und rechts zu den Stufen der Vorratshütte.',
+  },
+  {
+    version: '0.40.123',
+    title: 'Zwischen den Dächern',
+    story: 'Vom Steg aus sehe ich jetzt das ganze Fenster der Kartenstube über dem Dach der Bank. Als ich heute die Netze zum Trocknen aufhing, konnte ich neben dem Schuppen die Vorratskisten zählen.',
+  },
+  {
+    version: '0.40.122',
+    title: 'Ein Streifen Rot',
+    story: 'Ich habe die Decke auf der Bank ein wenig breiter gelegt. Unter dem schwarzen Fell der Katze schaut gerade noch ein Streifen Rot hervor.',
+  },
+  {
+    version: '0.40.121',
+    title: 'Bis zur Schwanzspitze',
+    story: 'Als ich heute mein Buch aufschlug, rollte sich die Katze neben mir zusammen. Selbst die Schwanzspitze fand noch Platz auf der gefalteten Decke.',
+  },
+  {
+    version: '0.40.120',
+    title: 'Die rote Wolldecke',
+    story: 'Im Schein der kleinen Laterne über der Bank habe ich noch eine Seite gelesen. Neben mir schlief die Katze auf der roten Wolldecke.',
+  },
+  {
+    version: '0.40.119',
+    title: 'Unter dem Glasdach',
+    story: 'Vom Steg aus konnte ich heute Abend die feinen Streben des Gewächshauses zählen. Mein Schlafzimmerfenster lag dahinter verborgen.',
+  },
+  {
     version: '0.40.118',
     title: 'Der Lieblingspfahl',
     story: 'Heute früh zählte ich drei Möwen über der Bucht. Die Silbermöwe ließ sich wieder auf ihrem Pfahl am Steg nieder und strich sich mit dem Schnabel die Federn glatt.',

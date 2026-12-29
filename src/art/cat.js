@@ -313,6 +313,20 @@ function coatBrush(p,shade,mist) {
   return {...brush(p),fine:p.fine && brush(p.fine)}
 }
 
+// Snap the smaller silhouette to the destination grid. Scaling the canvas
+// instead leaves translucent seams between the rows of the coat.
+function scaledCoat(p,scale) {
+  const pixel=p.fine?.25:1
+  const size=n=>Math.max(pixel,Math.round(n*scale/pixel)*pixel)
+  const brush=(q,unit)=>({
+    rect:(c,x,y,w=unit,h=unit)=>q.rect(c,x*scale,y*scale,size(w),size(h)),
+    line:(c,x,y,a,b,w=unit)=>q.line(c,x*scale,y*scale,a*scale,b*scale,size(w)),
+    oval:(c,x,y,r,h=r)=>q.oval(c,x*scale,y*scale,size(r),size(h)),
+    poly:(c,...points)=>q.poly(c,...points.map(n=>Math.round(n*scale/pixel)*pixel)),
+  })
+  return {...brush(p,1),fine:p.fine && brush(p.fine,pixel)}
+}
+
 function playmates(p,world,cat) {
   const {ctx,rect,oval,line,fine}=p
   if(cat.gull) drawCatGull(p,world,cat.gull)
@@ -339,7 +353,7 @@ function playmates(p,world,cat) {
 // curled tail on whole pixels, even when the cat is only eight pixels tall.
 export function drawCoastCat(p,world,cat,time) {
   const {ctx}=p
-  const coat=coatBrush(p,cat.shade??0,cat.mist??0)
+  const coat=coatBrush(cat.scale?scaledCoat(p,cat.scale):p,cat.shade??0,cat.mist??0)
   const {rect,oval,line,poly,fine}=coat
   const asleep=cat.action==='sleep', walking=cat.action==='walk' || cat.action==='jump'
   const stalk=cat.action==='stalk'
