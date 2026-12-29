@@ -1,6 +1,7 @@
 import { random } from './pixels.js'
 import { cape } from './bayTerrain.js'
 import { beach, breakwater, shoreRocks } from './foreshore.js'
+import { beachGulls } from './gullFlight.js'
 import { seaState, waterLight } from './sea.js'
 import { sprayDrift } from './wind.js'
 import { drawHeadland, tidalShelf } from './headland.js'
@@ -428,6 +429,7 @@ export function drawBay(p,world,c,s,scene,cat) {
     drawKeeper(p,origin,c,withdraw(pose,[[w+12,base+17]],retreat(s,scene)))
   }
   beach(p,h,horizon,snow,c,sea,stone)
+  beachGulls(p,world,c)
   shoreRocks(p,w,h,snow,c,stone)
   ctx.save()
   ctx.globalCompositeOperation='source-atop'

@@ -23,6 +23,10 @@ import { bedroomLayout, createBedroom } from './art/bedroom.js'
 import { createIslandCat } from './art/catPaths.js'
 import { accompany } from './art/companions.js'
 import { drawCoastCat } from './art/cat.js'
+import { drawVisit, gullKeeper, gullLayer, gullVisit } from './art/gullFlight.js'
+import { flock } from './art/gullPlumage.js'
+import { createButterflyFlight } from './art/butterflyFlight.js'
+import { drawButterflies } from './art/butterfly.js'
 import { createTracks } from './art/snowfall.js'
 import { createTraces } from './art/traces.js'
 import { sling } from './art/home.js'
@@ -37,7 +41,9 @@ import { atmosphere, bayFog, maskSea, pierFog, skyView } from './art/weather.js'
 import { skyWash, weatherBuffer, weatherLayer } from './art/weatherLayer.js'
 import { crossesHeadland, drawWonder } from './art/wonders.js'
 import { baskingSeal, driftLeaves, driftwood, floatingLeaves, nightStars, seasonalLight } from './art/seasons.js'
-import { createFireflies, createParticleStep, createRain, createSnow, drawRainSplashes, precipitationLayer } from './art/particles.js'
+import { createFireflyFlight } from './art/fireflyFlight.js'
+import { drawFireflies } from './art/fireflies.js'
+import { createParticleStep, createRain, createSnow, drawRainSplashes, precipitationLayer } from './art/particles.js'
 import { drawKeeper, drawWoodcutter, keeperPose } from './art/keeper.js'
 import { drawCamp } from './art/campfire.js'
 import { beam, createWaves, animate, drawSignals, landingLight, pierPiles, signalReflection } from './art/motion.js'
@@ -94,7 +100,8 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
   let cutting, shelter
   let particles, showIsland, mirror, terrainCache
   const weatherCache={}
-  const fireflies = createFireflies()
+  const fireflies = createFireflyFlight()
+  const butterflies = createButterflyFlight()
   const frame = createSceneFrame()
   const discoveries = new Map()
   const particleStep = createParticleStep()
@@ -529,6 +536,7 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
     const visit=leisure.cat.step(leisure.scene,current)
     const cat=stepCat(current,world,pose,visit,journal,pieces?.rug?.shown,pieces?.feeder?.shown,state)
     const roomCat=cat.room===controls.room?cat:null
+    const birds=controls.room==='coast'?gullVisit(current,pose,roomCat,state):null
     // In the lantern room the floor projection decides whether she is
     // resting or still running after the beam. Wait for that pose below.
     const horn=!lantern && audio.ambience(current,pose,controls.room,roomCat?.action==='curl'?'sleep':roomCat?.action)
@@ -597,7 +605,8 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
       return
     }
     const landing=landingView(sea,state,world.layout,picture,active.front,leisure.scene)
-    animate(sea,world,mirror,seaFrame,landing)
+    animate(sea,world,mirror,seaFrame,landing,birds?.distant??flock)
+    if(birds && gullLayer(birds)==='sea') drawVisit(sea,world,current,pose,birds)
     floatingLeaves(sea,world,current)
     if(current.seasonal.heat) seasonalLight(sea,world,current)
     drawRainSplashes(sea,world,picture)
@@ -650,12 +659,14 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
       const {pixels:front,sprite:foreground}=particles(resolution===4)
       front.ctx.clearRect(0,0,world.w,world.h)
       shelter(state,current,resolution===4)
+      const visitors=fireflies(world,state,lighting,pose,roomCat)
+      const seated=birds?gullKeeper(pose,birds):pose
       // The path from the porch down to the arbor passes behind the smokehouse.
       const onPath=actor=>actor && actor.x>=world.layout.benchX && actor.x<=0 &&
         actor.y>=door.y && actor.y<arborRoute.at(-1)[1] && !actor.upperSteps
       const keeperOnPath=onPath(pose),catOnPath=onPath(roomCat)
       drawShore(front,world,state,coast,picture,active.front,tracks,state.plot===1 || pose.action==='blossoms',()=>{
-        if(keeperOnPath) drawKeeper(front,world,current,pose)
+        if(keeperOnPath) drawKeeper(front,world,current,seated)
         if(catOnPath) drawCoastCat(front,world,cat,time)
       })
       pierFog(front,world,picture)
@@ -674,8 +685,9 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
       if(roomCat?.stairs && !cat.upperSteps) drawCoastCat(front,world,cat,time)
       if(walking) active.maskFigures(front.ctx,active.forestRail)
       revealEdge(front,world,active.front.rail,active.cover)
-      if(pose.onPier) drawKeeper(front,world,current,pose)
+      if(pose.onPier) drawKeeper(front,world,current,seated)
       if(roomCat?.onPier) drawCoastCat(front,world,cat,time)
+      if(birds && gullLayer(birds)==='pier') drawVisit(front,world,current,pose,birds)
       drawPierFront(front,world,state,active.front.moorings,active.cover,landing)
       if (state.campfire || pose.cliff) drawCamp(front,world,current,!!state.campfire)
       const {hammock,clearing}=world.layout
@@ -713,7 +725,9 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
         if(pose.task==='light' || pose.gallery) active.maskFigures(front.ctx)
       }
       if(roomCat && !catOnPath && !cat.stairs && !cat.upperSteps && !cat.onPier) drawCoastCat(front,world,cat,time)
-      fireflies(front,world,lighting,cutter.visible ? pose : null)
+      if(birds && gullLayer(birds)==='front') drawVisit(front,world,current,seated,birds)
+      drawButterflies(front,world,butterflies(world,state,current,pose,roomCat,!!front.fine))
+      drawFireflies(front,world,visitors)
       precipitationLayer(front,world,picture,2)
       if(!diorama.active) discoveryGlints(front,discoveries,current)
       foreground.texture.source.update()

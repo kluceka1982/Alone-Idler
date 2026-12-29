@@ -60,6 +60,12 @@ function sleeve(p,sx,sy,ex,ey,hx,hy,pose) {
   oval('#e3a167',hx-.25,hy-.5,1.25,1)
   line('#ffe3a0',hx-1,hy-1.25,hx+.25,hy-1.5,.5)
   line('#a85938',hx-1,hy,hx,hy-.25,.25)
+  if(pose.openPalm) {
+    line('#7e4129',-14.5,-13.5,-17.75,-14.75,.75)
+    line('#da8e56',-14.25,-14.25,-17.75,-15.25,.75)
+    line('#ffcb83',-14.75,-14.5,-18,-15.5,.5)
+    p.rect('#fff0bd',-18,-15.5,.75,.25)
+  }
 }
 
 function boot({poly,line,rect},x,y) {

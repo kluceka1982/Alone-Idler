@@ -11,6 +11,7 @@ import { shadowAt } from './lighting.js'
 import { fade, paneSun, snowVeil } from './weather.js'
 import { snowTint, winterDepth } from './winter.js'
 import { birdWind } from './wildlife.js'
+import { fly, flock } from './gullPlumage.js'
 import { tideDrop } from '../game/calendar.js'
 
 export const sunBearing=hour=>hour<9?'east':hour<15?'south':'west'
@@ -303,7 +304,7 @@ export function gullFlight(elapsed) {
     formation:flocks[rand(0,flocks.length-1)],height:rand(41,81),scale:rand(68,100)/100}
 }
 
-function drawGulls({w,c,path,t},frame,direction) {
+function drawGulls({w,c,path,t},frame,direction,front) {
   const flight=gullFlight(frame.elapsed)
   if(!flight || direction!==flight.direction || !frame.wildlife.gulls) return
   const {progress,sign,formation,height,scale}=flight
@@ -317,11 +318,17 @@ function drawGulls({w,c,path,t},frame,direction) {
   const lead=sign===1?distance:w-distance
   const rise=Math.sin(u*Math.PI)*8+Math.sin(13*u)*3
   c.globalAlpha=frame.wildlife.gulls*Math.min(1,progress*10,(1-progress)*10)*(1-.3*gust)
-  for(const [i,[behind,offset]] of formation.entries()) {
+  // Keep the leading and trailing positions (and thus the crossing time).
+  const middle=formation.length===2?[11,-6]:formation[Math.floor(formation.length/2)]
+  for(const [i,[behind,offset]] of [formation[0],middle,formation.at(-1)].entries()) {
     const phase=t*(.72+i*.03)+i*2.4
     const x=lead-sign*(behind+Math.sin(phase)*2)*scale
     const y=-height-rise+offset*scale+Math.sin(phase*.8)*(2+3*gust)+8*gust
     const beat=fade((Math.sin(phase)-.55*tailwind+.15)*1.5)
+    if(front.canvas) {
+      fly(front,x,y,flock[i],t+i*2,{flap:.12+.76*beat,bank:.6*Math.cos(phase)},-sign,.49*scale)
+      continue
+    }
     const tip=scale*(3.3*Math.sin(t*5.2+i*1.6+gust*Math.sin(t*3))*beat-.8)
     const r=6*scale
     path(i%3?'#213045':'#ffebc1',1.25*scale,x-r,y+tip,x-r*.5,y-scale,x,y+scale,x+r*.5,y-scale,x+r,y+tip)
@@ -426,6 +433,6 @@ export function drawPanorama(front,world,frame,state,direction=state.horizon.dir
       drawSight(c,note.key,x+(oar?22:0),oar?36:20,1.27,t,frame)
     }
   }
-  drawGulls(p,frame,direction)
+  drawGulls(p,frame,direction,front)
   c.restore()
 }

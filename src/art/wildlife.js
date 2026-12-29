@@ -47,6 +47,7 @@ export function wildlifeAt(date,sky,weather,time,motion) {
   const insects=clear && !rain && !snow && !gale && meanWind<.55
   const bees=insects && date.season<2 && date.hours>=7 && date.hours<19
   const butterfly=insects && !date.night && date.season<2
+  const basking=insects && !date.night && date.season===2 && (date.day-1)%DAYS_PER_SEASON<2
   const {damp,beads}=moisture({...weather,date,sky})
   const dry=1-Math.max(damp,beads)
   const light=sky.daylight*(.6+.4*(sky.direct??1))
@@ -63,9 +64,30 @@ export function wildlifeAt(date,sky,weather,time,motion) {
     pierGull:clear && !date.night && meanWind<.45 && !rain && !snow && !gale,
     butterfly, bees,
     flutter:butterfly ? flight*clamp((light-.24)/.48) : 0,
+    basking:basking ? flight*clamp((light-.55)/.3) : 0,
     forage:bees ? flight*clamp((light-.15)/.45) : 0,
     fireflySeason:fireflySeason(date),
     fireflies:date.season===3 ? 0 : Math.max(0,1-2*shelter)*(1-fog)**2*
       Math.max(0,Math.min(1,(.6-meanWind)*4)),
   }
+}
+
+export function fireflyLight({sky,wildlife}) {
+  // The sparks make their own light. Only visible moonlight reduces contrast.
+  return sky.moonAlpha*wildlife.fireflies*(1-.28*sky.moonlight*sky.direct)*
+    Math.sqrt(wildlife.fireflySeason)
+}
+
+// Each waypoint is [seconds, x, y, stop]. At a perch both tangents vanish.
+export function insectPath(nodes,t) {
+  let i=0
+  while(i+2<nodes.length && nodes[i+1][0]<t)i++
+  const a=nodes[i],b=nodes[i+1],before=nodes[i-1]||a,after=nodes[i+2]||b
+  const dt=b[0]-a[0],u=clamp((t-a[0])/dt),v=1-u
+  const eased=u*u*(3-2*u)
+  return [1,2].map(j=>{
+    const m=a[3]?0:dt*(b[j]-before[j])/(b[0]-before[0])
+    const n=b[3]?0:dt*(after[j]-a[j])/(after[0]-a[0])
+    return a[j]+(b[j]-a[j])*eased+u*v*(v*m-u*n)
+  })
 }

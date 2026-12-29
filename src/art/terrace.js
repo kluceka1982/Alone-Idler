@@ -181,9 +181,9 @@ export function netShed(p,x,y,n,c) {
   }
 }
 
-const hiveX=layout=>layout.arbor.x+32
-const watered=s=>s.watered && s.elapsed-s.watered<DAY
-const herbSway=(s,c)=>phase(s,'wall')===5?0:3*plantWind(c)*(1-.5*winterDepth(c).cover)
+export const hiveX=layout=>layout.arbor.x+32
+export const watered=s=>s.watered && s.elapsed-s.watered<DAY
+export const herbSway=(s,c)=>phase(s,'wall')===5?0:3*plantWind(c)*(1-.5*winterDepth(c).cover)
 const clover=[[-47,38],[-44,39],[-41,38],[-38,39]]
 
 // Pairs of flowers relative to the hive, followed by the outbound and return heights.

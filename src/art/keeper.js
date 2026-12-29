@@ -298,6 +298,10 @@ export function drawKeeper(p,world,frame,pose) {
   if(pose.action==='inspect') drawHammer(p,pose)
   rect('#976248',handX,handY,2,3)
   rect('#d59c6d',handX-1,handY,2)
+  if(pose.openPalm) {
+    line('#7e4129',-18,-14,-15,-13,2)
+    line('#ffcb83',-18,-15,-15,-14)
+  }
   if(pose.action) drawPastime(p,pose,frame)
   if(pose.atFire) {
     line('#ffaf47',-13,-2,-10,-2)

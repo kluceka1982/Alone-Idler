@@ -1,6 +1,7 @@
 import { random } from './pixels.js'
+import { drawButterfly, sunStone } from './butterfly.js'
 import { door } from './anchors.js'
-import { gull } from './gulls.js'
+import { drawCatGull } from './gullFlight.js'
 import { snowTint } from './winter.js'
 
 const fur='#0a101d', sheen='#212639', rim='#f2ad5c'
@@ -313,50 +314,23 @@ function coatBrush(p,shade,mist) {
 }
 
 function playmates(p,world,cat) {
-  const {ctx,rect,oval,line,poly,fine}=p
-  if(cat.gull) {
-    const {x,y,flight,flap}=cat.gull
-    ctx.save()
-    ctx.globalAlpha=Math.min(1,4*(1-flight))
-    ctx.translate(world.x+x,world.y+y)
-    if(flight>0) {
-      ctx.scale(cat.gull.landing?-.65:.65,.65)
-      gull(p,-10,-10,flap)
-    } else {
-      for(const s of [-2,2]) line('#ffaf45',s,-4,s,0)
-      poly('#626681',-6,-6,9,-7,4,-3,-4,-3)
-      oval('#fff1cd',0,-5,6,3)
-      oval('#a2b1c1',2,-6,4,2)
-      oval('#fff5dc',-4,-9,3)
-      rect('#252538',-5,-10)
-      rect('#ffb344',-10,-9,4,1)
-    }
-    ctx.restore()
-  }
+  const {ctx,rect,oval,line,fine}=p
+  if(cat.gull) drawCatGull(p,world,cat.gull)
   if(cat.butterfly) {
-    const {x,y,wing,rest,alpha=1}=cat.butterfly
+    const {x,rest,alpha=1}=cat.butterfly
     const brush=fine??{oval,line,rect}
     ctx.save()
     if(rest>0) {
       ctx.globalAlpha=alpha*rest
-      ctx.save()
       ctx.translate(world.x+x,world.y+56-.17*x)
       brush.line('#344327',-2,8,0,2,1.5)
       brush.line('#96ab55',-1,7,0,2)
       brush.line('#77923e',-1,6,3,4)
-      ctx.restore()
     }
-    ctx.translate(world.x+x,world.y+y)
-    ctx.globalAlpha=alpha
-    const spread=1.5+wing
-    for(const d of [-1,1]) {
-      brush.oval('#301c30',d*spread,-1,spread,3)
-      brush.oval('#fa942b',d*spread,-1,Math.max(1,spread-.6),2)
-      brush.oval('#ffdb52',d*1.5,2,1)
-      brush.rect('#fff7ab',d*spread,-2,1,1)
-      brush.line('#241e30',0,-2,d,-4,fine ? .5 : 1)
-    }
-    brush.line('#3d2430',0,-2,0,2,1)
+    ctx.restore()
+    ctx.save()
+    ctx.translate(world.x,world.y)
+    drawButterfly(p,cat.butterfly)
     ctx.restore()
   }
 }
@@ -374,9 +348,7 @@ export function drawCoastCat(p,world,cat,time) {
   if(cat.stone) {
     ctx.save()
     ctx.translate(world.x+cat.stone.x,world.y+cat.stone.y)
-    poly('#292939',-14,2,-9,-3,6,-3,12,1,7,3,-12,4)
-    poly('#70605a',-12,1,-9,-3,6,-3,10,0)
-    line('#d49859',-9,-3,5,-3)
+    sunStone(coat)
     ctx.restore()
   }
   ctx.translate(world.x+cat.x,world.y+cat.y)

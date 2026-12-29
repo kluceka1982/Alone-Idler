@@ -6,6 +6,7 @@ import { roomPose } from './roomKeeper.js'
 import { atWindow, doorstep } from './companions.js'
 import { birdWind, insectWind } from './wildlife.js'
 import { beePosition } from './terrace.js'
+import { meadowFlight } from './butterflyFlight.js'
 import { moisture } from './moisture.js'
 import { seaState } from './sea.js'
 import { tideDrop } from '../game/calendar.js'
@@ -144,6 +145,10 @@ function play(cat,t,world,keeper,frame,rest,state) {
   const age=still?0:t
   const phase=age%174
   const cycle=phase<47?phase:phase<116?phase-47:phase-116
+  // Start only once the cat is sitting at her destination. Twilight
+  // visitors use the existing invitation and never extend its hours.
+  if(!still && frame.sky.moonAlpha && frame.wildlife.fireflies && cycle<12 &&
+     ['meadow','bench','pier','arbor'].includes(place)) cat.fireflyTime=cycle
   if(place==='basket') {
     const u=still?12:age
     if(u<5) {
@@ -249,12 +254,7 @@ function play(cat,t,world,keeper,frame,rest,state) {
       cat.shadowY=Math.round(hop*12)
     }
     cat.paw=hop>.25
-    const hover=1-smooth((u-2.5)/2)
-    const x=cat.x+9+(1-hover)*15*Math.sin(u*.87)+drift*8
-    const y=30+7*Math.cos(u*1.35)+9*hover
-    const perch=56-.17*stem
-    cat.butterfly={x:Math.min(edge-7,stem+(x-stem)*lift),y:perch+(y-perch)*lift,
-      wing:-.9+lift*(.9+Math.sin(u*11)),rest:1-lift}
+    cat.butterfly=meadowFlight(cat,u,edge,stem,lift,drift)
   }
   if(place==='door') doorstep(cat,keeper,frame,age,cycle)
   if(place==='arbor') {
@@ -295,10 +295,10 @@ function play(cat,t,world,keeper,frame,rest,state) {
       if(u<17) {
         const creep=smooth((u-3)/5)-smooth((u-12)/4)
         const flight=1-smooth(u/2)+smooth((u-8)/3)
-        cat.x-=Math.round(12*creep)
+        cat.x-=Math.round(Math.max(0,l.pierCatX-l.end-27)*creep)
         if(creep>0) cat.action='stalk'
         if(u<11) cat.gull={x:l.end+11-Math.round(44*flight),y:85-Math.round(31*flight),
-          flight,landing:u<2,flap:Math.sin(u*15)}
+          flight,landing:u<2,age:u}
       }
     } else if(!frame.wildlife.pierGull && keeper.task!=='fish' && keeper.task!=='feed') {
       cat.action=cycle>8 ? 'sleep' : 'sit'
@@ -348,9 +348,9 @@ export function createIslandCat(day) {
     else if(butterfly && frame.motion && pose.room==='coast' && frame.date.season<2 &&
       !frame.date.night && (frame.rain || frame.storm || frame.thunderstorm) &&
       frame.elapsed>=butterfly.at && frame.elapsed-butterfly.at<900) {
-      const {x,y,wing,rest,at}=butterfly
+      const {x,y,open,rest,at}=butterfly
       const u=smooth((frame.elapsed-at)/900)
-      pose.butterfly={x,y:y+(56-.17*x-y)*u,wing:wing-(wing+1)*u,
+      pose.butterfly={...butterfly,y:y+(56-.17*x-y)*u,open:open*(1-u),
         rest:rest+(1-rest)*u,alpha:1-u*u}
     } else butterfly=undefined
     // Keep the last perch while the cat turns back towards the house.
@@ -362,13 +362,14 @@ export function createIslandCat(day) {
       const u=smooth(age/1.4)
       const {drift}=birdWind(frame)
       pose.gull={x:gull.x-(45-8*drift)*u,y:gull.y-32*u-5*Math.sin(Math.PI*u),
-        flight:gull.flight+(1-gull.flight)*u,flap:Math.sin(17*age),landing:false}
+        flight:gull.flight+(1-gull.flight)*u,age:8+age,landing:false}
       pose.lookBack=Math.sin(Math.PI*u)
       if(pose.action==='sleep') pose.action='sit'
     } else gull=undefined
     return pose
   }
   function draw(frame,world,keeper,visit,journal,woven,feeder,state) {
+    if(keeper.feeding) gull=undefined
     const route=(place,spot)=>path(place,world,spot,quiltX)
     if(last!==visit) {
       if(journey===null && visit.from===last.place && visit.since>=last.since) {

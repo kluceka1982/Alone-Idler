@@ -1,6 +1,21 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.40.118',
+    title: 'Der Lieblingspfahl',
+    story: 'Heute früh zählte ich drei Möwen über der Bucht. Die Silbermöwe ließ sich wieder auf ihrem Pfahl am Steg nieder und strich sich mit dem Schnabel die Federn glatt.',
+  },
+  {
+    version: '0.40.117',
+    title: 'Eine kleine Laterne',
+    story: 'Heute Abend saß ich auf der Bank, als am Waldrand lauter kleine Lichter aufglommen. Ich streckte die Hand aus. Für ein paar Atemzüge trug ich ein Glühwürmchen auf der Fingerspitze.',
+  },
+  {
+    version: '0.40.116',
+    title: 'Ein Gast auf der Mütze',
+    story: 'Auf der Bank hielt ich heute eine Weile ganz still. Ein Tagpfauenauge hatte sich auf meine Mütze gesetzt. Als es zum Kräuterbeet hinüberflog, sah ich auf jedem Flügel ein blaues Auge.',
+  },
+  {
     version: '0.40.115',
     title: 'Bibi!',
     story: 'Als ich die letzte Schindel auf das Dach des Bienenstocks nagelte, legte eine Biene auf einer Blüte im Kräuterbeet die Flügel an. Wenig später sah ich sie mit rosa Blütenstaub an den Beinen über das Flugbrett laufen. „Dich nenne ich Bibi“, sagte ich leise.',

@@ -9,6 +9,7 @@ import { plantWind, smokeAir, smokeWind, sprayDrift } from './wind.js'
 import { snowTint } from './winter.js'
 import { moisture } from './moisture.js'
 import { tideDrop } from '../game/calendar.js'
+import { fly } from './gullPlumage.js'
 
 export function beam(scale=1) {
   const length = 320
@@ -239,7 +240,7 @@ function waves(p, world, frame, sea, shore) {
   p.ctx.globalAlpha = 1
 }
 
-export function animate(p, world, shore, frame, landing) {
+export function animate(p, world, shore, frame, landing, distant) {
   const {time:t, sky, shift, wind, date, storm, thunderstorm, flash, boltX}=frame
   const { w, h, x, y, horizon } = world
   const { rect, ctx, line } = p
@@ -329,11 +330,16 @@ export function animate(p, world, shore, frame, landing) {
   const ebb=tideDrop(date.hours)/6
   const breeze=sprayDrift(frame,2,sea.drift)
   for(const [dx,dy,i] of [[-0.18,-62,0],[-0.22,-68,1],[-0.25,-58,2]]) {
-    if(i===2 && date.season===3) break
+    if(i>=(distant?.length??(date.season===3?2:3))) break
     const turn=t*.15+i*.6
     const dip=ebb**2*(.5+.5*Math.cos(turn))**2
     const left = Math.round(x-shift.x*.5+(dx-.16+.1*ebb)*w+Math.sin(turn)*16+breeze*12)
     const top = Math.round(y-shift.y*.5+dy+Math.cos(t*.5+i)*2+dip*42+sea.wind*6)
+    if(distant!==undefined) {
+      fly(p,left,top,distant[i],t+2*i,{flap:.3+.5*Math.max(0,Math.sin(turn*3)),
+        bank:.6*Math.cos(turn),roll:.17*Math.sin(turn)},Math.cos(turn)<0?1:-1,.36)
+      continue
+    }
     const wing = Math.round(Math.sin(t*2.7+i)*1.15*(1-.65*Math.max(0,Math.sin(turn*4))))
     if(p.fine) {
       p.fine.oval('#202238',left,top,.875,.625)
