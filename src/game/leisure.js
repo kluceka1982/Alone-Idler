@@ -148,6 +148,11 @@ export function unavailable(state, key, weather = weatherAt(state.elapsed)) {
   return ''
 }
 
+// The hammock follows the open trail but keeps its dry-weather rules.
+function breakRoom(state,key) {
+  return key==='hammock' && cliffsOpen(state)?'cliffs':places[breaks[key].place].room
+}
+
 // Poses never own a production round. Only a frozen watch needs the exact
 // timing of a pastime when the browser is closed.
 export function createLeisure(state, random = Math.random) {
@@ -177,7 +182,7 @@ export function createLeisure(state, random = Math.random) {
   }
   function start(key, manual = true, saved, badWeather, restoring=false) {
     if (state.task || (badWeather==null ? unavailable(state,key) : !builtForBreak(state,breaks[key]))) return false
-    const room=places[breaks[key].place].room
+    const room=breakRoom(state,key)
     const sit=saved ? saved.sit===true : current?.place!==breaks[key].place
     const launched=current?.launched
     cat.step(current)
@@ -228,8 +233,9 @@ export function createLeisure(state, random = Math.random) {
     const weather = weatherAt(now)
     if (state.autoLeisure === false && !current?.manual) clear()
     if (current) {
+      current.room=breakRoom(state,current.key)
       if (unavailable(state,current.key,weather)) {
-        if (current.piece && (!placed(state,current.piece) || current.room!=='coast')) {
+        if (current.piece && (!placed(state,current.piece) || places[current.place].room!=='coast')) {
           if (!start(current.fallback,current.manual)) stop()
           return
         }
@@ -302,7 +308,7 @@ export function createLeisure(state, random = Math.random) {
       ready = now+60000
       return
     }
-    const visible = choices.filter(k => places[breaks[k].place].room === room)
+    const visible = choices.filter(k => breakRoom(state,k)===room)
     const candidates = visible.length ? visible : choices
     const nearby = candidates.filter(k => breaks[k].place === current?.place)
     const pool = nearby.length && random() < .5 ? nearby : candidates

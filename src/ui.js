@@ -483,7 +483,7 @@ export function createUI(state, actions) {
     $('#to-cliffs').hidden=!cliffsOpen(state)
     $('#garten').hidden=!state.plot
     for (const [id,{piece,project}] of Object.entries(places)) {
-      if (piece) $('#'+id).hidden=!placed(state,piece)
+      if (piece && id!=='kiefern') $('#'+id).hidden=!placed(state,piece)
       if (project) $('#'+id).hidden=state.built[project]===undefined
     }
     $('#katzenkorb').hidden=!placed(state,'basket')

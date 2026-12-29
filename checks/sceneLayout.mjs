@@ -246,7 +246,7 @@ try {
     }
     await page.goto(server.resolvedUrls.local[0])
     await page.waitForSelector('#to-cliffs')
-    await check('coast',['to-cliffs','waldweg','kiefern','door','haustuer','laube','steg','to-bay','galerie','to-lantern','bank','garten'])
+    await check('coast',['to-cliffs','waldweg','door','haustuer','laube','steg','to-bay','galerie','to-lantern','bank','garten'])
     if(width===480 || width===320) {
       for(const scale of [1,4]) {
         await page.selectOption('#art-preview',String(scale),{force:true})
@@ -300,10 +300,12 @@ try {
     if(width===480 || width===320 || !mobile) {
       await menu('laube','covered')
       await menu('waldweg','walk')
-      await menu('kiefern','hammock')
+      assert.equal(await page.isVisible('#kiefern'),false)
     }
     await press('to-cliffs')
-    await check('cliffs',['hoehe','from-cliffs'])
+    await page.waitForSelector('#kiefern')
+    await check('cliffs',['hoehe','from-cliffs','kiefern'])
+    if(width===480 || width===320 || !mobile) await menu('kiefern','hammock')
     assert.equal(await page.isVisible('#to-cliffs'),false,'coast marker visible in the sky')
     await press('from-cliffs')
     await press('to-bay')
@@ -372,30 +374,30 @@ try {
     await press('to-study')
     await press('exit')
     if(width===320) {
-      // Drag until just the end of the arrow is visible above the hammock.
+      // Drag until just the end of the arrow is visible.
       await press('plus')
       await page.mouse.move(208,136)
       await page.mouse.down()
       await page.mouse.move(194,136)
       await page.mouse.up()
-      await targets(page,['to-cliffs','kiefern'])
+      await targets(page,['to-cliffs'])
       await press('zoom')
     }
     await press('plus')
     await page.locator('#scene').press('ArrowRight')
     await page.locator('#scene').press('ArrowUp')
-    await targets(page,['to-cliffs','waldweg','kiefern','laube'])
+    await targets(page,['to-cliffs','waldweg','laube'])
     if(width===320 || width===390) {
       await press('plus')
       await page.locator('#scene').press('ArrowRight')
-      await targets(page,['to-cliffs','waldweg','kiefern'])
+      await targets(page,['to-cliffs','waldweg'])
       await press('to-cliffs')
       await page.waitForSelector('#from-cliffs')
       await press('from-cliffs')
       // With the camera centred at 125%, the sign starts outside the viewport.
       await press('plus')
       await page.locator('#to-cliffs').focus()
-      await targets(page,['to-cliffs','kiefern'])
+      await targets(page,['to-cliffs'])
     }
     await press('zoom')
     await targets(page,['to-cliffs','to-bay'])

@@ -84,20 +84,22 @@ function wall(p,x,y,n,season,width,{cover=0,rime=0}={}) {
   }
 }
 
-export function smokehouse(p,x,y,n,c,burning) {
-  if(n===5 && burning) {
-    // Stagger the puffs around the entire cycle so the flue never
-    // releases a single row of smoke with a long gap behind it.
-    const {visibility}=smokeAir(c)
-    for(let i=0;i<7;i++) {
-      const u=(c.time/5+(i+.16*Math.sin(i*4))/7)%1
-      const {push,down}=smokeWind(c,u*5)
-      const billow=Math.sin(i*3+u*8)
-      p.ctx.globalAlpha=visibility*(.39+.08*billow)*(1-u)
-      p.oval('#ede6cf',x-7+u*(push*17+2*billow),y-31-u*(16-2*down),1+Math.round(2*u+.4*billow),1+u)
-    }
-    p.ctx.globalAlpha=1
+export function chimneySmoke(p,x,y,c) {
+  // Stagger the puffs around the entire cycle so the flue never
+  // releases a single row of smoke with a long gap behind it.
+  const {visibility}=smokeAir(c)
+  for(let i=0;i<7;i++) {
+    const u=(c.time/5+(i+.16*Math.sin(i*4))/7)%1
+    const {push,down}=smokeWind(c,u*5)
+    const billow=Math.sin(i*3+u*8)
+    p.ctx.globalAlpha=visibility*(.39+.08*billow)*(1-u)
+    p.oval('#ede6cf',x-7+u*(push*17+2*billow),y-31-u*(16-2*down),1+Math.round(2*u+.4*billow),1+u)
   }
+  p.ctx.globalAlpha=1
+}
+
+export function smokehouse(p,x,y,n,c,burning) {
+  if(n===5 && burning) chimneySmoke(p,x,y,c)
   if(n>=3) {
     p.rect(ink,x-10,y-29,6,15)
     for(let i=0;i<5;i++) p.rect(i%2?'#755047':'#88553c',x-9,y-28+3*i,4,2)

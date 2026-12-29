@@ -1,16 +1,17 @@
 import { random } from './pixels.js'
-import { wrap } from './wind.js'
-import { hutSites, prepareRidge, ridgeLight, ridgeShadow } from './cliffTerrain.js'
+import { plantWind, wrap } from './wind.js'
+import { coastalPine, hutSites, prepareRidge, ridgeLight, ridgeShadow } from './cliffTerrain.js'
 import { surfaceLight } from './lighting.js'
 import { drawHeadland, tidalShelf } from './headland.js'
 import { seaState, waterLight } from './sea.js'
-import { bell, bellStand, chartHouse, dome, lantern, observatoryBody, shutterTravel } from './cliffBuildings.js'
-import { winterDepth } from './winter.js'
-import { LAMP_Y, moonFraction, moonTravel, nearMoon } from './anchors.js'
-import { boards, dryingRack, phase, post, storageHut } from './construction.js'
-import { smokehouse } from './terrace.js'
+import { bell, bellStand, cliffCottage, dome, lantern, observatoryBody, rackTimber, shutterTravel } from './cliffBuildings.js'
+import { snowTint, winterDepth } from './winter.js'
+import { cliffMeadow, LAMP_Y, moonFraction, moonTravel, nearMoon, slingDrop } from './anchors.js'
+import { boards, dryingRack, outbuilding, phase, post, storageHut } from './construction.js'
+import { chimneySmoke, smokehouse } from './terrace.js'
 import { patterns } from '../game/chapters.js'
-import { drawKeeper } from './keeper.js'
+import { drawHammock, drawKeeper } from './keeper.js'
+import { leisurePose } from './leisure.js'
 import { followRoute, retreat, stance, withdraw } from './outings.js'
 import { calendar } from '../game/calendar.js'
 import { constellations, nightSky, starAt } from '../game/cliffs.js'
@@ -69,10 +70,7 @@ function drawHut(p,{key,stage,x,y,base,scale},c,snow,ridge,burning) {
     p.ctx.save()
     p.ctx.translate(x,y)
     dryingRack(p,stage,c)
-    if(stage>=3 && snow) {
-      p.ctx.globalAlpha=snow
-      p.rect('#eefaff',-13,-26,27)
-    }
+    if(stage>=3) rackTimber(p,stage,snow)
     p.ctx.restore()
     return
   }
@@ -81,24 +79,57 @@ function drawHut(p,{key,stage,x,y,base,scale},c,snow,ridge,burning) {
   p.ctx.save()
   p.ctx.translate(x,y)
   p.ctx.scale(scale,scale)
-  if(key==='chartroom') chartHouse(p,stage,snow)
+  if(stage>=4) {
+    if(key==='smokehouse' && stage===5 && burning) chimneySmoke(p,0,0,c)
+    cliffCottage(p,key,stage,snow,burning,c)
+  } else if(key==='chartroom') outbuilding(p,0,0,18,stage,snow)
   else if(store) storageHut(p,0,0,stage,snow)
   else smokehouse(p,0,0,stage,c,burning)
-  if(stage>=4 && key!=='chartroom') {
-    // Painted fascia and brass pins under the eaves.
-    const roof=store?-19:-16
-    const q=p.fine??p
-    q.rect(store?'#376965':'#933d2e',-13,roof+1,27,1)
-    if(p.fine) {
-      q.rect(store?'#8eb6a1':'#ec9862',-13,roof+1,27,.5)
-      for(const a of [-11,11]) q.rect(sun,a,roof+1,.75,.75)
-      for(const d of [-1,1]) {
-        q.line(ink,0,roof-8,14*d,roof+1,1)
-        q.line(gold,0,roof-8,14*d,roof+1,.5)
+  p.ctx.restore()
+}
+
+function pineGrove(p,{x,y,width},c,snow,ridge) {
+  const {oval,line,poly}=p.fine??p
+  const foot=y+14,ring=y-slingDrop
+  const bend=3*plantWind(c)
+  oval('#20213455',x,foot,width*.39,2)
+  for(const d of [-1,1]) {
+    const a=x+d*width/2
+    const crown=width+(d===1?18:7)
+    ridgeShadow(p,a,foot,5,crown+26,ridge)
+    oval('#201b2b88',a,foot,9,2)
+    // Let each trunk flare into its roots and lean away from the ropes.
+    poly(ink,a-5,foot,a-3,foot-6,a-2,ring,a+d*2-2,ring-10,
+      a+d*2+2,ring-10,a+2,ring,a+3,foot-6,a+5,foot)
+    poly('#704032',a-4,foot,a-2,foot-8,a-1.5,ring,a+d*2-1,ring-7,
+      a+d*2+1,ring-7,a+1,ring,a+1.5,foot-6,a+3,foot)
+    line('#ba7451',a-2,foot-4,a-1.5,ring,.75)
+    for(let i=0;i<11;i++) {
+      const b=ring+2*i,u=a-1.75+(i*7%5)*.75
+      line(i%3?'#3e252a':'#95543b',u,b,u+.25,b+1+i%4,.5)
+    }
+    for(const side of [-1,1]) {
+      line(ink,a,foot-4,a+side*7,foot,1.5)
+      line('#895234',a,foot-4,a+side*7,foot,1)
+      for(let i=0;i<5;i++) {
+        const b=a+side*(2+i)
+        line(snowTint(i%2?'#586b32':'#b9b94e','#e6f4fb',snow),b,foot+1,b+side,foot-1-i%3,1)
       }
     }
+    coastalPine(p,a+d*2,ring-12,Math.round(crown*.8),snow,bend+5*d)
+    coastalPine(p,a+d,ring-3,crown,snow,bend+6*d)
+    coastalPine(p,a+d,ring-2,Math.round(crown*.86),snow,bend+4*d)
+    for(const v of [-2,0,2]) {
+      line(ink,a-3,ring+v-.5,a+2,ring+v-1,1.75)
+      line('#b17b42',a-3,ring+v,a+2,ring+v-.5,1)
+      line('#ffe09a',a-3,ring+v,a,ring+v-.25,.5)
+    }
   }
-  p.ctx.restore()
+  const trunk=x+width/2
+  line(ink,trunk,ring+8,trunk+8,ring+3,2)
+  line('#935636',trunk,ring+7,trunk+8,ring+2,1)
+  line(ink,trunk+7,ring+3,trunk+7,ring+9,1)
+  return {x:trunk+7,y:ring+13}
 }
 
 function ship(p,left,right,y,age,c,sea) {
@@ -291,6 +322,16 @@ export function drawCliffs(p,world,c,s,scene,shipSince,beat=Infinity,betweenTick
   belfry(p,bx,by,bellStage,swing,snow,grip,c)
   observatory(p,x,y,domeStage,open,snow,{...optics,light,slant:ridge.dx(x),rime:ridge.rime})
   for(const site of sites) drawHut(p,site,c,snow,ridge,s.smokeUntil)
+  let pineLamp
+  if(s.workshop?.pieces?.hammock?.shown) {
+    const {hammock,base}=cliffMeadow(world)
+    pineLamp=pineGrove(p,hammock,c,snow,ridge)
+    const path=Math.round(w*.4)-19
+    const hammockExit=[[hammock.x-8,base+6],[path,base],[path,h+22]]
+    const pose=scene?.action==='hammock'?leisurePose(s,{hammock,hammockExit},scene,0):null
+    drawHammock(p,hammock,c,pose)
+    if(pose?.action==='walk') drawKeeper(p,origin,c,pose)
+  }
   if(turn && (turn.seconds>shutterSeconds || (!c.motion && !open))) {
     const pose={task:null,breath:0,x:x-5,y:y+3,right:false,look:-1}
     const outside=c.motion?turn.seconds-shutterSeconds:3.4
@@ -300,7 +341,7 @@ export function drawCliffs(p,world,c,s,scene,shipSince,beat=Infinity,betweenTick
     ctx.globalAlpha=clamp(outside*2)
     drawKeeper(p,origin,c,withdraw(pose,[[x-9,y+3]],turn,10))
     ctx.restore()
-  } else if(scene?.room==='cliffs' && !turn) {
+  } else if(scene?.room==='cliffs' && scene.action!=='hammock' && !turn) {
     const pose={task:null,breath:Math.round(Math.sin(c.time*2)*.65),x:bx+39,y:by+6}
     if(scene.key==='listenBell') Object.assign(pose,stance(1),{x:bx+21,y:by+1})
     if(ringing) Object.assign(pose,{handX:grip.x-21,handY:grip.y-1})
@@ -340,6 +381,7 @@ export function drawCliffs(p,world,c,s,scene,shipSince,beat=Infinity,betweenTick
     ctx.globalAlpha=1
   }
   if(bellStage===5) lantern(p,bx-21,by-20,warmth)
+  if(pineLamp) lantern(p,pineLamp.x,pineLamp.y,warmth)
   for(const {key,stage,x,y,scale} of sites) {
     if(stage!==5) continue
     if(key==='hut') {

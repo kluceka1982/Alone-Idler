@@ -20,7 +20,7 @@ export function leisurePose(state,layout,scene,breath) {
       const {x,y,width}=layout.hammock
       const standing={task:null,action:'walk',breath,scale:.86,right:true,...stance(1),
         x:x+Math.round(4.3*Math.min(1,width/40)),y:y+14,handX:-4,handY:-9}
-      return withdraw(standing,[[28,22],stairRoute[0]],turn,6)
+      return withdraw(standing,layout.hammockExit??[[28,22],stairRoute[0]],turn,6)
     }
     return {task:null,action,t,...layout.hammock,sitUp,...stance(rise),breath}
   }

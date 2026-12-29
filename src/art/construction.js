@@ -159,7 +159,7 @@ export function woodShelter(layer,{clearing,sign,hammock}) {
   return (s,c,fine)=>{
     const {pixels:p,sprite}=select(fine)
     const stage=phase(s,'shelter')
-    const arrow=cliffsOpen(s),sling=!!s.workshop?.pieces?.hammock?.shown
+    const arrow=cliffsOpen(s),sling=!arrow && !!s.workshop?.pieces?.hammock?.shown
     sprite.visible=!!stage || arrow || sling
     if(!sprite.visible) return
     sprite.position.set(c.x+left,c.y+top)

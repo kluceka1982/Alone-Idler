@@ -10,7 +10,7 @@ import { drawLantern } from './art/lantern.js'
 import { headlandScale, lanternCamera, windows } from './art/lanternCamera.js'
 import { coastalLight, coastalSky, drawPanorama, easternSighting, panoramaSky, panoramaWeather } from './art/panorama.js'
 import { cliffStars, drawCliffs } from './art/cliffs.js'
-import { plantWind, sideWind } from './art/wind.js'
+import { plantWind } from './art/wind.js'
 import { secondCupVisible, signals } from './game/watch.js'
 import { calendar } from './game/calendar.js'
 import { stoveDream } from './game/collections.js'
@@ -29,7 +29,7 @@ import { createButterflyFlight } from './art/butterflyFlight.js'
 import { drawButterflies } from './art/butterfly.js'
 import { createTracks } from './art/snowfall.js'
 import { createTraces } from './art/traces.js'
-import { sling } from './art/home.js'
+import { cliffsOpen } from './game/cliffs.js'
 import { Application } from 'pixi.js'
 import { clearBehind, detailSurface, landscapeBuffer, surface, weatherSurface } from './art/pixels.js'
 import { landscape, disc } from './art/coast.js'
@@ -44,7 +44,7 @@ import { baskingSeal, driftLeaves, driftwood, floatingLeaves, nightStars, season
 import { createFireflyFlight } from './art/fireflyFlight.js'
 import { drawFireflies } from './art/fireflies.js'
 import { createParticleStep, createRain, createSnow, drawRainSplashes, precipitationLayer } from './art/particles.js'
-import { drawKeeper, drawWoodcutter, keeperPose } from './art/keeper.js'
+import { drawHammock, drawKeeper, drawWoodcutter, keeperPose } from './art/keeper.js'
 import { drawCamp } from './art/campfire.js'
 import { beam, createWaves, animate, drawSignals, landingLight, pierPiles, signalReflection } from './art/motion.js'
 import { createSceneFrame, viewport } from './sceneFrame.js'
@@ -694,17 +694,8 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
       drawPierFront(front,world,state,active.front.moorings,active.cover,landing)
       if (state.campfire || pose.cliff) drawCamp(front,world,current,!!state.campfire)
       const {hammock,clearing}=world.layout
-      if(pieces?.hammock?.shown) {
-        front.ctx.save()
-        front.ctx.translate(world.x+hammock.x,world.y+hammock.y)
-        front.ctx.scale(Math.min(1,hammock.width/40),1)
-        const resting=pose.action==='hammock'
-        sling(front,resting && !pose.rise,time,Math.max(40,hammock.width),resting?pose.sitUp:0,sideWind(current))
-        if(resting && pose.rise) {
-          front.ctx.scale(-.86,.86)
-          drawKeeper(front,{x:0,y:0},current,{...pose,action:'sit',x:-5,y:14})
-        }
-        front.ctx.restore()
+      if(pieces?.hammock?.shown && !cliffsOpen(state)) {
+        drawHammock(front,{x:world.x+hammock.x,y:world.y+hammock.y,width:hammock.width},current,pose)
       }
       if(current.traces.chips) {
         front.ctx.save()

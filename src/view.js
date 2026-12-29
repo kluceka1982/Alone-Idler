@@ -1,4 +1,4 @@
-import { archX, cliffChartroom, windowScale } from './art/anchors.js'
+import { archX, cliffChartroom, cliffMeadow, windowScale } from './art/anchors.js'
 import { fitTargets } from './targets.js'
 import { setupSceneTooltip } from './sceneTooltip.js'
 import { actionLabel } from './language.js'
@@ -7,6 +7,7 @@ import { glyph } from './art/icons.js'
 import { feedingAt } from './art/gulls.js'
 import { lanternOpen } from './game/lantern.js'
 import { cliffsOpen } from './game/cliffs.js'
+import { placed } from './game/workshop.js'
 import { indoorLights } from './game/rest.js'
 
 export function clampPan(value,size,zoom) {
@@ -20,7 +21,7 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
   setupSceneTooltip(view)
   const preview = $('art-preview')
   let zoom=1, x=0, y=0, drag, onChange
-  const cliffButton=$('to-cliffs')
+  const cliffButton=$('to-cliffs'),pines=$('kiefern')
   const coast=new Map(), interior=new Map(), finds=new Map()
   let viewWidth=view.clientWidth, viewHeight=view.clientHeight, roomHeight=world.clientHeight
   let feedingStart = 0, fish = 0
@@ -46,6 +47,7 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
     $('bay-controls').hidden=!bay
     $('cliff-controls').hidden=!cliffs
     if(!cliffs) $('cliff-chartroom').hidden=true
+    pines.hidden=true
     world.inert=lantern || bay || cliffs || !$('entry').hidden
     for (const id of ['plus','minus','zoom']) $(id).hidden=world.inert
     canvas.setAttribute('aria-label',lantern?'Laternenkammer':bay?'Die kleine Bucht':cliffs?'Obere Klippen':'Küste – bei Zoom mit Pfeiltasten oder Ziehen verschieben')
@@ -326,6 +328,17 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
   const discoveries=new Map()
   function positionDiscoveries(spots,{w,h,horizon},room='coast') {
     finds.clear()
+    // Keep the original menu button and its bindings when the trail opens.
+    const showPines=placed(state,'hammock') && room===(cliffsOpen(state)?'cliffs':'coast')
+    if(showPines) {
+      const parent=room==='cliffs'?view:world
+      if(pines.parentElement!==parent) parent.append(pines)
+    }
+    if(pines.hidden===showPines) pines.hidden=!showPines
+    if(showPines && room==='cliffs') {
+      const {x,y,width}=cliffMeadow({w,h,horizon}).hammock
+      anchor(finds,pines,w,h,x,y,width,26)
+    }
     if(room==='cliffs' && state.built.chartroom!==undefined) {
       const {x,y,scale}=cliffChartroom({w,horizon})
       const entrance=$('cliff-chartroom')
@@ -373,7 +386,8 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
     spot('galerie',0,LAMP_Y+2+spacing,54,18)
     spot('bank',layout.benchX,10,layout.compact?25:32,21)
     spot('laube',layout.arbor.x,layout.arbor.y-11,39,23)
-    spot('kiefern',layout.hammock.x,layout.hammock.y,layout.hammock.width,26)
+    if(!pines.hidden) spot('kiefern',layout.hammock.x,layout.hammock.y,layout.hammock.width,26)
+    else coast.delete(pines)
     spot('steg',layout.end+20,81,43,25)
     spot('to-bay',layout.end+69,103,40,17)
     spot('klippen',layout.camp.x+11,layout.camp.y-4,51,29)

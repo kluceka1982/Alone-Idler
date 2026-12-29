@@ -11,11 +11,25 @@ import { winterCoat } from './snowfall.js'
 import { sideWind, sprayDrift } from './wind.js'
 import { seaState } from './sea.js'
 import { campLight } from './campfire.js'
+import { sling } from './home.js'
 
 const ink='#101626'
 const coat='#a45b21'
 const seam='#de8c31'
 const rim='#ffd481'
+
+export function drawHammock(p,{x,y,width},c,pose) {
+  const resting=pose?.action==='hammock'
+  p.ctx.save()
+  p.ctx.translate(x,y)
+  p.ctx.scale(Math.min(1,width/40),1)
+  sling(p,resting && !pose.rise,c.time,Math.max(40,width),resting?pose.sitUp:0,sideWind(c))
+  if(resting && pose.rise) {
+    p.ctx.scale(-.86,.86)
+    drawKeeper(p,{x:0,y:0},c,{...pose,action:'sit',x:-5,y:12+4*pose.rise})
+  }
+  p.ctx.restore()
+}
 
 export function keeperPose(state,layout,time,feeding,atFire = false,leisure,frame) {
   if(state.sleepSince != null) return {task:'sleep'}

@@ -1,58 +1,11 @@
 import { random, weatherSurface } from './pixels.js'
-import { drift4, snowTint } from './winter.js'
-import { outbuilding } from './construction.js'
+import { drift4 } from './winter.js'
 import { profile } from './keeper4.js'
 import { sideWind } from './wind.js'
 
 const ink='#101523', iron='#2b2c39', steel='#657080', dark='#42252a'
 const gold='#e59b49', pale='#ffe6a1', teal='#44736d'
 export const shutterTravel=21
-
-// The copper gable picks up the colour of the dome. A broad, three-light
-// window faces out to sea above the drawing table.
-export function chartHouse(p,stage,snow) {
-  outbuilding(p,0,0,18,stage,snow)
-  if(stage<4) return
-  const {rect,poly,line}=p
-  poly(ink,-18,-16,0,-31,19,-16)
-  for(let i=0;i<6;i++) {
-    const r=2+i*2.5,y=-28+i*2
-    rect('#60352b',-r,y,2*r+1,2)
-    rect(snowTint('#c16b38','#eefaff',snow),-r,y,r,1)
-    rect(snowTint('#934731','#bcd1df',snow),0,y,r+1,1)
-  }
-  rect(ink,-17,-17,35,3)
-  rect(teal,-16,-16,33,1)
-  for(const d of [-1,1]) {
-    line(ink,0,-30,17*d,-17,2)
-    line(snowTint(d<0?'#ffc073':'#ce7842','#ffffff',snow),0,-30,17*d,-17)
-  }
-  rect(ink,-13,0,27,3)
-  rect('#8c8375',-12,1,25)
-  if(stage!==5) return
-  rect(ink,-1,-13,12,11)
-  for(const x of [0,3.5,7]) rect('#ffd478',x,-12,2.5,8)
-  rect('#76432b',0,-9,10)
-  rect(gold,-1,-3,12)
-  rect(ink,-10,0,10,3)
-  rect('#d29c62',-9,1,9)
-  rect(ink,-11,3,12,2)
-  rect('#aa7d51',-10,3,10)
-  const q=p.fine??p
-  q.oval(ink,0,-21,4)
-  q.oval(gold,0,-21,3.5)
-  q.oval('#20354a',0,-21,3)
-  q.poly(pale,-3,-21,-1,-22,0,-25,1,-22,3,-21,1,-20,0,-17,-1,-20)
-  if(p.fine) {
-    q.line('#ffc475',-16,-16.5,16,-16.5,.5)
-    for(const x of [0,3.5,7]) {
-      q.rect('#fff1aa',x,-8,2.5,3.5)
-      q.rect('#fff9dc',x,-12,.5,8)
-    }
-    q.rect('#4c4334',0,-21,.75,2)
-    q.rect('#ffbc4c',-1,-3.5,12,.5)
-  }
-}
 
 // Paint in world units on the same quarter-pixel grid as the coast.
 // Each moving part keeps just its current frame, independent of its position.
@@ -110,8 +63,9 @@ function snowOn(p,snow,paint) {
   p.ctx.restore()
 }
 
-function bellRoof(p,snow) {
+function bellRoof(p,snow,copperRoof=false) {
   const {rect,poly,line,oval}=p,rand=random(971)
+  const tiles=copperRoof?['#a14b30','#c16032','#a9532e','#b5582d']:['#384457','#3f4b60','#313c4f','#495569']
   poly(ink,-32,-43,-29,-48,0,-65,29,-48,32,-43)
   // Stagger the blue slate courses under the two copper verge boards.
   for(let j=0;j<5;j++) {
@@ -119,8 +73,8 @@ function bellRoof(p,snow) {
     for(let i=-w;i<w;) {
       const span=Math.min(i===-w && j%2?2.75:5.5,w-i)
       rect(ink,i,y,span,4)
-      rect(['#384457','#3f4b60','#313c4f','#495569'][rand(0,3)],i+.25,y,span-.5,3)
-      rect('#77808a',i+.5,y+2.75,span-.75,.5)
+      rect(tiles[rand(0,3)],i+.25,y,span-.5,3)
+      rect(copperRoof?'#ef984f':'#77808a',i+.5,y+2.75,span-.75,.5)
       rect('#9ba8a880',i+.5,y+2.5,rand(2,8)/4,.25)
       rect('#17233188',i+.25,y,span-.25,.75)
       for(let k=0;k<4;k++) rect('#a4babc55',i+rand(1,Math.floor(span*4))/4,y+rand(2,10)/4,.5,.25)
@@ -434,14 +388,16 @@ function windowArch(p,x,snow) {
   snowOn(p,snow,()=>drift4(p,x-6.5,-14,13,1))
 }
 
-function door(p) {
+function door(p,key='observatory') {
   const {rect,oval,poly,line}=p,rand=random(325)
+  const painted=key==='chartroom'
   oval('#6f3329',0,-17,8)
   rect('#6f3329',-8,-17,16,16)
   for(let i=-8;i<8;i+=2) {
     const top=-17-Math.sqrt(64-(i+1)**2)
-    rect(i<-1?'#984431':'#79392a',i,top,1.75,-top-1)
-    rect('#d37641',i,top,.25,-top-1)
+    const plank=painted?(i<-1?'#366468':'#284551'):(i<-1?'#984431':'#79392a')
+    rect(plank,i,top,1.75,-top-1)
+    rect(painted?'#92b69d':'#d37641',i,top,.25,-top-1)
     for(let j=0;j<10;j++) rect(rand()?'#331a2d8c':'#f999484a',i+rand(1,6)/4,rand(-16,-5),.25,rand(1,4))
   }
   for(const y of [-15,-5]) {
@@ -449,11 +405,22 @@ function door(p) {
     rect(steel,-8,y-1,8,.5)
     for(const x of [-7,-2,1]) rivet(p,x,y)
   }
-  oval(ink,0,-20,3.75)
-  oval(gold,0,-20,3)
-  oval('#234055',0,-20,2.25)
-  poly(pale,0,-22.25,.5,-20.5,2,-20,.5,-19.5,0,-17.75,-.5,-19.5,-2,-20,-.5,-20.5)
-  for(const d of [-1,1]) rect(gold,d*1.25,-21.5,.5,.5)
+  if(key==='observatory') {
+    oval(ink,0,-20,3.75)
+    oval(gold,0,-20,3)
+    oval('#234055',0,-20,2.25)
+    poly(pale,0,-22.25,.5,-20.5,2,-20,.5,-19.5,0,-17.75,-.5,-19.5,-2,-20,-.5,-20.5)
+    for(const d of [-1,1]) rect(gold,d*1.25,-21.5,.5,.5)
+  } else if(painted) {
+    oval(ink,0,-20,3.75)
+    oval(gold,0,-20,3)
+    oval(pale,0,-20,2.25)
+    rect(dark,-.5,-22.5,1,5)
+    rect(dark,-2.5,-20.5,5,1)
+  } else {
+    timber(p,-6,-6.5,5,-14,1.5)
+    if(key==='smokehouse') for(const x of [-3,0,3]) rect(ink,x-1,-21,2,4)
+  }
   oval(ink,5,-10,1.75,2.5)
   oval(gold,5,-10,1,1.25)
   oval(pale,4.75,-10.25,.5)
@@ -464,6 +431,170 @@ function door(p) {
     rect('#ffe1a0',-r+.5,y,r,.5)
     for(let j=0;j<11;j++) rect('#523d396e',rand(2-r,r-2),y+rand(0,7)/4,rand(1,2),.5)
   }
+}
+
+function stoneCourses(p,left,top,width,rows,brick=false) {
+  const {rect}=p,rand=random(238+width)
+  const shades=brick?['#a85b42','#884334','#793930']:['#a48a74','#8d7267','#716068']
+  rect(ink,left-.5,top-.5,width+1,rows*2+.75)
+  for(let j=0;j<rows;j++) {
+    const y=top+j*2
+    for(let x=left;x<left+width;) {
+      const span=Math.min(left+width-x,x===left && j%2?2:rand(12,21)*.25)
+      rect(shades[rand(0,2)],x,y,span-.25,1.75)
+      rect(brick?'#d58b61':'#d7b688',x,y,span-.25,.25)
+      rect('#3f303c88',x,y+1.25,span-.25,.5)
+      for(let i=0;i<span;i++) rect(rand()?'#2015265c':'#f8deb052',x+rand(0,span*4-1)/4,y+rand(1,5)/4,.5,.25)
+      x+=span
+    }
+  }
+}
+
+function compassRose(p) {
+  const {rect,oval,poly}=p
+  oval(ink,0,0,4.5)
+  oval('#915036',0,0,4)
+  oval(gold,-.25,-.25,3.75)
+  oval('#193449',0,0,3.25)
+  for(let i=0;i<4;i++) {
+    poly(pale,0,-3.5,-1,0,0,0)
+    poly(gold,0,-3.5,1,0,0,0)
+    rect('#cce2ca',1.5,-2,.5,.5)
+    p.ctx.rotate(Math.PI/2)
+  }
+  oval(ink,0,0,.75)
+  oval(pale,0,0,.5)
+}
+
+// Each gable uses the bell tower's slate courses and pegged verge boards.
+// The chart room has copper tiles to match the neighbouring dome.
+function cottage(p,key,stage,snow) {
+  const {rect,line,ctx}=p
+  const charts=key==='chartroom',smoke=key==='smokehouse'
+  const roof=smoke?-16:charts?-17:-19
+  const radius=charts?14:12
+  const rand=random(736)
+  rect(ink,-radius,roof,2*radius,-roof+1)
+  for(let y=-2.5;y>=roof;y-=2) {
+    rect(rand()?'#83432c':'#713529',-radius,y,2*radius,1.75)
+    rect('#c37640',-radius,y,2*radius,.5)
+    for(let i=0;i<18;i++) rect(rand()?'#f7b76b55':'#281e2d88',rand(-radius,radius-2),y+rand(1,6)*.25,rand(1,8)*.25,.25)
+  }
+  for(const d of [-1,1]) {
+    const x=d*(radius-.5)
+    timber(p,x,roof,x,0,2)
+    rivet(p,x,-2)
+    timber(p,x,roof+4,x-d*3,roof+1,1)
+  }
+  stoneCourses(p,-radius-1,0,2*radius+2,smoke?1:charts?2:4)
+  if(smoke) {
+    stoneCourses(p,-9.5,-29,5,6,true)
+    timber(p,-10.25,-29.5,-3.75,-29.5,1.25)
+    rect(iron,-11,-30.75,8,1)
+    rect(steel,-10.75,-30.75,7.5,.25)
+    snowOn(p,snow,()=>drift4(p,-11,-31,8,.75))
+  }
+  rect('#1c152782',-radius,roof,2*radius,3)
+  ctx.save()
+  const sy=charts?.65:.47
+  ctx.translate(0,roof+44*sy)
+  ctx.scale(charts?.56:.48,sy)
+  bellRoof(p,snow,charts)
+  ctx.restore()
+  const eaves=charts?17:14
+  rect(ink,-eaves,roof-.75,2*eaves,2)
+  rect(teal,-eaves+.25,roof-.5,2*eaves-.5,1)
+  rect('#99b59a',-eaves+.25,roof-.5,eaves*1.6,.25)
+  for(let i=-3;i<=3;i++) rivet(p,i*(charts?5:4),roof)
+  if(stage<5) {
+    timber(p,-radius,-7,radius,-7,1.5)
+    return
+  }
+  if(charts) {
+    ctx.save()
+    ctx.translate(0,-23)
+    compassRose(p)
+    ctx.restore()
+  } else {
+    rect(ink,-2.5,roof-5.75,5,4.25)
+    for(let i=0;i<3;i++) rect('#ab704d',-2,roof-5.25+1.25*i,4,.5)
+  }
+  // A smaller version of the observatory's iron-strapped oak door.
+  ctx.save()
+  ctx.translate(charts?-6:-5,0)
+  ctx.scale(.5,smoke?.44:.51)
+  arch(p,0,-17,8.75,2.75,0)
+  door(p,key)
+  ctx.restore()
+  if(!smoke) {
+    for(let i=0;i<(charts?1:3);i++) {
+      const y=2+i*2,r=6+i
+      rect(ink,-5-r,y,2*r,2.5)
+      rect('#776059',-4.5-r,y,2*r-1,1.75)
+      rect('#c2a083',-4.5-r,y,2*r-1,.75)
+      rect('#eed5a6',-4.5-r,y,r,.25)
+      snowOn(p,snow,()=>drift4(p,-5-r,y,2*r,.5))
+    }
+  }
+  if(smoke) {
+    stoneCourses(p,1,-10,12,5)
+    arch(p,7,-4.75,3.75,1.5,0)
+    p.oval('#211422',7,-4.75,3.5)
+    rect('#211422',3.5,-5,7,5)
+    for(const y of [-12.5,-11.5]) line(ink,2,y,9,y,.75)
+  } else {
+    ctx.save()
+    ctx.translate(5.5,charts?5:4)
+    ctx.scale(charts?.95:.64,.62)
+    arch(p,0,-23,4.75,1.75,-13)
+    windowArch(p,0,snow)
+    ctx.restore()
+  }
+}
+
+// Keep the smoke, embers and light independent of the cached facade.
+const cottages=Object.fromEntries(['hut','smokehouse','chartroom'].map(key=>
+  [key,sprite(40,46,20,36,(p,stage,snow)=>cottage(p,key,stage,snow))]))
+
+export function cliffCottage(p,key,stage,snow,burning,c) {
+  p.ctx.drawImage(cottages[key](stage,snow),-20,-36,40,46)
+  if(key!=='smokehouse' || stage!==5) return
+  const {rect,poly}=p.fine??p
+  if(burning) {
+    rect('#9e331e',4,-4.5,6,3.5)
+    for(let i=0;i<3;i++) {
+      const x=4+2*i, h=1.25+Math.sin(c.time*5+i*4)+(i===1?.75:0)
+      poly('#ff8125',x,-2,x+.75,-4-h,x+2,-2)
+      poly('#ffdc6b',x,-2,x+1,-3-h,x+2,-2)
+    }
+    rect('#ffb344',4,-2,6,.75)
+  }
+  rect(ink,3,-1,8,1)
+  for(let x=4;x<=10;x+=2) rect(ink,x,-3,.5,2)
+}
+
+// The fish and their cords move independently behind the crossbeam.
+const rackFrame=sprite(32,32,16,29,(p,stage,snow)=>{
+  for(const d of [-1,1]) {
+    const x=11*d
+    timber(p,x,-23,x,-1,2.25)
+    timber(p,x,-18,7*d,-24,1.25)
+    rivet(p,x,-18)
+    stoneCourses(p,x-2,-2,4,1)
+  }
+  timber(p,-13,-23.5,13,-23.5,2.25)
+  for(const x of [-11,11]) {
+    for(let i=-1;i<=1;i++) {
+      p.line(dark,x+i-.25,-25,x+i-.75,-22.75,1)
+      p.line('#dcb677',x+i,-25,x+i-.5,-22.75,.5)
+    }
+  }
+  if(stage>=4) for(let x=-8;x<=8;x+=4) rivet(p,x,-23.5)
+  snowOn(p,snow,()=>drift4(p,-13,-25,26,1.25))
+})
+
+export function rackTimber(p,stage,snow) {
+  p.ctx.drawImage(rackFrame(stage,snow),-16,-29,32,32)
 }
 
 const masonry=sprite(88,84,44,76,(p,n,snow)=>{

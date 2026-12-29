@@ -8,7 +8,7 @@ import { roofMelt, snowRetreat } from './thaw.js'
 import { shadowAt, surfaceLight } from './lighting.js'
 import { phase, post } from './construction.js'
 import { cliffsOpen } from '../game/cliffs.js'
-import { cliffChartroom } from './anchors.js'
+import { cliffChartroom, cliffMeadow } from './anchors.js'
 
 const ink='#191927', gold='#e6a650', oak='#8b492f'
 
@@ -283,7 +283,7 @@ export function hutSites({w,h,horizon},bx,s) {
   // Portrait leaves a deeper meadow below the bell. Stagger the two
   // roofs there and keep both doorsteps above the foreground rocks.
   const extra=h-horizon-125
-  const scale=extra<25?1.25:1.5
+  const scale=extra<25 || (w<305 && extra<46)?1.25:1.5
   const sites=[]
   function site(key,x,base,steps,turn) {
     const stage=phase(s,key)
@@ -295,9 +295,8 @@ export function hutSites({w,h,horizon},bx,s) {
   const smokeX=Math.round(Math.min(bx-57,Math.max(bx-96,w*.17)))
   const smokeY=horizon+104+Math.round(extra*.36)
   site('smokehouse',smokeX,smokeY,0,13)
-  // On wide screens the path to the dome climbs more gently behind the roof.
-  const drop=Math.max(0,Math.min(11,Math.round((w-550)/40)))
-  site('hut',Math.min(w*.4+158,w*.68),horizon+100+drop+Math.round(extra*.67),Math.round(8*scale),3)
+  const {hut,base}=cliffMeadow({w,h,horizon})
+  site('hut',hut,base,Math.round(8*scale),3)
   const rack=phase(s,'rack'),charts=phase(s,'chartroom')
   if(rack) {
     const x=smokeX+Math.round(16*scale)+17

@@ -1,6 +1,16 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.40.127',
+    title: 'Im Schatten der Kiefern',
+    story: 'Heute habe ich mich in der Hängematte ausgestreckt und die Mütze tief in die Stirn gezogen. Durch die Zweige sah ich die Sonne auf dem Kupferdach der Kartenstube blinken.',
+  },
+  {
+    version: '0.40.126',
+    title: 'Zwischen zwei Kiefern',
+    story: 'Oben auf den Klippen habe ich die Hängematte zwischen zwei kleinen Kiefern aufgespannt. Als ich wieder die Augen aufschlug, lag ein Zapfen auf meinem Bauch.',
+  },
+  {
     version: '0.40.125',
     title: 'Die Windrose am Giebel',
     story: 'Heute früh habe ich die Heringe neben der Räucherhütte in den Wind gehängt. Auf dem Weg zur Sternwarte sah ich die erste Sonne auf der kleinen Windrose am Giebel der Kartenstube.',

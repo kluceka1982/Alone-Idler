@@ -7,6 +7,7 @@ import { winterShore } from '../src/art/snowfall.js'
 import { drawArbor, drawTerrace } from '../src/art/terrace.js'
 import { drawSites } from '../src/art/construction.js'
 import { hutSites } from '../src/art/cliffTerrain.js'
+import { cliffMeadow } from '../src/art/anchors.js'
 import { snowTint, winterDepth } from '../src/art/winter.js'
 
 const view=viewport(1440,900,1)
@@ -102,11 +103,15 @@ test('cliff roofs and steps stay on opposite sides of the path in portrait and l
   for(const [width,height] of [[276,284],[320,568],[390,844],[1440,900],[844,390],[1920,500]]) {
     const world=viewport(width,height)
     const [left,right,rack,charts]=hutSites(world,Math.round(world.w*.33),s)
+    const {hammock}=cliffMeadow(world)
+    assert.ok(hammock.x-hammock.width/2>right.path+14)
+    assert.ok(hammock.x+hammock.width/2+11<right.x-16*right.scale)
+    assert.ok(hammock.y+14<right.base)
     assert.ok(rack.x-13>left.x+16*left.scale && rack.x+14<left.path-13)
     assert.ok(charts.x+19*charts.scale<world.w)
     assert.ok(charts.x-18*charts.scale>Math.round(world.w*.78)+36 ||
       charts.y-31*charts.scale>world.horizon+38)
-    assert.ok(charts.x-18*charts.scale>right.x+16*right.scale)
+    assert.ok(charts.x-18*charts.scale>right.x+16*right.scale || charts.base<right.y-30*right.scale)
     assert.ok(left.x+16*left.scale<left.path-19)
     assert.ok(right.x-16*right.scale>right.path+19)
     for(const {x,y,scale,base} of [left,right]) {

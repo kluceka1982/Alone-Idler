@@ -5,7 +5,7 @@ const amber='#d47b1f', gold='#ffbd47', sun='#ffe697'
 
 // The same cap, folded brim and silver beard seen from either side.
 // Transforms on this surface are in world units, including at the clearing.
-export function profile({ctx,poly,rect,line,oval},x,y,size=1,tilt=0) {
+export function profile({ctx,poly,rect,line,oval},x,y,size=1,tilt=0,asleep=false) {
   ctx.save()
   ctx.translate(x,y)
   if(tilt) ctx.rotate(tilt)
@@ -18,7 +18,8 @@ export function profile({ctx,poly,rect,line,oval},x,y,size=1,tilt=0) {
   line('#7b402f',-5,2.75,-3,2.5,.5)
   line('#ffe4a8',-5.5,-.25,-2.5,-.5,.75)
   rect(ink,-5,.75,2,.75)
-  rect('#fff4ca',-4.75,.75,.5,.5)
+  if(asleep) rect(ink,-3.25,.5,.75,.5)
+  else rect('#fff4ca',-4.75,.75,.5,.5)
   oval('#ba7651',.5,1.25,1.25,1.5)
   line('#ffc179',0,.25,1,.5,.5)
   poly('#666471',1,-2,5,-2,4.75,2.75,2.5,4,2,1)
@@ -75,6 +76,59 @@ function boot({poly,line,rect},x,y) {
   rect('#b88655',x,y-5.75,4,.5)
   rect('#edbb78',x+.5,y-5.5,.75,1)
   rect('#58403a',x-3,y,6,.5)
+}
+
+// The hip stays in the deepest part of the sling. The head tips back
+// against the canvas and comes level again before the keeper stands.
+export function recliningKeeper(p,y,sit,t) {
+  const {ctx,line,poly,rect,oval}=p
+  const breath=.35*Math.sin(t*1.65)*(1-sit)
+  ctx.save()
+  // Slide forward onto the near rim as the legs come over the side.
+  ctx.translate(4+4*sit,y+4+6*sit)
+  ctx.scale(1-.16*sit,1-.19*sit)
+  ctx.rotate(1.02*sit)
+  ctx.translate(-4,-4)
+  poly(ink,-14,-2,-9,-5+breath,-2,-4+breath,6,0,6,7,-4,7,-11,4)
+  poly('#96451e',-13,-2,-9,-4,-1,-3+breath,5,.5,5,6,-5,6,-11,3)
+  poly(amber,-9,-3,-3,-3+breath,4,0,2,4,-7,4)
+  line(gold,-6,-3+breath,-2,-3+breath,1)
+  line(sun,-2,-3+breath,3,-.5,.75)
+  for(let i=0;i<3;i++) line('#873f23',-4+i*2,4,-2+i*2,2,.5)
+  line(ink,4,-.5,2,6,1.25)
+  rect('#ffb946',3.75,1,1.25,1.25)
+  poly('#721f29',-11,-2,-6,-4,-5,-2,-9,3)
+  line('#df5328',-9,1,-6,-3,.75)
+  profile(p,-11,-4+breath,-.95,-.53-.48*sit,sit<.15)
+  sleeve(p,-8,1,-4,3,1,-1+breath,{})
+  oval('#ffe1a3',1,-1.75+breath,.75,.5)
+  ctx.restore()
+  const knee=10-6*sit,foot=15-10*sit,heel=y+3+9*sit
+  const hip=y+6*sit
+  poly(ink,3,hip,knee,hip-2,foot+2,heel-3,foot,heel+2,knee,hip+4,3,hip+7)
+  poly('#474959',4,hip+.75,knee,hip-1,foot,heel-2.5,foot,heel,knee,hip+3,4,hip+5)
+  line('#a08a72',4,hip+1,knee,hip-.75,.5)
+  ctx.save()
+  ctx.translate(foot,heel)
+  ctx.rotate(-1.22*(1-sit))
+  ctx.scale(-.83,.83)
+  boot(p,-2,1)
+  ctx.restore()
+}
+
+export function danglingBoot(p,x,y,swing) {
+  const {ctx,poly,line}=p
+  ctx.save()
+  ctx.translate(x,y)
+  ctx.rotate(-.08*swing)
+  poly(ink,-2,-1,2,-1.5,5,7,4,10,0,10,-2,3)
+  poly('#414253',-1.5,0,1.5,-.5,4,7,1,7)
+  line('#8d7a70',-1,0,1,5,.75)
+  line(wool,0,2,2,1,.75)
+  ctx.translate(5,12)
+  ctx.scale(-.95,.95)
+  boot(p,0,0)
+  ctx.restore()
 }
 
 export function keeper4(p,pose) {

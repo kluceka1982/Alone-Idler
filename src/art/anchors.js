@@ -23,6 +23,20 @@ export const towerDepth = 42
 export const moonFraction = 0.215
 export const moonTravel = .03
 
+// Keep a strip of grass between the fork in the path and the hut steps.
+export function cliffMeadow({w,h,horizon}) {
+  const extra=h-horizon-125
+  const rise=Math.max(0,Math.min(10,Math.round((370-w)/9)))
+  const drop=Math.max(0,Math.min(11,Math.round((w-550)/40)))
+  const base=horizon+100+rise+drop+Math.round(extra*.67)
+  // Only a deep meadow can fit the hut below the chart room.
+  const space=Math.min(158,Math.max(101+Math.min(14,extra*.24),w*.28))
+  const hut=Math.round(Math.min(w*.4+space,extra<46?w-72:w))
+  const width=2*Math.round(Math.min(29,20+(w-276)/20))
+  const x=Math.round((w*.4+hut)/2)-7
+  return {hut,base,hammock:{x,y:base-18,width}}
+}
+
 // Leave the dome and the walking route clear. On narrow screens the
 // chart room sits on the next ledge down from the observatory.
 export function cliffChartroom({w,horizon}) {

@@ -1,3 +1,4 @@
+import { danglingBoot, recliningKeeper } from './keeper4.js'
 import { at, ink } from './roomKeeper.js'
 import { slingDrop } from './anchors.js'
 import { snowTint, winterDepth } from './winter.js'
@@ -195,7 +196,7 @@ export function basket(p,front) {
 }
 
 export function sling(p,occupied,t,width=50,sitUp=0,wind=0) {
-  const {line,poly,oval,rect}=p
+  const {line,poly,rect}=p
   const span=width/2
   const swing=Math.sin(t*1.35)*Math.abs(wind)*(1-sitUp)
   const shift=Math.round(wind*(occupied?1:2)*(1-sitUp)*(.7+.3*Math.sin(t*1.35)))
@@ -204,46 +205,22 @@ export function sling(p,occupied,t,width=50,sitUp=0,wind=0) {
     line(ink,d*span,-slingDrop,d*17+shift,-5,2)
     line(light,d*span,-slingDrop,d*17+shift,-5)
     rect(brass,d*span-1,-slingDrop-1,3,3)
+    if(p.fine) {
+      const q=p.fine,x=d*span,b=d*17+shift
+      for(const depth of [0,2,4]) {
+        q.line(ink,x,-slingDrop,b,-5+depth,1)
+        q.line(depth===4?'#d69856':'#ffe6ac',x,-slingDrop,b,-5+depth,.5)
+      }
+      q.oval(ink,x,-slingDrop,1.5)
+      q.oval(brass,x,-slingDrop,1)
+      q.oval('#513436',x,-slingDrop,.5)
+      q.rect(light,x-.5,-slingDrop-1,.75,.5)
+    }
   }
   p.ctx.save()
   p.ctx.translate(shift,0)
   poly(ink,-18,-6,0,sag-6,18,-6,14,sag-1,0,sag+2,-14,sag-1)
-  if(occupied) {
-    const y=sag-13
-    p.ctx.save()
-    p.ctx.translate(4,y+4)
-    p.ctx.rotate(1.05*sitUp)
-    p.ctx.translate(-4,-y-4)
-    line(ink,-9,y,5,y+5,6)
-    line('#bd6925',-9,y,5,y+4,4)
-    if(p.fine) p.fine.line('#ffbb65',-4,y+2,2,y+4,.75)
-    // Keep his eyes level as his shoulders come up from the canvas.
-    p.ctx.translate(-10,y-2)
-    p.ctx.rotate(-.97*sitUp)
-    p.ctx.translate(10,2-y)
-    oval(ink,-10,y-2,4,5)
-    oval('#eeae70',-8,y-2,3,3)
-    rect(ink,-8,y-3,3)
-    oval('#e2d5b6',-6,y+1,3,2)
-    line(ink,-14,y-6,-4,y-6,2)
-    rect('#394050',-13,y-8,7,3)
-    line(brass,-12,y-7,-7,y-7)
-    if(p.fine) {
-      p.fine.line('#f9c77f',-13,y-8,-7,y-8,.5)
-      p.fine.line('#bd884c',-12,y-5,-6,y-5,.5)
-      p.fine.line('#ffe1a0',-8,y-4,-6,y-4,.5)
-      p.fine.line('#967869',-10,y,-7,y+3,.75)
-    }
-    p.ctx.restore()
-    if(sitUp>0) {
-      const shoulder=-7+8*sitUp
-      line(ink,shoulder,y+1-8*sitUp,6,y+4,3)
-      line('#e59b3e',shoulder,y+1-8*sitUp,6,y+4,2)
-      oval('#eeae70',7,y+4,1.5)
-    }
-    line('#30394b',3,y+4,12-9*sitUp,y+1+8*sitUp,4)
-    line(ink,12-9*sitUp,y+1+8*sitUp,16-12*sitUp,y-2+13*sitUp,3)
-  }
+  if(occupied) recliningKeeper(p.fine??p,sag-13,sitUp,t)
   for(let x=-17;x<=17;x++) {
     const y=sag-4-(sag+1)*(x/17)**2
     rect('#1a3444',x,y,1,6)
@@ -255,13 +232,8 @@ export function sling(p,occupied,t,width=50,sitUp=0,wind=0) {
     }
   }
   if(occupied) {
-    if(sitUp>.5) {
-      line('#30394b',3,sag-5,2,sag+3,4)
-      line(ink,2,sag+3,5,sag+4,3)
-    }
-    line('#2b3546',5,sag-6,8,sag+3,4)
-    line(ink,8,sag+3,12+swing,sag+4,3)
-    line('#a87449',9,sag+3,13+swing,sag+4)
+    if(sitUp>.5) danglingBoot(p.fine??p,1,sag-7,0)
+    danglingBoot(p.fine??p,6,sag-7,swing)
   }
   p.ctx.restore()
 }

@@ -5,6 +5,7 @@ import { breaks, createLeisure, retreatDelay } from '../src/game/leisure.js'
 import { createCatLife } from '../src/game/catLife.js'
 import { createSceneFrame, viewport } from '../src/sceneFrame.js'
 import { leisurePose } from '../src/art/leisure.js'
+import { cliffMeadow } from '../src/art/anchors.js'
 import { drawOuting } from '../src/art/outings.js'
 import { keeperPose, shelterPose } from '../src/art/keeper.js'
 import { createTracks, winterCoat } from '../src/art/snowfall.js'
@@ -71,6 +72,31 @@ test('a walk turns home in the first rain and ends on the original deadline',()=
     assert.ok(pose(key,19000).striding,key)
     assert.ok(!pose(key,19000,false).striding,key)
   }
+})
+
+test('the hammock follows the cliff trail through unlock, reload and the walk home',()=>{
+  const {state,leisure,sample}=outdoorWatch(1330000)
+  state.workshop={pieces:{hammock:{shown:true,at:0}}}
+  assert.ok(leisure.start('hammock'))
+  assert.equal(sample(state.elapsed).action,'hammock')
+  state.store=5
+  assert.equal(sample(state.elapsed).indoor.room,'cliffs')
+  const resumed=createLeisure(state)
+  resumed.restore({})
+  assert.equal(resumed.scene.room,'cliffs')
+  assert.equal(resumed.scene.action,'hammock')
+  const {hammock}=cliffMeadow(world)
+  const layout={hammock,hammockExit:[[hammock.x-30,hammock.y+18]]}
+  state.elapsed=1350000
+  resumed.step(false)
+  state.elapsed+=15000
+  resumed.step(false)
+  const pose=leisurePose(state,layout,resumed.scene,0)
+  assert.equal(pose.action,'walk')
+  assert.ok(pose.x<hammock.x && pose.y>hammock.y)
+  state.elapsed+=5000
+  resumed.step(false)
+  assert.equal(resumed.scene.status,'Am Fenster')
 })
 
 test('a fine evening ends the hammock break with a window view, not a storm warning',()=>{
