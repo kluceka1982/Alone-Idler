@@ -35,6 +35,11 @@ function garland({rect,oval,glow,density,line},x,end,y,sag,sleeping) {
   for(let i=1;i<count;i++) {
     const a=Math.round(x+(end-x)*i/count), b=drop(i/count)+6
     rect(ink,a-1,b-5,3,4)
+    if(!glow) {
+      oval('#384253',a,b,2,3)
+      rect('#8491a1',a-1,b-1,1,2)
+      continue
+    }
     oval('#e89332',a,b,2,3)
     glow(a,b,sleeping?8:17,'#ff912a48')
     glow(a,b,sleeping?4:6,'#ffbe4390')
@@ -50,13 +55,19 @@ function garland({rect,oval,glow,density,line},x,end,y,sag,sleeping) {
   }
 }
 
-export function candle({rect,oval,glow,density},x,y,h,sleeping) {
+export function candle({rect,oval,glow,density,wicks},x,y,h,sleeping) {
+  wicks.push({x,y:y-h-2})
   oval('#7d3b2b',x,y-1,7,2)
   rect(gold,x-6,y-2,12)
   rect('#c5733c',x-3,y-h,7,h-2)
   rect(pearl,x-3,y-h,5,h-3)
   rect('#fff7c0',x-2,y-h,2,5)
   rect(ink,x,y-h-2,1,3)
+  if(!glow) {
+    rect('#b9a98e',x-3,y-h,5,h-3)
+    rect('#d7cdb5',x-3,y-h,1,h-3)
+    return
+  }
   oval('#ff9c20',x,y-h-5,2,4)
   glow(x,y-h-5,sleeping?14:26,'#ff882d68')
   glow(x,y-h-5,sleeping?5:8,'#ffd344b8')
@@ -126,7 +137,7 @@ function shelf(p,x,end,y,rand,row,sleeping) {
     rect('#bbbc55',a-2,b-3,3)
   }
   ivy(p,end,y-17,rand(29,48),rand)
-  glow(end-33,y-16,sleeping?25:56,'#ff9b2729')
+  glow?.(end-33,y-16,sleeping?25:56,'#ff9b2729')
 }
 
 function painting(p,x,y,rand) {

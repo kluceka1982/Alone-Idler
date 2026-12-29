@@ -8,14 +8,16 @@ const brass = '#e39b53'
 const stone = ['#e3c9a5','#c1af9b','#ac9d8b','#90857d','#6d7077','#4c5362']
 const paint = ['#9e4c3b','#873931','#723233','#592b30','#482531','#34202a']
 const towerWindows=[[-12,-82],[7,-52],[14,-23]]
-const cottageWindows=[-120,-91,-62]
+// The bedroom faces the garden. The two study windows overlook the bench.
+export const cottageWindows=[[-120,'bedroom'],[-91,'study'],[-62,'study']]
+export const darkWindows={study:false,bedroom:false}
 
 // The bay and the cliffs see the same roofs from opposite sides.
 // Keep the chimney cut-outs on a separate sheet, clear of the masonry.
 let roofSnow
 export function distantLighthouse(p,lit,cover) {
   const {ctx}=p
-  cottage(p)
+  cottage(p,darkWindows)
   tower(p)
   gallery(p,lit)
   ctx.save()
@@ -35,7 +37,7 @@ export function distantLighthouse(p,lit,cover) {
   ctx.restore()
 }
 
-export function facadeLight(p,{compact},{sky,light},{sun,moon,lamp,film,flash}) {
+export function facadeLight(p,{compact},{sky,light,wicks},{sun,moon,lamp,film,flash}) {
   const {ctx,rect,glow}=p
   // Follow the taper and bowed courses of the tower. The bright side
   // changes at noon, while the moon always shines from the left.
@@ -65,7 +67,9 @@ export function facadeLight(p,{compact},{sky,light},{sun,moon,lamp,film,flash}) 
   pool(p,7,17,18,4,'#ffad427e')
   ctx.save()
   if(compact) ctx.scale(.78,1)
-  for(const x of cottageWindows) {
+  for(const [x,room] of cottageWindows) {
+    ctx.globalAlpha=lamp*(wicks?.[room].brightness??1)
+    if(!ctx.globalAlpha) continue
     glow(x+5.5,1,20,'#ff842553')
     pool(p,x+5.5,8,11,3,'#ffbd519d')
     rect('#ffe797',x-1,7.75,13,.75)
@@ -90,7 +94,7 @@ export function facadeLight(p,{compact},{sky,light},{sun,moon,lamp,film,flash}) 
 }
 
 // Keep pools of light around inhabited windows as the unlit masonry cools.
-export function houseShade(house,layout,plot,scale=1) {
+export function houseShade(house,layout,plot,scale=1,roomLights) {
   const {originX,originY,compact}=layout
   const {width,height}=house.canvas
   const shade=surface(width,height)
@@ -109,29 +113,33 @@ export function houseShade(house,layout,plot,scale=1) {
   pool(9,-2,32)
   pool(-12,-34,29)
   if(compact) ctx.scale(0.78,1)
-  for(const x of cottageWindows) pool(x+5,-1,25)
+  for(const [x,room] of cottageWindows) if(roomLights?.[room]!==false) pool(x+5,-1,25)
   if(plot===2) pool(-128,3,44)
   return shade
 }
 
-function windowLight(p,x,y,w,h) {
-  const {rect,oval,glow} = p
+function windowLight(p,x,y,w,h,lit=true) {
+  const {rect,oval} = p
   const centre=x+Math.floor(w/2)
   oval('#736257',centre,y,Math.floor(w/2)+3,6)
   oval('#d7ba92',centre,y,Math.floor(w/2)+3,5)
   oval(ink,centre,y,Math.floor(w/2)+2,4)
   rect(ink,x-2,y,w+4,h+1)
-  rect('#c16a31',x,y-1,w,h+1)
-  rect('#ffbc4c',x+1,y,w-2,h)
-  rect('#ffe398',x+1,y+1,w-2,h-2)
-  rect('#ffeab0',x+1,y-2,w-2,2)
-  rect('#fff4ab',x+1,y+2,1,h-3)
+  glazing(p,x,y,w,h,lit)
+  rect(ink,x-3,y+h,w+6,2)
+  rect('#ad8965',x-2,y+h,w+3)
+}
+
+export function glazing({rect,glow},x,y=-8,w=11,h=15,lit=true) {
+  rect(lit?'#c16a31':'#152035',x,y-1,w,h+1)
+  rect(lit?'#ffbc4c':'#23354e',x+1,y,w-2,h)
+  rect(lit?'#ffe398':'#324965',x+1,y+1,w-2,h-2)
+  rect(lit?'#ffeab0':'#455a77',x+1,y-2,w-2,2)
+  rect(lit?'#fff4ab':'#6286a2',x+1,y+2,1,h-3)
   if(w>7) for(const dx of [2,w-3]) rect('#683326',x+dx,y-1,1,h)
   rect('#542f29',x+Math.floor(w/2),y-1,1,h+1)
   for(let i=2;i<h;i+=4) rect('#532f29',x,y+i,w)
-  rect(ink,x-3,y+h,w+6,2)
-  rect('#ad8965',x-2,y+h,w+3)
-  glow(x+w/2,y+h/2,h+6,'#ffb03d35')
+  if(lit) glow(x+w/2,y+h/2,h+6,'#ffb03d35')
 }
 
 export function lantern(p,x,y) {
@@ -261,7 +269,7 @@ function ivy(p,x,base,height) {
   }
 }
 
-export function cottage(p) {
+export function cottage(p,roomLights) {
   const {rect,poly,line} = p
   const rand = random(67)
   rect(ink,-136,-28,122,50)
@@ -303,13 +311,13 @@ export function cottage(p) {
     rect(ink,x-6,y,13,3)
     rect('#b58866',x-5,y+1,9)
   }
-  for(const x of cottageWindows) {
+  for(const [x,room] of cottageWindows) {
     for(const dx of [-8,13]) {
       rect(ink,x+dx,-10,6,19)
       rect('#793a33',x+dx+1,-9,4,17)
       for(let j=-7;j<9;j+=3) rect('#45242c',x+dx+1,j,4)
     }
-    windowLight(p,x,-8,11,15)
+    windowLight(p,x,-8,11,15,roomLights?.[room])
   }
   for(const x of [-131,-44,-38]) ivy(p,x,18,rand(29,46))
   rect(ink,-87,14,31,3)

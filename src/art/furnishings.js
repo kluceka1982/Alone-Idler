@@ -279,7 +279,7 @@ export function fittings(p,l,w,action) {
   })
 }
 
-export function bedsideLamp({rect,oval,poly,line,density},x,y) {
+export function bedsideLamp({rect,oval,poly,line,density},x,y,lit=true) {
   oval(ink,x,y-2,10,3)
   oval(brass,x,y-3,9,2)
   rect(edge,x-7,y-4,14)
@@ -287,16 +287,16 @@ export function bedsideLamp({rect,oval,poly,line,density},x,y) {
   rect(edge,x-2,y-17,2,13)
   oval(brass,x,y-8,5,3)
   rect(cream,x-3,y-10,3,2)
-  oval(cream,x,y-16,6,4)
+  oval(lit?cream:brass,x,y-16,6,4)
   poly(ink,x-9,y-30,x+9,y-30,x+15,y-14,x-15,y-14)
-  poly('#d26929',x-8,y-29,x+8,y-29,x+13,y-15,x-13,y-15)
-  poly('#ffb842',x-5,y-29,x+4,y-29,x+9,y-16,x-10,y-16)
-  poly(cream,x-3,y-28,x+1,y-28,x+3,y-16,x-5,y-16)
-  rect('#fff4bb',x-13,y-16,27,2)
+  poly(lit?'#d26929':'#63423b',x-8,y-29,x+8,y-29,x+13,y-15,x-13,y-15)
+  poly(lit?'#ffb842':'#865849',x-5,y-29,x+4,y-29,x+9,y-16,x-10,y-16)
+  poly(lit?cream:'#a5785c',x-3,y-28,x+1,y-28,x+3,y-16,x-5,y-16)
+  rect(lit?'#fff4bb':brass,x-13,y-16,27,2)
   rect(edge,x-8,y-29,16)
   if(density===4) {
     for(let i=-8;i<=8;i+=2) line('#81331f77',x+i,y-29,x+i*1.55,y-16,.5)
-    rect('#fffeda',x-8,y-28,16,.5)
+    if(lit) rect('#fffeda',x-8,y-28,16,.5)
     rect(brass,x-13,y-14,27,.5)
     rect(cream,x-1,y-13,.5,9)
   }

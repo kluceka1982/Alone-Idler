@@ -60,6 +60,7 @@ export function deskLight(p,l,{time},levels,action) {
   ctx.globalAlpha=fire
   rect('#ffb65c',chair-22,y+43,19,.75)
   rect('#ffae4891',l.left+10,y+28,1,44)
+  if(!lamp) return
   // The pool crosses the gutter, but the lettering stays legible.
   const sway=Math.sin(4*time)+Math.sin(8*time)*.55
   ctx.globalAlpha=lamp
@@ -128,7 +129,7 @@ export function bedroomLight(p,l,frame,levels,pieces) {
     ctx.globalAlpha=frame.snow*(.55+.25*frame.sky.daylight)
     glow(l.chair,y-89,65,'#bfdef859')
   }
-  if(!pieces.lamp?.shown) return
+  if(!pieces.lamp?.shown || !lamp) return
   const raised=pieces.nightstand?.shown
   const base=y-(raised?30:0)
   ctx.globalAlpha=lamp
@@ -206,7 +207,7 @@ export function reflectedLight(p,l,frame,levels,back) {
   rect('#ffb459bc',left+10,desk+28,2,43)
   rect('#ffcb75aa',chair-22,desk+43,17)
   rect('#ffdd8e94',stove-13,floor-90,44)
-  ctx.globalAlpha=warmth*(0.94+0.06*Math.sin(3*time))
+  ctx.globalAlpha=frame.wicks.study.brightness*warmth*(0.94+0.06*Math.sin(3*time))
   glow(lamp-18,desk-28,80,'#ff982e40')
   glow(book+16,desk-5,39,'#ffb03d2c')
   table.ctx.globalAlpha=ctx.globalAlpha

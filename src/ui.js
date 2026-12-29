@@ -19,7 +19,7 @@ import { capacity, oilCapacity, quote, supplies, services, MAX_STORE, HOUR, SERV
 import { DAY, isNight } from './game/calendar.js'
 import { depotLimits } from './game/bay.js'
 import { cliffsOpen, cliffNotes } from './game/cliffs.js'
-import { activity, energyPercent, needsLight } from './game/rest.js'
+import { activity, energyPercent, indoorLights, needsLight } from './game/rest.js'
 import { setupLantern } from './horizon.js'
 import { bedroomPieces, furnish, placed, planTitle, recipes } from './game/workshop.js'
 import { furnishingIcon } from './art/furnishings.js'
@@ -115,6 +115,13 @@ export function createUI(state, actions) {
     update()
   }
   $('#sleep').onclick = changeSleep
+  $('#room-light').onclick = $('#desk-lamp').onclick = $('#candles').onclick = () => {
+    const room=actions.view.room
+    const lights=indoorLights(state)
+    lights[room]=!lights[room]
+    actions.view.refreshRoomLight()
+    actions.save()
+  }
   const nightMode = $('#night-mode')
   nightMode.insertAdjacentHTML('afterbegin',glyph('moon'))
   nightMode.onclick = () => {
@@ -556,6 +563,7 @@ export function createUI(state, actions) {
     document.documentElement.classList.toggle('night',isNight(state.elapsed))
     const dim = sleeping && state.nightMode === true
     document.documentElement.classList.toggle('dimmed',dim)
+    actions.view.refreshRoomLight()
     // The tasks menu copies the bedroom switch when it opens.
     if (lastTask !== current || nightMode.getAttribute('aria-pressed') !== String(dim)) {
       for (const toggle of document.querySelectorAll('.night-mode')) {

@@ -42,34 +42,43 @@ export function roomActor(layer,name,w,h,cx,cy,before) {
   }
 }
 
-// Both wall textures participate in the line-of-sight test when visible.
+// Only blend the fixed artwork. The sea behind the glass, the fire and
+// the moving occupants keep their own clocks throughout the fade.
 export function roomArt(name,layout,layer) {
   const {w,h}=layout
-  const base=surface(w,h)
-  const walls=layer(name,base)
-  const normal={pixels:base,sprite:walls}
-  let fine,active=normal
+  function sheet(fine,after) {
+    const pixels=fine?roomGrid(w,h):surface(w,h)
+    const sprite=layer(name,pixels)
+    if(fine) sprite.scale.set(.25)
+    if(after) sprite.parent.setChildIndex(sprite,sprite.parent.getChildIndex(after)+1)
+    return {pixels,sprite}
+  }
+  const normal={dark:sheet(false)},fine={}
+  let active=normal
   return {
     showDetail(scale) {
-      if(scale===4 && !fine) {
-        const pixels=roomGrid(w,h)
-        const sprite=layer(name,pixels)
-        sprite.scale.set(.25)
-        walls.parent.setChildIndex(sprite,walls.parent.getChildIndex(walls)+1)
-        fine={pixels,sprite}
-      }
+      if(active.dark) active.dark.sprite.visible=false
+      if(active.lit) active.lit.sprite.visible=false
       active=scale===4?fine:normal
-      walls.visible=active===normal
-      if(fine) fine.sprite.visible=active===fine
     },
     get fine() { return active===fine },
-    paint(key,draw) {
-      if(active.key!==key) {
-        draw(active.pixels)
-        active.sprite.texture.source.update()
-        active.key=key
+    paint(key,brightness,draw) {
+      // The flame crosses transparent glass, so the lit sheet must be on top.
+      function show(which,alpha) {
+        if(!alpha) return
+        const after=which==='lit' && active.dark || normal.dark
+        const target=active[which]??=sheet(active===fine,after.sprite)
+        if(target.key!==key) {
+          draw(target.pixels,which==='lit')
+          target.sprite.texture.source.update()
+          target.key=key
+        }
+        target.sprite.visible=true
+        target.sprite.alpha=alpha
+        return target.pixels
       }
-      return active.pixels
+      const base=show('dark',brightness<1?1:0)
+      return show('lit',brightness)??base
     },
   }
 }

@@ -60,7 +60,7 @@ export const breaks = {
   binoculars: { place:'galerie', action:'binoculars', name:'Ein Schiff durchs Fernglas verfolgen', status:'Am Fernglas' },
   stars: { place:'klippen', action:'stars', name:'Sterne betrachten', status:'Schaut zu den Sternen' },
   vista: { place:'hoehe', action:'lookout', name:'Über die Insel schauen', status:'Auf den oberen Klippen' },
-  listenBell: { place:'hoehe', project:'fogBell', action:'fogBell', name:'Die Nebenglocke läuten', status:'Am Glockenstuhl' },
+  listenBell: { place:'hoehe', project:'fogBell', action:'fogBell', name:'Die Nebelglocke läuten', status:'Am Glockenstuhl' },
   telescope: { place:'hoehe', project:'observatory', action:'observatory', name:'Die Kuppel öffnen und Sterne suchen', status:'Am Fernrohr' },
   harmonica: { place:'klippen', action:'harmonica', name:'Mundharmonika spielen', status:'Spielt Mundharmonika' },
   walk: { place:'waldweg', action:'walk', name:'Spazieren gehen', status:'Auf dem Waldweg' },

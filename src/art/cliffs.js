@@ -218,7 +218,7 @@ export function drawCliffs(p,world,c,s,scene,shipSince,beat=Infinity,betweenTick
   const optics=observatoryView(world,c,s,scene,betweenTicks)
   const {open,turn}=optics
   const lx=Math.round(.19*w),ly=horizon+23
-  const source={x:lx,y:ly,scale:.47,depth:36+c.date.drop*.65}
+  const source={x:lx,y:ly,scale:.47,depth:36+c.date.drop*.65,mirrored:true}
   const lamp=ly+LAMP_Y*source.scale
   const {terrain,cape}=prepareRidge(p,world,c,x,y,bx,by,s.light>0,snow,ridge)
   const halo=drawHeadland(p,world,c,sea,source,()=>{

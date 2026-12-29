@@ -8,6 +8,7 @@ export const restDefaults = {
   energy: MAX_ENERGY * 0.6, sleepSince: null, slept: 0, autoSleep: true, awakeUntil: 0,
 }
 export const activity = state => state.task ?? (state.sleepSince != null ? 'sleep' : null)
+export const indoorLights = state => state.sleepSince == null ? state.roomLights : state.sleepLights
 export const energyPercent = state => Math.floor(state.energy * 100 / MAX_ENERGY)
 export const needsLight = state => !state.light || (!state.oil && state.light <= wakeLight)
 

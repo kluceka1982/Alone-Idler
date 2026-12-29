@@ -20,7 +20,7 @@ Der [Prüfbericht zu „Was mit den Jahren bleibt“](Erweiterung-0.36.md) ordne
 
 `test/extension.test.js` prüft die Bauzeiten, die Rundgänge zu Baustellen, den parallelen Fertigungsplatz, die gemeinsame Vormerkung und die Übernahme älterer Spielstände.
 
-`npm run check:cliffs` prüft auf Desktop und Smartphone den Aufstieg am Waldweg, das Fernrohr, die Nebenglocke und Kapitel VIII mit verpasster Nebelbank. Nach dem Neuladen prüft der Test die Kapitelübersicht, das Sternbild im Archiv und die Schiffsbeobachtung im Sammelbuch. Mit gesetztem `PREVIEW_DIR` speichert er die Ansichten dort.
+`npm run check:cliffs` prüft auf Desktop und Smartphone den Aufstieg am Waldweg, das Fernrohr, die Nebelglocke und Kapitel VIII mit verpasster Nebelbank. Nach dem Neuladen prüft der Test die Kapitelübersicht, das Sternbild im Archiv und die Schiffsbeobachtung im Sammelbuch. Mit gesetztem `PREVIEW_DIR` speichert er die Ansichten dort.
 
 ## Gemeinsame Geschichten
 

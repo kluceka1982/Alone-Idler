@@ -4,13 +4,13 @@ import { wrap } from './wind.js'
 
 // Keep the centre of the pane clear for the green bearings. The lower
 // study looks into the bank, the bedroom looks across its top.
-export function fogGlass(p,{width:w,height:h,cols},{fog,lowFog,sky},study,reflection) {
+export function fogGlass(p,{width:w,height:h,cols},{fog,lowFog,sky,wicks},study,reflection) {
   const {ctx,rect,oval,line}=p
   const top=study ? .38-.65*lowFog : .42+.36*lowFog
   ctx.globalAlpha=fog*(.28+sky.daylight*.5)
   rect(p.gradient(h*top,h,[[0,'#ccdee700'],[.7,'#c4dbe3ce'],[1,'#e1eff4']]),0,0,w,h)
   if(study) {
-    ctx.globalAlpha=fog**2*(1-sky.daylight)*.55
+    ctx.globalAlpha=fog**2*(1-sky.daylight)*.55*(wicks?.study.brightness??1)
     const x=w*(1-.58/cols),y=h*.74
     p.glow(x,y,30,'#ffb74ead')
     oval('#ffc460',x,y,4,8)

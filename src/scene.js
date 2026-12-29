@@ -27,10 +27,11 @@ import { createTracks } from './art/snowfall.js'
 import { createTraces } from './art/traces.js'
 import { sling } from './art/home.js'
 import { Application } from 'pixi.js'
-import { landscapeBuffer, surface, weatherSurface } from './art/pixels.js'
+import { detailSurface, landscapeBuffer, surface, weatherSurface } from './art/pixels.js'
 import { landscape, disc } from './art/coast.js'
 import { fineBuildings, fineTerrain, island, islandShadows } from './art/island.js'
-import { houseShade, facadeLight } from './art/buildings.js'
+import { cottageWindows, darkWindows, glazing, houseShade, facadeLight } from './art/buildings.js'
+import { glazing4 } from './art/buildings4.js'
 import { beaconHalo, houseShadeAlpha, surfaceLight, windowSky } from './art/lighting.js'
 import { atmosphere, bayFog, maskSea, pierFog, skyView } from './art/weather.js'
 import { skyWash, weatherBuffer, weatherLayer } from './art/weatherLayer.js'
@@ -63,7 +64,7 @@ function chapterSpot(state,room,world,spots) {
   if(room==='cliffs') {
     if(key==='starChart' || key==='autumnInk') return mark('Sternwarte',Math.round(.78*world.w),world.horizon,44,40)
     if(key==='mistShip') return mark('Blick in den Nebel',world.w*.55,world.horizon-7,44,32)
-    return mark('Nebenglocke',Math.round(.33*world.w),world.horizon+34,30,34)
+    return mark('Nebelglocke',Math.round(.33*world.w),world.horizon+34,30,34)
   }
   if(room==='chartroom') {
     const {table}=chartLayout(world)
@@ -166,7 +167,16 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
       const walls=layer('house',house)
       const shadow=layer('house',shade)
       const chamber=layer('gallery',glass)
-      const sprites=[forest,ground,landing,walls,shadow,chamber]
+      // Fade just the panes, without rebuilding the island on each switch.
+      const panes=Object.keys(darkWindows).map(room=>{
+        const pixels=detailSurface(-140,-22,124,44,scale)
+        pixels.ctx.translate(140*scale,22*scale)
+        if(layout.compact) pixels.ctx.scale(.78,1)
+        const draw=scale===4?glazing4:glazing
+        for(const [x,key] of cottageWindows) if(key===room) draw(pixels,x*scale)
+        return {room,pixels,sprite:layer('house',pixels)}
+      })
+      const sprites=[forest,ground,landing,walls,shadow,chamber,...panes.map(p=>p.sprite)]
       for(const sprite of sprites) sprite.scale.set(1/scale)
       function place(sprite,pixels,{x,y}) {
         sprite.position.set(x+(pixels.x??-layout.originX),y+(pixels.y??-layout.originY))
@@ -177,6 +187,10 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
         place(landing,front,current)
         place(walls,house,current)
         place(shadow,house,current)
+        for(const pane of panes) {
+          place(pane.sprite,pane.pixels,current)
+          pane.sprite.alpha=current.wicks[pane.room].brightness
+        }
         place(chamber,glass,current)
         shadow.alpha=houseShadeAlpha(current)
       }
@@ -209,6 +223,10 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
         paint(house,house)
         ctx.globalAlpha=shadow.alpha
         paint(shade,house)
+        for(const pane of panes) {
+          ctx.globalAlpha=pane.sprite.alpha
+          paint(pane.pixels,pane.pixels)
+        }
         ctx.globalAlpha=1
         paint(glass,glass)
         if(windows) paint(windows,windows)
@@ -243,16 +261,16 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
     }
     const facade=lightLayer('gallery',-138,-116,178,144)
     const landing=lightLayer('landing',layout.end-8,-10,154-layout.end,106)
-    let original,fine,active,switched,lastDrop,lastFlash
+    let original,fine,active,switched,lastDrop,lastFlash,lastStudy,lastBedroom
     showIsland=(scale,current)=>{
       // Only build the island that is actually requested. Keep each winter
       // coat with its own artwork so a hidden resolution never repaints.
       if(scale===4 && !fine) {
         terrainCache??={key:terrainKey,pixels:fineTerrain(layout,pier,date.season)}
-        fine=mount(fineBuildings(layout,lit,plot,building,date.season),terrainCache.pixels)
+        fine=mount(fineBuildings(layout,lit,plot,building,date.season,darkWindows),terrainCache.pixels)
       } else if(scale!==4 && !original) {
-        const base=island(layout,lit,pier,plot,building,date.season)
-        original=mount({house:base.house,glass:base.glass,shade:houseShade(base.house,layout,plot),scale:1},base)
+        const base=island(layout,lit,pier,plot,building,date.season,darkWindows)
+        original=mount({house:base.house,glass:base.glass,shade:houseShade(base.house,layout,plot,1,darkWindows),scale:1},base)
       }
       const next=scale===4?fine:original
       next.position(current)
@@ -270,7 +288,11 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
       const levels=detailed && surfaceLight(current)
       const windows=facade(detailed,p=>facadeLight(p,layout,current,levels),current.x,current.y)
       const planks=landing(detailed,p=>landingLight(p,layout,current,levels,state.levels.pier,active.front),current.x,current.y)
-      if(changed || switched || lastDrop!==current.date.drop || lastFlash!==current.flash) {
+      const {study,bedroom}=current.wicks
+      if(changed || switched || lastDrop!==current.date.drop || lastFlash!==current.flash ||
+         lastStudy!==study.brightness || lastBedroom!==bedroom.brightness) {
+        lastStudy=study.brightness
+        lastBedroom=bedroom.brightness
         lastDrop=current.date.drop
         lastFlash=current.flash
         mirror=active.reflect(lastDrop,windows,planks)

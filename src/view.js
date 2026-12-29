@@ -7,6 +7,7 @@ import { glyph } from './art/icons.js'
 import { feedingAt } from './art/gulls.js'
 import { lanternOpen } from './game/lantern.js'
 import { cliffsOpen } from './game/cliffs.js'
+import { indoorLights } from './game/rest.js'
 
 export function clampPan(value,size,zoom) {
   const limit = size*(zoom-1)/2
@@ -191,17 +192,17 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
   for(const node of [clock,wallet,view]) measure.observe(node)
   // The return of the night-mode button and longer activity names can
   // change the row count even if the device has not rotated.
-  const header=document.querySelector('header'), tools=$('bed-tools'), tower=$('tower-tools')
+  const railHeights=new Map([
+    [document.querySelector('header'),'--header-height'],[$('trial'),'--trial-height'],
+    [$('bed-tools'),'--bed-height'],[$('tower-tools'),'--tower-height'],
+  ])
   const rails=new ResizeObserver(entries=>{
     for(const {target} of entries) {
       if(!target.offsetHeight) continue
-      const property=target===header?'--header-height':target===tower?'--tower-height':'--bed-height'
-      view.parentElement.style.setProperty(property,target.offsetHeight+'px')
+      view.parentElement.style.setProperty(railHeights.get(target),target.offsetHeight+'px')
     }
   })
-  rails.observe(header)
-  rails.observe(tools)
-  rails.observe(tower)
+  for(const node of railHeights.keys()) rails.observe(node)
   $('desk').onclick=()=>$('journal').click()
   $('scope').onclick=()=>{
     zoom=1.5
@@ -211,6 +212,23 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
     $('exit').click()
   }
   let wallPage=Math.max(0,Math.floor(((state?.wall?.length??0)-1)/4))
+  const lightButton=$('room-light')
+  function refreshRoomLight() {
+    lightButton.hidden=$('entry').hidden || !$('chartroom').hidden
+    if(lightButton.hidden) return
+    const bed=!$('bedroom').hidden
+    const room=bed?'bedroom':'study'
+    const lit=indoorLights(state)[room]
+    if(lightButton.dataset.room===room && lightButton.dataset.lit===String(lit)) return
+    lightButton.dataset.room=room
+    lightButton.dataset.lit=lit
+    lightButton.innerHTML=glyph(lit?'candle':'wick')+(lit?'Licht aus':'Licht an')
+    const label=bed ? (lit?'Kerzen löschen':'Kerzen anzünden') : (lit?'Schreibtischlampe löschen':'Schreibtischlampe anzünden')
+    const spot=bed?$('candles'):$('desk-lamp')
+    lightButton.title=spot.dataset.tooltip=label
+    lightButton.setAttribute('aria-label',label)
+    spot.setAttribute('aria-label',label)
+  }
   function updateWall(page=wallPage) {
     const pages=Math.max(1,Math.ceil(state.wall.length/4))
     wallPage=page%pages
@@ -226,6 +244,7 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
       updateWall()
     }
     $('chartroom').hidden=!open
+    refreshRoomLight()
     if(remember && state && state.chartroom!==open) {
       state.chartroom=open
       onChange?.(true)
@@ -247,6 +266,7 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
   function showBedroom(open,remember=true) {
     if(open) showChartroom(false,remember)
     $('bedroom').hidden=!open
+    refreshRoomLight()
     showDecor(false)
     if (remember && open !== startBedroom) {
       startBedroom=open
@@ -269,6 +289,7 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
       showChartroom(false,remember)
     }
     $('entry').hidden=!inside
+    refreshRoomLight()
     world.inert=inside
     $('door').hidden=inside
     $('enter').innerHTML=glyph(inside?'exit':'door')
@@ -377,6 +398,7 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
     }
     if (table) return place('chart-table',table.x,table.y,table.width,table.height)
     if (seat!=null) {
+      place('candles',pane.x+pane.width-(pane.width>135?40:30),pane.bottom-25,pane.width>135?40:22,32)
       place('wool',woolX,woolY,26*scale,25*scale)
       place('schaukelstuhl',rockX,seat-13*scale,69*scale,89*scale)
       place('katzenkorb',layout.basketX,layout.basketY-8*scale,55*scale,28*scale)
@@ -397,6 +419,7 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
     place('cup',second,desk-9,24,26)
     place('scope',scope,pane.bottom-5,49,20)
     place('desk',book,desk-8,58,27)
+    place('desk-lamp',layout.lamp,desk-28,25,51)
     place('bench',station.x,station.y+12,62,43)
     place('tisch',chair-4,desk+7,49,78)
   }
@@ -436,7 +459,7 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
     get feeding(){ return feedingAt((now()-feedingStart)/1000,fish) },
     onChange(fn){onChange=fn},
     get inside(){ return !$('entry').hidden },
-    updateWall,
+    updateWall,refreshRoomLight,
     get wallPage(){ return wallPage },
     get chartroom(){return !$('chartroom').hidden},
     get bedroom(){ return !$('bedroom').hidden },

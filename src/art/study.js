@@ -117,9 +117,11 @@ export function masonry(p,l,rand,lights) {
   }
 }
 
-function walls(p,l,rand,blue) {
+function walls(p,l,rand,blue,lit) {
   const {w,floor,pane}=l
-  masonry(p,l,rand,[[l.stove,floor-60,112],[l.lamp,l.desk-33,125]])
+  const lights=[[l.stove,floor-60,112]]
+  if(lit) lights.push([l.lamp,l.desk-33,125])
+  masonry(p,l,rand,lights)
   const {rect,line,poly}=p
   const rug=Math.round(w*0.23)
   if(p.density===4) {
@@ -534,9 +536,9 @@ function steps(p,l) {
   }
 }
 
-export function study(l,workshop,p=surface(l.w,l.h),action,stage) {
+export function study(l,workshop,p=surface(l.w,l.h),action,stage,lit=true) {
   const rand=random(1893)
-  walls(p,l,rand,workshop?.pieces.rug?.shown)
+  walls(p,l,rand,workshop?.pieces.rug?.shown,lit)
   shelves(p,l,rand)
   chart(p,l,rand)
   stove(p,l)

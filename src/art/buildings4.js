@@ -1,5 +1,6 @@
 import { chimney, door, LAMP_Y } from './anchors.js'
 import { towerWall4 } from './detail.js'
+import { cottageWindows } from './buildings.js'
 import { random, surface } from './pixels.js'
 
 // Dimensions in quarter pixels, measured from the foot of the tower.
@@ -309,7 +310,7 @@ function flue({rect,line,poly},x,y) {
   rect('#3c2730',x+10,y+3,14,4)
 }
 
-function shutterWindow({rect,line,glow},x) {
+function shutterWindow({rect,line,glow},x,lit=true) {
   rect('#38222a99',x-34,-39,117,78)
   for(const a of [x-32,x+53]) {
     rect(ink,a,-38,24,72)
@@ -327,23 +328,33 @@ function shutterWindow({rect,line,glow},x) {
     }
   }
   rect(ink,x-7,-43,58,77)
-  rect('#733520',x-1,-37,46,66)
-  for(let i=0;i<4;i++) for(let j=0;j<4;j++) {
-    const a=x+i*11+1,b=-35+j*16
-    rect('#ffac38',a,b,9,13)
-    rect(i===1 || j===2?'#fff5b4':'#ffda79',a+1,b+2,7,10)
-    if((i+j)%3===0) line('#fffde5',a+3,b+6,a+6,b+3)
-    rect('#bd601f',a,b+13,9)
-  }
+  glazing4({rect,line,glow},x,lit)
   rect('#e2bd82',x-10,-49,65,6)
   rect('#5b423b',x-10,-44,65,2)
   rect(ink,x-12,31,69,8)
   rect('#bc9065',x-11,31,65,4)
   rect(cream,x-10,31,54)
-  glow(x+22,0,74,'#ff912a3b')
 }
 
-export function cottage4(p) {
+export function glazing4({rect,line,glow},x,lit=true) {
+  rect(lit?'#733520':'#1b1b2b',x-1,-37,46,66)
+  for(let i=0;i<4;i++) for(let j=0;j<4;j++) {
+    const a=x+i*11+1,b=-35+j*16
+    if(!lit) {
+      rect('#15253a',a,b,9,13)
+      rect(j<2?'#405b77':'#2b415b',a+1,b+2,7,10)
+      if((i+j)%3===0) line('#85abc4',a+3,b+6,a+6,b+3)
+      continue
+    }
+    rect('#ffac38',a,b,9,13)
+    rect(i===1 || j===2?'#fff5b4':'#ffda79',a+1,b+2,7,10)
+    if((i+j)%3===0) line('#fffde5',a+3,b+6,a+6,b+3)
+    rect('#bd601f',a,b+13,9)
+  }
+  if(lit) glow(x+22,0,74,'#ff912a3b')
+}
+
+export function cottage4(p,roomLights) {
   const {rect,oval,line}=p
   const rand=random(367)
   rect(ink,-544,-104,478,192)
@@ -368,7 +379,7 @@ export function cottage4(p) {
   slateRoof(p)
   flue(p,-111*4,-53*4)
   flue(p,chimney.x*4,chimney.y*4)
-  for(const x of [-120,-91,-62]) shutterWindow(p,x*4)
+  for(const [x,room] of cottageWindows) shutterWindow(p,x*4,roomLights?.[room])
   for(const [x,dx,h] of [[-528,12,164],[-512,-20,127],[-179,26,165],[-147,-23,154],[-126,-3,180]]) {
     creeper(p,x,80,dx,h,-x)
   }

@@ -13,8 +13,12 @@ const number = n => n.toLocaleString(locale)
 const $ = id => document.getElementById(id)
 const tabs = ['room','bedroom','lantern','years','plans']
 
+function yearDays(year) {
+  return (english ? 'Tage ' : 'Tag ') + ((year-1)*DAYS_PER_YEAR+1) + '–' + year*DAYS_PER_YEAR
+}
+
 export function yearLabel(year) {
-  return 'Jahr ' + year + (english ? ' · Tage ' : ' · Tag ') + ((year-1)*DAYS_PER_YEAR+1) + '–' + year*DAYS_PER_YEAR
+  return 'Jahr ' + year + ' · ' + yearDays(year)
 }
 
 const headings=['Holz gesammelt','Fisch geangelt','Leuchtfeuer','Ankünfte']
@@ -104,9 +108,10 @@ export function createWorkshop(state,actions,prices,readVolume,timerText) {
     if (!choices.includes(year)) year = choices.find(n => !bound(n)) ?? choices[0]
     const current = yearOf(state.elapsed)
     return '<p>Aktueller Jahrgang · ' + yearLabel(current) + '</p><p>Nach dem Winter binde ich die Blätter zu einem Band. Auch ältere Jahrgänge kann ich später noch binden.</p>' +
-      (choices.length ? '<label for="year">Abgeschlossene Jahrgänge</label><select id="year">' +
+      (choices.length ? '<label for="year">Abgeschlossene Jahrgänge</label><select id="year" aria-describedby="year-days">' +
         choices.map(n => '<option value="' + n + '"' + (n===year?' selected':'') + '>' +
-          yearLabel(n) + (bound(n)?' · gebunden':'') + '</option>').join('') + '</select>' +
+          'Jahr ' + n + (bound(n)?' · gebunden':'') + '</option>').join('') + '</select>' +
+        '<small id="year-days">' + yearDays(year) + '</small>' +
         yearSummary(w,year) + (bound(year) ? '<button data-read>Im Logbuch lesen</button>' :
           purchase('binding','Jahrgang binden')) : yearSummary(w,current)) +
       '<p>' + w.bound.length + (w.bound.length === 1 ? ' Band' : ' Bände') + ' im Regal</p>'

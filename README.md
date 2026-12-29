@@ -35,7 +35,7 @@ Nach Kapitel VIII brauchst du für die nächste Spur die Sternwarte und mindeste
 
 Der **Waldweg** führt zu den **oberen Klippen**, sobald du das Fernrohr in Kapitel V ausgerichtet oder Lagerstufe 5 erreicht hast. Die **Sternwarte** braucht das ausgerichtete Fernrohr und das Gewächshaus. Öffne in einer klaren Nacht über **Aussicht** die Kupferkuppel. Vor Mitternacht, ab Mitternacht und ab drei Uhr kannst du unterschiedliche Sternbilder für dein Archiv zeichnen.
 
-Ab Lagerstufe 5 kannst du die **Nebenglocke** bauen. Wenn ein Kutter oder Floß im dichten Nebel anlegt, erzählt der Wärter im Logbuch davon. Nach Kapitel VII und frühestens nach 210 Spielstunden beginnt **Ein Licht im Nebel** mit der nächsten Nebelbank. Verpasste Spuren bleiben im Tagebuch erhalten. Du kannst die Geschichte auch ohne Ton spielen.
+Ab Lagerstufe 5 kannst du die **Nebelglocke** bauen. Wenn ein Kutter oder Floß im dichten Nebel anlegt, erzählt der Wärter im Logbuch davon. Nach Kapitel VII und frühestens nach 210 Spielstunden beginnt **Ein Licht im Nebel** mit der nächsten Nebelbank. Verpasste Spuren bleiben im Tagebuch erhalten. Du kannst die Geschichte auch ohne Ton spielen.
 
 Nach der ersten Lampenwartung erreichst du die **Laternenkammer** über die verglaste Turmspitze, die Turmgalerie oder **Aussicht** auf den oberen Klippen. Ab Linsenstufe 3 gibt es einen Hocker und ein Beobachtungsbuch. Ab Kapitel VI kannst du an vier Fenstern jeweils zwölf Sekunden Ausschau halten. Eine vorgemerkte Richtung behält auch während angerechneter Abwesenheit eine Notiz, bis du sie ins Buch übernimmst. Deine Beobachtungen und die Vergleiche mit früheren Küstenskizzen findest du im **Sammelbuch**.
 

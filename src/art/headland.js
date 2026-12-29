@@ -1,4 +1,5 @@
 import { LAMP_Y, towerDepth } from './anchors.js'
+import { cottageWindows, glazing } from './buildings.js'
 import { distantBeam, precipitationContrast } from './lighting.js'
 import { depthScale, reflectedLight } from './perspective.js'
 import { waterLight } from './sea.js'
@@ -130,13 +131,22 @@ export function tidalShelf(p,c,sea,x,y,side) {
 
 // The fixed front layer is empty on entry. Paint the far shore first so
 // its silhouette masks the rear sweep and all the reflections underneath.
-export function drawHeadland(p,world,c,sea,{x,y,scale,depth},drawLand) {
+export function drawHeadland(p,world,c,sea,{x,y,scale,depth,mirrored},drawLand) {
   const {ctx}=p
   const beam=distantBeam(c.light,world.w)
   const {tower,shore}=headlandVisibility(c,sea)
   const lamp=y+LAMP_Y*scale
   ctx.save()
   drawLand()
+  // Keep the windows in front of the cached cottage but behind the mist.
+  ctx.save()
+  ctx.translate(x,y)
+  ctx.scale(mirrored?-scale:scale,scale)
+  for(const [a,room] of cottageWindows) {
+    ctx.globalAlpha=c.wicks[room].brightness
+    if(ctx.globalAlpha) glazing(p,a)
+  }
+  ctx.restore()
   ctx.globalCompositeOperation='destination-over'
   glints(p,world,c,sea,x,depth,scale)
   if(c.light.dz>0) ctx.globalCompositeOperation='source-over'

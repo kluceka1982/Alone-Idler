@@ -1,5 +1,7 @@
 import { beaconExposure, createCamera, projectBeacon } from './art/perspective.js'
 import { calendar } from './game/calendar.js'
+import { indoorLights } from './game/rest.js'
+import { createWick } from './art/candlelight.js'
 import { wonderAt } from './game/wonders.js'
 import { seasonalEffects } from './seasons.js'
 import { wildlifeAt } from './art/wildlife.js'
@@ -24,12 +26,19 @@ export function createSceneFrame(initialTime = 0) {
   const camera = createCamera()
   const drift=createWindDrift()
   const trail=createWindTrail()
+  const study=createWick(), bedroom=createWick()
   let time = initialTime, sleepTime = 0
 
   function step(deltaMS, view, state) {
     // Movement pauses independently of the clock driving daylight and showers.
     const date = calendar(state.elapsed)
     const sleeping = state.sleepSince != null
+    const roomLights=indoorLights(state)
+    const seconds=deltaMS/1000
+    const wicks={
+      study:study(roomLights?.study!==false,seconds,state.motion),
+      bedroom:bedroom(roomLights?.bedroom!==false,seconds,state.motion),
+    }
     const motion = state.motion && !sleeping
     const weather = coastalWeather(state.elapsed,motion,state.lightning,date)
     const { clouds,fog,rain,snow,wind } = weather
@@ -65,6 +74,7 @@ export function createSceneFrame(initialTime = 0) {
     light.exposure=beaconExposure(sky,1-sky.direct)
     sky.shadowAlpha *= sky.direct
     return {
+      roomLights,wicks,
       fogBell:state.built?.fogBell===undefined?null:state.journal?.mistShip===undefined?'fogBell':'answer',
       seasonal, wildlife:wildlifeAt(date,sky,weather,time,motion),
       elapsed:state.elapsed, wonder:wonderAt(state.elapsed,state.wonderReplay), lightning:!sleeping && state.lightning!==false,

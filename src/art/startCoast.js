@@ -65,8 +65,8 @@ function paintIsland(layout, frame, state, fine) {
   const { season } = frame.date
   const { pier } = state.levels
   const lit = state.light > 0, building = buildingPlot(state)
-  const terrain = fine ? fineTerrain(layout,pier,season) : island(layout,lit,pier,state.plot,building,season)
-  const walls = fine ? fineBuildings(layout,lit,state.plot,building,season) : terrain
+  const terrain = fine ? fineTerrain(layout,pier,season) : island(layout,lit,pier,state.plot,building,season,frame.roomLights)
+  const walls = fine ? fineBuildings(layout,lit,state.plot,building,season,frame.roomLights) : terrain
   terrain.settle?.(frame)
   if (fine) walls.settle?.(frame)
   terrain.trees.sway(plantWind(frame))
@@ -81,7 +81,7 @@ function paintIsland(layout, frame, state, fine) {
   layer(terrain.trees.pixels,-48)
   layer({...ground,x:land.x,y:land.y})
   layer(walls.house)
-  const shade=walls.shade??houseShade(walls.house,layout,state.plot)
+  const shade=walls.shade??houseShade(walls.house,layout,state.plot,1,frame.roomLights)
   shore.ctx.globalAlpha=houseShadeAlpha(frame)
   layer({...shade,x:walls.house.x,y:walls.house.y})
   shore.ctx.globalAlpha=1

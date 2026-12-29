@@ -85,6 +85,7 @@ export function migrate(data) {
 }
 
 const constructionDefaults = () => ({ jobs:{}, built:{}, queued:null, alternateWork:false, rainWater:0, watered:0, smoked:0, smokeUntil:0,
+  roomLights:{study:true,bedroom:true}, sleepLights:{study:false,bedroom:false},
   depot:{wood:0,fish:0}, chartroom:false, wall:[], lantern:false, horizon:newHorizon(), boatFishing:false, bay:false, cliffs:false })
 
 export function newGame(now) {
@@ -124,6 +125,7 @@ function valid(data) {
     && integer(data.watered) && (!data.watered || (data.watered>data.built.herbs &&
       data.watered<=data.elapsed && calendar(data.watered).hours===7))
     && typeof data.sound === 'boolean' && typeof data.alternateWork === 'boolean'
+    && [data.roomLights,data.sleepLights].every(lights=>typeof lights?.study==='boolean' && typeof lights.bedroom==='boolean')
     && typeof data.bedroom === 'boolean' && validRest(data)
     && (data.task === null ? data.progress === 0 :
       typeof data.task === 'string' && Object.hasOwn(tasks, data.task) && data.progress < tasks[data.task].seconds * 1000)

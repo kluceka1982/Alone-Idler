@@ -4,6 +4,26 @@ import { load, save, newGame, replacement, exportProgress, importProgress } from
 import { selectTask, advance, OFFLINE_LIMIT } from '../src/game/rules.js'
 import { prepareTime } from '../src/game/time.js'
 import { readingState } from '../src/game/reading.js'
+import { indoorLights, toggleSleep } from '../src/game/rest.js'
+
+test('older watches go dark at bedtime and remember both rooms separately after import',()=>{
+  const old=newGame(0)
+  delete old.roomLights
+  delete old.sleepLights
+  const state=importProgress(exportProgress(old,false),false)
+  assert.deepEqual(indoorLights(state),{study:true,bedroom:true})
+  indoorLights(state).study=false
+  advance(state,90000)
+  assert.equal(state.sleepSince,90000)
+  assert.deepEqual(indoorLights(state),{study:false,bedroom:false})
+  indoorLights(state).study=true
+  const loaded=importProgress(exportProgress(state,false),false)
+  assert.deepEqual(indoorLights(loaded),{study:true,bedroom:false})
+  toggleSleep(loaded)
+  assert.deepEqual(indoorLights(loaded),{study:false,bedroom:true})
+  assert.equal(loaded.light,state.light)
+  assert.deepEqual(newGame(0).roomLights,{study:true,bedroom:true})
+})
 
 test('reset and import retain preferences, but only reset starts a new clock', () => {
   const preferences = {sound:true, motion:false, parallax:false, lightning:false, nightMode:true, volumes:{music:0.25}}

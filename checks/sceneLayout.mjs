@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 import { afterMist } from './yearsFixture.mjs'
+import { DAY } from '../src/game/calendar.js'
 import { projects } from '../src/game/construction.js'
 import { pieces } from '../src/game/recipes.js'
 import { HOUR } from '../src/game/supplies.js'
@@ -115,12 +116,102 @@ async function checkNotifications(browser,url,scale) {
   await page.close()
 }
 
+async function checkStatusBars(browser,url,scale,working) {
+  const page=await browser.newPage({locale:'de-DE',viewport:{width:541,height:820},isMobile:true,hasTouch:true})
+  const state=Object.assign(furnished(),{elapsed:10001*DAY,wood:139725,fish:69863,coins:243000,
+    light:100,energy:960000,manualLeisure:'towerWrite'})
+  if(working) Object.assign(state,{wood:139724,manualLeisure:null,task:'wood',progress:3550})
+  await page.addInitScript(({state,scale})=>{
+    Date.now=()=>0
+    localStorage.setItem('licht-ueber-der-see:v1',JSON.stringify(state))
+    history.replaceState({artPreview:scale,resumeWatch:true},'')
+  },{state,scale})
+  page.setDefaultTimeout(10000)
+  await page.goto(url)
+  await page.waitForSelector(working ? '#current .meter span' : '#current.free')
+  await page.evaluate(()=>document.fonts.ready)
+  await page.tap('#plus')
+  await page.tap('#plus')
+  await page.locator('#scene').press('ArrowDown')
+  for(const [width,height] of [[541,820],[590,760],[941,480],[460,320],[560,320],[341,600],[320,568]]) {
+    await page.setViewportSize({width,height})
+    await page.waitForFunction(([w,h])=>innerWidth===w && innerHeight===h,[width,height])
+    await page.evaluate(working=>{
+      const box=selector=>document.querySelector(selector).getBoundingClientRect()
+      const wallet=box('.wallet'), current=box('#current'), work=box('#work')
+      if(wallet.left<box('#clock').right || wallet.right>innerWidth)
+        throw Error('Crowded stock display at '+innerWidth)
+      for(const value of document.querySelectorAll('.wallet b')) {
+        const slot=value.parentElement, bar=getComputedStyle(slot,'::after')
+        if(value.getBoundingClientRect().bottom>slot.getBoundingClientRect().bottom-parseFloat(bar.height))
+          throw Error('Stock bar overlaps quantity at '+innerWidth)
+      }
+      if(work.top<current.top || work.bottom>current.bottom || work.right>current.right ||
+          current.right>box('.options').left) throw Error('Crowded activity at '+innerWidth)
+      if(working) {
+        const meter=box('#current .meter'), fill=box('#current .meter span')
+        if(meter.top<work.bottom || meter.bottom>current.bottom || meter.width<24 ||
+            fill.width<=0 || fill.width>=meter.width) throw Error('Invalid progress bar at '+innerWidth)
+      }
+    },working)
+    await targets(page,['current','journal','pause','settings'])
+  }
+  await page.close()
+}
+
+async function checkTrialLabels(browser,url,scale) {
+  const page=await browser.newPage({locale:'de-DE',viewport:{width:320,height:568},isMobile:true,hasTouch:true})
+  const state=furnished()
+  await page.addInitScript(({state,scale})=>{
+    Date.now=()=>0
+    localStorage.setItem('licht-ueber-der-see:v1:trial',JSON.stringify(state))
+    history.replaceState({artPreview:scale},'')
+  },{state,scale})
+  page.setDefaultTimeout(10000)
+  await page.goto(url+'?wache=flut')
+  await page.waitForSelector('#trial')
+  await page.evaluate(()=>document.fonts.ready)
+  await page.tap('#plus')
+  await page.tap('#plus')
+  await page.locator('#scene').press('ArrowDown')
+  await page.tap('#upgrades')
+  await page.tap('[data-section=workshop]')
+  await page.tap('[data-shop=years]')
+  await page.selectOption('#year','32')
+  assert.equal(await page.textContent('#year option:checked'),'Jahr 32 · gebunden')
+  assert.equal(await page.textContent('#year-days'),'Tag 621–640')
+  await page.keyboard.press('Escape')
+  await page.tap('#zoom')
+  await page.tap('#to-lantern')
+  await page.waitForFunction(()=>document.getElementById('tower-stairs').style.width)
+  for(const panorama of [false,true]) {
+    if(panorama) await page.tap('[data-window=west]')
+    for(const [width,height] of [[320,568],[480,320]]) {
+      await page.setViewportSize({width,height})
+      await page.waitForFunction(()=>{
+        const link=document.getElementById('trial').getBoundingClientRect()
+        const labels=document.querySelectorAll('#lantern-windows button span')
+        return labels.length===4 && [...labels].every(label=>{
+          const r=label.getBoundingClientRect()
+          return r.top>=link.bottom && r.left>=0 && r.right<=innerWidth &&
+            label.closest('button').contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+        })
+      })
+    }
+  }
+  await page.close()
+}
+
 const server=await createServer({server:{host:'127.0.0.1',port:0,watch:null,hmr:false}})
 await server.listen()
 let browser
 try {
   browser=await chromium.launch({channel:'chrome'})
-  for(const scale of [1,4]) await checkNotifications(browser,server.resolvedUrls.local[0],scale)
+  for(const scale of [1,4]) {
+    await checkTrialLabels(browser,server.resolvedUrls.local[0],scale)
+    for(const working of [false,true]) await checkStatusBars(browser,server.resolvedUrls.local[0],scale,working)
+    await checkNotifications(browser,server.resolvedUrls.local[0],scale)
+  }
   for(const [width,height] of [[480,320],[360,480],[412,480],[568,320],[320,568],[844,390],[390,844],[1280,800]]) {
     const mobile=width<1000
     const page=await browser.newPage({locale:'de-DE',viewport:{width,height},isMobile:mobile,hasTouch:mobile})
@@ -221,7 +312,7 @@ try {
     await press('from-bay')
     await press('door')
     await page.waitForFunction(()=>document.getElementById('ofen').style.left)
-    await check('study',['ofen','platte','bench','schoner','staffelei','tisch','fenster','scope','desk','exit','to-chartroom','to-bedroom'])
+    await check('study',['ofen','platte','bench','schoner','staffelei','tisch','fenster','scope','desk','desk-lamp','room-light','exit','to-chartroom','to-bedroom'])
     if(width===480 || width===320 || !mobile) {
       for(const [id,key] of [['ofen','warm'],['schoner','rigging'],['platte','record'],['staffelei','paint'],['fenster','watch']]) await menu(id,key)
       await press('bench')
@@ -241,7 +332,7 @@ try {
     await press('from-chartroom')
     await press('to-bedroom')
     await page.waitForFunction(()=>document.getElementById('katzenkorb').style.left)
-    await check('bedroom',['katzenkorb','schaukelstuhl','wool','lichtkreis','sessel','sleep','decorate','to-study'])
+    await check('bedroom',['katzenkorb','schaukelstuhl','wool','lichtkreis','candles','room-light','sessel','sleep','decorate','to-study'])
     for(const scale of [1,4]) {
       await page.selectOption('#art-preview',String(scale),{force:true})
       for(const menu of ['tasks','upgrades']) {

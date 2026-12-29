@@ -1,6 +1,31 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.40.102',
+    title: 'Ein Faden Rauch',
+    story: 'Ich habe die Kerze auf dem Bücherstapel ausgeblasen. Während der goldene Schein auf den Dielen verblasste, stieg vom Docht ein dünner Faden Rauch auf. Am Fensterkreuz verlor ich ihn aus den Augen.',
+  },
+  {
+    version: '0.40.101',
+    title: 'Dunkle Scheiben',
+    story: 'Vor dem Schlafengehen habe ich die Lampe in der Stube heruntergedreht und die Kerzen am Schlafzimmerfenster ausgeblasen. Nun sehe ich vom Kissen aus die Sterne über dem Wasser.',
+  },
+  {
+    version: '0.40.100',
+    title: 'Am Fensterrahmen',
+    story: 'In der Laternenkammer habe ich den Zettel ein Stück höher gehängt. Nun kann ich die vier Himmelsrichtungen am Fensterrahmen wieder lesen. Unten an der Werkbank habe ich die Tage unter die Jahreszahlen geschrieben.',
+  },
+  {
+    version: '0.40.99',
+    title: 'Die letzte Ziffer',
+    story: 'Gestern bin ich beim Zählen der Münzen bis an den Rand des Blattes geraten. Heute habe ich die Zahlen unter meine kleinen Zeichnungen von Holz, Fisch und Münzen gesetzt. Nun ist auch für die letzte Ziffer Platz.',
+  },
+  {
+    version: '0.40.98',
+    title: 'Ein Buchstabe im Nebel',
+    story: 'Auf dem Bauplan der Nebelglocke habe ich einen Buchstaben ausgebessert. Als ich das Blatt zum Trocknen ans Fenster legte, war von den Klippen schon nichts mehr zu sehen.',
+  },
+  {
     version: '0.40.97',
     title: 'Kopfüber im Wasser',
     story: 'Bei Niedrigwasser sah ich im kleinen Becken am Wellenbrecher meinen Turm auf dem Kopf stehen. Für einen Augenblick hatte er zwei lange Fühler. Dann schwamm die Garnele weiter.',

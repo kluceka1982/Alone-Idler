@@ -10,11 +10,55 @@ import { coastalLight, coastalSky } from '../src/art/panorama.js'
 import { skyView } from '../src/art/weather.js'
 import { drawFixtures } from '../src/art/construction.js'
 import { bedroomWindowLight } from '../src/art/studyLight.js'
+import { createWick, wickSmoke } from '../src/art/candlelight.js'
 import { seaState, waterLight } from '../src/art/sea.js'
 import { MAX_LEVEL } from '../src/game/rules.js'
 
 const view=viewport(1440,900)
 const scene=(elapsed,motion=true)=>createSceneFrame().step(500,view,{elapsed,motion,light:100,levels:{lens:2}})
+
+test('only an extinguished wick smokes, never a loaded, relit or still one',()=>{
+  const wick=createWick()
+  assert.deepEqual(wick(false,0,true),{brightness:0,smoke:null})
+  assert.equal(wick(true,.5,true).brightness,1)
+  assert.deepEqual(wick(false,.5,true),{brightness:.5,smoke:null})
+  assert.ok(wick(false,.4,true).smoke>0)
+  const relit=wick(true,.1,true)
+  assert.equal(relit.smoke,null)
+  assert.ok(relit.brightness>0 && relit.brightness<1)
+  assert.deepEqual(wick(true,.5,true),{brightness:1,smoke:null})
+  assert.deepEqual(wick(false,.1,false),{brightness:0,smoke:null})
+  assert.deepEqual(wick(false,.1,true),{brightness:0,smoke:null})
+})
+
+test('bedtime dims both rooms in real time, then the smoke lifts clear and disperses',()=>{
+  const state={elapsed:270000,motion:true,light:80,levels:{lens:0},
+    roomLights:{study:true,bedroom:true},sleepLights:{study:false,bedroom:false}}
+  for(const step of [40,100]) {
+    const frame=createSceneFrame()
+    frame.step(0,view,state)
+    const sleep={...state,sleepSince:state.elapsed}
+    function after(ms) {
+      let f
+      for(let t=0;t<ms;t+=step) f=frame.step(step,view,sleep)
+      assert.deepEqual(f.wicks.study,f.wicks.bedroom)
+      return f.wicks.bedroom
+    }
+    const dim=after(400)
+    assert.ok(dim.brightness<1 && dim.brightness>.5)
+    const dark=after(800)
+    assert.equal(dark.brightness,0)
+    function thread(age) {
+      const ys=[]
+      wickSmoke({ctx:{save(){},restore(){}},rect(c,x,y){ys.push(y)}},0,0,age)
+      return ys
+    }
+    const first=thread(dark.smoke),last=thread(after(800).smoke)
+    assert.equal(Math.max(...first),0)
+    assert.ok(last.length && Math.max(...last)<0 && Math.min(...last)<Math.min(...first))
+    assert.deepEqual(after(1000),{brightness:0,smoke:null})
+  }
+})
 
 test('summer exposure follows the painted sky without changing the clock or lamp',()=>{
   const raw=scene(10651000),before=structuredClone(raw)

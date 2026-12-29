@@ -294,6 +294,7 @@ main { --bar: 52px }
   font: 400 clamp(22px,1.7vw,27px)/1 var(--display);
 }
 #current.idle { color: var(--muted) }
+#current.free { white-space: normal; text-align: left; line-height: .9 }
 #current.idle .meter, #work svg { display: none }
 .meter { height: 4px; background: #081522; box-shadow: 0 1px #536579 }
 .meter span { background: #99e2c7; height: 100% }
@@ -307,6 +308,8 @@ nav { gap: 5px }
 }
 .options { justify-self: end; gap: 4px }
 .options button { width: 44px; background: #22394d; box-shadow: inset 0 -2px #39546a }
+.options #room-light { width:104px; font:400 20px/1 var(--display); padding:0 4px }
+#room-light[data-lit=false] svg { color:#aac7e6 }
 .options :is(#minus,#zoom,#plus) { background: #0e1e2d; box-shadow: inset 0 1px #091321, 0 1px #405569 }
 .options #plus, .options #minus { font: 400 32px/1 var(--display) }
 .options #minus { border-radius: 4px 0 0 4px }
@@ -932,7 +935,7 @@ dialog :is(button,input,summary,select):focus-visible, #cards button:focus-visib
   .toolbar nav button { font-size: 19px; padding-inline: 3px }
   .options button { width: 33px }
 }
-@media (max-width: 479px), (max-height: 720px) and (max-width: 1100px) {
+@media (max-width: 680px), (max-height: 720px) and (max-width: 1100px) {
   .wallet { --slot: 5px; padding: 4px 0; font-size: 15px }
   .wallet span { flex-direction: column; min-width: 46px; gap: 1px }
   .wallet img { width: 21px }
@@ -940,7 +943,9 @@ dialog :is(button,input,summary,select):focus-visible, #cards button:focus-visib
 @media (max-width: 380px) {
   .wallet { --slot: 3px; font-size: 14px }
 }
-@media (max-width: 340px) {
+@media (max-width: 352px) {
+  .game-title { gap: 4px }
+  h1 { font-size: 27px }
   .wallet { --slot: 2px; font-size: 12px }
 }
 
@@ -1305,6 +1310,10 @@ dialog :is(button,input,summary,select):focus-visible, #cards button:focus-visib
 #trial { position: absolute; top: calc(var(--header-height,48px) + 4px); right: 2%; padding: 6px 10px; background: #101927ed; font-size: 13px; z-index: 1 }
 main:has(#cards:not([hidden]), #decor:not([hidden]), header #update:not([hidden])) #trial { display: none }
 #trial { color: #ffd48a }
+/* Keep the trial link above both the projected windows and the panorama tabs. */
+main:not(.watching):has(#trial:not([hidden])) #view:has(#lantern-controls:not([hidden])) {
+  top: calc(var(--header-height,48px) + var(--trial-height,30px) + 8px);
+}
 @media (max-width: 450px) {
   #records .book-action { font-size: 21px; padding: 6px 9px }
   #records .lead { padding: 12px }
@@ -1367,6 +1376,7 @@ main:has(#cards:not([hidden]), #decor:not([hidden]), header #update:not([hidden]
   font: inherit; height: 42px; padding: 5px 8px; border-radius: 3px
 }
 #crafts :is(select,input):focus-visible, #volume:focus-visible { outline: 2px solid var(--gold) }
+#year-days { display: block; margin-top: 5px; color: var(--muted); font-size: var(--caption) }
 #crafts progress { display: block; width: 100%; accent-color: var(--gold) }
 #craft-status { margin-top:12px; border-left:3px solid var(--gold); padding:8px 10px; background:#192c36; color:var(--gold); overflow-wrap:anywhere }
 #crafts article > small { display:block; color:var(--muted) }
@@ -1399,8 +1409,8 @@ header, .toolbar, #bed-tools { transition: filter 1.4s ease }
 .channels { display: flex; flex-wrap: wrap; gap: 5px 22px; margin-bottom: 12px }
 .volumes .channels label { display: flex; min-height: 32px; gap: 8px; margin: 0 }
 .volumes .channels input { width: 20px; height: 20px }
-#entry:has(#bedroom:not([hidden])) > button:not(#sessel,#wool,#schaukelstuhl,#lichtkreis,#katzenkorb),
-#entry:has(#bedroom[hidden]) > :is(#sessel,#wool,#schaukelstuhl,#lichtkreis,#katzenkorb) { display: none }
+#entry:has(#bedroom:not([hidden])) > button:not(#sessel,#wool,#schaukelstuhl,#lichtkreis,#katzenkorb,#candles),
+#entry:has(#bedroom[hidden]) > :is(#sessel,#wool,#schaukelstuhl,#lichtkreis,#katzenkorb,#candles) { display: none }
 #entry:has(#chartroom:not([hidden])) > button { display: none }
 .room-links { display:contents }
 .room-links span:last-child, #entry:has(:is(#chartroom,#bedroom):not([hidden])) .room-links { display:none }
@@ -1617,7 +1627,11 @@ header, .toolbar, #bed-tools { transition: filter 1.4s ease }
   #clock span { gap:4px }
   #clock span + span { border:0; padding:0 }
 }
+@media (min-aspect-ratio:7/10) and (max-height:740px) and (min-width:560px) and (max-width:579px) {
+  .wallet { --slot:3px }
+}
 @media (min-aspect-ratio:7/10) and (max-height:740px) and (min-width:460px) and (max-width:559px) {
+  .wallet { --slot:2px }
   .wallet span { flex-direction:column; font-size:11px; gap:0 }
   .wallet img { width:15px }
 }

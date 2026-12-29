@@ -244,11 +244,12 @@ export function indoorLight(p,frame,bedroom) {
   const dusk=Math.max(0,1-Math.abs(frame.hour-18-frame.date.extension)/2)
   ctx.save()
   ctx.globalCompositeOperation='source-atop'
-  ctx.globalAlpha=.06*cloud+.23*dark
+  const brightness=frame.wicks?.[bedroom?'bedroom':'study'].brightness??1
+  ctx.globalAlpha=.06*cloud+(.53-.30*brightness)*dark
   rect('#192856',-64,-136,160,240)
   ctx.globalAlpha=.27+.35*snow+.22*sky.moonlight*sky.direct+.16*flash
   glow(-14,bedroom?-114:-67,47,'#9bdaffd9')
-  ctx.globalAlpha=.24+.36*dark+.19*dusk+.03*Math.sin(5*time)
+  ctx.globalAlpha=brightness*(.24+.36*dark+.19*dusk+.03*Math.sin(5*time))
   glow(bedroom?-42:47,bedroom?-54:-19,bedroom?72:65,'#ffab54b8')
   ctx.globalAlpha=.09*dusk+.3*flash
   rect(flash?'#f0f8ff':'#ffb041',-64,-136,160,240)

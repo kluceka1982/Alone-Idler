@@ -11,6 +11,7 @@ import { roomActor, roomArt, roomMask } from './roomArt.js'
 import { at, roomPose } from './roomKeeper.js'
 import { backrest, drawStudyKeeper } from './studyKeeper.js'
 import { weatherBuffer } from './weatherLayer.js'
+import { wickSmoke } from './candlelight.js'
 import { rainSlope, streak } from './particles.js'
 import { sideWind, wrap } from './wind.js'
 import { enamel } from './study4.js'
@@ -121,17 +122,17 @@ export function fire(p,x,y,time) {
   p.ctx.restore()
 }
 
-function fireAndLamp(p,l,time,fine,action) {
+function lampFlame(p,l,time,fine,brightness) {
   const {rect,oval,poly,ctx}=p
-  const {stove,floor,lamp,desk}=l
-  fire(p,stove+6,floor-37,time)
+  const {lamp,desk}=l
   const y=desk-28
   const flicker=Math.round(Math.sin(time*4)+Math.sin(time*8))
+  ctx.globalAlpha=brightness**2
   oval('#ff9522',lamp,y-3,4,6)
   poly('#ffb332',lamp-4,y,lamp+flicker,y-16,lamp+4,y)
   oval('#ffffbe',lamp,y-3,2,5)
   rect('#fff7cb',lamp,y-9,1,5)
-  ctx.globalAlpha=0.87+0.06*flicker
+  ctx.globalAlpha=brightness*(0.87+0.06*flicker)
   p.glow(lamp,y-4,62,'#ff9e343b')
   p.glow(lamp,y-4,22,'#ffb42987')
   ctx.save()
@@ -148,9 +149,18 @@ function fireAndLamp(p,l,time,fine,action) {
     rect('#fff6ba',lamp+7,y-6,1,6)
     rect('#fff4b7',lamp-4,y-20,8)
     rect('#fff4bb',lamp+4,y+11,2,4)
-    rect('#fff2b3',stove+11,floor-105,1,4+flicker)
   }
   ctx.globalAlpha=1
+}
+
+function fireAndLamp(p,l,{time,wicks},fine,action) {
+  const {stove,floor,desk}=l
+  fire(p,stove+6,floor-37,time)
+  const {brightness,smoke}=wicks.study
+  if(brightness) lampFlame(p,l,time,fine,brightness)
+  else p.rect('#171420',l.lamp-1,desk-30,2,3)
+  wickSmoke(p,l.lamp,desk-53,smoke)
+  if(!fine) p.rect('#fff2b3',stove+11,floor-105,1,4+Math.round(Math.sin(time*4)+Math.sin(time*8)))
   steam(p,stove+25,floor-111,time*0.9,0.42)
   if(action!=='tea') steam(p,l.tea,desk-17,time,0.7)
 }
@@ -208,9 +218,10 @@ export function createInterior(layout,layer,lightLayer) {
       const action=scene?.room==='study'?scene.action:null
       if(horn && action==='write') hornAt=elapsed
       const appearance=workshop ? [Object.values(workshop.pieces).map(p=>p.shown),workshop.bound.length,workshop.plans.length,workshop.active].join() : ''
+      const {brightness}=frame.wicks.study
       const key=[appearance,art.fine && second,art.fine && Object.keys(journal),journal.herb,action,order,stage].join()
-      const furniture=art.paint(key,walls=>{
-        study(layout,workshop,walls,action,stage)
+      const furniture=art.paint(key,brightness,(walls,lit)=>{
+        study(layout,workshop,walls,action,stage,lit)
         if(stage) workInProgress(walls,layout.station,order,stage)
         if(art.fine) {
           keepsakes(walls,layout,journal)
@@ -220,6 +231,8 @@ export function createInterior(layout,layer,lightLayer) {
       const {deskMask}=furniture
       const levels=roomLight(frame)
       const lightLevels=surfaceLight(frame)
+      lightLevels.lamp*=brightness
+      levels.shade+=.37*(1-brightness)*(1-frame.sky.daylight)
       const {pixels:front,sprite:warmth}=lighting(art.fine)
       warmth.label='study-lighting'
       levels.shade=Math.max(0,levels.shade-.12*lightLevels.moon)*(1-.55*lightLevels.flash)
@@ -272,7 +285,7 @@ export function createInterior(layout,layer,lightLayer) {
         if(i && canvas) rightHem={canvas,x:left,y:y-4}
       })
       reflectedLight(front,layout,frame,levels,backrest(furniture))
-      fireAndLamp(front,layout,frame.time,art.fine,action)
+      fireAndLamp(front,layout,frame,art.fine,action)
       light(art.fine,p=>deskLight(p,layout,frame,lightLevels,action))
       if(!art.fine) keepsakes(front,layout,journal)
       if(second && !art.fine) {

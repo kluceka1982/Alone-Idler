@@ -329,7 +329,7 @@ function woodlot(p,{x,y}) {
 }
 
 // Each cached plane shares the same local origin, including the reflection source.
-export function island(layout,lit,pier,plot,building,season) {
+export function island(layout,lit,pier,plot,building,season,roomLights) {
   const {width,height,originX,originY,waterline}=layout
   const right=width-originX, bottom=height-originY
   const rand=random(759)
@@ -360,7 +360,7 @@ export function island(layout,lit,pier,plot,building,season) {
   land.rail=railMask(land,posts,1,handrail,bend)
   house.ctx.save()
   if(layout.compact) house.ctx.scale(0.78,1)
-  cottage(house)
+  cottage(house,roomLights)
   if(!layout.compact) winch(house)
   if (plot || building) {
     house.ctx.translate(-154,-16)
@@ -462,7 +462,7 @@ function drawGallery(glass,lit,scale) {
   glass.rail=rail
 }
 
-export function fineBuildings(layout,lit,plot,building,season) {
+export function fineBuildings(layout,lit,plot,building,season,roomLights) {
   const winter=season===3, coats=[]
   function crop(x,y,w,h) {
     const p=detailSurface(x,y,w,h,4)
@@ -478,7 +478,7 @@ export function fineBuildings(layout,lit,plot,building,season) {
   const chamber=crop(-30,-152,60,66)
   walls.ctx.save()
   if(layout.compact) walls.ctx.scale(0.78,1)
-  cottage4(walls)
+  cottage4(walls,roomLights)
   if(!layout.compact) winch4(quarterGrid(walls))
   if(plot || building) {
     walls.ctx.translate(-154*4,-16*4)
@@ -487,7 +487,7 @@ export function fineBuildings(layout,lit,plot,building,season) {
   walls.ctx.restore()
   tower4(walls)
   drawGallery(chamber,lit,4)
-  const shade=houseShade(walls,{originX:-walls.x,originY:-walls.y,compact:layout.compact},plot,4)
+  const shade=houseShade(walls,{originX:-walls.x,originY:-walls.y,compact:layout.compact},plot,4,roomLights)
   if(winter) {
     snowyRoof(walls.snow,layout.compact,plot===2 || (plot===1 && building))
     snowyGallery(chamber.snow)

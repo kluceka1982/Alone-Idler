@@ -200,7 +200,7 @@ const pacing = {
   thirdLight:[year,0,'Ich halte die Lichter am Bogen ein Jahr lang auf der Karte fest.'],
   twoPlaces:[year,0,'Die Abschriften sind brüchig. Diesen Winter ziehe ich sie auf feines Tuch.'],
   twoCups:[DAY,0,'Ich bleibe noch ein wenig am Zeichentisch sitzen. Die beiden Blätter lasse ich nebeneinander liegen.'],
-  reply:[4*DAY,210*hour,'Das Seil der Nebenglocke ist noch steif. Ich lasse es ein paar Tage im Seewind hängen.'],
+  reply:[4*DAY,210*hour,'Das Seil der Nebelglocke ist noch steif. Ich lasse es ein paar Tage im Seewind hängen.'],
   soundings:[3*DAY,0,'Ich habe die Uhr aufgezogen. In ein paar Tagen will ich bei klarer Sicht noch einmal hinauf.'],
   bearing:[year,0,'Ein Jahr lang werde ich die Echos am Felsen zählen. Dann kenne ich seinen Klang auch im Nebel.'],
   course:[4*DAY,0,'Die Kerbe ist tief genug. In ein paar Tagen übertrage ich die Richtung auf die Karte.'],

@@ -50,7 +50,7 @@ export const projects = {
     price:{wood:12000,fish:4500,coins:18000}, needs:s=>s.built.boathouse===undefined ? 'Erst Bootshaus bauen' : !s.workshop && 'Erst Werkbank bauen' },
   depot: { name:'Küstenlager', icon:'depot', benefit:'Platz für überschüssige Schiffsladungen', duration:24*HOUR,
     price:{wood:28000,fish:12000,coins:36000}, needs:s=>s.store<5 && 'Ab Lagerstufe 5' },
-  fogBell: { name:'Nebenglocke', icon:'fogBell', benefit:'Besondere Ankünfte bei dichtem Seenebel', duration:48*HOUR,
+  fogBell: { name:'Nebelglocke', icon:'fogBell', benefit:'Besondere Ankünfte bei dichtem Seenebel', duration:48*HOUR,
     price:{wood:36000,fish:14000,coins:56000}, needs:s=>s.store<5 && 'Ab Lagerstufe 5' },
   observatory: { name:'Sternwarte', icon:'observatory', benefit:'Neue Sternbilder in klaren Nächten', duration:64*HOUR,
     price:{wood:48000,fish:16000,coins:80000}, needs:s=>s.plot<2 ? 'Erst Gewächshaus bauen' :

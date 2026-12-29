@@ -83,6 +83,8 @@
           <button id="lichtkreis" data-habit="lamplight" hidden class="spot respite" title="Messinglampe" aria-label="Im Lampenschein lesen" aria-controls="cards"></button>
           <button id="katzenkorb" hidden class="spot" title="Katze einladen" aria-label="Katze zum Korb locken"></button>
           <button id="wool" class="spot" title="Am Wollfaden ziehen" aria-label="Katze mit dem Wollknäuel einladen"></button>
+          <button id="desk-lamp" class="spot"></button>
+          <button id="candles" class="spot"></button>
           <button id="map" hidden class="spot clue" title="Alte Seekarte" aria-label="Alte Seekarte untersuchen"></button>
           <button id="glass" class="spot clue" title="Fensterglas" aria-label="Lichter im Fensterglas untersuchen" hidden></button>
           <button id="cat-clue" class="spot clue" title="Katze" aria-label="Der Katze folgen" hidden></button>
@@ -160,6 +162,7 @@
             <button id="minus" aria-label="Verkleinern">−</button>
             <button id="zoom" title="Ausschnitt zurücksetzen" aria-label="Ausschnitt zurücksetzen">100 %</button>
             <button id="plus" aria-label="Vergrößern">+</button>
+            <button id="room-light" hidden></button>
             <button id="enter" aria-label="Turm betreten" title="Turm betreten"></button>
             <button id="sound"></button>
             <button id="pause" title="Spiel pausieren (P)" aria-label="Spiel pausieren" aria-keyshortcuts="P" aria-haspopup="dialog"></button>
@@ -360,7 +363,7 @@
               <p>Nach Kapitel VI kannst du die Kartenstube bauen. Betritt sie über die Wärterstube und hänge unter „Küstenskizzen“ deine Zeichnungen auf. Für den alten Wellenbrecher brauchst du Bootshaus und Küstenlager. Schau bei Hoch- und Niedrigwasser zwischen den Steinen nach.</p>
               <p>Für Kapitel IX brauchst du nach Kapitel VIII die Sternwarte und zwei an der Werkbank gebundene Jahrgänge. Danach kannst du im Logbuch zwei Inseljahre vergleichen. Kapitel X führt dich in die fertige Kartenstube.</p>
               <p>Für die Sternwarte brauchst du das Gewächshaus und das ausgerichtete Fernrohr. In klaren Nächten kannst du unter „Aussicht“ die Kuppel öffnen. Bleibe mindestens zwölf Sekunden am Fernrohr. Von 21 bis 24 Uhr, von 0 bis 3 Uhr und von 3 bis 5 Uhr findest du jeweils ein anderes Sternbild. Deine Zeichnungen liegen im Archiv.</p>
-              <p>Die Nebenglocke ab Lagerstufe 5 bringt besondere Ankünfte bei dichtem Nebel ins Logbuch. Nach Kapitel VII und frühestens nach 210 Spielstunden kann eine zweite Glocke antworten. Alle Hinweise stehen auch bei ausgeschaltetem Ton im Tagebuch. Verpasste Nebelbänke hinterlassen eine Spur.</p>
+              <p>Die Nebelglocke ab Lagerstufe 5 bringt besondere Ankünfte bei dichtem Nebel ins Logbuch. Nach Kapitel VII und frühestens nach 210 Spielstunden kann eine zweite Glocke antworten. Alle Hinweise stehen auch bei ausgeschaltetem Ton im Tagebuch. Verpasste Nebelbänke hinterlassen eine Spur.</p>
               <p>Ab Lagerstufe 2 kannst du an zwei Orten gleichzeitig bauen. Wenn Platz oder Vorräte fehlen, kannst du einen Auftrag vormerken. Sobald beides reicht, beginnt er von selbst. Wähle die vorgemerkte Karte erneut, um die Vormerkung aufzuheben.</p>
               <p>Unter „Bauprojekte“ siehst du an der Windfahne, woher der Wind jetzt weht und welches Wetter dich in zwei Minuten erwartet. Das Fass fängt bis zu drei Minuten Regen auf.</p>
               <p>Mit dem Gartenbeet kannst du einen Bienenstock und eine überdachte Bank bauen. Dort kannst du auch bei Regen lesen. Bei starkem Sturm oder heftigem Gewitter sucht der Wärter im Haus Schutz.</p>
@@ -375,6 +378,7 @@
             <details><summary>Schlafzimmer und Energie</summary>
               <p>Über „Aufgaben“ oder die Wärterstube kommst du ins Schlafzimmer. Stelle an der Werkbank unter „Schlafzimmer“ Möbel her. Unter „Einrichten“ kannst du sie kostenlos aufstellen oder wegräumen. Sie verändern keine Erträge.</p>
               <p>Arbeit kostet Energie. Eine Pause am Feuer oder am Turm erholt dich, im Schlaf geht es viermal so schnell. Du kannst auch mit leerer Energie weiterarbeiten.</p>
+              <p>Tippe in der Stube auf die Schreibtischlampe oder im Schlafzimmer auf die Kerzen am Fenster. Auch das Kerzensymbol unten schaltet das Licht im jeweiligen Raum ein und aus. Beim Einschlafen gehen beide Lichter von selbst aus. Das Spiel merkt sich für jeden Raum getrennt, wie hell du es im Schlaf und im Wachzustand haben möchtest.</p>
               <p>Im Schlaf kannst du im Schlafzimmer oder unter „Aufgaben“ den Nachtmodus einschalten. Er dunkelt das Bild ab und dämpft die Farben. Beim Aufwachen wird es wieder heller. Für den nächsten Schlaf bleibt deine Wahl gespeichert.</p>
               <p>Zum Schlafen muss die Lampe brennen. Ohne Ölreserve brauchst du mehr als 10 % Leuchtkraft. Legst du dich während der Arbeit schlafen, beendest du die Aufgabe und verlierst den Fortschritt der angefangenen Runde.</p>
               <p>Auch beim automatischen Schlaf muss die Lampe ausreichend versorgt sein. Von 21 bis 5 Uhr schläfst du dann ein, sobald keine Aufgabe läuft und kein Holz mehr am Feuer liegt. Wenn du nachts „Aufwachen“ wählst oder im Schlaf eine Aufgabe beginnst, schläfst du in dieser Nacht nicht mehr automatisch ein.</p>

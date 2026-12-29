@@ -49,7 +49,7 @@ Wer die Insel verschönern möchte, soll dafür genauso sinnvolle Möglichkeiten
 | Ruderboot | Bootshaus und Werkbank | Neue Freizeitaktivität, Beobachtungen und Funde vor der Küste |
 | Sternwarte | Gewächshaus und ausgerichtetes Fernrohr | Zusätzliche Sternbilder, Himmelsbeobachtungen und Tagebucheinträge |
 | Küstenlager | Vorratslager Stufe 5 | Nimmt Lieferungen der Kutter und Flöße auf, wenn das Hauptlager voll ist |
-| Nebenglocke | Vorratslager Stufe 5 | Erweitert den Küstendienst bei Nebel um besondere Ankünfte und Beobachtungen |
+| Nebelglocke | Vorratslager Stufe 5 | Erweitert den Küstendienst bei Nebel um besondere Ankünfte und Beobachtungen |
 | Kartenstube | Kapitel VI abgeschlossen | Eigener Raum für Seekarten, Küstenzeichnungen und gebundene Jahrgänge |
 | Alter Wellenbrecher | Bootshaus und Küstenlager | Beruhigt das Wasser am Anleger und erweitert die Möglichkeiten für Küstenbeobachtungen |
 
@@ -93,7 +93,7 @@ Alle Angaben beziehen sich auf reale Minuten und Stunden bei laufender Inselzeit
 | Küstenlager | 24 Std. | 3 Jahre |
 | Bootshaus | 32 Std. | 4 Jahre |
 | Gewächshaus | 40 Std. | 5 Jahre |
-| Nebenglocke | 48 Std. | 6 Jahre |
+| Nebelglocke | 48 Std. | 6 Jahre |
 | Sternwarte | 64 Std. | 8 Jahre |
 | Kartenstube | 72 Std. | 9 Jahre |
 | Alter Wellenbrecher | 96 Std. | 12 Jahre |
@@ -155,7 +155,7 @@ Jedes fertiggestellte Projekt erhält einen festen Platz im Diorama. Schon beim 
 | Hang zwischen Haus und Steg | Räucherhütte, überdachte Bank | Kleine Holzgebäude, Steinofen, moosbewachsene Dächer |
 | Fischersteg | Trockengestell, Netzschuppen, Bootsanleger | Gespannte Seile, Netze, Körbe, zusätzliche Holzpfähle |
 | Geschützte Bucht | Bootshaus, Ruderboot, Wellenbrecher | Dunkles Holz, schmale Wasserzufahrt, verwitterte Felsen |
-| Obere Klippen | Sternwarte, Nebenglocke | Kleine Kupferkuppel, niedriger Steinsockel, kräftige Holzkonstruktion |
+| Obere Klippen | Sternwarte, Nebelglocke | Kleine Kupferkuppel, niedriger Steinsockel, kräftige Holzkonstruktion |
 | Hinterer Küstenabschnitt | Küstenlager | Flacher Schuppen mit Seilwinde, Fässern und gestapelten Kisten |
 
 Der Leuchtturm bleibt das höchste und auffälligste Bauwerk. Der Blick durch den westlichen Felsbogen bleibt frei, da er für die Geschichte eine besondere Bedeutung besitzt.
@@ -170,7 +170,7 @@ Eine zusätzliche Ansicht unterhalb des heutigen Stegs mit Bootshaus und Ruderbo
 
 #### Die oberen Klippen
 
-Eine Ansicht oberhalb des Waldwegs, mit Blick über die Insel und das offene Meer. Hier entstehen die Sternwarte und die Nebenglocke. Der Leuchtturm ist seitlich oder von hinten zu sehen. Bei Nacht bietet diese Ansicht besonders viel Platz für den Sternenhimmel.
+Eine Ansicht oberhalb des Waldwegs, mit Blick über die Insel und das offene Meer. Hier entstehen die Sternwarte und die Nebelglocke. Der Leuchtturm ist seitlich oder von hinten zu sehen. Bei Nacht bietet diese Ansicht besonders viel Platz für den Sternenhimmel.
 
 #### Die Kartenstube
 
@@ -267,7 +267,7 @@ Die sechs vorhandenen Kapitel bleiben inhaltlich erhalten. Ihre Entdeckungen wer
 | V – Der Himmel im Stein | Gewächshaus, Fernrohr und Sternbilder | 65–100 Std. |
 | VI – Die zweite Küste | Westtor und die vervollständigte Seekarte | 100–140 Std. |
 | VII – Das Boot ohne Namen | Bootshaus und eine ungewöhnliche Markierung | 150–200 Std. |
-| VIII – Ein Licht im Nebel | Nebenglocke und ein unbekanntes Schiff | 210–280 Std. |
+| VIII – Ein Licht im Nebel | Nebelglocke und ein unbekanntes Schiff | 210–280 Std. |
 | IX – Die Jahre dazwischen | Sternwarte und Aufzeichnungen früherer Wachen | 300–400 Std. |
 | X – Der Platz am Fenster | Kartenstube und die Bedeutung der zweiten Tasse | 450–550 Std. |
 
@@ -289,7 +289,7 @@ Bei der Rückkehr stellt der Wärter fest, dass sich unter den eingeritzten Zeic
 
 ### Kapitel VIII – Ein Licht im Nebel
 
-Nach Kapitel VII und dem Bau der Nebenglocke antwortet während einer Nebelbank eine zweite Glocke aus der Ferne.
+Nach Kapitel VII und dem Bau der Nebelglocke antwortet während einer Nebelbank eine zweite Glocke aus der Ferne.
 
 Über mehrere Wetterwechsel hinweg versucht der Wärter, die Entfernung und Richtung des Klangs zu bestimmen. Schließlich taucht für einen kurzen Augenblick ein Schiff auf, dessen Segel ihm vertraut vorkommt.
 
@@ -370,7 +370,7 @@ Aufdringliche Countdown-Anzeigen und ständig blinkende Questmarkierungen würde
 | 0.31 – Zeit für die Insel | Späterer Queststart, überarbeitete Kapitelabstände und Tagebuchhinweise |
 | 0.32 – Ein Stück Zuhause | Gartenprojekte, Räucherhütte, Netzschuppen und neue Alltagsszenen |
 | 0.33 – Die kleine Bucht | Neue Küstenansicht, Bootsanleger, Bootshaus, Ruderboot und Kapitel VII |
-| 0.34 – Über den Klippen | Neue Klippenansicht, Nebenglocke, Sternwarte und Kapitel VIII |
+| 0.34 – Über den Klippen | Neue Klippenansicht, Nebelglocke, Sternwarte und Kapitel VIII |
 | 0.35 – Die vergangenen Jahre | Kartenstube, Wellenbrecher, Langzeitmechaniken und Kapitel IX–X |
 
 Die Versionsnummern sind als Planungsvorschlag zu verstehen.
