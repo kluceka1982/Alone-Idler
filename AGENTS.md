@@ -3,6 +3,7 @@
 ## Versionsnummer und Insellogbuch
 
 - Betrifft ein Auftrag ausschließlich Änderungen an `AGENTS.md`, `README.md` oder beiden Dateien, erstelle weder eine neue Spielversion noch einen Eintrag im Insellogbuch. Dasselbe gilt für reine Auskünfte und Prüfungen ohne Änderungen.
+- Betrifft ein Auftrag ausschließlich Änderungen an bestehenden Insellogbucheinträgen oder deren englischen Übersetzungen, erstelle weder eine neue Spielversion noch einen neuen Logbucheintrag.
 - Aktualisiere bei allen anderen abgeschlossenen Änderungsaufträgen von dir aus die Spielversion und das Insellogbuch. Fasse zusammengehörige Bearbeitungsschritte eines Auftrags zu einer Version zusammen.
 - Erhöhe die aktuelle Version standardmäßig mit `npm version patch --no-git-tag-version` (unter Windows bei Bedarf `npm.cmd`). Bei größeren neuen Spielfunktionen verwende `minor`. Eine vom Nutzer vorgegebene Version hat Vorrang. Halte `package.json` und `package-lock.json` synchron.
 - Stelle in `src/releases.js` genau einen neuen Eintrag mit derselben Nummer ohne `v` voran. Die bisherige Chronik bleibt erhalten. Der erste Eintrag bestimmt die anklickbare Versionsnummer im Spiel.

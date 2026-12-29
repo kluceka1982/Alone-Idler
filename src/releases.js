@@ -1,6 +1,11 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.40.115',
+    title: 'Bibi!',
+    story: 'Als ich die letzte Schindel auf das Dach des Bienenstocks nagelte, legte eine Biene auf einer Blüte im Kräuterbeet die Flügel an. Wenig später sah ich sie mit rosa Blütenstaub an den Beinen über das Flugbrett laufen. „Dich nenne ich Bibi“, sagte ich leise.',
+  },
+  {
     version: '0.40.114',
     title: 'Über dem Schreibpult',
     story: 'Über meinem Schreibpult habe ich eine schmale Leiste angebracht. Dort stecken das Kapitelverzeichnis, meine Lesezeichen und die Zettel für die Suche im Archiv. Auch wenn ich die ältesten Blätter hervorhole, habe ich alles zur Hand.',

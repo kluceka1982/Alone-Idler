@@ -94,7 +94,8 @@ test('hut, annex, arbor, hive, smokehouse and net shed share the changing snow l
       shades.add(roof)
       assert.equal(marks.filter(m=>m.color===roof && m.a===5).length,4)
       assert.ok(marks.some(m=>m.color===snowTint('#415448','#b0c9d4',cover)))
-      assert.ok(marks.some(m=>m.color===snowTint('#557379','#edfaff',cover)))
+      assert.ok(marks.some(m=>m.color===snowTint('#507982','#edfaff',cover)))
+      if(fine) assert.ok(marks.some(m=>m.color===snowTint('#344d60','#b5cbe1',cover)))
     }
     assert.equal(shades.size,6)
   }

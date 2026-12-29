@@ -95,8 +95,19 @@ function gardenFront({rect,line},framed) {
   }
 }
 
+const stems=[[8,26],[15,21],[22,25],[30,22],[37,25],[44,23]]
+const stems4=[[28,101],[58,84],[85,97],[119,87],[149,100],[178,90]]
+
+// Anchor the visiting bee to the middle bloom on each moving stem.
+export function gardenBloom(layout,frame,index,fine) {
+  const {lean,droop}=flowerPose(frame)
+  const [x,y]=(fine?stems4:stems)[index]
+  const tip=fine?(x+Math.round(lean*(125-y)/10))/4:x+Math.round(lean*(31-y)/9)
+  return [(tip-154)*(layout.compact?.78:1),(fine?y/4:y)-16+droop]
+}
+
 function seedlings({ctx,rect,oval,line},season,{lean=0,droop=0,closed=0,frost=0,beads=0}={}) {
-  for (const [x,y] of [[8,26],[15,21],[22,25],[30,22],[37,25],[44,23]]) {
+  for (const [x,y] of stems) {
     const a=x+Math.round(lean*(31-y)/9),b=y+Math.round(droop)
     line('#284436',x,30,a,b,2)
     for (const side of [-1,1]) {
@@ -181,7 +192,7 @@ function ribs({rect,line,oval},glass) {
 function seedlings4({ctx,rect,oval,line,poly},season,{lean,droop,closed,frost,beads}) {
   const rand=random(1290)
   const flower=colours[season]
-  for(const [x,y] of [[28,101],[58,84],[85,97],[119,87],[149,100],[178,90]]) {
+  for(const [x,y] of stems4) {
     for(let i=-1;i<=1;i++) {
       const base=x+i*rand(8,14),top=y+(i?rand(6,16):0)
       const a=base+Math.round(lean*(125-top)/10)

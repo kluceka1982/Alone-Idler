@@ -18,7 +18,7 @@ export function drawShore(front,world,state,frame,picture,terrain,tracks,garden,
   seasonalShore(front,world,frame,garden,state.plot===1)
   winterShore(front,world,frame,tracks)
   drawSites(front,state,layout,picture)
-  drawHiveFlight(front,state,layout,picture)
+  const bees=drawHiveFlight(front,state,layout,picture)
   drawArbor(front,state,layout,picture)
   shoreLights(front,world,frame,true)
   ctx.save()
@@ -29,7 +29,7 @@ export function drawShore(front,world,state,frame,picture,terrain,tracks,garden,
   shoreLights(front,world,frame)
   drawFixtures(front,state,layout,picture)
   drawPath?.()
-  drawTerrace(front,state,layout,picture)
+  drawTerrace(front,state,layout,picture,bees)
 }
 
 // Reveal the original wood under the moving foreground and retain any

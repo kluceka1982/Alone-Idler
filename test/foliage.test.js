@@ -102,11 +102,12 @@ test('returning bees and the flight board carry seasonal pollen only during flig
     const snapshot=structuredClone(f)
     for(const fine of [false,true]) {
       const hive=frame=>paint(fine,p=>{
-        drawHiveFlight(p,state,view.layout,frame)
-        drawTerrace(p,state,view.layout,frame)
+        const near=drawHiveFlight(p,state,view.layout,frame)
+        drawTerrace(p,state,view.layout,frame,near)
       }).map(m=>m.color)
-      assert.ok(hive(f).includes(baskets) && hive(f).includes(board))
-      assert.ok(!hive(at(8030000)).some(c=>c===baskets || c===board))
+      const colours=fine && f.date.season===1?['#fa877e','#fc8f80']:[baskets,board]
+      assert.ok(colours.every(c=>hive(f).includes(c)))
+      assert.ok(!hive(at(8030000)).some(c=>colours.includes(c)))
     }
     assert.deepEqual(f,snapshot)
   }

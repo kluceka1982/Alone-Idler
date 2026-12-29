@@ -2,7 +2,8 @@ import { boards, outbuilding, phase, post, storeCrates, surveySite } from './con
 import { DAY } from '../game/calendar.js'
 import { readyStep } from '../game/chapters.js'
 import { pendingFinds } from '../game/collections.js'
-import { flowers } from './garden.js'
+import { drawBee, hive } from './apiary.js'
+import { flowers, gardenBloom } from './garden.js'
 import { insectWind } from './wildlife.js'
 import { plantWind, sideWind, smokeAir, smokeWind } from './wind.js'
 import { surfaceLight } from './lighting.js'
@@ -49,27 +50,6 @@ function arbor(p,x,y,n,snow) {
       p.rect(sun,x-14,b,30,1)
       if(p.fine) for(const a of [x-12,x+13]) p.fine.oval(ink,a,b+.8,.5)
     }
-  }
-}
-
-function hive(p,x,y,n,snow) {
-  if(n===1) return boards(p,x-6,y,10)
-  for(const a of [x-5,x+5]) post(p,a,y,5)
-  for(let i=0;i<Math.min(3,n-1);i++) {
-    const b=y-6-i*4
-    p.rect(ink,x-7,b,15,5)
-    p.rect(i===1?'#e89e3f':'#eec576',x-6,b+1,13,3)
-    p.rect(cream,x-6,b+1,10,1)
-    p.rect('#a15a31',x+4,b+1,3,3)
-    if(p.fine) p.fine.rect('#9e5125',x-2,b+2,4,.75)
-  }
-  if(n<4) return
-  p.poly(ink,x-10,y-14,x,y-21,x+11,y-14)
-  p.poly(snowTint('#557379','#edfaff',snow),x-7,y-15,x,y-20,x+8,y-15)
-  p.line('#c1d9cf',x-8,y-15,x,y-20)
-  if(n===5) {
-    p.rect(ink,x-4,y-5,6,2)
-    p.rect(cream,x-8,y-3,11,1)
   }
 }
 
@@ -201,62 +181,125 @@ export function netShed(p,x,y,n,c) {
   }
 }
 
-function flightTarget(s,layout,i) {
-  const {garden}=layout
-  if(s.plot!==2) return [garden.x+(i-1.5)*garden.width*.16,5+i%2]
+const hiveX=layout=>layout.arbor.x+32
+const watered=s=>s.watered && s.elapsed-s.watered<DAY
+const herbSway=(s,c)=>phase(s,'wall')===5?0:3*plantWind(c)*(1-.5*winterDepth(c).cover)
+const clover=[[-47,38],[-44,39],[-41,38],[-38,39]]
+
+// Pairs of flowers relative to the hive, followed by the outbound and return heights.
+const routes=[
+  [28,37,22,32,12,19],
+  [18,31,26,31,12,19],
+  [28,37,16,37,10,17],
+  [32,37,26,31,14,19],
+  [12,37,22,32,6,9],
+]
+
+function flightTargets(s,layout,c,i,fine) {
   const box=hiveX(layout)
-  const herbs=phase(s,'herbs')===5,wall=phase(s,'wall')===5
-  // The outer sprigs flower even when the herb bed needs watering.
-  if(herbs && (!wall || !(i%2))) return [box+14+8*(i%3),28]
-  if(wall) return [box+14+16*(herbs?i>>1:i%2),34]
-  return [-48+3*i,35]
-}
-
-// The cat follows the first visible bee on its actual route to the flowers.
-export function beePosition(s,layout,c,i=0,wind=insectWind(c)) {
-  const [target,top]=flightTarget(s,layout,i)
-  const x=hiveX(layout)-7
-  const t=c.time*(.64+i*.07)+i*1.6
-  const u=.5-.5*Math.cos(t)
-  const arc=Math.sin(Math.PI*u)
-  return {x:x+(target-x)*u+wind.drift*6*arc,
-    y:37+(top-37)*u-(s.plot===2?20:7)*(1-.55*wind.gust)*arc+1.5*Math.sin(t*5),t}
-}
-
-function bees(p,s,layout,c) {
-  const {forage}=c.wildlife
-  if(!forage) return
-  const wind=insectWind(c),count=c.date.season?4:2
-  for(let i=0;i<count && i<count*forage;i++) {
-    p.ctx.globalAlpha=Math.min(1,count*forage-i)
-    const {x:a,y:b,t}=beePosition(s,layout,c,i,wind)
-    p.rect(ink,a,b,3,2)
-    p.rect('#ffb526',a+1,b,1,2)
-    p.oval('#fff4ce',a+1,b-1,1,Math.abs(Math.sin(c.time*19+i)))
-    if(p.fine) p.fine.rect('#ffe273',a+.5,b,.5,1.5)
-    // On the return leg the pollen baskets sit below the striped body.
-    if(Math.sin(t)<0 && forage>.35) {
-      p.ctx.globalAlpha*=Math.min(1,(forage-.35)*2)
-      const colour=c.date.season===0?'#ffe445':'#f39eaa'
-      if(p.fine) {
-        p.fine.oval(colour,a+.5,b+2,.65,.75)
-        p.fine.oval(colour,a+2,b+2,.65,.75)
-      } else p.rect(colour,a,b+2,2)
+  if(s.plot!==2) {
+    const bloom=j=>{
+      const [x,y]=gardenBloom(layout,c,j,fine)
+      return [box-x,y]
     }
+    return [...bloom(i),...bloom((i+2)%6)]
   }
+  const herbs=phase(s,'herbs')===5,wall=phase(s,'wall')===5
+  const wet=watered(s)
+  if(herbs && wall) {
+    const [a,b,x,y]=routes[i]
+    // The two inner sprigs have no flowers when the bed dries out.
+    return !wet && i===1?[14,30,30,30]:[a,b,x,y]
+  }
+  if(herbs) {
+    const sway=herbSway(s,c)
+    const tips=wet?[14,18,22,26,30]:[14,22,30]
+    const bloom=j=>{
+      const x=tips[j%tips.length]
+      return [x+sway,32-Math.abs(x-22)%3]
+    }
+    return [...bloom(i),...bloom(i+(wet?2:1))]
+  }
+  if(wall) {
+    const tips=[12,16,28,32]
+    return [tips[i%4],37,tips[(i+2)%4],37]
+  }
+  const [a,b]=clover[i%4],[x,y]=clover[(i+2)%4]
+  return [a-box,b,x-box,y]
+}
+
+const mix=(a,b,t)=>a+(b-a)*t
+function ease(t) {
+  const u=Math.max(0,Math.min(1,t))
+  return u*u*(3-2*u)
+}
+
+// The cat looks at the same moving bee that alights on the flower.
+// Mirror the route when the open garden lies to the left of the hive.
+export function beePosition(s,layout,c,index=0,wind=insectWind(c),fine=true) {
+  const [a,b,x2,y2]=flightTargets(s,layout,c,index,fine)
+  const [,,,,outbound,inbound]=routes[index]
+  const side=s.plot===2?1:-1,hop=Math.sign(x2-a)
+  const t=(c.time+index*2.9)%14.5,phase=t*4.4+index
+  const board=33.75
+  let x,y,dir=1,fold=0,walk=false,opacity=1
+  function arc(f,ax,ay,bx,by,height) {
+    const u=.4*f+.6*ease(f),swing=Math.sin(Math.PI*u)
+    const drift=side*wind.drift*6+(dir<0?3:0)+.7*Math.sin(phase*.66)+.55*Math.cos(phase*1.28)
+    x=mix(ax,bx,u)+swing*drift
+    y=mix(ay,by,u)-swing*(height*(1-.55*wind.gust)-.45*Math.sin(phase+index))
+  }
+  if(t<.85) {
+    x=mix(-1,5.6,ease(t/.85))
+    y=board
+    walk=true
+    fold=1-ease((t-.6)/.25)
+    opacity=ease(t/.35)
+  } else if(t<3.45) {
+    arc((t-.85)/2.6,5.6,board,a-1,b-6.1,outbound)
+  } else if(t<4.5) {
+    // Hover, then settle the feet on the first flower before closing the wings.
+    const u=ease((t-3.72)/.78)
+    x=a-1+.35*u
+    y=b-6.1+3.8*u-.3*Math.sin((t-3.45)*8)*(1-u)
+    fold=ease((t-4.34)/.32)
+  } else if(t<6.45) {
+    x=a-.65
+    y=b-2.3
+    fold=ease((t-4.34)/.32)*(1-ease((t-6.15)/.3))
+    if(t>6.25) dir=hop
+  } else if(t<7.85) {
+    dir=hop
+    arc((t-6.45)/1.4,a-.65,b-2.3,x2-.65*dir,y2-2.3,6.6)
+    fold=ease((t-7.73)/.3)
+  } else if(t<9.5) {
+    x=x2-.65*hop
+    y=y2-2.3
+    dir=t>9.3?-1:hop
+    fold=ease((t-7.73)/.3)*(1-ease((t-9.17)/.33))
+  } else if(t<13.2) {
+    dir=-1
+    arc((t-9.5)/3.7,x2-.65*hop,y2-2.3,-4.8,board,inbound)
+    fold=ease((t-13.08)/.26)
+  } else {
+    x=mix(-4.8,-1,ease((t-13.2)/1.1))
+    y=board
+    walk=true
+    fold=ease((t-13.08)/.26)
+    opacity=1-ease((t-14)/.32)
+  }
+  return {x:hiveX(layout)+side*x,y,dir:dir*side,fold,walk,opacity,pollen:ease((t-5.3)/.72),index}
 }
 
 const still={wind:0,time:0}
 export const terraceIcons={
-  hive:p=>{p.ctx.scale(1.35,1.35);hive(p,11,22,5,false)},
+  hive:p=>{p.ctx.scale(1.15,1.15);hive(p,14,26,5,false)},
   herbs:p=>plants(p,16,23,5,1),
   wall:p=>wall(p,2,19,5,2,24),
   arbor:p=>{p.ctx.scale(.72,.8);arbor(p,21,32,5,false)},
   nets:p=>netShed(p,15,28,5,still),
   smokehouse:p=>smokehouse(p,15,30,5,still,true),
 }
-
-const hiveX=layout=>layout.arbor.x+32
 
 export function terraceDiscoveries(s,layout,{x,y,date},spots) {
   if(!s.plot) return
@@ -281,13 +324,24 @@ export function terraceDiscoveries(s,layout,{x,y,date},spots) {
   })
 }
 
-// The bees pass behind the covered bench on their way to the flowers.
+// On the garden route the arbor hides passing bees. Keep the others for
+// the foreground so the returning bees can walk across the flight board.
 export function drawHiveFlight(p,s,layout,c) {
-  if(phase(s,'hive')!==5) return
+  const forage=c.wildlife?.forage
+  if(!forage || phase(s,'hive')!==5) return []
+  const wind=insectWind(c),count=c.date.season?routes.length:2
+  const near=[]
   p.ctx.save()
   p.ctx.translate(c.x,c.y)
-  bees(p,s,layout,c)
+  for(let i=0;i<count*forage;i++) {
+    const bee=beePosition(s,layout,c,i,wind,!!p.fine)
+    bee.opacity*=Math.min(1,count*forage-i)
+    bee.pollen*=Math.max(0,Math.min(1,(forage-.35)*2))
+    if(bee.x<hiveX(layout)-10) drawBee(p,bee,c)
+    else near.push(bee)
+  }
   p.ctx.restore()
+  return near.sort((a,b)=>a.y-b.y)
 }
 
 export function drawArbor(p,s,layout,c) {
@@ -299,7 +353,7 @@ export function drawArbor(p,s,layout,c) {
   p.ctx.restore()
 }
 
-export function drawTerrace(p,s,layout,c) {
+export function drawTerrace(p,s,layout,c,near=[]) {
   const box=hiveX(layout)
   const depth=winterDepth(c)
   const stage=key=>phase(s,key)
@@ -313,26 +367,27 @@ export function drawTerrace(p,s,layout,c) {
     p.rect('#564636',left,42,width)
   }
   if(stage('herbs')) {
-    const sway=stage('wall')===5 ? 0 : 3*plantWind(c)*(1-.5*depth.cover)
-    plants(p,box+22,41,stage('herbs'),c.date.season,sway,s.watered && s.elapsed-s.watered<DAY,depth)
+    plants(p,box+22,41,stage('herbs'),c.date.season,herbSway(s,c),watered(s),depth)
   }
   // The wind can bend the outer sprig behind the hive.
   if(stage('hive')) hive(p,box,41,stage('hive'),depth.cover)
   if(stage('hive')===5 && c.wildlife?.forage>.35) {
     p.ctx.globalAlpha=Math.min(1,(c.wildlife.forage-.35)*2)
-    const colour=c.date.season===0?'#efac23':'#df7288'
-    p.rect(colour,box-5,38,1,p.fine?.75:1)
-    if(p.fine) p.fine.rect(colour,box-3.5,38.5,.5,.5)
+    const spring=c.date.season===0
+    if(p.fine) {
+      p.fine.rect(spring?'#efac23':'#fc8f80',box+3,35.25,.5,.5)
+      p.fine.rect('#efb353',box+3.5,35.25,.5,.25)
+    } else p.rect(spring?'#efac23':'#df7288',box+3,36)
     p.ctx.globalAlpha=1
   }
+  for(const bee of near) drawBee(p,bee,c)
   if(stage('wall')) wall(p,box-9,45,stage('wall'),c.date.season,layout.compact?40:48,depth)
-  // Summer clover on the verge beside the glass, before the herbs or wall.
-  if(s.plot===2 && c.date.season===1 && stage('hive')===5 && stage('herbs')!==5 && stage('wall')!==5) {
-    p.ctx.globalAlpha=c.seasonStrength
-    for(let i=0;i<4;i++) {
-      const x=-47+3*i
-      p.line('#567139',x,42,x,38+i%2)
-      p.oval(flowers[1],x,38+i%2,1.5,1)
+  // Clover on the verge beside the glass, before the herbs or wall.
+  if(s.plot===2 && c.date.season<2 && stage('hive')===5 && stage('herbs')!==5 && stage('wall')!==5) {
+    p.ctx.globalAlpha=Math.max(c.seasonStrength??1,c.wildlife?.forage??0)
+    for(const [x,y] of clover) {
+      p.line('#567139',x,42,x,y)
+      p.oval(flowers[c.date.season],x,y,1.5,1)
     }
     p.ctx.globalAlpha=1
   }
