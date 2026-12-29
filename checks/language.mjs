@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
 import { createServer, preview } from 'vite'
 import { afterMist } from './yearsFixture.mjs'
@@ -124,8 +125,43 @@ try {
   await page.fill('#archive-search','Coastal sketches Year ' + yearOf(seed.surveys[0].at))
   assert.equal(await page.locator('#archive-sketches option').count(),1)
   assert.equal(await page.inputValue('#sheet'),'0')
+  await page.click('#logbook .done')
+  await page.click('#settings')
+  await page.selectOption('#language','en')
+  await page.selectOption('#art-preview','1')
+  await page.fill('[data-volume=music]','35')
+  await page.uncheck('[data-channel=environment]')
+  await page.click('#diorama-tab')
+  await page.selectOption('#watch-camera','follow')
+  await page.click('#save-tab')
+  const download = page.waitForEvent('download')
+  await page.click('#export-save')
+  const buffer = await readFile(await (await download).path())
   await page.close()
   console.log('OK English goals and sketch searches in a saved German watch')
+
+  // Import into a different profile whose automatic language and animation defaults differ.
+  const target = await browser.newPage({ locale:'de-DE', reducedMotion:'no-preference' })
+  await target.addInitScript(now => { Date.now = () => now },seed.savedAt)
+  await target.goto(server.resolvedUrls.local[0])
+  await target.click('#new-game')
+  await target.click('#settings')
+  await target.click('#save-tab')
+  await target.setInputFiles('#save-file',{name:'watch.json',mimeType:'application/json',buffer})
+  await target.waitForSelector('#confirm-save')
+  assert.equal(await target.textContent('#confirm-title'),'Sicherung laden?')
+  await target.click('#replace-save')
+  await target.waitForSelector('html[lang=en] #tasks svg')
+  await target.click('#settings')
+  assert.equal(await target.inputValue('#language'),'en')
+  assert.equal(await target.inputValue('#art-preview'),'1')
+  assert.equal(await target.inputValue('[data-volume=music]'),'35')
+  assert.equal(await target.isChecked('[data-channel=environment]'),false)
+  assert.equal(await target.isChecked('#motion'),false)
+  await target.click('#diorama-tab')
+  assert.equal(await target.inputValue('#watch-camera'),'follow')
+  await target.close()
+  console.log('OK language, graphics, sound and diorama settings in a fresh browser profile')
 } finally {
   await browser?.close()
   await server.close()

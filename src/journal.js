@@ -618,12 +618,16 @@ export function createJournal(state,{view,save,bell,fogSignal,openFeeding,relax,
     return true
   }
 
+  function focusAlbum(target) {
+    target.focus({preventScroll:true})
+    records.querySelector('.season-tabs').scrollIntoView({block:'start'})
+  }
+
   function openFind(key) {
     season=Number(key.at(-1))
     slot=album(story(),season,state.built).findIndex(item=>item.key===key)
     open('album',false)
-    $('specimen').focus()
-    $('specimen').scrollIntoView({block:'start'})
+    focusAlbum($('specimen'))
   }
 
   function refresh() {
@@ -816,7 +820,7 @@ export function createJournal(state,{view,save,bell,fogSignal,openFeeding,relax,
       season=Number(action.at(-1))
       slot=undefined
       open('album',false)
-      records.querySelector('.season-tabs [aria-pressed=true]').focus()
+      focusAlbum(records.querySelector('.season-tabs [aria-pressed=true]'))
     }
     else if(action==='hang' && view.chartroom) {
       sheet=sheetId($('sheet').value)
@@ -846,7 +850,7 @@ export function createJournal(state,{view,save,bell,fogSignal,openFeeding,relax,
     else if(action?.startsWith('slot-')) {
       slot=Number(action.at(-1))
       open('album',false)
-      $('specimen').focus()
+      focusAlbum($('specimen'))
     }
     else if(action==='relocate') {
       $('enter').click()

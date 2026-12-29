@@ -65,11 +65,16 @@ export function planEntry(p,index) {
     '</h3><p>' + number(p.amount) + ' ' + goals[p.kind].unit + '</p></article>'
 }
 
-export function createWorkshop(state,actions,prices,readVolume,timerText) {
-  const dialog = $('workshop'), body = $('crafts')
+export function createWorkshop(state,actions,prices,readVolume,timerText,closeMenu) {
+  const dialog = $('workshop'), content = $('shop-content'), body = $('crafts')
+  const tabsBar = content.querySelector('.book-tabs')
+  // Keep focused controls below the tabs as they wrap or move between views.
+  new ResizeObserver(() => {
+    content.style.setProperty('--shop-tabs-height', tabsBar.offsetHeight + 'px')
+  }).observe(tabsBar)
   let page, year, last
   $('workshop-title').insertAdjacentHTML('afterbegin',glyph('hammer'))
-  dialog.querySelector('.close').onclick = dialog.querySelector('.done').onclick = () => dialog.close()
+  dialog.querySelector('.close').onclick = content.querySelector('.done').onclick = close
   $('bench').onclick = () => open()
 
   function purchase(key,label) {
@@ -151,9 +156,9 @@ export function createWorkshop(state,actions,prices,readVolume,timerText) {
   function render(next, message = '') {
     page = next
     const w = state.workshop
-    dialog.querySelector('.book-tabs').hidden = !w
-    for (const tab of dialog.querySelectorAll('.book-tabs button')) tab.setAttribute('aria-pressed',tab.dataset.shop === page)
-    dialog.querySelector('[data-shop=lantern]').hidden=!lanternOpen(state)
+    tabsBar.hidden = !w
+    for (const tab of tabsBar.querySelectorAll('button')) tab.setAttribute('aria-pressed',tab.dataset.shop === page)
+    tabsBar.querySelector('[data-shop=lantern]').hidden=!lanternOpen(state)
     body.innerHTML = page==='lantern'?room(w,true):{room,bedroom,years,plans}[page](w)
     $('shop-result').textContent = message
     if ($('year')) $('year').onchange = e => {
@@ -178,21 +183,39 @@ export function createWorkshop(state,actions,prices,readVolume,timerText) {
   }
 
   function open(next='room') {
+    closeMenu()
     dialog.showModal()
     render(next)
     dialog.scrollTop = 0
   }
 
-  dialog.onclick = e => {
+  // The upgrades menu and the room shortcuts share one set of workshop controls.
+  function embed(cards) {
+    cards.append(content)
+    render('room')
+    content.scrollTop = 0
+  }
+
+  function detach() {
+    if (content.parentElement !== dialog) dialog.append(content)
+  }
+
+  function close() {
+    if (dialog.open) dialog.close()
+    else closeMenu()
+  }
+
+  content.onclick = e => {
     const button = e.target.closest('button')
     if (!button) return
     const {shop,buy,piece,plan,read} = button.dataset
     if (tabs.includes(shop)) {
       render(shop)
-      dialog.scrollTop = 0
-      dialog.querySelector('.book-tabs [aria-pressed=true]').focus()
+      const scroller = dialog.open ? dialog : content
+      scroller.scrollTop = 0
+      tabsBar.querySelector('[aria-pressed=true]').focus({preventScroll:true})
     } else if (button.matches('.visit,[data-place]')) {
-      dialog.close()
+      close()
       if (page==='lantern') return actions.view.showLantern()
       if (!actions.view.inside) $('enter').click()
       if (page === 'bedroom') {
@@ -207,7 +230,7 @@ export function createWorkshop(state,actions,prices,readVolume,timerText) {
       if (actions.view.chartroom) $('from-chartroom').click()
       $('bench').focus()
     } else if (read !== undefined) {
-      dialog.close()
+      close()
       readVolume(year)
     } else if (buy) {
       const reserve=button.dataset.reserve==='yes'
@@ -232,7 +255,7 @@ export function createWorkshop(state,actions,prices,readVolume,timerText) {
   function refresh() {
     const w = state.workshop
     if ($('bench').hidden !== !w) $('bench').hidden = !w
-    if (!dialog.open) return
+    if (!dialog.open && content.parentElement === dialog) return
     const current = yearOf(state.elapsed)
     const order=crafting(state) ?? (state.jobs.bench!==undefined?'bench':undefined)
     const status=$('craft-status')
@@ -248,7 +271,7 @@ export function createWorkshop(state,actions,prices,readVolume,timerText) {
       const done=last.order
       render(page,recipes[done].name+' · fertig')
       if(focused) (body.querySelector('[data-place="'+done+'"],[data-piece="'+done+'"]') ??
-        dialog.querySelector('[data-shop="'+page+'"]')).focus({preventScroll:true})
+        tabsBar.querySelector('[data-shop="'+page+'"]')).focus({preventScroll:true})
       return
     }
     if (last && page === 'years' && last.year !== current) return render(page)
@@ -291,7 +314,7 @@ export function createWorkshop(state,actions,prices,readVolume,timerText) {
     }
     last = { inventory, order, active: w?.active, year: current, plot: state.plot, second: Math.floor(state.elapsed/1000) }
   }
-  return { open, refresh }
+  return { open, refresh, embed, detach }
 }
 
 export function planProgress(plan) {

@@ -13,7 +13,7 @@
 
 Wähle auf dem Startbildschirm **Neues Spiel** oder kehre mit **Weiterspielen** zu deiner letzten Wache zurück. Gibt es schon einen Spielstand, fragt Alone vor dem Ersetzen nach. Unter **Optionen** stellst du Sprache, Ton, Animationen und Grafik ein.
 
-Bei deutscher Browsersprache startet Alone auf Deutsch, sonst auf Englisch. Unter **Optionen → Sprache** oder **Spielmenü → Einstellungen → Sprache** kannst du Deutsch, English oder die automatische Auswahl wählen. Die Wahl bleibt in diesem Browser gespeichert und ist unabhängig vom Spielstand.
+Bei deutscher Browsersprache startet Alone auf Deutsch, sonst auf Englisch. Unter **Optionen → Sprache** oder **Spielmenü → Einstellungen → Sprache** kannst du Deutsch, English oder die automatische Auswahl wählen. Die Wahl gilt für beide Wachen im Browser. Bei automatischer Auswahl richtet sich die Sprache auch nach einem Import nach dem jeweiligen Browser.
 
 Wähle **Holz sammeln** oder **Fischen**. Der Wärter wiederholt die Aufgabe, bis du ihn stoppst, die Arbeit wechselst oder das Lager voll ist. Solange das Leuchtfeuer brennt, verdienst du Münzen. Mit **Lampe warten** bringst du es wieder auf volle Leuchtkraft.
 
@@ -61,7 +61,7 @@ Unter **Spielmenü → Spielstand → Die Zeit auf der Insel** wählst du, wann 
 
 Mit der Pausentaste neben dem Spielmenü oder mit **P** hältst du die Insel jederzeit an. P funktioniert auch im Diorama. Eine manuelle Pause bleibt über das Schließen hinaus bestehen, bis du **Wache fortsetzen** wählst.
 
-Das Spiel speichert automatisch in deinem Browser. Vor einem Browser- oder Gerätewechsel kannst du deinen Spielstand samt Zeitmodus exportieren und anschließend wieder importieren.
+Das Spiel speichert automatisch in deinem Browser. Vor einem Browser- oder Gerätewechsel kannst du deine Wache mit allen Einstellungen exportieren und anschließend wieder importieren. Bei älteren Sicherungen bleiben die Einstellungen erhalten, die in der Datei fehlen. Ist „Kamera folgt der Maus“ im Browser oder in der Sicherung ausgeschaltet, bleibt die Kamera ruhig.
 
 ## Techstack
 

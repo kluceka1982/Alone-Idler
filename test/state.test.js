@@ -26,18 +26,57 @@ test('older watches go dark at bedtime and remember both rooms separately after 
 })
 
 test('reset and import retain preferences, but only reset starts a new clock', () => {
-  const preferences = {sound:true, motion:false, parallax:false, lightning:false, nightMode:true, volumes:{music:0.25}}
+  const preferences = {
+    sound:true, motion:false, parallax:false, lightning:false, nightMode:true, artScale:1, autoLeisure:false,
+    volumes:{music:0.25, environment:0, feedback:1, musicMuted:true, environmentMuted:false},
+    diorama:{camera:'follow', weather:'soft', tempo:'lively', delay:5, introduced:true},
+  }
   const state = {...newGame(0), ...preferences, elapsed:3000, journal:{map:10,inside:true}, wood:68}
   const backup = exportProgress(state,false)
-  assert.ok(!('parallax' in JSON.parse(backup).progress))
-  assert.ok(!('lightning' in JSON.parse(backup).progress))
-  assert.ok(!('nightMode' in JSON.parse(backup).progress))
   assert.deepEqual(replacement(state,5000,false), {...newGame(5000), ...preferences})
   const imported = importProgress(backup,false)
-  const current = {...state,sound:false,savedAt:8000}
-  assert.deepEqual(replacement(current,9000,false,imported), {...state,sound:false})
+  const current = {...newGame(8000), motion:true, volumes:{music:1}, artScale:4, autoLeisure:true}
+  assert.deepEqual(replacement(current,9000,false,imported), state)
   assert.equal(importProgress(backup,true),null)
   assert.equal(replacement(state,5000,true).journal.tide,150000)
+})
+
+test('old backups keep local settings and a new export carries them to a fresh browser', () => {
+  const local = {...newGame(0), sound:true, motion:true, lightning:false, nightMode:true, artScale:1,
+    autoLeisure:false, volumes:{musicMuted:true}, diorama:{camera:'rare',weather:'natural',tempo:'calm',delay:1,introduced:false}}
+  const {sound, ...progress} = newGame(100)
+  const old = JSON.stringify({format:'alone-v1',trial:false,progress})
+  const restored = replacement(local,200,false,importProgress(old,false))
+  assert.deepEqual(restored,{...local,savedAt:100})
+  const backup = exportProgress({...restored,language:'en',manualLeisure:'tea'},false)
+  assert.deepEqual(replacement(newGame(200),300,false,importProgress(backup,false)),{...restored,language:'en'})
+})
+
+test('invalid preferences cannot inject audio channels, scales or language choices', () => {
+  const state = {...newGame(0), sound:'yes', language:'fr', motion:1, artScale:20, autoLeisure:'false',
+    volumes:{music:-1, environment:1.5, feedback:0, musicMuted:'yes', environmentMuted:true, extra:1}}
+  const imported = importProgress(exportProgress(state,false),false)
+  assert.deepEqual(replacement(newGame(1),2,false,imported), {
+    ...newGame(0), volumes:{feedback:0,environmentMuted:true},
+  })
+})
+
+test('import keeps mouse tracking off if disabled in the backup or on this device', t => {
+  storage(t)
+  const restore = state => importProgress(exportProgress(state,false),false)
+  const fresh = newGame(0)
+  const off = {...fresh, motion:true, parallax:false}
+  const on = {...fresh, motion:true, parallax:true}
+  const imported = restore(off)
+  assert.ok(save(replacement(fresh,1000,false,imported)))
+  assert.equal(load(1000).parallax,false)
+  assert.equal(replacement(on,1000,false,imported).parallax,false)
+  assert.equal(replacement(off,1000,false,restore(on)).parallax,false)
+  assert.equal(replacement(fresh,1000,false,restore(on)).parallax,true)
+  // Older backups have no camera setting.
+  assert.equal(replacement(off,1000,false,restore(fresh)).parallax,false)
+  assert.equal(replacement(on,1000,false,restore(fresh)).parallax,true)
+  assert.equal(restore({...fresh,parallax:'false'}).parallax,undefined)
 })
 
 test('import credits time since export once, including partial rounds and the offline cap', t => {

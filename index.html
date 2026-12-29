@@ -325,7 +325,7 @@
               <dt>Inseltag</dt><dd id="island-day"></dd>
             </dl>
             <h3>Sicherung</h3>
-            <p>Mit „Exportieren“ speicherst du eine Kopie deiner Wache als Datei. Mit „Importieren“ lädst du eine solche Kopie wieder ins Spiel.</p>
+            <p>Mit „Exportieren“ sicherst du deine Wache samt Einstellungen in einer Datei. Mit „Importieren“ lädst du beides wieder ins Spiel.</p>
             <div class="backup-actions">
               <button type="button" id="export-save">Exportieren</button>
               <button type="button" id="import-save">Importieren</button>
@@ -463,18 +463,20 @@
       <dialog id="workshop" class="frame" aria-labelledby="workshop-title">
         <button class="close" aria-label="Schließen"></button>
         <h2 id="workshop-title">Werkbank</h2>
-        <div id="shop-stock" aria-label="Vorräte"></div>
-        <div class="book-tabs" role="group" aria-label="Werkbank">
-          <button data-shop="room">Stube</button>
-          <button data-shop="bedroom">Schlafzimmer</button>
-          <button data-shop="lantern">Laternenkammer</button>
-          <button data-shop="years">Jahrgänge</button>
-          <button data-shop="plans">Vorhaben</button>
+        <div id="shop-content">
+          <div id="shop-stock" aria-label="Vorräte"></div>
+          <div class="book-tabs" role="group" aria-label="Werkbank">
+            <button data-shop="room">Stube</button>
+            <button data-shop="bedroom">Schlafzimmer</button>
+            <button data-shop="lantern">Laternenkammer</button>
+            <button data-shop="years">Jahrgänge</button>
+            <button data-shop="plans">Vorhaben</button>
+          </div>
+          <div id="craft-status" tabindex="-1" hidden></div>
+          <section id="crafts"></section>
+          <p id="shop-result" role="status"></p>
+          <button class="done">Zurück zur Insel</button>
         </div>
-        <div id="craft-status" tabindex="-1" hidden></div>
-        <section id="crafts"></section>
-        <p id="shop-result" role="status"></p>
-        <button class="done">Zurück zur Insel</button>
       </dialog>
 
       <dialog id="logbook" class="frame" aria-labelledby="logbook-title">

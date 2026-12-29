@@ -1,20 +1,20 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { newGame, exportProgress, replacement } from '../src/game/state.js'
+import { newGame, exportProgress, importProgress, replacement } from '../src/game/state.js'
 import { advance, selectTask } from '../src/game/rules.js'
 import { createLeisure } from '../src/game/leisure.js'
 import { dioramaOptions, gestureAge, keeperRoom, watchCamera, weatherPicture } from '../src/game/diorama.js'
 
 const minute=60000
 
-test('diorama preferences stay local, use safe defaults and survive a new watch',()=>{
+test('diorama preferences travel with backups, use safe defaults and survive a new watch',()=>{
   const defaults={delay:3,tempo:'calm',camera:'stay',weather:'strong',introduced:false}
   assert.deepEqual(dioramaOptions(),defaults)
   assert.deepEqual(dioramaOptions({delay:-1,tempo:42,camera:'door',weather:'dry',introduced:'yes'}),defaults)
   const diorama={delay:10,tempo:'quiet',camera:'rare',weather:'natural',introduced:true}
   const state={...newGame(0),diorama}
   assert.deepEqual(replacement(state,32,false).diorama,diorama)
-  assert.ok(!('diorama' in JSON.parse(exportProgress(state,false)).progress))
+  assert.deepEqual(importProgress(exportProgress(state,false),false).diorama,diorama)
 })
 
 test('camera holds for five minutes and ignores passing destinations and the cat',()=>{

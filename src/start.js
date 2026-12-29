@@ -71,8 +71,8 @@ export function startScreen(audio) {
   const restoreAudio = setupPreferences(settings, {
     audio,
     save() {
-      const { sound, motion, parallax, lightning, volumes } = settings
-      Object.assign(changes, { sound, motion, parallax, lightning, volumes })
+      const { sound, motion, parallax, lightning, volumes, artScale } = settings
+      Object.assign(changes, { sound, motion, parallax, lightning, volumes, artScale })
     },
   }, message => { $('#muted-hint').textContent = message })
 

@@ -28,6 +28,14 @@ try {
     await page.waitForFunction(()=>document.querySelector('#bank').style.left)
     const press=selector=>mobile?page.tap(selector):page.click(selector)
     const tray=page.locator('#cards')
+    async function switchAtEnd(last,next) {
+      const tabs=tray.locator('.duty-tabs')
+      const before=await tabs.boundingBox()
+      await tray.locator(last).scrollIntoViewIfNeeded()
+      assert.deepEqual(await tabs.boundingBox(),before,'Task tabs at '+width+' × '+height)
+      await press('[data-duty='+next+']')
+      assert.equal(await tray.getAttribute('data-layout'),next)
+    }
     async function check(name) {
       assert.ok(await tray.evaluate(el=>{
         const {left,right,top,bottom}=el.getBoundingClientRect()
@@ -39,6 +47,8 @@ try {
     await check('jetty')
     await press('[data-jetty]')
     await press('#tasks')
+    await switchAtEnd('#visit-bed','leisure')
+    await switchAtEnd('#auto-leisure','tasks')
     await press('[data-duty=leisure]')
     await check('free')
     assert.equal(await page.textContent('#work'),'Fischen')

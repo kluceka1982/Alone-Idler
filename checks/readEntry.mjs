@@ -5,7 +5,9 @@ export async function readEntry(page,key) {
     const book=el.closest('dialog')
     const tabs=book.querySelector('.book-tabs')
     const paragraphs=el.querySelectorAll('p')
-    const inset=getComputedStyle(tabs).position==='sticky' ? tabs.offsetHeight : 0
+    const tools=book.querySelector('#reading-tools')
+    const extra=book.querySelector('.archive-search') || (el.closest('#specimen') && book.querySelector('.season-tabs'))
+    const inset=tabs.offsetHeight+(tools.hidden ? 0 : tools.offsetHeight+4)+(extra ? extra.offsetHeight+6 : 0)
     const bounds=book.getBoundingClientRect()
     book.scrollTop+=paragraphs[0].getBoundingClientRect().top-bounds.top-inset-20
     while(paragraphs[paragraphs.length-1].getBoundingClientRect().bottom>bounds.bottom-5) {

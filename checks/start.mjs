@@ -107,6 +107,20 @@ try {
     await press('#settings')
     assert.ok(await page.isVisible('#save-tab'))
     assert.equal(await page.locator('[data-volume=music] ~ span').count(),1)
+    const guide = page.locator('#guide')
+    for (const next of ['diorama','save','help','preferences']) {
+      assert.ok(await guide.evaluate(menu => {
+        menu.scrollTop = menu.scrollHeight
+        const tabs = menu.querySelectorAll('[role=tab]')
+        return tabs.length === 4 && [...tabs].every(tab => {
+          const r = tab.getBoundingClientRect()
+          return tab.contains(document.elementFromPoint(r.x + r.width/2, r.y + r.height/2))
+        })
+      }), 'Game menu tabs at ' + width + ' × ' + height)
+      await press('#' + next + '-tab')
+      assert.equal(await guide.locator('[aria-selected=true]').getAttribute('id'), next + '-tab')
+      assert.equal(await guide.evaluate(menu => menu.scrollTop), 0)
+    }
     await page.keyboard.press('Escape')
     await press('#tasks')
     await press('[data-key=fish]')

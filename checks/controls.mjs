@@ -47,7 +47,12 @@ try {
       await page.waitForFunction(w=>document.querySelector('#scene').width===w/4,pixels)
       await page.reload()
       await page.waitForFunction(()=>document.querySelector('#door').style.left)
-      assert.equal(await select.inputValue(),'4')
+      assert.equal(await select.inputValue(),'1')
+      assert.equal(await page.locator('#scene').evaluate(canvas=>canvas.width),pixels/4)
+      await press('#settings')
+      await select.selectOption('4')
+      await page.keyboard.press('Escape')
+      await page.waitForFunction(w=>document.querySelector('#scene').width===w,pixels)
       assert.equal(await page.locator('#scene').evaluate(canvas=>canvas.width),pixels)
       assert.ok(await page.evaluate(()=>document.documentElement.classList.contains('art4')))
     }

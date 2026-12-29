@@ -1,6 +1,56 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.40.114',
+    title: 'Über dem Schreibpult',
+    story: 'Über meinem Schreibpult habe ich eine schmale Leiste angebracht. Dort stecken das Kapitelverzeichnis, meine Lesezeichen und die Zettel für die Suche im Archiv. Auch wenn ich die ältesten Blätter hervorhole, habe ich alles zur Hand.',
+  },
+  {
+    version: '0.40.113',
+    title: 'Im Kofferdeckel',
+    story: 'In den Deckel meines Koffers habe ich einen Zettel geklebt. Darauf steht, wie hoch ich den Docht drehe und wie weit ich das Fenster öffne, damit ich nachts die Brandung höre.',
+  },
+  {
+    version: '0.40.112',
+    title: 'Die Stellschraube',
+    story: 'Ich habe die kleine Schraube am Fuß des Fernrohrs festgezogen. Als ich heute Morgen wieder hindurchsah, lag die rote Boje noch genau in der Mitte.',
+  },
+  {
+    version: '0.40.111',
+    title: 'Vier Wollfäden',
+    story: 'Ich habe für jede Jahreszeit einen andersfarbigen Wollfaden ins Sammelbuch genäht. Auch wenn ich bei den Muscheln vom Winter bin, sehe ich oben noch den grünen Faden vom Frühling.',
+  },
+  {
+    version: '0.40.110',
+    title: 'Eine Schnur über der Werkbank',
+    story: 'Über der Werkbank habe ich eine Schnur gespannt und die Skizzen mit Wäscheklammern daran befestigt. Nun brauche ich beim Hobeln nur kurz aufzusehen, um die Zeichnung für den Schaukelstuhl zu finden.',
+  },
+  {
+    version: '0.40.109',
+    title: 'Vier Messingreiter',
+    story: 'Ich habe vier schmale Reiter aus Messing gebogen und an die Trennblätter meiner Mappe geklemmt. Auch auf der letzten Seite der Anleitung für die Lampe sehe ich alle vier oben hervorragen.',
+  },
+  {
+    version: '0.40.108',
+    title: 'Tee auf der Bank',
+    story: 'Neben meine Arbeitsliste habe ich einen kleinen Zettel mit meinen Plänen für den Feierabend geheftet. Als ich heute die letzte Zeile abgehakt habe, las ich gleich daneben „Tee auf der Bank“.',
+  },
+  {
+    version: '0.40.107',
+    title: 'Am oberen Rand',
+    story: 'Ich habe schmale Streifen aus festem Papier geschnitten und oben in mein Tagebuch geklebt. Selbst auf der letzten Seite sehe ich noch, wo das Fangbuch anfängt.',
+  },
+  {
+    version: '0.40.106',
+    title: 'Fünf kleine Schilder',
+    story: 'Ich habe die fünf kleinen Schilder vom Tisch genommen und an das Regal darüber genagelt. Jetzt kann ich die Baupläne ausbreiten, ohne ein einziges Schild zu verdecken.',
+  },
+  {
+    version: '0.40.105',
+    title: 'Platz für die Baupläne',
+    story: 'Ich habe die Späne von der Werkbank gefegt und die Baupläne neben den Hobel gelegt. Nun kann ich mitten in der Arbeit nachsehen, wie viele Bretter ich noch brauche.',
+  },
+  {
     version: '0.40.104',
     title: 'Die Dochtschere',
     story: 'Ich habe die kleine Schere an einen Haken neben der Lampe gehängt. Heute Abend konnte ich gleich oben in der Laternenkammer den Docht kürzen. Nun brennt die Flamme wieder ruhig.',

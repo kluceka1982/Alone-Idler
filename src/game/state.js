@@ -131,8 +131,31 @@ function valid(data) {
       typeof data.task === 'string' && Object.hasOwn(tasks, data.task) && data.progress < tasks[data.task].seconds * 1000)
 }
 
+function preferences(data) {
+  const result = {}
+  for (const key of ['sound','motion','parallax','lightning','nightMode','autoLeisure']) {
+    if (typeof data[key] === 'boolean') result[key] = data[key]
+  }
+  if ([1,4].includes(data.artScale)) result.artScale = data.artScale
+  if (data.diorama && typeof data.diorama === 'object' && !Array.isArray(data.diorama)) {
+    result.diorama = dioramaOptions(data.diorama)
+  }
+  if (data.volumes && typeof data.volumes === 'object' && !Array.isArray(data.volumes)) {
+    const levels = {}
+    for (const key of ['music','environment','feedback']) {
+      const value = data.volumes[key]
+      if (Number.isFinite(value) && value >= 0 && value <= 1) levels[key] = value
+    }
+    for (const key of ['musicMuted','environmentMuted']) {
+      if (typeof data.volumes[key] === 'boolean') levels[key] = data.volumes[key]
+    }
+    result.volumes = levels
+  }
+  return result
+}
+
 export function exportProgress(state, trial) {
-  const { sound, motion, parallax, lightning, nightMode, autoLeisure, manualLeisure, diorama, volumes, trial:preview, ...progress } = state
+  const { manualLeisure, frozenScene, trial:preview, ...progress } = state
   return JSON.stringify({ format: 'alone-v1', trial, progress })
 }
 
@@ -141,14 +164,17 @@ export function importProgress(text, trial) {
   if (file?.format !== 'alone-v1' || file.trial !== trial) return null
   const data = migrate(file.progress)
   if (!valid({...data, sound:false})) return null
-  const progress = newGame(data.savedAt)
+  // Old backups omit sound. A missing setting must not override this device.
+  const { sound, ...progress } = newGame(data.savedAt)
   for (const key of Object.keys(progress)) {
-    if (key !== 'sound' && key !== 'levels') progress[key] = data[key]
+    if (key !== 'levels') progress[key] = data[key]
   }
   if (data.legacyChaptersUntil!==undefined) progress.legacyChaptersUntil=data.legacyChaptersUntil
   if (data.legacyVoyageUntil!==undefined) progress.legacyVoyageUntil=data.legacyVoyageUntil
   if (trial) progress.trial=true
   for (const key of Object.keys(progress.levels)) progress.levels[key] = data.levels[key]
+  Object.assign(progress, preferences(data))
+  if (['auto','de','en'].includes(data.language)) progress.language = data.language
   if (data.reading !== undefined) progress.reading = readingState(data.reading)
   if (data.journal !== undefined) {
     if (!data.journal || typeof data.journal !== 'object' || Array.isArray(data.journal)) return null
@@ -166,16 +192,12 @@ export function importProgress(text, trial) {
 
 export function replacement(state, now, trial, imported) {
   const fresh = imported ?? (trial ? trialWatch(newGame(now)) : newGame(now))
-  const { sound, motion, volumes } = state
   // The next load credits the absence. A clock ahead of this device must not stall play.
   const savedAt = fresh.sharedTime || fresh.paused ? now : Math.min(fresh.savedAt, now)
-  const result = { ...fresh, savedAt, sound, motion, volumes }
-  if (!imported) Object.assign(result, timeOptions({...state, paused:false}))
-  if (typeof state.parallax === 'boolean') result.parallax = state.parallax
-  if (typeof state.lightning === 'boolean') result.lightning = state.lightning
-  if (typeof state.nightMode === 'boolean') result.nightMode = state.nightMode
-  if (typeof state.autoLeisure === 'boolean') result.autoLeisure = state.autoLeisure
-  if (state.diorama) result.diorama = dioramaOptions(state.diorama)
+  const result = { ...preferences(state), ...fresh, savedAt }
+  if (!imported) Object.assign(result, {sound:state.sound}, timeOptions({...state, paused:false}))
+  // Keep the camera still if mouse tracking was disabled on either device.
+  if (state.parallax === false) result.parallax = false
   return result
 }
 

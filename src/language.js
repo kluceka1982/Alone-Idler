@@ -47,6 +47,23 @@ export function translatePage(messages) {
   }
 }
 
+function storePreference(choice) {
+  if (choice === 'auto') localStorage.removeItem(preferenceKey)
+  else localStorage.setItem(preferenceKey, choice)
+}
+
+// The language is shared by the start screen and both watches.
+export function saveWithLanguage(choice, saveWatch) {
+  const previous = preference()
+  if (!choice || choice === previous) return saveWatch()
+  try {
+    storePreference(choice)
+    if (saveWatch()) return true
+    storePreference(previous)
+  } catch { /* The confirmation dialog reports storage failures. */ }
+  return false
+}
+
 export function setupLanguage(beforeReload) {
   const select = document.getElementById('language')
   const error = document.getElementById('language-error')
@@ -59,10 +76,9 @@ export function setupLanguage(beforeReload) {
       const reload = resolveLanguage(select.value, browserLanguage) !== language
       const resume = reload && beforeReload()
       if (reload && !resume) throw new Error('Save failed')
-      if (select.value === 'auto') localStorage.removeItem(preferenceKey)
-      else localStorage.setItem(preferenceKey, select.value)
+      storePreference(select.value)
       if (reload) {
-        history.replaceState({ ...resume, artPreview:document.getElementById('art-preview').value }, '')
+        history.replaceState(resume, '')
         location.reload()
       }
     } catch {

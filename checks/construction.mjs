@@ -35,6 +35,43 @@ try {
     }
     const save=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('licht-ueber-der-see:v1')))
     const click=key=>page.click('[data-key="'+key+'"]')
+    const press=selector=>width<500?page.tap(selector):page.click(selector)
+    const checkTabsAtEnd=async selector=>{
+      const tabs=page.locator('#cards .sections')
+      const before=await tabs.boundingBox()
+      const last=page.locator(selector).last()
+      await last.scrollIntoViewIfNeeded()
+      assert.deepEqual(await tabs.boundingBox(),before)
+      assert.ok(await last.evaluate(el=>{
+        const {left,top,width,height}=el.getBoundingClientRect()
+        return el.contains(document.elementFromPoint(left+width/2,top+height/2))
+      }))
+    }
+    const checkWorkshopTabs=async ()=>{
+      await page.locator('#shop-content .done').scrollIntoViewIfNeeded()
+      assert.ok(await page.locator('.book-tabs [data-shop]:visible').evaluateAll(tabs=>
+        tabs.length>=4 && tabs.every(tab=>{
+          const r=tab.getBoundingClientRect()
+          return tab.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+        })), 'Workshop tabs at '+width)
+      await press('[data-shop=years]')
+      assert.equal(await page.getAttribute('.book-tabs [data-shop=years]','aria-pressed'),'true')
+    }
+    const switchFromBench=async (target,built)=>{
+      await press('[data-section=workshop]')
+      assert.ok(await page.isVisible('#cards [data-section=workshop][aria-pressed=true]'))
+      assert.equal(await page.getAttribute('#upgrades','aria-expanded'),'true')
+      if (built) {
+        await checkTabsAtEnd('#cards .done')
+        await checkWorkshopTabs()
+      }
+      else assert.ok(await page.isVisible('[data-buy=bench]'))
+      await press('[data-section='+target+']')
+      assert.ok(await page.isVisible('#cards [data-section='+target+'][aria-pressed=true]'))
+      assert.ok(await page.isVisible('#cards .card'))
+      assert.ok(await page.isHidden('#crafts'))
+      await checkTabsAtEnd(target==='coast'?'#smoking button':'#cards .card')
+    }
     const jump=async t=>{
       await page.evaluate(t=>sessionStorage.setItem('now',String(t)),t)
       await page.reload()
@@ -43,7 +80,8 @@ try {
     await page.goto(server.resolvedUrls.local[0])
     await ready()
     await page.click('#upgrades')
-    await page.click('[data-section=projects]')
+    await switchFromBench('gear',false)
+    await switchFromBench('projects',false)
     await click('shelter')
     await shot('menu')
     assert.equal((await save()).jobs.shelter,360000)
@@ -77,6 +115,11 @@ try {
     await jump(960000)
     assert.equal(Object.keys((await save()).built).length,Object.keys(projects).length)
     await shot('finished')
+    await press('#enter')
+    await press('#bench')
+    await checkWorkshopTabs()
+    await page.keyboard.press('Escape')
+    await press('#exit')
     await page.click('#to-bay')
     await page.waitForFunction(()=>!document.querySelector('#bay-controls').hidden)
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))))
@@ -90,7 +133,8 @@ try {
     assert.match(await page.textContent('[data-key=vane]'),/Wind aus/)
     assert.equal(await page.locator('#cards .card').count(),Object.keys(projects).length)
     await shot('finished-menu')
-    await page.click('[data-section=coast]')
+    await switchFromBench('supplies',true)
+    await switchFromBench('coast',true)
     await click('smoke')
     assert.ok(await page.isDisabled('[data-key=smoke]'))
     assert.equal((await save()).fish,20000)

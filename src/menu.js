@@ -2,6 +2,7 @@ import { english, locale } from './language.js'
 import { buildingPlot } from './game/construction.js'
 import { MAX_STORE, oilCapacity, plots, supplies } from './game/supplies.js'
 import { exportProgress, importProgress } from './game/state.js'
+import { dioramaOptions } from './game/diorama.js'
 import { clock, upgrades, MAX_LEVEL } from './game/rules.js'
 import { glyph, stylePreview } from './art/icons.js'
 
@@ -64,6 +65,7 @@ export function setupMenu(state, actions) {
   let statsTimer
   $('#guide').addEventListener('close', () => clearInterval(statsTimer))
   function selectTab(selected) {
+    if (selected.getAttribute('aria-selected') !== 'true') $('#guide').scrollTop = 0
     for (const tab of tabs) {
       const active = selected === tab
       tab.setAttribute('aria-selected', String(active))
@@ -92,7 +94,14 @@ export function setupMenu(state, actions) {
   $('#reset-save').onclick = () => ask()
   $('#export-save').onclick = () => {
     $('#save-error').textContent = ''
-    const blob = new Blob([exportProgress(state, actions.trial)], { type:'application/json' })
+    // Include untouched defaults even when the destination has different settings.
+    const backup = exportProgress({
+      ...state, language:$('#language').value, artScale:Number($('#art-preview').value),
+      lightning:state.lightning !== false, nightMode:state.nightMode === true,
+      autoLeisure:state.autoLeisure !== false, diorama:dioramaOptions(state.diorama),
+      volumes:state.volumes ?? {},
+    }, actions.trial)
+    const blob = new Blob([backup], { type:'application/json' })
     const link = document.createElement('a')
     link.href = URL.createObjectURL(blob)
     link.download = (actions.trial ? 'Alone-Probewache-' : 'Alone-') + new Date().toISOString().replaceAll(':','-') + '.json'
@@ -146,8 +155,13 @@ export function confirmReplacement(trial, replace, imported) {
 
 export function setupPreferences(state, { audio, save }, showMessage) {
   const preview=$('#art-preview')
+  if ([1,4].includes(state.artScale)) preview.value = String(state.artScale)
   stylePreview(preview.value)
-  preview.onchange = () => stylePreview(preview.value)
+  preview.onchange = () => {
+    state.artScale = Number(preview.value)
+    stylePreview(preview.value)
+    save()
+  }
   function audioButton() {
     $('#sound').innerHTML = glyph(state.sound ? 'sound' : 'mute')
     $('#sound').title = state.sound ? 'Ton ausschalten' : 'Ton einschalten'

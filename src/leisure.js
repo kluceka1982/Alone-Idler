@@ -26,7 +26,7 @@ export function taskTabs(active) {
 
 export function leisureMenu(cards,state,actions,invite) {
   const { leisure,view } = actions
-  let place, last, projects
+  let place, last, projects, list
   const visible=item=>(!item.piece || placed(state,item.piece)) && builtForBreak(state,item)
   function cats() {
     const buttons=Object.entries(invitations).filter(([key,item])=>visible(item) &&
@@ -60,7 +60,7 @@ export function leisureMenu(cards,state,actions,invite) {
     place = tab === 'leisure' ? null : tab
     last = null
     cards.dataset.layout = place ? 'place' : 'leisure'
-    cards.innerHTML = (place ? '' : taskTabs(tab))+'<p id="pause-note" hidden></p>'+
+    const content = '<p id="pause-note" hidden></p>'+
       (place ? group(place) :
         '<div class="break-views"><button data-coast>Zur Küste</button><button data-study>Zur Stube</button>'+
         '<button data-bedroom>Zum Schlafzimmer</button><button data-stop>Freizeit beenden</button></div>'+
@@ -70,6 +70,8 @@ export function leisureMenu(cards,state,actions,invite) {
         '<label><input id="auto-leisure" type="checkbox"> Automatischer Inselalltag</label>'+
         '<p>Nach '+delay+(delay===1?' Minute':' Minuten')+' ohne Eingabe wählt der freie Wärter selbst eine Pause. Wartezeit und Tempo stellst du im Spielmenü unter „Diorama“ ein.</p>')+
       '</div>'
+    cards.innerHTML = place ? content : taskTabs(tab)+'<div class="card-list">'+content+'</div>'
+    list = place ? cards : cards.querySelector('.card-list')
     const toggle=cards.querySelector('#auto-leisure')
     if (toggle) {
       toggle.checked=state.autoLeisure!==false
@@ -84,9 +86,9 @@ export function leisureMenu(cards,state,actions,invite) {
   }
   function refresh() {
     if(projects!==Object.keys(state.built).length) {
-      const top=cards.scrollTop
+      const top=list.scrollTop
       render(place??'leisure')
-      cards.scrollTop=top
+      list.scrollTop=top
       return
     }
     const weather=weatherAt(state.elapsed)

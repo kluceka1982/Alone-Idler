@@ -54,11 +54,23 @@ try {
     await page.evaluate(()=>document.querySelector('#pause-dialog').showModal())
     await page.waitForTimeout(1150)
     assert.equal(await seen('catch0'),false,'a covered page does not count')
+    // At full desktop height the entry is too short to scroll behind the tabs.
+    await page.setViewportSize({width,height:568})
     await page.evaluate(()=>document.querySelector('#pause-dialog').close())
+    await page.locator('#specimen p').first().evaluate(p=>{
+      const book=p.closest('dialog')
+      book.scrollTop+=p.getBoundingClientRect().top-book.getBoundingClientRect().top-
+        book.querySelector('.book-tabs').offsetHeight-book.querySelector('#reading-tools').offsetHeight-28
+      if (p.getBoundingClientRect().top>=book.querySelector('.season-tabs').getBoundingClientRect().bottom)
+        throw new Error('First line is not covered by the season tabs')
+    })
+    await page.waitForTimeout(1100)
+    assert.equal(await seen('catch0'),false,'lines behind the season tabs do not count')
+    await page.setViewportSize({width,height})
     // Small scrolling movements leave this short entry fully visible.
     await page.locator('#specimen p').first().evaluate(async p=>{
       const book=p.closest('dialog')
-      p.scrollIntoView({block:'center'})
+      book.scrollTop+=p.getBoundingClientRect().top-book.querySelector('.season-tabs').getBoundingClientRect().bottom-36
       for(let i=0;i<8;i++) {
         book.scrollTop+=2
         await new Promise(resolve=>setTimeout(resolve,200))
@@ -112,6 +124,27 @@ try {
     assert.deepEqual(await tabs(),[])
     assert.equal(await page.locator('#sheet option').count(),12)
     assert.deepEqual(await page.locator('#sheet option').evaluateAll(nodes=>nodes.filter(o=>o.label!==o.text).map(o=>o.value)),[])
+    // Both the single and double row of tabs must stay usable in landscape.
+    for (const size of [{width,height},width<500?{width:480,height:320}:{width:844,height:390}]) {
+      await page.setViewportSize(size)
+      for (const section of ['diary','archive','album']) {
+        await page.click('[data-page='+section+']')
+        assert.ok(await page.locator('#logbook').evaluate((book,expected)=>{
+          book.scrollTop=book.scrollHeight
+          const buttons=book.querySelectorAll('[data-page],#reading-tools button,.season-tabs button,#archive-search,[data-filter]')
+          return book.scrollTop>0 && buttons.length===expected && [...buttons].every(button=>{
+            const r=button.getBoundingClientRect()
+            return button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+          })
+        },{diary:7,archive:10,album:11}[section]), section+' controls at '+size.width+' × '+size.height)
+      }
+      await page.click('[data-action=season-3]')
+      await page.click('[data-action=slot-0]')
+      assert.ok(await page.locator('#specimen').evaluate(el=>
+        el.getBoundingClientRect().top>=document.querySelector('.season-tabs').getBoundingClientRect().bottom))
+      await page.click('[data-page=archive]')
+      assert.ok(await page.isVisible('#archive-search'))
+    }
     await page.close()
     console.log('OK',width,'shared notes, closed previews, annual and named sketches, reload')
   }

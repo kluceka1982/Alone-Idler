@@ -2,6 +2,7 @@
 export function createReader(dialog, reading, updateTabs, save) {
   const records = dialog.querySelector('#records')
   const tabs = dialog.querySelector('.book-tabs')
+  const tools = dialog.querySelector('#reading-tools')
   const read = new Set(reading.read)
   const readingDelay=900
   const pause=document.getElementById('pause-dialog')
@@ -25,7 +26,11 @@ export function createReader(dialog, reading, updateTabs, save) {
 
   function textTop() {
     const top=dialog.getBoundingClientRect().top
-    return getComputedStyle(tabs).position==='sticky' && !tabs.hidden ? Math.max(top,tabs.getBoundingClientRect().bottom) : top
+    if (tabs.hidden) return top
+    const edge=Math.max(top,(tools.hidden ? tabs : tools).getBoundingClientRect().bottom)
+    // The ship's log above the seasons remains readable until the season tabs stick.
+    const bar=records.querySelector('.archive-search, .season-tabs')?.getBoundingClientRect()
+    return bar && bar.top<=edge+7 ? bar.bottom+6 : edge+4
   }
 
   function canRead() {

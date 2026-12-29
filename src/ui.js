@@ -68,6 +68,7 @@ export function createUI(state, actions) {
     }
   }
   const inLeisure = () => tab === 'leisure' || Object.hasOwn(places,tab)
+  const inWorkshop = () => tab === 'upgrades' && section === 'workshop'
   const resources = Object.keys(labels)
   $('.wallet').innerHTML = resources.map(key =>
     `<span id="${key}">${icon(key)}<b></b></span>`).join('')
@@ -80,7 +81,7 @@ export function createUI(state, actions) {
   $('#about').insertAdjacentHTML('afterbegin', glyph('info'))
   $('#about').onclick = () => $('#project').showModal()
   const { refresh: refreshJournal, readVolume, openDream } = createJournal(state,{...actions,showMessage,openFeeding:()=>openStock('fish')})
-  const shop = createWorkshop(state,actions,prices,readVolume,timerText)
+  const shop = createWorkshop(state,actions,prices,readVolume,timerText,closeMenu)
   const refreshLantern=setupLantern(state,actions,shop)
   $('#tend-lamp').onclick=()=>{
     actions.select('light')
@@ -253,7 +254,8 @@ export function createUI(state, actions) {
       else if (albumStatus(state).some(p=>p.traces.some(recent))) notes.push('Sammelbuch · Spur verfügbar')
       else if (surveyChoices(state).some(c=>recent(c.first))) notes.push('Neues Motiv für eine Küstenskizze')
       const title = 'Abwesenheit · ' + duration(report.duration) + (report.capped ? ' angerechnet' : '')
-      closeMenu()
+      // As in the workshop dialog, keep drafts open and show the report afterwards.
+      if (!inWorkshop()) closeMenu()
       showMessage('<details><summary>' + title + '</summary><div>' + (list || 'Keine Erträge') +
         (notes.length ? '<small>' + notes.join(' · ') + '</small>' : '') + '</div></details>', 7000, 'report')
     }
@@ -271,6 +273,7 @@ export function createUI(state, actions) {
   }
 
   function showTab(next, focusTab=false) {
+    shop.detach()
     tab = tab === next ? null : next
     if (tab && !$('#decor').hidden) actions.view.showDecor(false)
     cards.hidden = !tab
@@ -301,14 +304,20 @@ export function createUI(state, actions) {
     cards.dataset.layout = tab === 'tasks' ? tab : section
     const data = tab === 'tasks' ? tasks : { gear: upgrades, supplies, projects, coast: services }[section]
     const switcher = tab === 'tasks' ? taskTabs(tab) :
-      '<div class="sections"><button data-section="gear" aria-pressed="' + (section === 'gear') + '">Ausrüstung</button>' +
+      '<div class="sections upgrade-tabs"><button data-section="gear" aria-pressed="' + (section === 'gear') + '">Ausrüstung</button>' +
       '<button data-section="supplies" aria-pressed="' + (section === 'supplies') + '">Insel & Vorräte</button>' +
       '<button data-section="projects" aria-pressed="' + (section === 'projects') + '">Bauprojekte</button>' +
       '<button data-section="coast" aria-pressed="' + (section === 'coast') + '">Küste</button>' +
-      '<button data-section="workshop" aria-haspopup="dialog">Werkbank</button></div>'
+      '<button data-section="workshop" aria-pressed="' + (section === 'workshop') + '">Werkbank</button></div>'
+    if (inWorkshop()) {
+      cards.innerHTML = switcher
+      shop.embed(cards)
+      cards.scrollTop = 0
+      return
+    }
     const intro = data === services ?
       '<div class="coast-info"><h3>Küstendienst</h3><p id="routes"></p></div>' : data === tasks ? '' : '<div id="building-status"></div>'
-    cards.innerHTML = switcher + intro + Object.entries(data).map(([key, item]) =>
+    const content = intro + Object.entries(data).map(([key, item]) =>
       `<button class="card" data-key="${key}">
         ${icon(item.icon,'large')}
         <span class="info">
@@ -319,11 +328,13 @@ export function createUI(state, actions) {
         </span>
         <span class="progress"></span>
       </button>`).join('')
-    if (data === services) cards.insertAdjacentHTML('beforeend',
+    cards.innerHTML = switcher + '<div class="card-list">' + content + '</div>'
+    const list = cards.querySelector('.card-list')
+    if (data === services) list.insertAdjacentHTML('beforeend',
       '<p class="coast-note">Ein Kauf reicht für 20 Fahrten. Beide Dienste zusammen kosten die gesamten Einnahmen der stärksten Linse. Wenn du für ein Bauprojekt sparst, kannst du einen Dienst aussetzen. Überschüsse bleiben an Bord, sofern kein Platz im Küstenlager ist.</p>'+
       '<div id="depot" class="coast-info" hidden><h3>Küstenlager</h3><p></p><button id="unload">Ins Vorratslager holen</button></div>'+
       '<div id="smoking" class="coast-info" hidden><h3>Räucherhütte</h3><p></p><button data-key="smoke"></button></div>')
-    if (data === tasks) cards.insertAdjacentHTML('beforeend',
+    if (data === tasks) list.insertAdjacentHTML('beforeend',
       '<label class="alternate-work"><input id="alternate-work" type="checkbox"> Bei vollem Lager zwischen Holz und Fisch wechseln</label>'+
       '<div class="stock-actions"><button id="campfire" aria-haspopup="dialog">' + icon('campfire') +
       'Lagerfeuer …<span></span></button><button id="feed-gulls" aria-haspopup="dialog">' +
@@ -339,7 +350,7 @@ export function createUI(state, actions) {
       toggle.onclick = nightMode.onclick
       $('#rest-toggle').before(toggle)
     }
-    if (data === tasks && state.workshop?.active != null) cards.insertAdjacentHTML('beforeend',
+    if (data === tasks && state.workshop?.active != null) list.insertAdjacentHTML('beforeend',
       '<button class="coast-info" id="active-plan" aria-haspopup="dialog"><strong></strong><span></span></button>')
     lastInventory = lastService = lastFire = null
     update()
@@ -505,7 +516,7 @@ export function createUI(state, actions) {
         node.setAttribute('aria-label', node.title)
         node.querySelector('b').textContent = count(state[k])
       }
-      if (tab === 'upgrades' && section !== 'coast') {
+      if (tab === 'upgrades' && section !== 'coast' && section !== 'workshop') {
         constructionStatus()
         for (const card of cards.querySelectorAll('.card')) buildCard(card,card.dataset.key)
       }
@@ -710,12 +721,10 @@ export function createUI(state, actions) {
       update()
       return
     }
-    if (button?.dataset.section === 'workshop' || button?.id === 'active-plan') {
-      closeMenu()
-      shop.open(button.id === 'active-plan' ? 'plans' : 'room')
-      return
-    }
+    if (button.id === 'active-plan') return shop.open('plans')
     if (button?.dataset.section) {
+      if (section === button.dataset.section) return
+      shop.detach()
       section = button.dataset.section
       renderCards()
       cards.querySelector('[aria-pressed=true]').focus({preventScroll:true})

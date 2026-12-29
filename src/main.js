@@ -1,7 +1,7 @@
 import './style.css'
 import './interface4.css'
 import messages from 'virtual:alone-html'
-import { setupLanguage, translatePage } from './language.js'
+import { saveWithLanguage, setupLanguage, translatePage } from './language.js'
 import { startScreen } from './start.js'
 import { setupView } from './view.js'
 import { setupDiorama } from './diorama.js'
@@ -29,7 +29,6 @@ const restart=trial && query.has('start')
 const audio = createAudio()
 // Imports, resets and updates already follow an explicit choice in the game.
 const direct = trial || history.state?.resumeWatch || query.has('update')
-if (history.state?.artPreview) document.getElementById('art-preview').value = history.state.artPreview
 if (history.state?.resumeWatch) history.replaceState(null, '')
 if(restart) history.replaceState(null,'','?wache=flut')
 if (query.has('update')) {
@@ -190,7 +189,8 @@ const ui = createUI(state, {
     return true
   },
   replace(imported) {
-    if (!save(replacement(state, Date.now(), trial, imported))) return false
+    const { language, ...next } = replacement(state, Date.now(), trial, imported)
+    if (!saveWithLanguage(language, () => save(next))) return false
     replacing = true
     history.replaceState({ resumeWatch:true }, '')
     location.reload()
@@ -324,7 +324,7 @@ document.getElementById('continue-watch').onclick = () => {
 }
 window.addEventListener('keydown', event => {
   if (event.key.toLowerCase() !== 'p' || event.repeat || event.ctrlKey || event.altKey || event.metaKey ||
-      document.querySelector('dialog[open]')) return
+      event.target.matches?.('#shop-content :is(input,select)') || document.querySelector('dialog[open]')) return
   event.preventDefault()
   manualPause()
 })

@@ -1,6 +1,6 @@
 const minute=60000
 
-// Local preferences only. A reload always shows the controls.
+// Only the options travel with a watch. A reload always shows the controls.
 export function dioramaOptions(value) {
   return {
     delay:[1,3,5,10].includes(value?.delay)?value.delay:3,

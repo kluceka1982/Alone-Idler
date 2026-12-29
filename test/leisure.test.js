@@ -104,7 +104,7 @@ test('manual choices outlast automatic ones, respect the night and work with aut
   tick(state,leisure,930000)
   assert.equal(leisure.current,null)
   assert.equal(leisure.start('tea'),false)
-  assert.ok(!('autoLeisure' in JSON.parse(exportProgress(state,false)).progress))
+  assert.equal(JSON.parse(exportProgress(state,false)).progress.autoLeisure,false)
   assert.equal(replacement(state,0,false).autoLeisure,false)
 })
 
