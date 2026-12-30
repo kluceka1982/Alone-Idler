@@ -1,5 +1,8 @@
 import { boards, outbuilding, phase, post, storeCrates } from './construction.js'
 import { arbor } from './arbor.js'
+import { coastShed } from './coastSheds.js'
+import { rivet, sprite } from './architecture.js'
+import { ashlar } from './shoreStone.js'
 import { DAY } from '../game/calendar.js'
 import { cliffsOpen } from '../game/cliffs.js'
 import { readyStep } from '../game/chapters.js'
@@ -23,14 +26,62 @@ function platform(p,x,y,w) {
   }
 }
 
+function flower({oval,rect},x,y,colour) {
+  for(const [a,b] of [[0,-1],[-1,-.25],[1,-.25],[-.5,.75],[.5,.75]]) {
+    oval('#754440',x+a,y+b,.75)
+    oval(colour,x+a,y+b-.25,.5)
+    rect('#fff6c9',x+a-.25,y+b-.5,.5,.25)
+  }
+  oval('#ba521b',x,y,.75)
+  rect('#ffcf48',x-.5,y-.5,1,.75)
+  rect(cream,x-.5,y-.5,.5,.5)
+}
+
+function sprig(p,x,y,tip,b,colour,frost,index) {
+  const {line,poly,rect}=p
+  for(let i=0;i<4;i++) {
+    const d=(i+index)%2?1:-1
+    const t=.1+.18*i,a=x+(tip-x)*t,v=y+(b-y)*t
+    const u=a+d*(1.25+((index+2*i)%5)*.25),h=v-.75-(i+index)%4*.5
+    poly('#183b33',a,v+1,a,v-1,u,h-.5,u,h+1,a+d,v+.5)
+    line(index<2?'#4e9376':i<2?'#508359':'#87aa47',a,v,u,h,.75)
+    line(frost?'#d8edf0':index<2?'#a2db99':'#c6da73',a,v-.25,u,h,.25)
+    rect('#adcd68',u,h,.5,.5)
+  }
+  if(colour && index<2) {
+    for(let i=0;i<3;i++) {
+      const a=tip+(i%2?.5:-.5),v=b+.75-i
+      p.oval('#663e74',a,v,1,.75)
+      p.oval(colour,a,v-.25,.75,.5)
+      rect('#f6dcff',a-.5,v-.75,.5,.5)
+    }
+  } else if(colour) flower(p,tip,b,colour)
+}
+
 function plants(p,x,y,n,season,sway=0,watered=true,{cover=0,rime=0}={}) {
   if(n===1) return boards(p,x-9,y,13)
   p.rect(ink,x-12,y-4,25,5)
   p.rect(wood,x-11,y-3,23,3)
   p.rect(sun,x-11,y-3,23,1)
+  if(p.fine) {
+    const f=p.fine
+    f.rect('#50282a',x-11,y-4,23,1)
+    for(let i=-8;i<10;i+=4) {
+      f.rect('#9f522c',x+i,y-2.75,3.75,2)
+      f.rect('#ffce74',x+i,y-3,3.5,.5)
+      f.rect('#633029',x+i+.5,y-1.5,2,.25)
+    }
+    for(const d of [-1,1]) rivet(f,x+7*d,y-2)
+  }
   if(n>=4) for(let i=-8;i<=8;i+=4) {
     const b=y-(n===4?6:9+Math.abs(i)%3)+Math.round(cover),tip=x+i+sway
     p.line('#324630',x+i,y-4,tip,b)
+    const blooming=n===5 && (watered || i%8===0)
+    const colour=season===3?'#e6f4ff':i<0?'#cdacf8':'#fff3b7'
+    if(p.fine && n===5) {
+      sprig(p.fine,x+i,y-4,tip,b,blooming && colour,rime || cover,2+i/4)
+      continue
+    }
     for(const d of [-1,1]) {
       p.line('#213b2d',x+i,y-5,tip+d*3,b+1,2)
       p.line(i<0?'#62a482':'#9da948',x+i,y-6,tip+d*3,b+1)
@@ -41,7 +92,7 @@ function plants(p,x,y,n,season,sway=0,watered=true,{cover=0,rime=0}={}) {
         p.ctx.globalAlpha=1
       }
     }
-    if(n===5 && (watered || i%8===0)) p.oval(season===3?'#e6f4ff':i<0?'#cdacf8':'#fff3b7',tip,b,1)
+    if(blooming) p.oval(colour,tip,b,1)
   }
   if(n>=4 && cover) {
     p.ctx.globalAlpha=cover
@@ -52,8 +103,50 @@ function plants(p,x,y,n,season,sway=0,watered=true,{cover=0,rime=0}={}) {
   if(n>=3) for(const a of [x-10,x+10]) post(p,a,y,6)
 }
 
+const gardenWall=sprite(52,15,0,10,(p,width,season)=>{
+  const {rect,line,oval}=p
+  for(let row=0;row<2;row++) for(let i=0;i<width;i+=8) {
+    const a=i+row*3,b=-4*row
+    ashlar(p,a,b,8,4.75,231+i+row)
+    if(!row) rect('#19213766',a,b,8,4)
+    else {
+      rect('#d9b786',a+.25,b,7.25,.5)
+      rect('#fff0bc',a+1,b,3,.25)
+    }
+  }
+  // Trailing stems grow from the joints, leaving the herb box visible.
+  for(const [x,lean,length] of [[6,-1,6],[20,1,4],[36,-1,5]]) {
+    for(const d of [-1,1]) {
+      const end=x+2*d+lean,h=d===lean?-6.75:-5.5
+      line('#1b3830',x,-3,end,h,.75)
+      line('#9fac48',x,-3,end,h,.25)
+      for(let j=0;j<length;j++) {
+        const a=x+lean*j*.5,u=a+d*(j%2?1:.75),v=-4+j+(d<0?.75:0)
+        line('#213d32',a,v-1,u,v,.75)
+        oval('#233f31',u,v,1.25,1)
+        oval(j%2?'#477648':'#729449',u,v-.25,1,.5)
+        rect('#bed066',u-.5,v-.75,.75,.5)
+      }
+      flower(p,end,h,flowers[season])
+    }
+  }
+})
+
 function wall(p,x,y,n,season,width,{cover=0,rime=0}={}) {
   const count=Math.ceil(width*n/5)
+  if(n===5 && p.fine && p.ctx.drawImage) {
+    p.ctx.drawImage(gardenWall(width,season),x,y-10,52,15)
+    if(cover || rime) {
+      p.ctx.save()
+      p.ctx.globalAlpha=Math.max(cover,rime*.7)
+      for(let i=0;i<width;i+=8) {
+        p.fine.rect('#abc6d9',x+i+3,y-4.25,8,1)
+        p.fine.rect('#f3fcff',x+i+3.5,y-4.75,6.75,.75)
+      }
+      p.ctx.restore()
+    }
+    return
+  }
   for(let j=0;j<(n<3?1:2);j++) {
     for(let i=0;i<count;i+=8) {
       const a=x+i+3*j,b=y-4*j
@@ -124,31 +217,68 @@ export function smokehouse(p,x,y,n,c,burning) {
   p.ctx.globalAlpha=1
 }
 
+function netSpool(p,x,y) {
+  const {rect,oval,line}=p
+  oval('#13152399',x,y+1,5.25,1)
+  rect(ink,x-4.25,y-6,8.5,7)
+  for(let i=0;i<5;i++) {
+    const b=y-.75-i*1.25
+    rect('#914831',x-3.5,b,7,1.25)
+    rect('#e49548',x-3.75,b,7.5,.75)
+    for(let j=0;j<4;j++) line(cream,x-3.5+j*1.75,b+.5,x-2.75+j*1.75,b,.5)
+  }
+  for(const a of [-4,3.5]) {
+    rect(ink,x+a,y-6,1,6.75)
+    rect('#5c8078',x+a,y-5.75,.5,5)
+  }
+  oval(ink,x,y-6,4.5,1.75)
+  oval('#c27a41',x,y-6.25,3.75,1)
+  oval('#592a26',x,y-6.25,2,.75)
+  rect(cream,x-2.5,y-7,1.75,.25)
+}
+
 export function netShed(p,x,y,n,c) {
-  outbuilding(p,x,y,15,n,winterDepth(c).cover,0)
+  const {cover}=winterDepth(c)
+  if(n===5 && p.ctx.drawImage) coastShed(p,'nets',x,y,cover)
+  else outbuilding(p,x,y,15,n,cover,0)
   if(n<4) return
   const sway=n===5?Math.round(3*sideWind(c)*(.7+.3*Math.sin(c.time*2))):0
+  if(n===5 && p.fine) {
+    p.fine.rect(ink,x-9,y-13.75,18,1.25)
+    p.fine.rect('#eab56b',x-9,y-13.5,18,.5)
+  }
   for(let i=-8;i<=8;i+=4) {
     const b=y-3-Math.round(i*i*.04)
     const a=x+i+sway
     p.line('#789999',x+i,y-13,a,b,p.fine?.5:1)
     if(i===8) break
-    const end=b+(i<0?1:-1)
+    const end=y-3-Math.round((i+4)**2*.04)
     for(let j=0;j<3;j++) {
       const t=j/3
       for(const d of [0,4]) {
-        p.line(d?'#73928d':'#b4d2bf',x+i+d+t*sway,y-13+(b-y+13)*t,
-          x+i+4-d+(t+1/3)*sway,y-13+(end-y+13)*(t+1/3),p.fine?.5:1)
+        const u=x+i+d+t*sway,v=y-13+((d?end:b)-y+13)*t
+        const a=x+i+4-d+(t+1/3)*sway,z=y-13+((d?b:end)-y+13)*(t+1/3)
+        p.line(d?'#73928d':'#b4d2bf',u,v,a,z,p.fine?.5:1)
+        if(p.fine && d) p.fine.rect('#dfebbd',(u+a)/2,(v+z)/2,.75,.75)
       }
     }
-    if(n===5) p.oval('#e89346',a,b,1)
+    if(n===5 && !p.fine) p.oval('#e89346',a,b,1)
   }
   if(n===5) {
-    p.rect(ink,x+5,y-6,9,7)
-    for(let i=0;i<3;i++) {
-      p.rect(sun,x+6,y-i*2,7,1)
-      if(p.fine) for(let j=0;j<3;j++) p.fine.line(cream,x+6+j*2,y-i*2+.75,x+7+j*2,y-i*2,.5)
+    if(p.fine) {
+      const f=p.fine
+      for(let i=-8;i<=8;i+=4) {
+        const a=x+i+sway,b=y-3-Math.round(i*i*.04)
+        f.oval(ink,a,b,1.25,1.5)
+        f.oval(i%8===0?'#d26b34':'#457e78',a,b,1,1.25)
+        f.rect(cream,a-.75,b-.5,1.75,.5)
+        f.rect('#fff1bd',a-.5,b-1,.5,.5)
+        f.rect(cream,x+i-.25,y-13.75,.75,1.25)
+      }
+      return netSpool(f,x+9,y)
     }
+    p.rect(ink,x+5,y-6,9,7)
+    for(let i=0;i<3;i++) p.rect(sun,x+6,y-i*2,7,1)
     p.oval('#583127',x+9,y-6,4,1)
   }
 }
@@ -369,7 +499,7 @@ export function drawTerrace(p,s,layout,c,near=[]) {
     smokehouse(p,-21,48,stage('smokehouse'),c,s.smokeUntil)
     p.ctx.restore()
   }
-  storeCrates(p,s.store)
+  storeCrates(p,s.store,depth.cover)
   if(stage('nets')) {
     const {x,y,scale}=layout.nets
     p.ctx.save()

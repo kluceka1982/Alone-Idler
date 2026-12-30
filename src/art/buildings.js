@@ -132,6 +132,11 @@ function windowLight(p,x,y,w,h,lit=true) {
 }
 
 export function glazing({rect,glow},x,y=-8,w=11,h=15,lit=true) {
+  if(w===11) {
+    rect(lit?'#ffbd50':'#455a77',x+2,y-3,7)
+    rect(lit?'#ffe398':'#6286a2',x+4,y-4,3)
+    rect('#542f29',x+5,y-4,1,2)
+  }
   rect(lit?'#c16a31':'#152035',x,y-1,w,h+1)
   rect(lit?'#ffbc4c':'#23354e',x+1,y,w-2,h)
   rect(lit?'#ffe398':'#324965',x+1,y+1,w-2,h-2)
@@ -143,18 +148,28 @@ export function glazing({rect,glow},x,y=-8,w=11,h=15,lit=true) {
   if(lit) glow(x+w/2,y+h/2,h+6,'#ffb03d35')
 }
 
-export function lantern(p,x,y) {
+export function lantern(p,x,y,hanging=false) {
   const {rect,glow,poly} = p
+  glow(x,y,23,'#ff93274c')
   rect(ink,x-4,y-4,9,10)
   poly(ink,x-6,y-4,x,y-9,x+7,y-4)
   rect(ink,x-1,y-10,3,3)
-  rect('#ffd9a1',x-1,y-9)
+  if(hanging) {
+    rect(ink,x,y-12,1,3)
+    rect(brass,x-1,y-10,3,2)
+    rect(ink,x,y-10)
+    rect(brass,x,y+7)
+  } else rect('#ffd9a1',x-1,y-9)
   rect('#38252b',x-3,y+5,7,2)
-  rect(brass,x-3,y-5,6)
+  rect('#ad522e',x-2,y-7,5)
+  rect('#da8447',x-3,y-6,7)
+  rect(brass,x-3,y-5,7)
+  rect('#497870',x-4,y-4,9)
   rect('#ff932f',x-3,y-3,7,7)
   rect('#fff4ab',x-2,y-2,5,6)
+  rect('#fffde3',x,y-1,1,3)
   for(const i of [-2,2]) rect('#884427',x+i,y-3,1,7)
-  glow(x,y,23,'#ff93274c')
+  rect('#efb85c',x-3,y+4,7)
   glow(x,y,8,'#ffb53660')
 }
 
@@ -194,8 +209,14 @@ export function tower(p) {
   rect(brass,x+3,7,2,2)
   rect('#e4bf87',x-10,18,21,2)
   poly(ink,x-15,-6,x,-17,x+16,-6,x+15,-4,x-15,-4)
-  poly('#98765a',x-10,-6,x,-13,x+11,-6)
+  poly('#42566a',x-12,-6,x,-15,x+13,-6)
   line('#ffe3a2',x-13,-7,x,-16)
+  line(brass,x,-16,x+13,-7)
+  rect('#44736d',x-14,-6,29)
+  p.oval(ink,x,-10,3)
+  rect(brass,x,-12,1,5)
+  rect('#ffe3a2',x-1,-11,3)
+  for(const d of [-1,1]) line(brass,x,-8,x+d*2,-9)
   for(const a of [-10,9]) {
     rect('#594235',x+a,-4,2,6)
     rect('#f2cd88',x+a,-4,1,5)
@@ -205,7 +226,11 @@ export function tower(p) {
     rect('#d0b694',x-10-i,18+i*2,20+2*i)
   }
   ivy(p,-24,18,44)
-  lantern(p,9,-2)
+  rect(ink,4,-15,2,6)
+  rect(ink,4,-15,8,2)
+  rect(brass,5,-15,6)
+  line(ink,5,-10,8,-13)
+  lantern(p,9,-2,true)
   glow(8,3,26,'#ff9b3044')
 }
 
@@ -297,6 +322,8 @@ export function cottage(p,roomLights) {
     }
   }
   line('#b47e57',-123,-47,-19,-48)
+  rect('#44736d',-144,-22,122)
+  for(let x=-140;x<-22;x+=7) rect(brass,x,-22)
   for(const x of [-111,chimney.x]) {
     const y=x===chimney.x?chimney.y:-53
     rect(ink,x-5,y,11,18)
@@ -304,13 +331,19 @@ export function cottage(p,roomLights) {
       rect('#70635d',x-4,y+2+i*3,9,2)
       rect('#aa9276',x-4,y+2+i*3,6,2)
       rect('#503e38',x-3+(i%2)*3,y+2+i*3,1,2)
+      rect('#e8c392',x-4+(i%2)*2,y+2+i*3,2)
     }
     for(const offset of [-4,2]) {
       rect(ink,x+offset,y-5,4,6)
       rect('#a35132',x+offset,y-4,2,4)
+      rect('#eb8a51',x+offset,y-4,1,3)
+      rect('#722e26',x+offset-1,y-2,4)
     }
     rect(ink,x-6,y,13,3)
-    rect('#b58866',x-5,y+1,9)
+    rect('#d18448',x-5,y+1,11)
+    for(const a of [-4,0,4]) rect('#ffc875',x+a,y+1)
+    rect(ink,x-6,y+16,13,2)
+    rect('#839c98',x-5,y+16,9)
   }
   for(const [x,room] of cottageWindows) {
     for(const dx of [-8,13]) {
@@ -321,7 +354,25 @@ export function cottage(p,roomLights) {
     windowLight(p,x,-8,11,15,roomLights?.[room])
   }
   for(const x of [-131,-44,-38]) ivy(p,x,18,rand(29,46))
-  rect(ink,-87,14,31,3)
-  for(const x of [-85,-60]) rect(ink,x,11,2,9)
-  for(const y of [9,12,14]) rect('#9e6843',-86,y,29,2)
+  for(const x of [-85,-60]) {
+    rect(ink,x,8,3,12)
+    rect('#a45b34',x+1,9,1,10)
+    rect('#436763',x-1,19,5)
+  }
+  for(const [left,y,width] of [[-86,9,29],[-86,12,29],[-87,14,31]]) {
+    rect(ink,left-1,y-1,width+2,4)
+    rect('#9d4e2f',left,y,width,2)
+    rect('#e39a51',left,y,width)
+    for(const x of [-84,-59]) rect('#ffde93',x,y)
+  }
+  poly(ink,-75,11,-72,8,-69,11,-72,14)
+  poly('#44736d',-74,11,-72,9,-70,11,-72,13)
+  rect('#ffe4a0',-72,10,1,3)
+  rect(brass,-73,11,3)
+  for(const x of [-85,-58]) {
+    rect(ink,x-1,12,4,2)
+    rect('#78968b',x-1,12,3)
+    rect(ink,x,13,2,3)
+    rect(brass,x,14)
+  }
 }

@@ -1,6 +1,7 @@
 import { boards, surveySite } from './construction.js'
 import { surfaceLight } from './lighting.js'
 import { snowTint, winterDepth } from './winter.js'
+import { fascia, rivet } from './architecture.js'
 
 const ink='#191b28', dark='#4b2929', oak='#9b5031', honey='#df8e48', gold='#ffcf79'
 
@@ -10,7 +11,13 @@ function frame({rect,line,fine},stage) {
   rect(honey,-19,0,40)
   for(let x=-15;x<20;x+=6) {
     rect(dark,x,0,1,3)
-    if(fine) fine.rect('#bc7342',x+1,1.5,4,.5)
+    if(fine) {
+      fine.rect('#e9a658',x+.5,0,5,.5)
+      fine.rect('#914b2b',x+.75,1,5,1.25)
+      fine.rect('#c67539',x+1,1.5,3+(x%2)*.5,.25)
+      fine.rect('#421f25',x+.5,2.5,5,.5)
+      rivet(fine,x+1.25,1.25)
+    }
   }
   if(stage===1) return
   const h=stage===2?12:26
@@ -24,6 +31,10 @@ function frame({rect,line,fine},stage) {
       fine.rect('#773c2a',x-.25,2-h,.5,h-6)
       fine.rect(gold,x-1,-11,.25,6)
       fine.rect('#d79a5a',x-.5,-2,1,.75)
+      fine.rect(ink,x-2,-.25,4,3.5)
+      fine.rect('#51616b',x-1.75,0,3.5,2.5)
+      fine.rect('#a1b3ac',x-1.5,.25,2.5,.5)
+      rivet(fine,x,1.25)
     }
   }
   if(stage===2) return
@@ -41,7 +52,7 @@ function frame({rect,line,fine},stage) {
 
 function roof({rect,poly,fine},cover) {
   const shadow=snowTint('#415448','#b0c9d4',cover)
-  const tiles=['#678664','#527464','#79945b'].map(c=>snowTint(c,'#e1f1f8',cover))
+  const tiles=['#466462','#37525b','#59736a'].map(c=>snowTint(c,'#e1f1f8',cover))
   const rim=snowTint('#a6b96b','#f4fcff',cover)
   poly(ink,-21,-25,-15,-33,17,-33,23,-25)
   rect(ink,-16,-34,34,2)
@@ -64,7 +75,19 @@ function roof({rect,poly,fine},cover) {
     }
   }
   rect(ink,-21,-26,44)
-  if(fine) fine.rect('#ffb55c',-19,-25.5,38,.5)
+  if(fine) {
+    for(const d of [-1,1]) {
+      const a=1+d*16,b=1+d*21
+      fine.line(ink,a,-34,b,-27,1.75)
+      fine.line('#a75432',a,-34,b,-27,1.25)
+      fine.line(snowTint(gold,'#f3fbff',cover),a,-34,b,-27,.5)
+      rivet(fine,a+.5,-33)
+      rivet(fine,d*17,-18.5)
+    }
+    fine.rect('#a85732',-14,-34,30,1)
+    fine.rect(snowTint(gold,'#f3fbff',cover),-14,-34,30,.5)
+    fascia(fine,1,-25,21,4.75)
+  }
 }
 
 function seat({rect,oval,fine}) {

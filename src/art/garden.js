@@ -1,4 +1,5 @@
-import { random, surface } from './pixels.js'
+import { quarterGrid, random, surface } from './pixels.js'
+import { fascia, rivet } from './architecture.js'
 import { plantWind } from './wind.js'
 import { winterDepth } from './winter.js'
 import { moisture } from './moisture.js'
@@ -156,7 +157,8 @@ function panes({rect,line,gradient,glow}) {
   }
 }
 
-function ribs({rect,line,oval},glass) {
+function ribs(p,glass) {
+  const {rect,line,oval}=p
   const metal=glass?'#cf8746':'#92705a'
   for(const t of [-1,-.77,-.44,0,.44,.77,1]) {
     for(let y=10;y<66;y++) {
@@ -179,6 +181,22 @@ function ribs({rect,line,oval},glass) {
     rect(ink,x,y,w,6)
     rect(metal,x+1,y+1,w-2,2)
     if(glass) rect('#ffe4a0',x+4,y+1,w*.62)
+  }
+  if(glass) {
+    const q=quarterGrid(p)
+    fascia(q,26.5,16.25,26.25,5.75)
+    for(const t of [-1,-.77,-.44,0,.44,.77,1]) {
+      const x=106+t*98
+      rect('#f1aa54',x-1,70,2,47)
+      rect('#ffe1a0',x-1,71,1,25)
+      for(const y of [71,116]) {
+        rect(ink,x-4,y-2,9,6)
+        rect('#90502b',x-3,y-1,7,3)
+        rivet(q,x/4,y/4)
+      }
+      rivet(q,(106+t*roofEdge(38))/4,9.5)
+    }
+    fascia(q,26.5,31.25,25,5.75)
   }
   for(const x of [61,84,107,130,153]) {
     rect(ink,x,1,3,10)

@@ -27,6 +27,30 @@ export function bolt({oval,rect},x,y) {
   rect('#ffe4ac',x-.25,y-.5,.5,.5)
 }
 
+// Copper-green louvres and brass hinges on the two harbour lofts.
+export function shutter(p,x,y,w,h) {
+  const {rect}=p
+  rect(ink,x,y,w,h)
+  rect('#244244',x+.5,y+.5,w-1,h-1)
+  for(let i=1;i<h-1;i+=2) {
+    rect('#49756a',x+1,y+i,w-2,1.5)
+    rect('#99bba1',x+1,y+i,w-2,.5)
+  }
+  for(const a of [x+.5,x+w-1.25]) rect('#59887b',a,y+.5,.75,h-1)
+  for(const b of [y+1,y+h-1.75]) {
+    rect(tar,x,b,w,.75)
+    rect(amber,x+.5,b,w-1,.5)
+    if(w>4) bolt(p,x+w/2,b+.5)
+  }
+}
+
+export function strap(p,x,y,w) {
+  p.rect(ink,x,y,w,2.5)
+  p.rect('#385958',x+.25,y+.25,w-.5,1.5)
+  p.rect('#92afa2',x+.5,y+.25,w-1,.5)
+  for(const a of [x+1,x+w-1]) bolt(p,a,y+1.25)
+}
+
 // Weathered end grain, long fibres and a bevel facing the light.
 export function plank(p,r,x,y,w,h,colour,vertical=false) {
   const {rect,oval}=p

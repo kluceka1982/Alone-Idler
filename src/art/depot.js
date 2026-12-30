@@ -1,7 +1,8 @@
 import { random } from './pixels.js'
 import { outbuilding } from './construction.js'
 import { drift4, snowTint } from './winter.js'
-import { amber, bolt, flax, ink, iron, layer, plank, tar, zinc } from './harbour.js'
+import { amber, bolt, flax, ink, iron, layer, plank, shutter, strap, tar, zinc } from './harbour.js'
+import { fascia } from './architecture.js'
 
 function crane(p,r) {
   const {rect,oval,line}=p
@@ -12,22 +13,26 @@ function crane(p,r) {
   line(amber,-38,-30,-26,-18,.5)
   rect(ink,-40,-32,19,4)
   plank(p,r,-39,-31.5,17,2.5,'#ad6237')
-  for(const y of [-30,-19,-5]) {
-    rect(iron,-28,y,5,2.5)
-    rect(zinc,-28,y,5,.5)
-    bolt(p,-25.5,y+1)
-  }
+  for(const y of [-31,-19,-5]) strap(p,-28.5,y,6)
+  rect(ink,-30,0,9,1.75)
+  rect('#826f65',-29.5,.25,8,.75)
+  rect('#edb766',-29,.25,5,.25)
+  for(const x of [-32,-22]) bolt(p,x,-30)
   // The return line runs over the sheave to the winding drum.
   line(tar,-37,-30,-26,-11,1.25)
   line('#d9a864',-37,-30,-26,-11,.5)
-  rect(tar,-39,-30,1.5,12)
-  rect(flax,-39,-30,.75,12)
-  oval(ink,-37,-30,2.5)
-  oval('#af703c',-37,-30,1.75)
+  rect(ink,-40.5,-30,1.5,12)
+  rect('#b9763f',-40,-30,.75,12)
+  if(p.fine) for(let j=0;j<7;j++) line(flax,-40,-27+j*1.25,-39.5,-26.75+j*1.25,.25)
+  oval(ink,-37,-30,3.5)
+  oval('#af703c',-37,-30,3)
+  oval(flax,-37,-30.25,2.5)
+  oval(iron,-37,-30,2)
+  for(const d of [-1,1]) line(amber,-38.5,-30+d*1.25,-36,-30-d*1.25,.5)
   bolt(p,-37,-30)
-  oval(ink,-38.5,-18,2,2.5)
-  oval(amber,-38.5,-18,1.5,1.75)
-  bolt(p,-38.5,-18)
+  oval(ink,-39.5,-18,2,2.5)
+  oval(amber,-39.5,-18,1.5,1.75)
+  bolt(p,-39.5,-18)
   for(const [colour,width] of [[ink,2],[zinc,1]]) {
     line(colour,-39,-16,-41,-14,width)
     line(colour,-41,-14,-40,-12,width)
@@ -35,11 +40,17 @@ function crane(p,r) {
     line(colour,-38,-12,-37,-14,width)
   }
   rect('#ebdebc',-41,-14,.75,1)
-  for(const [radius,colour] of [[4.5,ink],[3.75,'#98502b'],[3,flax],[2,tar]])
+  for(const [radius,colour] of [[5,ink],[4.5,'#995332'],[4,flax],[3.5,ink],[3,'#3f6967']])
     oval(colour,-25.5,-10,radius)
-  line(zinc,-26,-10,-23,-7,1)
+  for(const d of [-1,1]) {
+    bolt(p,-25.5+d*2.5,-10)
+    bolt(p,-25.5,-10+d*2.5)
+  }
+  line(ink,-26,-10,-23,-7,1.75)
+  line(zinc,-26,-10,-23,-7,.75)
   bolt(p,-25.5,-10)
-  rect(ink,-24,-8,3,2)
+  rect(ink,-24,-8,4,2)
+  rect(amber,-23.5,-7.5,3,1)
 }
 
 function barrel(p,x,y,h) {
@@ -58,11 +69,13 @@ function barrel(p,x,y,h) {
     rect('#616372',x-4.5,v,8.5,1)
     rect('#bec5ba',x-3,v,3,.5)
     rect(zinc,x+2,v,.75,.75)
+    for(const d of [-1,1]) bolt(p,x+d*2.75,v+.75)
   }
   oval(ink,x,y-h,4.25,1.75)
   oval('#eba35b',x,y-h,3.75,1.25)
   oval('#935830',x,y-h,3,.75)
   rect('#c67c43',x-2.5,y-h,5,.5)
+  line('#6c392f',x-.75,y-h-1,x+.25,y-h+.75,.5)
   rect(tar,x+1,y-h,1,.75)
 }
 
@@ -72,14 +85,26 @@ function crate(p,r,x,y,fish=false) {
   poly('#d38a4c',x+.5,y-9,x+2,y-10.5,x+11,y-10.5,x+9.5,y-9)
   poly('#6b392c',x+10,y-8.5,x+11.5,y-10,x+11.5,y-2,x+10,y-.75)
   for(let i=0;i<3;i++) plank(p,r,x+.5,y-8.5+i*2.75,9,2.5,fish?'#457471':'#99512c')
-  for(const a of [x+.5,x+8.5]) rect(amber,a,y-8.5,1,8)
+  rect('#edb267',x+.5,y-9,9,.5)
+  for(const a of [x+.5,x+8.5]) {
+    rect(amber,a,y-8.5,1,8)
+    for(const v of [y-8.5,y-2]) {
+      rect(ink,a-.25,v,1.75,1.75)
+      rect(zinc,a,v+.25,1.25,.5)
+      rect(flax,a+.25,v+.5,.5,.75)
+    }
+  }
   if(fish) {
     p.oval('#dce2c4',x+4.5,y-4.5,2,1)
     poly('#dce2c4',x+6,y-4.5,x+8,y-6,x+8,y-3)
     rect(ink,x+3.5,y-5,.5,.5)
   } else {
-    line('#d38a4c',x+1,y-8,x+8,y-2,1.25)
-    line(flax,x+1,y-2,x+8,y-8,1)
+    for(const d of [-1,1]) {
+      line(tar,x+1,y-5.5+d*2.5,x+7,y-5.5-d*2.5,1.75)
+      line('#d38a4c',x+1.25,y-5.5+d*2.5,x+7.25,y-5.5-d*2.5,1.25)
+      line(flax,x+1.25,y-5.5+d*2.5,x+7.25,y-5.5-d*2.5,.5)
+    }
+    bolt(p,x+5,y-4.75)
   }
 }
 
@@ -93,6 +118,11 @@ function roof(p,snow) {
       poly(ink,a,y,a+4.5,y,a+9,y+3.5,a+4.5,y+3.5)
       poly(['#596776','#39485c','#455468'][r(0,2)],a+.75,y+.5,a+4.25,y+.5,a+8,y+3,a+4.5,y+3)
       rect('#95a4ac',a+4.5,y+2.5,3.5,.5)
+      if(p.fine) {
+        line('#819298',a+1,y+.75,a+4.5,y+2.75,.25)
+        rect('#d9d4bf',a+4.5,y+2.5,1.75,.25)
+        rect('#14273b88',a+1.75,y+.75,2.5,.5)
+      }
     }
   }
   if(snow) {
@@ -106,14 +136,38 @@ function roof(p,snow) {
     ctx.restore()
   }
   rect(ink,-5,-36,11,2)
-  rect(snowTint('#7f8287','#f2faff',snow),-4,-36,9,1)
+  rect(snowTint('#aa603c','#f2faff',snow),-4,-36,9,1)
+  for(const x of [-2,1,4]) rect('#502e28',x,-36,.5,1.25)
   for(const d of [-1,1]) {
+    line(ink,-5,-33,-5+d*19,-18,2)
+    line('#426964',-4,-32.75,-4+d*19,-17.75,.75)
     line(ink,-5,-35,-5+d*19,-20,3)
     line('#ae5d33',-4.5,-35,-4.5+d*19,-20,1.5)
     line(snowTint(flax,'#effaff',snow),-4,-35,-4+d*19,-20,.75)
-    bolt(p,-4+d*14,-23)
+    for(const i of [6,13,18]) bolt(p,-4+d*i,-34+i*15/19)
   }
+  p.oval(ink,-4,-34.5,2.25)
+  p.oval('#b65b32',-4,-34.5,1.75)
   bolt(p,-4,-34)
+}
+
+function loftGlass({oval,rect}) {
+  oval('#ffb344',-4,-25,2.75)
+  oval('#ffeca4',-4,-25,2)
+  rect(tar,-4.5,-28,1,6)
+  rect(tar,-7,-25.5,6,1)
+}
+
+// Illuminate the panes after the blue night tint, leaving the shutters dark.
+export function depotLight(p,x,y,scale,warmth) {
+  if(!warmth) return
+  p.ctx.save()
+  p.ctx.translate(x,y)
+  p.ctx.scale(scale,scale)
+  p.ctx.globalAlpha=warmth
+  loftGlass(p)
+  p.glow(-4,-25,13,'#ff912a88')
+  p.ctx.restore()
 }
 
 const storehouse=layer(-43,-40,47,(p,stage,snow,wood,fish)=>{
@@ -138,10 +192,20 @@ const storehouse=layer(-43,-40,47,(p,stage,snow,wood,fish)=>{
   plank(p,r,-21,-21,34,2.75,'#8e4226')
   if(stage>=4) roof(p,snow)
   if(stage!==5) return
-  rect(ink,-8,-28,8,6)
-  rect('#ffbf5b',-7,-27,6,4)
-  for(const x of [-5.5,-3]) rect(tar,x,-27,1,4)
-  rect(amber,-8,-23,8,1)
+  for(const x of [-12,1]) shutter(p,x,-25,3,4)
+  oval(ink,-4,-25,4.5)
+  oval(amber,-4,-25,3.75)
+  oval(tar,-4,-25,3.25)
+  loftGlass(p)
+  fascia(p.fine??p,-4,-20,17,5)
+  for(const x of [-18.5,10.5]) {
+    strap(p,x-2,-18,4)
+    strap(p,x-2,-4,4)
+  }
+  for(const x of [13,19]) {
+    rect(ink,x,-18,2,5)
+    rect('#eea556',x+.5,-17.5,1,3.5)
+  }
   p.glow(-4,-25,8,'#ff912a55')
   // A shaded shelf of cut ends remains visible above the loose cargo.
   for(let i=0;i<5;i++) {
@@ -150,9 +214,9 @@ const storehouse=layer(-43,-40,47,(p,stage,snow,wood,fish)=>{
     oval(i%2?'#b8723c':'#d99b59',x,-13,1.75)
     oval('#79432b',x,-13,1)
     rect(flax,x-.5,-13.5,.75,.5)
+    line('#d68c49',x+.5,-12.5,x+1.25,-12,.25)
   }
   plank(p,r,-16,-11,24,1.75,'#82432a')
-  for(const x of [-19,10]) bolt(p,x,-19.5)
   crane(p,r)
   crate(p,r,-19,2)
   if(wood) crate(p,r,-9,1)

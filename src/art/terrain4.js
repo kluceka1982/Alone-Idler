@@ -1,7 +1,8 @@
 import { clearBehind, detailSurface, quarterGrid, random, surface } from './pixels.js'
 import { drift4, paintOverSnow, winterDepth, winterPlane } from './winter.js'
 import { seasonalVerge } from './seasons.js'
-import { jetty4, moorings4, pathLamp4 } from './jetty4.js'
+import { jetty4, moorings4 } from './jetty4.js'
+import { pathLamp4 } from './pathLanterns.js'
 import { pierLamp, pierLedge, stairLamp, stairway } from './anchors.js'
 
 const ink='#0b1522'
@@ -297,15 +298,34 @@ function woodlot(p,{x,y}) {
   }
   // The moving axe strikes at x + 14, five units above the clearing.
   const a=x+14
-  oval(ink,a,y,6,1.5)
-  rect('#3f2726',a-5,y-5,10,5.5)
-  for(let i=-5;i<5;i++) rect(rand()?'#804324':'#ad6437',a+i,y-5,.75,rand(3,5))
-  oval(ink,a,y-5,5.75,2)
-  oval('#df9653',a,y-5,5,1.5)
-  oval('#93552e',a,y-5,3.5,1)
-  oval('#ffcb75',a,y-5,2.5,.75)
-  rect('#6b3521',a-.5,y-5,1,.5)
-  for(let i=0;i<15;i++) rect('#e8b767',a+rand(-8,7),y+rand(0,8)/4,.75,.5)
+  oval('#111324aa',a,y+.5,7.5,1.75)
+  p.poly(ink,a-6.75,y+.75,a-5.75,y-2,a-5.5,y-5,a+5.5,y-5,a+6,y-1,a+7,y+.75,a+.75,y+1.5)
+  for(let i=-5;i<=5;i++) {
+    const h=y+rand(-2,3)*.25,u=a+i
+    const toe=u+i*.25
+    const bark=['#673227','#874128','#9e572a','#ab6934','#633022','#552a24']
+    line(bark[Math.floor((i+5)/2)],u-.5,y-5,u-.5,h,1)
+    line('#301c25',u-.5,y-4,u-.25,h-1,.25)
+    line(i<2?'#e79c50':'#a86031',u,y-3.5,u-.25,h-1.25,.25)
+    line('#623123',u-.5,h-2,toe-.5,h,.75)
+    line('#ad6b33',u,h-2,toe,h,.25)
+  }
+  oval(ink,a,y-5,6,2.5)
+  oval('#693423',a,y-5,5.5,2.25)
+  oval('#ffc672',a,y-5,5,1.75)
+  for(const [r,colour] of [[4.25,'#b36432'],[3.75,'#efa651'],[3,'#b66234'],[2.5,'#ffca73'],[1.5,'#cc7536'],[1,'#ffdf95']]) {
+    oval(colour,a-.25,y-5,r,r*.35)
+  }
+  for(const [dx,dy] of [[-4.5,-.75],[3.75,1.25],[4,-1]]) {
+    line('#683222',a+dx,y-5+dy,a+dx*.44,y-5+dy*.5,.5)
+  }
+  line('#ffe59a',a-2.5,y-5.5,a+.5,y-4.75,.5)
+  line('#5c3025',a-2,y-5.75,a+.75,y-5,.5)
+  for(let i=0;i<16;i++) {
+    const u=a+rand(-8,7),v=y+rand(0,8)/4
+    line('#6c3726',u,v,u+1,v+.5,.5)
+    line(i%2?'#ffc766':'#e49942',u,v-.25,u+rand(2,5)*.25,v,.5)
+  }
 }
 
 export function pine(height,seed,distant,winter) {

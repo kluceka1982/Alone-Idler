@@ -7,6 +7,10 @@ import { windEnergy } from './sea.js'
 import { weatherBuffer } from './weatherLayer.js'
 import { snowTint, winterDepth } from './winter.js'
 import { slingDrop } from './anchors.js'
+import { coastShed } from './coastSheds.js'
+import { foundation } from './shoreStone.js'
+import { brassVane, cliffSign, crateStack, rainCask } from './coastFittings.js'
+import { stepLantern } from './pathLanterns.js'
 
 const ink='#191b28', timber='#89462b', edge='#e6a959', dark='#492a28'
 const brass='#e49739', slate='#384352', gleam='#ffe49d'
@@ -143,12 +147,18 @@ export function outbuilding(p,x,y,h,stage,snow,logs) {
   if (stage!==5) boards(p,x-6,y,13)
 }
 
-function trailSign(p,x,y) {
+function trailSign(p,x,y,snow) {
+  if(p.fine) return cliffSign(p.fine,x,y,snow)
   post(p,x,y,50)
   p.poly(ink,x-11,y-40,x-11,y-48,x-1,y-48,x-1,y-52,x+12,y-44,x-1,y-36,x-1,y-40)
   p.poly('#e6a650',x-10,y-41,x-10,y-47,x,y-47,x,y-50,x+10,y-44,x,y-38,x,y-41)
   p.poly('#412630',x-9,y-42,x-5,y-46,x-3,y-44,x,y-47,x+4,y-42)
   p.line('#fcdf96',x-11,y-48,x-2,y-48)
+  p.line('#fff0b5',x,y-46,x+1,y-45)
+  p.rect('#743923',x-10,y-41,10)
+  for(const d of [-1,1]) p.line(dark,x+5,y-44+d*2,x+7,y-44)
+  for(const b of [y-38,y-36]) p.rect(edge,x-1,b,3)
+  if(snow) p.rect(snowTint('#fcdf96','#effaff',snow),x-10,y-48,9)
 }
 
 // Keep the sign and hammock supports behind the shelter and the moving axe.
@@ -171,7 +181,7 @@ export function woodShelter(layer,{clearing,sign,hammock}) {
     p.ctx.clearRect(0,0,w,h)
     p.ctx.save()
     p.ctx.translate(-left,-top)
-    if(arrow) trailSign(p,sign.x,clearing.y)
+    if(arrow) trailSign(p,sign.x,clearing.y,cover)
     if(sling) for(const side of [-1,1]) {
       const x=hammock.x+side*hammock.width/2
       // In portrait the near ring is fastened directly to the tower.
@@ -182,7 +192,8 @@ export function woodShelter(layer,{clearing,sign,hammock}) {
       post(p,x,foot,foot-ring+4)
       p.rect(brass,x-2,ring-1,5,2)
     }
-    outbuilding(p,clearing.x-7,clearing.y+1,17,stage,cover,Math.min(12,logs))
+    if(stage===5) coastShed(p,'shelter',clearing.x-7,clearing.y+1,cover,Math.min(12,logs))
+    else outbuilding(p,clearing.x-7,clearing.y+1,17,stage,cover,0)
     p.ctx.restore()
     sprite.texture.source.update()
   }
@@ -196,6 +207,15 @@ function rainBarrel(p,x,stage,s,c) {
   p.line(edge,x,6,x+4,6)
   if (stage===2) return
   x+=3
+  if(stage===5 && p.fine && p.ctx.drawImage) {
+    p.fine.line('#ffdc94',x-3.5,-21,x-3.5,6,.5)
+    rainCask(p.fine,x,s.rainWater/barrelFull)
+    if(c.rain) {
+      const drop=6.75+Math.floor(c.time*12)%8*.25
+      p.fine.oval('#caf5ff',x+.75,drop,.5,.75)
+    }
+    return
+  }
   p.rect(ink,x-6,9,13,12)
   for (let i=-5;i<6;i+=2) p.rect(i<1?'#bd7136':timber,x+i,10,2,10)
   for (const y of [12,18]) p.rect(ink,x-6,y,13,1)
@@ -221,6 +241,8 @@ function rainBarrel(p,x,stage,s,c) {
 
 function weatherVane(p,x,stage,bearing) {
   if (!stage) return
+  const angle=bearing*Math.PI/4+Math.PI/2
+  if(stage===5 && p.fine) return brassVane(p.fine,x,angle,()=>post(p,x,-49,22))
   p.rect(ink,x-4,-49,9,3)
   p.rect(brass,x-3,-49,7,1)
   if (stage<2) return
@@ -231,7 +253,6 @@ function weatherVane(p,x,stage,bearing) {
   }
   // Project the eight compass bearings onto the shallow plane of the roof.
   // Facing west, north lies to the right and east towards the viewer.
-  const angle=bearing*Math.PI/4+Math.PI/2
   const dx=Math.round(12*Math.sin(angle)),dy=-Math.round(5*Math.cos(angle))
   // Paint the receding half behind the spindle, including its highlights.
   function half(side) {
@@ -247,11 +268,6 @@ function weatherVane(p,x,stage,bearing) {
     } else {
       p.poly('#d86c34',fx+w,fy+h,a+w,b+h,a-w,b-h,fx-w,fy-h)
     }
-    if(p.fine) {
-      p.fine.line('#ffec98',x,-62,a,b,.5)
-      if(side===1) p.fine.line('#ffd76c',fx-w,fy-h,a,b,.5)
-      else p.fine.line('#ffc874',a-w,b-h,fx-w,fy-h,.5)
-    }
   }
   const near=dy<0?-1:1
   if(dy) half(-near)
@@ -260,7 +276,6 @@ function weatherVane(p,x,stage,bearing) {
   if(!dy) half(-near)
   half(near)
   if (stage===5) {
-    if(p.fine) p.fine.line('#963e24',x-6,-54,x+6,-54,.5)
     p.oval(brass,x,-71,2)
     p.rect(gleam,x-1,-72,2,1)
   }
@@ -302,23 +317,29 @@ function lamps(p,stage,darkness) {
     post(p,x,y,stage<3?4:9)
     if (stage<4) continue
     const on=stage===5 ? darkness : 0
-    p.rect(ink,x-2,y-12,5,6)
-    p.rect('#b07744',x-1,y-11,3,4)
-    if(on) {
-      p.ctx.globalAlpha=on
-      p.rect(gleam,x-1,y-11,3,4)
-      p.ctx.globalAlpha=1
-    }
-    p.rect(edge,x-3,y-13,7,1)
-    if (p.fine) {
-      p.fine.poly(ink,x-3,y-13,x,y-15,x+4,y-13)
-      p.fine.rect('#efc171',x-2,y-13,5,.5)
-      p.fine.rect('#78451a',x+.25,y-11,.5,4)
-    }
     if (on) {
       p.ctx.globalAlpha=on
       p.glow(x,y-9,15,'#ff912dbb')
-      p.glow(x,y-9,5,'#ffea8fc9')
+      p.ctx.globalAlpha=1
+    }
+    if(p.fine && p.ctx.drawImage) stepLantern(p,x,y,on)
+    else {
+      p.rect(ink,x-2,y-12,5,6)
+      p.rect('#608087',x-1,y-11,3,4)
+      p.rect('#a4c5bd',x-1,y-11,1,3)
+      if(on) {
+        p.ctx.globalAlpha=on
+        p.rect(gleam,x-1,y-11,3,4)
+        p.ctx.globalAlpha=1
+      }
+      p.rect(ink,x-1,y-15,3,3)
+      p.rect('#b45d30',x-2,y-14,5,2)
+      p.rect(edge,x-3,y-13,7)
+      p.rect('#b56837',x-2,y-7,5)
+    }
+    if (on) {
+      p.ctx.globalAlpha=on
+      p.glow(x,y-9,5,p.fine?'#ffea8f60':'#ffea8fc9')
       p.oval('#ffbb552e',x+3,y,7,2)
       p.ctx.globalAlpha=1
     }
@@ -327,6 +348,11 @@ function lamps(p,stage,darkness) {
 
 // Two staggered courses tie the sill into the rock beneath it.
 function stoneFooting(p,x,y,width,snow) {
+  if(p.fine && p.ctx.drawImage) {
+    p.ctx.drawImage(foundation(width),x,y,44,11)
+    if(snow) for(const a of [x+1,x+width-5]) p.fine.rect(snowTint('#9ca858','#ecf6ff',snow),a,y+5.5,2,.5)
+    return
+  }
   p.rect(ink,x,y,width,8)
   for(let row=0;row<2;row++) {
     const b=y+4*row
@@ -335,7 +361,6 @@ function stoneFooting(p,x,y,width,snow) {
       if(w<1) continue
       p.rect(row?'#494750':'#625c5a',a+1,b,w,3)
       p.rect(row?'#736e68':'#998976',a+1,b,w-1)
-      if(p.fine) p.fine.rect('#36323b',a+1,b+2.5,w,.5)
     }
   }
   p.rect('#120f20a8',x+1,y,width-2,2)
@@ -423,17 +448,22 @@ export function pierBands(p,end,y,level) {
 }
 
 // Draw on the retaining wall, in front of the seasonal verge.
-export function storeCrates(p,count) {
+export function storeCrates(p,count,snow=0) {
+  if(!count) return
+  if(p.fine && p.ctx?.drawImage) {
+    p.ctx.drawImage(crateStack(count,snow),-57,49,25,17)
+    return
+  }
   for(let i=0;i<count;i++) {
     const x=-57+i%3*8,y=65-Math.floor(i/3)*7
     p.rect(ink,x,y-7,9,8)
     p.rect(timber,x+1,y-6,7,6)
-    p.line(edge,x+1,y-1,x+6,y-6)
-    p.rect('#da9d60',x+1,y-6,7,1)
-    if (p.fine) {
-      for(let j=1;j<6;j+=2) p.fine.rect(dark,x+1,y-j,7,.5)
-      p.fine.line('#efbd7c',x+1,y-1,x+6,y-6,.5)
-      p.fine.rect('#b67542',x+.5,y-6,.5,6)
-    }
+    for(let j=1;j<6;j+=2) p.rect(dark,x+1,y-j,7)
+    if(i===1 || i===3) {
+      for(const a of [x+2,x+6]) p.rect('#498079',a,y-5,1,5)
+      if(i===3) p.rect(edge,x+1,y-3,7)
+      else p.rect(gleam,x+4,y-5,1,2)
+    } else p.line(edge,x+1,i===2?y-6:y-1,x+6,i===2?y-1:y-6)
+    p.rect(snowTint('#da9d60','#effaff',i+3>=count?snow:0),x+1,y-6,7)
   }
 }

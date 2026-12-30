@@ -1,84 +1,128 @@
 import { clearBehind, detailSurface, quarterGrid, random } from './pixels.js'
 import { drift4 } from './winter.js'
+import { rivet } from './architecture.js'
+import { lantern4 } from './pathLanterns.js'
 import { hasPierRope } from './anchors.js'
 
 const ink='#0b1321',rust='#77432e',oak='#a56438',brass='#e5a152'
 const pale='#ffdc91',iron='#353442'
 
-// Behind the greenhouse, at the end of the upper terrace.
-export function winch4({rect,line,oval}) {
+// The outer face of the drum stays visible when the glasshouse is complete.
+function ropeDrum(p) {
+  const {rect,oval,line}=p
+  oval(ink,-146,11,3.75,6.25)
+  oval('#42716b',-146,11,3,5.75)
+  for(let i=0;i<9;i++) {
+    const x=-147-1.25*i
+    oval(ink,x,11,2.25,5.25)
+    oval('#915036',x,11,2,4.75)
+    oval('#ca8546',x-.25,10,1.75,3.5)
+    line(pale,x-1,7,x,6.5,.5)
+    for(let j=0;j<3;j++) line('#733d2c',x+1,9+j*2,x+2,9.5+j*2,.25)
+  }
+  const x=-158
+  oval(ink,x,11,4,6.25)
+  oval('#98603a',x,11,3.5,5.75)
+  oval(pale,x-.5,10.75,3,5.25)
+  oval(ink,x,11,3,5)
+  oval('#385b5c',x,11,2.5,4.5)
+  for(const d of [-1,1]) {
+    line(ink,x-.5,10.5,x+d*2-.5,10.5+2.5*d,1)
+    rivet(p,x,11+d*3.5)
+  }
+  oval(ink,x,11,1.75,2)
+  oval(brass,x,11,1.25,1.5)
+  line(ink,x-.75,10.25,x-4.25,13.75,1.5)
+  line('#95aea4',x-.5,10.5,x-4,14,.5)
+  rivet(p,x,11)
+  rect(ink,x-6,13.25,3.5,2)
+  rect('#c57439',x-5.5,13.75,2.5,1)
+  rect(pale,x-5.5,13.75,2,.25)
+}
+
+function craneHook(p) {
+  const {rect,line,oval}=p
+  // Twisted line and a spliced eye above the forged open hook.
+  rect(ink,-176.75,-2,1.5,16)
+  rect('#b8773e',-176.25,-2,.75,16)
+  for(let i=0;i<12;i++) line(pale,-176.25,i*1.25-1,-175.75,i*1.25-.75,.25)
+  for(const y of [11.25,12.25]) {
+    rect(ink,-177,y,2.25,1)
+    rect(brass,-176.75,y+.25,1.75,.5)
+  }
+  oval(ink,-176,14,1.75,2)
+  oval(brass,-176,14,1.25,1.5)
+  oval(iron,-176,14,.75,1)
+  const curve=[[-176,14.25],[-176,17.5],[-174.5,19],[-173,19],[-171.75,17.75],[-171.75,16]]
+  for(const [color,w] of [[ink,2],[iron,1],['#a8b7ae',.5]]) {
+    const a=w/2+(w===.5?.25:0)
+    for(let i=1;i<curve.length;i++) {
+      const [x,y]=curve[i-1],[u,v]=curve[i]
+      line(color,x-a,y-a,u-a,v-a,w)
+    }
+  }
+  rect(pale,-172,15.25,.5,.75)
+}
+
+// Timber jib, iron shoes and a brass sheave at the edge of the terrace.
+export function winch4(p) {
+  const {rect,line,oval}=p
   for(const x of [-161,-147]) {
-    rect(ink,x,3,4,19)
-    rect(rust,x+.5,4,2.75,17)
-    rect('#d48644',x+.5,5,.5,14)
-    rect(ink,x-.75,17,5.5,2)
-    rect('#97826b',x,17.25,3,.5)
+    rect(ink,x,0,4,22)
+    rect(rust,x+.5,.5,2.75,20)
+    rect('#da8849',x+.5,1,.75,19)
+    for(const y of [1,17.5,20]) {
+      rect(ink,x-.75,y,5.5,2)
+      rect('#386161',x-.25,y+.25,4.5,1.25)
+      rect('#90ae95',x-.25,y+.25,4,.25)
+      rivet(p,x+2,y+1)
+    }
   }
-  for(const [x,y] of [[-144,5],[-158,14]]) {
-    line(ink,-174,-2,x,y,3)
-    line('#844b2a',-173.5,-1.5,x,y,1.75)
-    line('#cd8b52',-173.5,-1.5,x,y,.5)
+  for(const [x,y] of [[-159,12],[-145,4]]) {
+    line(ink,-174.5,-3.5,x-1.75,y-1.75,3.5)
+    line('#683127',-174,-3,x-1.25,y-1.25,2.5)
+    line('#b46233',-174,-3,x-1.25,y-1.25,1.5)
+    line('#ffba64',-174,-3,x-1.25,y-1.25,.5)
   }
-  line(ink,-173,-1,-173,15,.75)
-  line('#997454',-172.5,0,-172.5,14)
-  for(const [x,y] of [[-173,-.75],[-173,16]]) {
-    oval(ink,x,y,1.75,2)
-    oval('#be8550',x,y,1)
-    oval(iron,x,y,.5)
+  for(const [x,y] of [[-166,-.5],[-159,1],[-145,4]]) {
+    rect(ink,x-1.25,y-2,2.5,4.25)
+    rect('#3e6561',x-1,y-1.75,2,3.5)
+    rect('#8ab4a1',x-.75,y-1.75,.5,3.25)
+    rivet(p,x,y)
   }
-  line(ink,-173,17,-172,20,.75)
-  line(ink,-172,20,-170,18,.75)
-  for(let x=-154;x<=-145;x+=1.25) {
-    oval(ink,x,11,3.75,6.25)
-    oval('#b0814c',x,11,3.5,5.5)
-    oval('#5c382c',x+.5,11,3,5)
-    rect(pale,x-1,5.5,1,.75)
+  // Lead the rope over a fairlead on the upright and down to the drum.
+  line(ink,-173,-5.75,-158.5,-3.25,1.25)
+  line(pale,-173,-5.5,-158.5,-3,.5)
+  line(ink,-158.5,-3,-155,7,1.25)
+  line('#d99956',-158.25,-2.75,-154.75,7,.5)
+  oval(ink,-159,-1.75,1.75)
+  oval('#ac662e',-159,-1.75,1.25)
+  rivet(p,-159,-1.75)
+  craneHook(p)
+  oval(ink,-173,-2,3.75)
+  oval(brass,-173,-2,3.25)
+  oval(pale,-173.25,-2.5,2.75)
+  oval(ink,-173,-2,2.5)
+  for(const d of [-1,1]) {
+    line('#b66c36',-175,-2+d*1.75,-171.5,-2-d*1.75,.75)
+    rect(brass,-173.25,-2+2*d,.75,.75)
   }
-  oval(ink,-143,11,3.75,6)
-  oval(iron,-143,11,3,5)
-  oval('#ba8451',-143,11,1.5,2)
-  rect(ink,-143.5,10,1,1.75)
+  oval(ink,-173,-2,1.5)
+  oval('#55877b',-173,-2,1.25)
+  rivet(p,-173,-2)
+  ropeDrum(p)
+  drift4(p.snow?.fine,-172,-5.25,12,.75,2.5/14.5)
 }
 
-function lantern(p,x,y) {
-  const {rect,poly,oval,line,glow}=p
-  glow(x,y,21,'#ff912a5c')
-  oval(ink,x,y-7,1.5,2)
-  oval('#7b512f',x,y-7,.75,1.25)
-  rect(ink,x-1,y-6,2,2)
-  poly(ink,x-5,y-3.5,x,y-6.75,x+5,y-3.5,x+4,y-2.5,x-4,y-2.5)
-  line(brass,x-4,y-3.75,x,y-6.5,.5)
-  rect(ink,x-3.75,y-3.5,7.75,8)
-  rect('#fa8825',x-3,y-3,6.25,6.5)
-  rect('#ffdc71',x-2.75,y-2.75,5.75,6)
-  rect('#fff8c6',x-1.5,y-2.5,3.25,5.75)
-  for(const s of [-1,1]) {
-    rect('#512519',x+s*1.75,y-3,.5,6.5)
-    rect('#fee297',x+s*2.5,y-2.5,.25,3)
-  }
-  rect('#eea349',x-4,y-3.75,8,.5)
-  rect(ink,x-4,y+3.5,8,1.25)
-  rect('#c47a35',x-3.75,y+3.5,6,.5)
-  rect(ink,x-2.25,y+4.5,4.5,1.5)
-  rect(brass,x-2,y+5,2.25,.25)
-  glow(x,y,8,'#ffb32850')
-  drift4(p.snow,x-2,y-5.75,4,1)
+function endLamp(p,x,y) {
+  // A short socket seats the lantern on the rope-bound mooring post.
+  p.rect(ink,x-3.25,y+4.5,6.5,2)
+  p.rect(iron,x-2.75,y+5,5.5,1.25)
+  p.rect(brass,x-2.5,y+5.75,4.75,.25)
+  lantern4(p,x,y)
 }
 
-export function pathLamp4(p,x,y) {
-  const {rect,oval}=p
-  oval('#131624b3',x,y,3.75,.75)
-  rect(ink,x-1.5,y-19,3.25,20)
-  rect(rust,x-1,y-18,1.75,18)
-  rect(brass,x-1,y-18,.5,17)
-  for(const h of [-17,-5,-2]) {
-    rect(ink,x-2,y+h,4,1.5)
-    rect('#a87c55',x-1.75,y+h,2.5,.5)
-  }
-  lantern(p,x,y-23)
-}
-
-function mooring(p,x,y,bottom) {
+function mooring(p,x,y,bottom,hasLamp) {
   const {rect,line,oval}=p
   const rand=random(889+x)
   rect(ink,x,y,5.5,bottom-y)
@@ -99,7 +143,7 @@ function mooring(p,x,y,bottom) {
   oval('#ca8e51',x+2.5,y,2.25,.75)
   oval('#6e432d',x+2.5,y,1.25,.5)
   rect('#ffca7e',x+.5,y-.5,2.5)
-  drift4(p.snow,x-.5,y-.5,6)
+  if(!hasLamp) drift4(p.snow,x-.5,y-.5,6)
 }
 
 function rope({rect},x,y,span,sag) {
@@ -205,28 +249,34 @@ function planks(p,{end,waterline}) {
 export function moorings4(p,layout) {
   const {end}=layout
   for(let x=end;x<-34;x+=28) if(hasPierRope(layout,x)) rope(p,x+3,77,28,4)
-  for(let x=end;x<-34;x+=28) mooring(p,x,73,101)
+  for(let x=end;x<-34;x+=28) mooring(p,x,73,101,x+3===layout.endLamp)
 }
 
 function pierGear(p,{lampPost:x,coilX}) {
   const {rect,line,oval}=p
-  rect(ink,x,44,4,41)
-  rect('#80482c',x+.5,45,2.75,39)
-  rect('#cc8041',x+.5,45,.75,38)
-  line(ink,x-10,45,x+.5,55,2.5)
-  line('#925431',x-9.5,45,x+.5,55,1.5)
-  line('#edab61',x-9.5,45,x+.5,55,.5)
-  rect(ink,x-15,43,20,3.5)
-  rect('#944c2d',x-14.5,43.5,18.75,1.5)
-  rect('#e59b52',x-14,43.5,18,.5)
-  rect(ink,x-13.5,45,1.25,5)
-  for(const h of [45,54,78,81]) {
+  rect(ink,x,40,4,45)
+  rect('#80482c',x+.5,41,2.75,43)
+  rect('#cc8041',x+.5,41,.75,42)
+  line(ink,x-10,41,x+.5,51,2.5)
+  line('#925431',x-9.5,41,x+.5,51,1.5)
+  line('#edab61',x-9.5,41,x+.5,51,.5)
+  rect(ink,x-15,39,20,3.5)
+  rect('#944c2d',x-14.5,39.5,18.75,1.5)
+  rect('#e59b52',x-14,39.5,18,.5)
+  rect('#613126',x-8,40.5,5,.25)
+  // Iron strap around the beam, just above the brass eye.
+  rect(ink,x-14.5,39,3,3.5)
+  rect(iron,x-14,39.25,2,2.75)
+  rect('#97a99d',x-14,39.25,.5,2.5)
+  rivet(p,x-13,40.75)
+  rivet(p,x-9,40.5)
+  for(const h of [41,50,78,81]) {
     rect(ink,x-.25,h,4.5,1.75)
     rect('#a89b77',x+.25,h,2.75,.5)
-    rect(brass,x+1.5,h+.5,.5,.5)
+    rivet(p,x+2,h+.75)
   }
-  drift4(p.snow,x-15,43,20,2)
-  lantern(p,x-13,54)
+  drift4(p.snow,x-15,39,20,2)
+  lantern4(p,x-13,54,true)
   for(const x of [-55,-42]) barrel(p,x,82)
   for(const [x,y] of [[-86,78],[-93,83],[-80,84]]) trap(p,x,y)
   // Spare coils lie against the barrels, well clear of the casting arm.
@@ -243,7 +293,7 @@ export function paintPierGear(p,layout,scale,paint) {
   // On a short pier stow the coil one span further in when the steps open.
   if(layout.landingSteps && Math.abs(layout.coilX-(layout.end+69))<18)
     layout={...layout,coilX:layout.end+98}
-  const mask=detailSurface(layout.lampPost-20,40,-layout.lampPost,48,scale)
+  const mask=detailSurface(layout.lampPost-20,38,-layout.lampPost,50,scale)
   mask.ctx.translate(-mask.x*scale,-mask.y*scale)
   const brush=scale===4?quarterGrid(mask):mask
   paint({...brush,glow:()=>{}},layout)
@@ -258,5 +308,5 @@ export function paintPierGear(p,layout,scale,paint) {
 export function jetty4(p,layout,pier) {
   planks(p,layout)
   paintPierGear(p,layout,4,pierGear)
-  p.moorings.paint(p,pier && lantern)
+  p.moorings.paint(p,pier && endLamp)
 }

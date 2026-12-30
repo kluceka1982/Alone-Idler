@@ -1,5 +1,6 @@
 import { boards } from './construction.js'
 import { snowTint } from './winter.js'
+import { fascia } from './architecture.js'
 
 const {round,sin}=Math
 const mix=(a,b,t)=>a+(b-a)*t
@@ -59,7 +60,7 @@ function detailedHive(p,stage,snow) {
     for(let x=-r+6;x<r-3;x+=12) {line('#253b4d',x,y-5,x-2,y-1);line('#799594',x+1,y-5,x-1,y-1)}
   }
   line('#c4ddcb',-38,-69,0,-97,2);line('#709499',2,-97,40,-69,2)
-  box(ink,-43,-69,89,4);box('#b27640',-38,-68,65,2);box('#fac575',-37,-68,49)
+  fascia(p.fine,0,-17,10.75,4.5)
   box(ink,-4,-100,11,5);box('#aacac1',-3,-99,9,2)
 }
 

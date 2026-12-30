@@ -1,5 +1,4 @@
 import { archX } from './anchors.js'
-import { seaState } from './sea.js'
 import { random, surface, weatherSurface } from './pixels.js'
 
 // The tops of the far ridges disappear in the same haze as their
@@ -89,23 +88,46 @@ function islands(p,width,mapped) {
 
 const deep='#17283d',dark='#22354c',slate='#354a61',face='#51657a',sun='#898b90'
 
-// A tilted slab has a narrow sunlit shelf, a split down one side and
-// short seams following the bedding rather than the outline of the arch.
-function slab(p,rand,x,y,w,h,lean,lit) {
+// The pale, chipped edge of each bed turns away from the light at
+// the split. Fine seams follow that face down to the next shelf.
+function slab(p,rand,x,y,w,h,lean,lit,fine) {
   const {poly,line,rect}=p
-  const top=lit?sun:face,side=lit?face:slate
-  const u=x+lean,v=y+h
-  poly(dark,x,y+1,x+w*.68,y,x+w,y+1,u+w*.7,v-1,u,v)
-  poly(side,x,y+1,x+w*.69,y,x+w*.55,y+h*.38,u,v,u+1,v-h*.36)
-  poly(slate,x+w*.56,y+1,x+w*.82,y+.75,u+w*.36,v-2,u,v)
-  poly(top,x,y+1,x+w*.54,y-1,x+w,y,x+w*.45,y+.6,x+1,y+2)
-  line(lit?'#b3a091':'#69788a',x+.5,y+.75,x+w*.54,y-1)
-  line(deep,x+w*.84,y+2,u+w*.5,v-1,.5)
-  for(let i=0;i<w*1.6;i++) {
-    const t=rand(2,8)*.1,a=x+t*lean+w*rand(0,6)*.1,b=y+h*t
-    const size=rand(2,8)*.25
-    line(rand()?side:dark,a,b,a+size,b-size*.36,.5)
-    if(!rand(0,3)) rect(top,a,b-.5,size*.55,.5)
+  const rim=lit?'#dcc29b':'#81939a',top=lit?'#9c9488':'#5c7285'
+  const side=lit?'#617487':'#3e536c',shade=lit?'#40546a':'#2b415a'
+  const u=x+lean,v=y+h,k=x+w*.54,l=x+w*.38
+  const split=u+w*.29,heel=u+w*.74
+  poly('#142539',x-.5,y+1,k,y-1,x+w,y,u+w*.86,v-2,u,v+.5)
+  poly(side,x,y+1,l,y+1.5,split,v-1,u,v,u+1,v-h*.4)
+  poly(shade,l,y+1.5,x+w*.82,y+.5,heel,v-2,split,v-1)
+  poly(dark,x+w*.84,y+.25,x+w,y,heel,v-2,split,v-1)
+  poly(top,x,y+1,k,y-1,x+w,y,l,y+1.5,x+1,y+1.75)
+  line(rim,x,y+1,k,y-1,.5)
+  line(top,k,y-1,x+w,y,.5)
+  line(deep,x+w*.83,y+1,split,v-1,.5)
+  if(!fine) {
+    line(shade,x+1,y+2,u,v-1,1)
+    line(side,l,y+2,split,v-2,1)
+    return
+  }
+  const knee=(l+split)/2+rand(-4,3)*.25
+  const mid=y+h*.54
+  poly('#1a2a3e85',l,y+1.75,knee,mid,split,v,l-1,y+h*.32)
+  line(top,l-.5,y+1.75,knee-.5,mid)
+  line('#182b42',knee,mid,split,v-1,.5)
+  line(side,knee+.5,mid,split+.5,v-2)
+  line('#d6d5bd85',x+.75,y+1.75,l,y+1.5)
+  // Interrupt the long fractures with short, stepped cross cuts.
+  for(let i=0;i<h*.48;i++) {
+    const t=rand(22,86)/100,a=x+t*lean+w*rand(6,43)/100,b=y+h*t
+    const size=rand(4,Math.round(w*2))*.25
+    line(deep,a,b,a+size,b-size*.38,.5)
+    line(i%3?side:top,a+.25,b+.5,a+size,b-size*.38+.5)
+    rect(shade,a+.25,b-.5,size*.55,.5)
+    if(i%3===0) line(rim,a,b-.25,a+size*.6,b-.25-size*.22)
+  }
+  for(let i=0;i<w*2;i++) {
+    const t=rand(1,8)*.1,a=x+t*lean+w*rand(0,6)*.1,b=y+h*t
+    rect(rand()?side:dark,a,b,rand(1,5)*.25,.25)
   }
 }
 
@@ -124,8 +146,139 @@ function ledge(p,rand,x,y,w,h) {
   }
 }
 
-function arch(p,cx) {
-  const {ctx,poly,rect,line}=p,rand=random(322)
+// Salt grass clings to pockets of soil along the tilted shelves. Keep
+// a few hanging roots and patches of lichen on the sheltered side.
+function turf(p,rand,x,y,w,fine) {
+  const {poly,line,rect}=p
+  poly('#213940',x-1,y+1,x+w*.25,y-1,x+w*.7,y-1,x+w,y+.75,x+w*.4,y+2)
+  for(let i=0;i<w*2;i++) {
+    const u=rand(0,4*w)*.25,a=x+u,b=y-1.25*Math.sin(Math.PI*u/w)+rand(-2,2)*.25
+    const fall=rand(3,10)*.25
+    rect('#304e4b',a,b,1,fall)
+    rect(rand()?'#667758':'#4a6960',a,b-.5,1,1.25)
+    rect(rand()?'#9b995c':'#b0a46c',a,b-.5,.75,.5)
+    if(rand()) line('#e1c68e',a,b,a+.75,b-rand(2,6)*.25)
+    if(!fine) continue
+    if(i%3===0) {
+      line('#213541',a,b+fall,a-.75,b+fall+1.25,.5)
+      rect('#829056',a,b+fall-.5,.5,.75)
+    }
+    if(i%2===0) {
+      const v=b+fall+rand(3,10)*.25
+      rect('#837c52',a,v,.75,.5)
+      rect('#caa75d',a-.25,v-.25,.5,.5)
+    }
+  }
+}
+
+// A single, wind-pruned pine rooted in the cleft on the east shoulder.
+function windsweptPine(p,fine) {
+  const {line,poly,rect}=p,rand=random(843)
+  const bark='#253040'
+  for(const [x,y,u,v,size] of [[24,18,27,15,1.5],[27,15,26,12,1.25],[26,12,30,8,1],
+    [27,14,32,13,.75],[32,13,35,11,.75],[26,12,24,10,.75],[28,10,34,8,.75],[26,15,29,18,.75]]) {
+    line(bark,x,y,u,v,size)
+    if(fine) line('#a48265',x,y-.25,u,v-.25)
+  }
+  for(const [x,y,w] of [[31,12,7],[21,10,6],[25,9,6],[30,9,9],[27,7,9],[31,6,6]]) {
+    poly('#172f3b',x-1,y,x+w*.32,y-2,x+w,y-.25,x+w*.35,y+1)
+    poly('#37564d',x-1,y-.5,x+w*.32,y-2.25,x+w,y-.75,x+w*.4,y-.25)
+    for(let i=0;i<w*2;i++) {
+      const d=rand(0,w*4)*.25,a=x+d,b=y-2+Math.abs(d-w*.4)*.28+rand(-2,1)*.25
+      rect(i%3?'#3e634f':'#65815a',a,b,1,.75)
+      if(fine) {
+        line(i%4?'#294847':'#172f3b',a,b+.75,a+.75,b+1.5,.5)
+        rect(i%3?'#809153':'#c3ae66',a,b-.25,.75,.25)
+        if(i%3===0) line('#5c7955',a,b-.25,a+1,b+.25,.5)
+      }
+    }
+  }
+}
+
+function restingGull(p,x,y,fine,tucked=false) {
+  const {rect,line}=p
+  line(deep,x,y,x+2.75,y-.5,.75)
+  rect('#bdd0cb',x,y-.75,2,1)
+  const head=x+(tucked?.5:0),top=y-(tucked?1.25:1.75)
+  rect('#ffedc8',head-.5,top,1,1.25)
+  if(fine) {
+    line('#718795',x+.5,y-.75,x+2.5,y-.5,.5)
+    rect('#ffefd3',x+.25,y-.25,1.25,.5)
+    rect('#d6a168',head-1.25,top+.5,.75,.25)
+    rect(deep,head-.25,top+.25)
+  }
+}
+
+// Inside the opening only the broken lower edges pick up light from
+// the water. Keep the centre clear for the three lights and far peak.
+function innerRim(p,fine) {
+  const {poly,line,rect}=p,r=random(813)
+  poly('#101f34',-22,33,-21,25,-14,18,-6,14,1,13,9,16,15,23,9,19,3,15,-5,15,-10,17,-16,23)
+  poly('#1a344b',-22,43,-21,33,-18,27,-19,35,-18,36,-20,42,-17,50)
+  poly('#182b42',12,20,17,25,22,32,21,41,17,29)
+  for(const [x,y,a,b] of [
+    [-21,41,-19.5,35],[-21,34,-18,27],[-19,27,-15,21],[-15,21,-10,17],
+    [-10,17,-5,15],[-5,15,1,14],[1,14,6,16],[7,16,11,20],[12,21,16,25],
+    [16,25,18,31],[18,31,20,36],[19,37,21,43],[20,44,19,48]
+  ]) {
+    const d=x<0?-1:1
+    const notch=r(2,9)*.25
+    poly(r()?'#233951':'#293e54',x,y,a,b,a+d,b-notch,x+d*notch,y-2)
+    line(y<22?'#425569':'#4a7483',x,y,(x+a)/2,(y+b)/2,.5)
+    if(fine) {
+      line('#15263b',x,y-.5,x+d*notch,y-1,.5)
+      line('#162a41',x+d*notch,y-1,x+d*(notch-.5),y-2)
+      line('#435d70',x+d*.5,y-1,x+d*notch,y-1.5)
+      rect('#6c979c',x,y,.75,.25)
+      for(let i=0;i<5;i++) {
+        const t=r(1,8)/10,u=x+t*(a-x)+d*r(1,6)*.25,v=y+t*(b-y)-r(1,7)*.25
+        line(i%3?'#1a2e47':'#415970',u,v,u+1,v-.5,.25)
+      }
+    }
+  }
+}
+
+// Cross-bedding and a few exposed seams of pale stone on the broad faces.
+function outcrop(p,x,y,w,h,lean) {
+  const {line,poly,rect}=p
+  const a=x+lean,b=y+h
+  poly('#1a2c42',x,y+1,x+w*.55,y-1,x+w,y,a+w*.5,b-1,a,b)
+  poly('#425a71',x,y+1,x+w,y,a+w*.27,b-2,a,b)
+  poly('#75838b',x,y+1,x+w*.55,y-1,x+w,y,x+w*.35,y+1.5)
+  line(x>0 || h<7?'#90a0a4':'#c4b598',x,y+1,x+w*.55,y-1,.5)
+  line('#5c7587',x,y+1,a,b-1,.75)
+  const r=random(173*h+x)
+  for(let i=0;i<h*.65;i++) {
+    const t=r(0,15)*.05,u=x+lean*t+r(0,4)*.25,v=y+2+t*(h-2),length=w*r(3,6)/10
+    line(deep,u,v,u+length,v-1,.5)
+    line(i===1?'#a4a69e':'#64798b',u,v+.5,u+length,v-.5,.25)
+    rect('#223549',u+length,v-1,1,.75)
+  }
+}
+
+function surf(p,x,y,w,h) {
+  const {poly,line,rect}=p,r=random(189+w*19+x)
+  poly('#172d43',x,y,x+w*.52,y-1.75,x+w*.85,y-1,x+w,y)
+  line('#89989a',x+w*.25,y-h+.5,x+w*.49,y-h,.5)
+  for(let i=0;i<w;i++) {
+    const u=x+i,b=y-.75-r(0,3)*.25
+    if(i>2 && i<w-3 && r(0,2)) {
+      const v=y-r(5,Math.round(h*3))*.25
+      line('#243f53',u,v,u+1,v-.5,.5)
+      rect('#6d8793',u,v+.5,1,.25)
+    }
+    if(!r(0,3)) continue
+    rect('#477585',u,b,1.5,.5)
+    rect('#6ea8ac',u,y-.5,1.5,.5)
+    if(r()) {
+      rect('#d3e6d9',u,y-.75,r(2,7)*.25,.25)
+      rect('#92c7c7',u+.5,y+.5,1,.25)
+    }
+  }
+}
+
+function arch(p,cx,fine) {
+  const {ctx,poly,line}=p,rand=random(322)
   ctx.save()
   ctx.translate(cx,0)
   // The farther lip is visible underneath the span and along the
@@ -160,19 +313,27 @@ function arch(p,cx) {
     [-7,6,6,6,-2,0],[-3,5,7,6,-2,1],[4,7,7,6,-1,0],[11,12,6,6,-1,0],
     [16,15,8,7,-1,1],[24,18,8,14,-1,0],[30,22,6,17,-3,1],[34,30,5,16,-1,0],
     [21,25,7,13,2,1],[26,33,7,14,-3,0],[36,38,5,10,0,1],[-28,38,6,10,-3,0],
-  ]) slab(p,rand,...rock)
-  for(const [x,y,w] of [[-36,31,5],[-28,18,7],[-19,8,5],[-14,5,9],[-6,5,6],[-1,5,6],
-    [10,11,4],[19,16,6],[26,20,6],[31,26,3],[22,31,4]]) {
-    for(let i=0;i<w*3;i++) {
-      const u=rand(0,4*w)*.25,v=y-1.6*Math.sin(Math.PI*u/w)+rand(-2,2)*.25
-      rect('#4a6060',x+u,v,.75,rand(3,8)*.25)
-      rect(rand()?'#768072':'#687776',x+u,v-.5,.75,.75)
-      if(rand()) line('#aba487',x+u,v-.25,x+u+.5,v-rand(2,6)*.25)
+  ]) slab(p,rand,...rock,fine)
+  innerRim(p,fine)
+  if(fine) {
+    for(const spur of [[-36,28,5,11,-4],[-39,38,7,10,-4],[-24,32,4,12,-3],
+      [-18,14,5,6,-5],[-5,10,5,4,-3],[17,19,5,7,2],[31,29,5,12,-2],[21,37,5,10,2]]) {
+      outcrop(p,...spur)
     }
   }
+  windsweptPine(p,fine)
+  const grass=random(392)
+  for(const patch of [[-37,33,5],[-28,18,7],[-19,8,4],[-14,5,8],[-6,5,5],[1,6,4],
+    [13,13,4],[22,17,7],[31,26,3],[22,31,4],[-32,42,3]]) turf(p,grass,...patch,fine)
+  poly(slate,-27,15,-21,14.5,-18,12,-14,12,-22,17,-27,16)
+  line('#9a998b',-26,15,-21,14.75,.5)
+  line('#818d92',-20,13,-15,12,.5)
+  restingGull(p,-24,14.75,fine)
+  restingGull(p,-18,12.5,fine,true)
   for(const [x,y,w,h] of [[-51,52,13,5],[-44,51,17,9],[-31,52,14,7],[-42,53,14,4],
     [16,51,12,4],[23,52,15,9],[33,51,12,6],[39,52,11,4],[29,53,10,4]]) {
     ledge(p,rand,x,y,w,h)
+    if(fine) surf(p,x,y,w,h)
   }
   ctx.restore()
 }
@@ -180,48 +341,8 @@ function arch(p,cx) {
 export function headlands(width,mapped,scale) {
   const p=scale===4?weatherSurface(width,56).fine:surface(width,56)
   islands(p,width,mapped)
-  arch(p,archX(width))
+  arch(p,archX(width),scale===4)
   return p
 }
 
-const skerries=width=>[[archX(width),10,16],[Math.round(width*.054),16,21]]
-
-// Expose the wet foot of each rock, leaving the skyline and the horizon fixed.
-export function windowTide(p,{w},rocks,frame) {
-  const {ctx}=p, {foam,surf,drift}=seaState(frame)
-  const depth=frame.date.drop*.6
-  const brush=p.fine??p
-  ctx.save()
-  for(const [centre,row,width] of skerries(w)) {
-    const x=rocks.x+centre,y=rocks.y+row
-    const edge=y+depth,half=width*.56+depth*.7
-    if(depth) {
-      ctx.globalAlpha=rocks.alpha
-      brush.poly('#192c40',x-width*.62,y,x+width*.51,y,x+half,edge,x-half,edge)
-      brush.poly('#345063',x-width*.55,y,x-2,y,x-4,edge,x-half+2,edge)
-      ctx.globalAlpha=rocks.alpha*foam
-      brush.line('#86a5af',x-width*.48,y,x-3,y)
-      if(depth>2) brush.rect('#577582',x+2,edge-2,4,1)
-    }
-    const pulse=.5+.5*Math.sin(frame.time*2.7+row)
-    ctx.globalAlpha=rocks.alpha*foam*Math.min(1,.34+.34*pulse+.46*surf)
-    for(let i=0;i<5;i++) {
-      const a=x-half+i*half*.43+drift*pulse
-      brush.rect('#deffff',a,edge+(i%2)*pulse,half*(.21+.18*pulse),1)
-      if(i%2) brush.rect('#99c7dc',a-2,edge+2,3,.75)
-    }
-  }
-  ctx.restore()
-}
-
-export function offshoreRocks(width,scale) {
-  const p=scale===4?weatherSurface(width,56).fine:surface(width,56)
-  const rand=random(914)
-  for(const [x,y,w] of skerries(width)) {
-    p.oval('#17295788',x,y+1,w*.77,1)
-    ledge(p,rand,x-w*.5,y,w,5)
-    ledge(p,rand,x-w*.66,y+.5,7,2)
-    ledge(p,rand,x+w*.13,y+1,9,3)
-  }
-  return p
-}
+export { offshoreRocks, windowTide } from './skerries.js'

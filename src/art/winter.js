@@ -100,6 +100,11 @@ export function snowCap(p,x,y,width,depth=2) {
   }
 }
 
+export function lanternSnow(p,x,y) {
+  drift4(p,x-4.5,y-4,2.75,.75,-2.25/2.75)
+  drift4(p,x+1.75,y-6.25,2.75,.75,2.25/2.75)
+}
+
 export function snowyRoof(p,compact,greenhouse) {
   const {ctx,rect,poly,line}=p
   const rand=random(387)
@@ -135,12 +140,14 @@ export function snowyRoof(p,compact,greenhouse) {
   else snowCap(p,-86,9,29)
   ctx.restore()
   line('#a6bdd8',door.x-15,-7,door.x,-18,2)
-  line('#a6bdd8',door.x,-18,door.x+14,-7,2)
+  // The right eave passes behind the suspended lantern.
+  line('#a6bdd8',door.x,-18,door.x+11,-9,2)
   line('#eefaff',door.x-15,-8,door.x,-19)
-  line('#dcebf6',door.x,-19,door.x+14,-8)
+  line('#dcebf6',door.x,-19,door.x+11,-10)
   if(p.fine) {
     drift4(p.fine,door.x-15,-7,15,1,-.74)
-    drift4(p.fine,door.x,-18,14,1,.78)
+    drift4(p.fine,door.x,-18,11,1,.78)
+    lanternSnow(p.fine,9,-2)
   }
 }
 
@@ -167,7 +174,7 @@ export function snowyJetty(p,layout,moorings) {
     p.rect('#c1d9e7',x-3,87,rand(1,4))
   }
   for(let x=end;x<-34;x+=28) {
-    snowCap(moorings,x-1,73,7)
+    if(x+3!==layout.endLamp) snowCap(moorings,x-1,73,7)
     if(hasPierRope(layout,x)) for(let j=5;j<28;j++) {
       if(rand(0,4)) moorings.rect('#dfedf7',x+j,76+4*Math.sin(j*Math.PI/28))
     }

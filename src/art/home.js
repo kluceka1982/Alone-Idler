@@ -1,5 +1,6 @@
 import { danglingBoot, recliningKeeper } from './keeper4.js'
 import { at, ink } from './roomKeeper.js'
+import { rocker } from './rocker.js'
 import { slingDrop } from './anchors.js'
 import { snowTint, winterDepth } from './winter.js'
 import { birdWind } from './wildlife.js'
@@ -119,62 +120,6 @@ export function birdX(t,frame) {
   return perch*(1-.65*shelter)-32*clamp(1-t/2)-42*clamp((t-16)/2)
 }
 
-export function rocker(p,front) {
-  const {rect,oval,line}=p
-  if(!front) {
-    for(let i=-3;i<=3;i++) {
-      line(ink,i*10,-94,i*9,-34,5)
-      line(oak,i*10+1,-93,i*9+1,-33,3)
-      line(brass,i*10+1,-92,i*9+1,-37)
-      for(const y of [-83,-78,-53,-48]) {
-        const x=i*(9+(-y-34)/60)+2
-        oval(ink,x,y,3,2)
-        oval('#a65732',x,y,2,2)
-        rect(brass,x-1,y-1,2)
-      }
-    }
-    oval(ink,1,-93,35,8)
-    oval(oak,1,-94,33,6)
-    line(brass,-24,-97,25,-97,2)
-    line('#562424',-22,-91,24,-91,2)
-    for(const x of [-12,0,12]) {
-      p.poly('#683028',x-6,-94,x,-98,x+6,-94,x,-90)
-      p.poly('#e59849',x-4,-94,x,-97,x+4,-94,x,-91)
-      rect(light,x-1,-95,2,2)
-    }
-    for(const x of [-28,28]) oval(light,x,-94,2)
-    for(const d of [-1,1]) {
-      line(ink,d*23,-34,d*30,3,6)
-      line(oak,d*23+1,-33,d*30+1,3,4)
-      line(brass,d*23+1,-29,d*30+1,4)
-      line(ink,d*32,-31,d*40,1,4)
-      line(oak,d*32+1,-30,d*40+1,2,2)
-    }
-    rect(ink,-30,-12,62,7)
-    rect(oak,-30,-11,62,4)
-    rect(brass,-30,-11,62)
-    rect(ink,-31,-40,65,11)
-    rect('#2f6465',-29,-39,61,7)
-    rect('#81a682',-28,-39,59,2)
-    for(let i=-25;i<=26;i+=5) rect('#95b88c',i,-35,2)
-    rect(brass,-27,-31,56)
-    return
-  }
-  for(const d of [-1,1]) {
-    line(ink,29*d,-50,28*d,-30,5)
-    line(oak,29*d+1,-50,28*d+1,-30,3)
-    oval(ink,30*d,-51,9,4)
-    oval('#b26030',30*d,-52,8,3)
-    rect(light,30*d-5,-54,10)
-    for(let i=0;i<23;i++) {
-      const x=d*(11+i*1.6), y=7-(i-8)**2*.052
-      rect(ink,x,y,3,6)
-      rect(oak,x,y+1,3,4)
-      rect(brass,x,y+1,3)
-    }
-  }
-}
-
 export function basket(p,front) {
   const {oval,rect,line}=p
   if(!front) {
@@ -239,13 +184,13 @@ export function sling(p,occupied,t,width=50,sitUp=0,wind=0) {
 }
 
 export function homeIcon(p,key) {
-  const sizes={gramophone:.6,feeder:.85,easel:.54,rocker:.25,basket:.55,hammock:.62}
+  const sizes={gramophone:.6,feeder:.85,easel:.54,rocker:.23,basket:.55,hammock:.62}
   at(p,18,key==='rocker'?27:key==='basket'?21:key==='hammock'?17:30,()=>{
     p.ctx.scale(sizes[key],sizes[key])
     if(key==='gramophone') gramophone(p,3)
     if(key==='feeder') feeder(p,true,5)
     if(key==='easel') easel(p)
-    if(key==='rocker') { rocker(p,false); rocker(p,true) }
+    if(key==='rocker') rocker(p)
     if(key==='basket') { basket(p,false); basket(p,true) }
     if(key==='hammock') sling(p,false,0)
   })

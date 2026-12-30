@@ -1,6 +1,71 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.40.140',
+    title: 'Der dunkle Saum',
+    story: 'Bei Ebbe sah ich an den beiden kleinen Felsen vor dem Bogen einen dunklen Saum aus Tang. Als ich am Abend das Boot festmachte, war der Saum schon wieder unter Wasser.',
+  },
+  {
+    version: '0.40.139',
+    title: 'Die krumme Kiefer',
+    story: 'Heute Nachmittag war es in der Bucht so still, dass ich das Wasser von den Riemen tropfen hörte. Nur die kleine Kiefer auf dem Felsbogen sah aus, als bliese noch immer ein kräftiger Westwind.',
+  },
+  {
+    version: '0.40.138',
+    title: 'Spuren im Sand',
+    story: 'Heute früh bin ich einer Vogelspur vom Strandhafer bis ans Wasser gefolgt. Als ich vom Wellenbrecher zurückkam, hatte die Flut schon die halbe Spur verwischt.',
+  },
+  {
+    version: '0.40.137',
+    title: 'Der Stern am Bug',
+    story: 'Als ich das Ruderboot am Steg festmachte, lag die unterste Sprosse der Leiter noch frei. Eine Weile sah ich zu, wie sich der kleine Messingstern am Bug mit jeder Welle hob und senkte.',
+  },
+  {
+    version: '0.40.136',
+    title: 'Der Fisch am Giebel',
+    story: 'Als ich das Netz zum Trocknen aufhängte, blitzte über mir am Giebel ein kleiner Fisch aus Messing auf. Drüben am Bootshaus lag das letzte Abendlicht auf dem Anker über dem Tor.',
+  },
+  {
+    version: '0.40.135',
+    title: 'Der Stern in der Lehne',
+    story: 'Als ich heute das Tau am kleinen Kran aufwickelte, fiel die Abendsonne auf die Bank vor dem Haus. Bis zu mir herüber glänzte der Messingstern in der Lehne.',
+  },
+  {
+    version: '0.40.134',
+    title: 'Salz auf dem Messing',
+    story: 'Heute habe ich das Salz von den Messingstreben der beiden Laternen am Steg gewischt. Als ich wieder oben war, blieb mir noch eine saubere Ecke des Tuchs für die Laterne über der Tür.',
+  },
+  {
+    version: '0.40.133',
+    title: 'Unter den Kupferhauben',
+    story: 'Auf halber Treppe blieb ich stehen. Rings um die beiden Schornsteine lag noch ein wenig Schnee auf den Schieferplatten. Neben mir brannten schon die Laternen unter ihren kleinen Kupferhauben.',
+  },
+  {
+    version: '0.40.132',
+    title: 'Ein Stück Tau',
+    story: 'Um die oberste Kiste am Steg habe ich zweimal ein Stück Tau gelegt. Für den Pfosten des Wegweisers zu den Klippen blieb gerade noch genug übrig.',
+  },
+  {
+    version: '0.40.131',
+    title: 'Die Windfahne im Fass',
+    story: 'Als ich heute Morgen Wasser für die Kräuter holte, sah ich die goldene Kugel der Windfahne im Regenfass. Ein Tropfen aus der Rinne ließ sie einen Augenblick lang tanzen.',
+  },
+  {
+    version: '0.40.130',
+    title: 'Dem Ofen zu',
+    story: 'Heute Abend habe ich mich im Schaukelstuhl zurückgelehnt. Die Decke lag über meinen Knien und die Spitzen meiner Stiefel zeigten zum Ofen.',
+  },
+  {
+    version: '0.40.129',
+    title: 'Der Anker über der Tür',
+    story: 'Auf dem Heimweg vom Steg sah ich den kleinen Messinganker über der Turmtür im letzten Sonnenlicht glänzen. Unter den Schieferdächern am Wasser war es schon dunkel.',
+  },
+  {
+    version: '0.40.128',
+    title: 'Auf leisen Kufen',
+    story: 'Mit der Stiefelspitze habe ich mich von den Dielen abgestoßen. Während der Stuhl auf seinen Kufen wippte, fuhr ich mit dem Daumen die feinen Linien im Holz der Armlehne nach.',
+  },
+  {
     version: '0.40.127',
     title: 'Im Schatten der Kiefern',
     story: 'Heute habe ich mich in der Hängematte ausgestreckt und die Mütze tief in die Stirn gezogen. Durch die Zweige sah ich die Sonne auf dem Kupferdach der Kartenstube blinken.',

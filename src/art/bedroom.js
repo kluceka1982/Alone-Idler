@@ -9,10 +9,11 @@ import { armchair, hearth, firelight, yarnBall } from './hearth.js'
 import { bedroomPieces } from '../game/workshop.js'
 import { bedDetail, boots, frameDetails, mattress, pillow, restingHand } from './bedDetail.js'
 import { inset, roomActor, roomArt, roomGrid, roomMask } from './roomArt.js'
-import { roomPose } from './roomKeeper.js'
+import { indoorLight, roomPose } from './roomKeeper.js'
 import { mothAt, drawMoth } from './seasons.js'
 import { drawBedroomKeeper, openBook, sleepingPortrait } from './bedroomKeeper.js'
-import { basket, rocker } from './home.js'
+import { basket } from './home.js'
+import { rocker, rockerShadow } from './rocker.js'
 import { looseThread } from './traces.js'
 import { rug4 } from './roomMaterials4.js'
 import { dozingCat, drawCat } from './cat.js'
@@ -466,6 +467,7 @@ export function createBedroom({w,h},layer,lightLayer) {
           pose.brim=Math.max(pose.brim,pose.pet)
         }
         drawBedroomKeeper(p,pose,frame,cat?.kick??0)
+        indoorLight(p,frame,true)
         if(lamp) {
           p.ctx.globalAlpha=brightness
           p.glow(-20,-49,55,'#ffb13c68')
@@ -475,12 +477,12 @@ export function createBedroom({w,h},layer,lightLayer) {
       chair(pieces?.rocker?.shown,art.fine,layout.rockX,layout.seat+19*scale,.88*scale,p=>{
         const pose=rocking && roomPose(scene,frame.elapsed,frame.motion)
         const u=pose?Math.min(1,pose.age/8):0
-        p.oval('#110d2099',0,10,48,6)
-        for(const a of [-28,28]) p.oval('#0a0c1acc',a,10,12,2)
-        p.ctx.rotate(-.11*Math.sin(6*Math.PI*u)*(1-u)**1.4)
-        rocker(p,false)
-        if(rocking) drawBedroomKeeper(p,pose,frame,Math.max(0,1-u*6))
-        rocker(p,true)
+        const swing=Math.sin(6*Math.PI*u)*(1-u)**1.4
+        rockerShadow(p,swing)
+        const kick=frame.motion?Math.max(0,1-u*6):0
+        const occupant=()=>drawBedroomKeeper(p,pose,frame,kick,swing)
+        rocker(p,swing,rocking && occupant)
+        indoorLight(p,frame,true)
       },3)
       const nested=pieces?.basket?.shown && cat?.inBasket
       cushion(pieces?.basket?.shown,art.fine,layout.basketX,layout.basketY,scale,p=>{

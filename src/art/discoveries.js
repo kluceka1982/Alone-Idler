@@ -1,3 +1,4 @@
+import { westGate, tidalSteps } from './shoreStone.js'
 import { readyStep, patterns } from '../game/chapters.js'
 import { completePage, constellations, pendingFinds } from '../game/collections.js'
 import { archX, moonFraction, moonTravel } from './anchors.js'
@@ -83,7 +84,7 @@ export function discoveryGlints(p,spots,{time,motion},behindRaft=false) {
 // Draw in the shared sky/water plane so the same discoveries reach the window.
 export function west(p, {w,horizon}, {date,sky}, state, spots) {
   const j = state.journal ?? {}
-  const {rect, line, oval, poly, glow} = p
+  const {rect, oval, poly, glow} = p
   const x = archX(w)
   if(j.scope!==undefined) {
     const visibility=sky?.stars??(date.night?1:0)
@@ -126,6 +127,7 @@ export function west(p, {w,horizon}, {date,sky}, state, spots) {
   const base = horizon + 34 + date.drop
   const top = horizon + 15
   if(j.ruins===undefined) spots?.set('ruins',{title:'Westtor',x,y:(top+base)/2,width:40,height:30,glintX:x,glintY:top-2})
+  if(p.fine && p.ctx?.drawImage) return westGate(p,x,top,base,j.ruins!==undefined)
   oval('#233553',x,base,30,2)
   for (const side of [-1,1]) {
     const foot = x + side*10
@@ -135,34 +137,16 @@ export function west(p, {w,horizon}, {date,sky}, state, spots) {
       rect(ink,foot-4,y,9,5)
       rect('#4d5460',foot-3,y,6,3)
       rect('#a49683',foot-3,y,3+i%2)
-      if(p.fine) {
-        const seam=foot+(i%2?1:-1)
-        rect('#766d65',foot-3.5,y+.5,5,1.25)
-        line('#332f3b',seam,y,seam-.75,y+2,.5)
-        rect('#d2b88b',foot-3.25,y,2,.5)
-        rect('#363849',foot+1,y+2.25,2.25,.75)
-        rect('#68715a',foot-3.5,y+2.75,1.75,.75)
-      }
     }
-    for (let i=0;i<4;i++) rect('#a3bed1',foot-7+i%2*4,base+i*2,12-i*2,p.fine ? .5 : 1)
+    for (let i=0;i<4;i++) rect('#a3bed1',foot-7+i%2*4,base+i*2,12-i*2)
   }
   rect(ink,x-15,top-2,31,6)
   rect('#736d66',x-14,top-2,29,4)
   rect('#d3b491',x-14,top-2,26)
-  if(p.fine) {
-    for(let i=-12;i<=12;i+=6) {
-      rect('#514c4c',x+i-1,top+.75,4.5,.75)
-      line('#2b3044',x+i,top-1.75,x+i+.75,top,.5)
-      rect('#ecce9e',x+i+.5,top-1.75,3,.5)
-    }
-    poly('#b89465',x-2.5,top-2,x+2.5,top-2,x+1.25,top+3,x-1.25,top+3)
-    oval(ink,x,top,.75)
-  }
   if (j.ruins !== undefined) {
     glow(x,top+12,14,'#ffc16880')
     rect('#ffd999',x-1,top+5,2,base-top-5)
-    if(p.fine) rect('#fffadc',x-.25,top+5,.5,base-top-5)
-    for (let i=1;i<12;i+=2) rect('#eab481',x-i%3,base+i,3+i%5,p.fine ? .5 : 1)
+    for (let i=1;i<12;i+=2) rect('#eab481',x-i%3,base+i,3+i%5)
   }
 }
 
@@ -282,31 +266,21 @@ export function strand(p, world, frame, state, spots) {
   }
   if (!exposed && !stairs) return
   if(stairs) spots?.set(stairs.key,{title:'Steintreppe',x:x-5,y,width:34,height:19})
+  if(p.fine && p.ctx?.drawImage) return tidalSteps(p,x,y,exposed)
   for (let i=0;i<3;i++) {
-    const left = x-9-i*6, top = y-8+i*5
+    const left = x-13-i*4, top = y-8+i*5
     rect(ink,left,top,21,7)
     rect('#56646a',left+1,top+1,19,4)
     rect('#b7b09c',left+1,top,18,2)
     rect('#ebd2a4',left+1,top,9)
     rect('#363a45',left+6+i*3,top+2,1,3)
-    if(p.fine) {
-      rect('#ffe5ae',left+.75,top+.25,17,.5)
-      rect('#86776e',left+2,top+1.5,15,.5)
-      line('#353a45',left+6+i*3,top+2,left+4+i*3,top+.25,.5)
-      rect('#9eafb2',left+1,top+4.5,4,.5)
-    }
     if (!exposed) {
       for (let k=0;k<4;k++) line('#586838',left+2+k*3,top,left+4+k*3,top+5-k%2,2)
     } else {
-      for (const dx of [4,12]) {
-        if(p.fine) {
-          oval('#ffdd9c',left+dx+1,top+1.25,1.5,1)
-          oval('#302f34',left+dx+1,top+.75,1.25,.75)
-        } else rect('#302f34',left+dx,top,2,2)
-      }
+      for(const dx of [3,9]) rect('#302f34',left+dx,top,2,2)
     }
   }
-  rect('#c4dee4',x-25,y+9,26,p.fine ? .5 : 1)
+  rect('#c4dee4',x-25,y+9,26)
 }
 
 function bottle(p,x,y,spots,key,title='Flaschenpost') {

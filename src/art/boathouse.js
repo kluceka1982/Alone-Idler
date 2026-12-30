@@ -1,10 +1,13 @@
 import { random } from './pixels.js'
-import { amber, bolt, flax, ink, iron, layer, plank, rust, tar, zinc } from './harbour.js'
+import { amber, bolt, flax, ink, iron, layer, plank, rust, shutter, strap, tar, zinc } from './harbour.js'
 import { drift4, snowTint } from './winter.js'
+import { arch, fascia, rivet } from './architecture.js'
+import { harbourLamp } from './pathLanterns.js'
+import { fender, ladder, postBand, postCap } from './pierFittings.js'
 import { surveySite } from './construction.js'
 
 function roof(p,snow) {
-  const {ctx,poly,rect,line}=p,r=random(318)
+  const {ctx,poly,rect,line}=p,r=random(318),chips=random(739)
   poly(ink,-49,-34,0,-71,24,-71,63,-39,45,-33,0,-62)
   // Overlapping slate courses recede towards the far end of the ridge.
   for(let j=0;j<8;j++) {
@@ -19,6 +22,10 @@ function roof(p,snow) {
         line('#81939e',x+1,y+.75,x+4.5,y+3.5,.25)
         rect('#c2cacc',x+5,y+3.5,w*.4,.25)
         rect('#19243988',x+2,y+1,w-.5,.5)
+        if(w>=4) for(let k=0;k<4;k++) {
+          const v=chips(6,12)*.25
+          rect(chips()?'#9db8c075':'#15223799',x+v+chips(4,11)*.25,y+v,.75,.25)
+        }
       }
       x+=w
     }
@@ -34,7 +41,10 @@ function roof(p,snow) {
     ctx.restore()
   }
   rect(ink,-1,-72,26,2)
-  for(let i=0;i<24;i+=6) plank(p,r,i,-72,5.75,2,'#5a626b')
+  for(let i=0;i<24;i+=6) {
+    plank(p,r,i,-72,5.75,2,'#8a4c34')
+    rect(amber,i,-72,5,.5)
+  }
   rect(snowTint('#9c978e','#f4fbff',snow),0,-72,24,.5+snow)
   poly(ink,43,-38,63,-39,61,-36,45,-33)
   line('#99735a',46,-37,61,-38,.75)
@@ -46,7 +56,15 @@ function roof(p,snow) {
     line('#773825',-1,-70,x-1,-36,2.75)
     line('#c57a42',-.5,-70,x-.5,-36,1.5)
     line(flax,0,-70,x,-36,.75)
-    line('#c99767',0,-65,x,-31,.5)
+    line(ink,0,-66,x,-32,1.75)
+    line('#487169',0,-66,x,-32,1)
+    line('#a0bfa1',0,-66,x,-32,.25)
+    if(p.fine) for(let i=5;i<=46;i+=8) {
+      const a=d*i,b=-65+i*34/48
+      rect('#4e3028',a-1.25,b,2.5,1.5)
+      rect('#a16138',a-.75,b+.25,1.5,.75)
+      rect('#e29952',a-.75,b+.25,.75,.25)
+    }
     for(let i=6;i<48;i+=8) bolt(p,d*i,-68.5+i*34/48)
     if(snow && p.fine) {
       ctx.save()
@@ -55,39 +73,88 @@ function roof(p,snow) {
       ctx.restore()
     } else if(snow) line(snowTint(flax,'#effbff',snow),0,-70,x,-36,1+snow)
   }
-  poly(ink,-2,-71,0,-73,2,-71,2,-67,0,-65,-2,-67)
-  poly('#aa623a',-1.5,-71,0,-72,1.5,-71,1.5,-67.5,0,-66.5,-1.5,-67.5)
-  bolt(p,0,-69)
+  for(const [color,r] of [[ink,4.5],[amber,3.75],['#284745',3]]) {
+    poly(color,0,-70-r,r,-70,0,-70+r,-r,-70)
+  }
+  rect(flax,-.5,-72,1,4)
+  rect(flax,-2,-70.5,4,1)
+  bolt(p,0,-70)
 }
 
 function windowFrame(p,warmth) {
-  const {rect,oval,line}=p
+  const {rect,oval,line}=p,grid=p.fine??p
   const glass=(day,night)=>snowTint(day,night,warmth)
   rect('#1a132494',-11,-52,23,13)
-  for(const [w,c] of [[10,ink],[9,'#deb172'],[8,'#693826'],[7,glass('#41556c','#ffb04f')]]) {
-    oval(c,0,-52,w,w*.75)
-    rect(c,-w,-52,2*w,10)
+  for(const d of [-1,1]) {
+    shutter(p,14*d-3,-51,6,10)
+    // Knee braces connect the gable posts to the roof.
+    line(ink,18*d-1,-42,23*d-1,-48,2)
+    line(amber,18*d,-42,23*d,-48,.75)
+    for(const i of [19,23]) bolt(p,i*d,i===19?-42:-47)
   }
-  rect(glass('#66869a','#ffe194'),-6,-52,12,9)
-  rect(glass('#b2d8de','#fff4be'),-5,-51,10,5)
-  for(const x of [-3,2]) {
-    rect('#713625',x,-55.5,1,13)
-    rect('#f89849',x+1,-55,.5,12)
+  arch(grid,0,-51,8,2.25,-42)
+  for(const [w,c] of [[8,ink],[7,glass('#425c75','#d36626')],[6,glass('#6991a0','#ffbe55')]]) {
+    oval(c,0,-51,w)
+    rect(c,-w,-51,2*w,9)
   }
-  for(const y of [-53,-48]) rect('#763c27',-7,y,14,1)
-  line('#713625',-3,-53,0,-57,.75)
-  line('#713625',3,-53,0,-57,.75)
+  for(const x of [-5.5,-1.5,2.5]) for(const y of [-51,-46.5]) {
+    rect(glass('#98c4c6','#ffe195'),x,y,3.25,3.75)
+    rect(glass('#c4ddd4','#fff4ba'),x,y,3,1)
+    if(p.fine) line(glass('#e7fffb','#fffed6'),x+.25,y+2.25,x+1.75,y+.75,.5)
+  }
+  for(const d of [-1,1]) line(tar,0,-51,d*4,-55.5,.75)
+  rect(tar,-.5,-57,1,6)
+  for(const x of [-2.5,1.5]) {
+    rect(tar,x,-51,1,9)
+    rect(amber,x+.75,-51,.25,9)
+  }
+  for(const y of [-51.75,-47.5]) {
+    rect(tar,-7,y,14,1)
+    rect(amber,-7,y,14,.25)
+  }
   rect(ink,-11,-43,22,2.5)
   rect('#ad6939',-10,-43,20,1.75)
   rect(flax,-10,-43,20,.75)
+  for(const x of [-9,9]) rivet(grid,x,-42)
+}
+
+// The small framed rubbing only appears once the keeper has come home.
+function rubbing({rect,line}) {
+  rect(ink,-15.75,-25.5,14,10.75)
+  rect('#ae6739',-15.25,-25,13,9.5)
+  rect(flax,-14.75,-24.75,12,.5)
+  rect('#f1cf94',-14.25,-24,11,7.5)
+  for(const y of [-22.75,-20.75]) {
+    line('#683d31',-13,y,-5,y+.75,.5)
+    line('#ac7753',-12,y+.5,-6,y+1.25,.25)
+  }
+  line(tar,-9,-22.25,-10,-21,.25)
+  line(tar,-10,-21,-8,-18.5,.25)
+  line(tar,-8,-18.5,-9,-18,.5)
+}
+
+function corkLine(p) {
+  const {line,rect,oval}=p
+  rect(ink,3,-26,11,1.75)
+  rect('#af7449',3,-26,10,.5)
+  for(const [x,y,c] of [[5,-19,'#c44928'],[9,-16,'#3f7a76'],[13,-20,'#d58b39']]) {
+    line('#b88757',x,-25,x,y+1,.5)
+    bolt(p,x,-25.5)
+    oval(ink,x,y,1.75,2.75)
+    oval(c,x,y,1.25,2.25)
+    rect('#f6d692',x-1.25,y-.75,2.75,1.25)
+    rect('#fff2c2',x-.75,y-1.75,.5,1.75)
+    rect(amber,x-.5,y+2.5,1,1.5)
+  }
 }
 
 function interior(p,print,warmth) {
-  const {rect,line,poly,oval}=p
+  const {rect,line,poly}=p,r=random(537)
   rect(ink,-23,-36,46,37)
   rect('#42262b',-16,-30,32,22)
   for(let i=-16;i<16;i+=4) {
-    rect('#2b1d28',i,-30,1,22)
+    plank(p,r,i,-28,3.75,19,'#4e2c29',true)
+    rect('#2b1d28',i,-30,.5,22)
     rect('#77402c',i+1,-27,.5,18)
   }
   for(const d of [-1,1]) {
@@ -106,11 +173,13 @@ function interior(p,print,warmth) {
   poly('#63392d',-15,-9,15,-9,22,0,-22,0)
   for(let i=-18;i<22;i+=5) line('#2c1f28',i*.66,-9,i,0,.75)
   for(const y of [-8,-6,-3]) rect('#d6955355',-14,y,29,.5)
+  if(p.fine) for(let j=0;j<36;j++) {
+    const x=r(-14,14),y=r(-8,-1)
+    rect(r()?'#efa85976':'#26192199',x,y+r(0,3)*.25,r(1,4),.25)
+  }
+  corkLine(p)
   if(print) {
-    rect('#9e623b',-15,-26,14,10)
-    rect('#ffdda0',-14,-25,12,8)
-    line(tar,-12,-20,-9,-23)
-    line(tar,-9,-23,-4,-20)
+    rubbing(p)
   } else {
     for(const a of [-13,-9]) {
       line('#b46c39',a,-9,a+4,-25,1)
@@ -118,12 +187,14 @@ function interior(p,print,warmth) {
       line('#f4b756',a,-11,a+1,-16,.5)
     }
   }
-  rect('#b57a45',-2,-36,1,6)
-  for(let i=-35;i<-30;i+=2) rect(ink,-2,i,1,.75)
-  rect(ink,-4,-31,5,6)
-  rect('#f09836',-3,-30,3,4)
-  rect(flax,-2.5,-29.5,2,3)
-  oval('#ffedac',-1.5,-28,.5,1)
+  rect(ink,-2,-36,1,6)
+  for(let i=-35;i<-30;i+=2) rect(amber,-2,i,1,.75)
+  if(p.fine) harbourLamp(p,-1.5,-28,true)
+  else {
+    rect(ink,-4,-31,5,6)
+    rect('#f09836',-3,-30,3,4)
+    rect(flax,-2.5,-29.5,2,3)
+  }
   p.ctx.save()
   p.ctx.globalAlpha=.22+.78*warmth
   p.glow(-1.5,-28,12,'#ff912a88')
@@ -150,10 +221,14 @@ function door(p,r,x) {
   line('#eeaa64',a,-7,b,-31,.5)
   for(const y of [-32,-6]) {
     plank(p,r,x+.5,y,16,3.75,'#ad5830')
-    const hinge=x<0?x+9:x-1
-    rect(ink,hinge,y+1,9,2)
-    rect('#656167',hinge,y+1,9,.5)
-    for(const i of [1,6]) bolt(p,hinge+i,y+2)
+    const hinge=x<0?x+8:x-1
+    strap(p,hinge,y+.75,10)
+    const pin=x<0?x+16:x
+    rect(ink,pin-1,y-.5,2.5,5)
+    rect('#a16a38',pin-.5,y,1.5,4)
+    rect(flax,pin-.5,y+.5,.5,2.5)
+    for(const b of [y,y+3]) rect(iron,pin-1,b,2.5,.75)
+    bolt(p,x<0?x+2:x+15,y+2)
   }
   rect('#20132670',x,-36,17,5)
 }
@@ -169,6 +244,12 @@ function tackle(p) {
   const step=p.fine?.25:1
   const red=['#71252a','#b83924','#e85b2e','#ff9e59']
   const white=['#ab7660','#dfbd95','#fff0c1','#fff9e0']
+  for(const d of [-1,1]) for(const e of [-1,1]) {
+    for(const [c,w] of [[ink,1.25],[flax,.5]]) {
+      line(c,-32+d*3,-18+e*7,-32+d*7,-18+e*7,w)
+      line(c,-32+d*7,-18+e*7,-32+d*7,-18+e*3,w)
+    }
+  }
   for(let y=-8;y<=9;y+=step) for(let x=-8;x<=8;x+=step) {
     const radius=Math.hypot(x,y)
     const shadow=Math.hypot(x-.5,y-1)
@@ -177,7 +258,8 @@ function tackle(p) {
     const colours=Math.min(Math.abs(x),Math.abs(y))<radius*.26?white:red
     const light=-(x+y)*(radius-5.75)
     const shade=light>6?3:light>0?2:light>-6?1:0
-    rect(radius<4.25 || radius>7.25?tar:colours[shade],x-32,y-18,step,step)
+    const seam=Math.abs(Math.min(Math.abs(x),Math.abs(y))-radius*.26)<.14
+    rect(radius<4.25 || radius>7.25 || seam?tar:colours[shade],x-32,y-18,step,step)
   }
   for(let j=0;j<3;j++) {
     const steps=48
@@ -195,6 +277,25 @@ function tackle(p) {
   line(amber,34,-15,36,-5,1)
   line(flax,34,-15,36,-5,.5)
   for(let i=0;i<3;i++) rect(flax,30,-25+i,4,.5)
+  if(p.fine) for(let i=0;i<28;i++) {
+    const t=i*Math.PI/14,a=33+4*Math.cos(t),b=-16+7*Math.sin(t)
+    line('#784329',a-.5,b-.5,a+.5,b+.25,.25)
+  }
+}
+
+function anchorPlate(p) {
+  const {rect,poly,oval,line}=p
+  for(const [color,r] of [[ink,5],[amber,4.5],['#254448',4]]) {
+    poly(color,-r,-38-r*.6,r,-38-r*.6,r,-38+r*.35,0,-38+r,-r,-38+r*.35)
+  }
+  oval(flax,0,-39,1)
+  oval(tar,0,-39,.5)
+  rect(flax,-.25,-38.5,.75,3.25)
+  rect(flax,-1.75,-38,3.75,.5)
+  for(const d of [-1,1]) {
+    line(flax,0,-35.25,d*2.25,-36.5,.5)
+    rect(flax,d*2.25,-37,.5,1)
+  }
 }
 
 const facade=layer(-53,-76,94,(p,n,snow,print,warmth)=>{
@@ -221,6 +322,14 @@ const facade=layer(-53,-76,94,(p,n,snow,print,warmth)=>{
       }
       poly('#1716269c',40,-37,55,-40,55,-33,41,-28)
       line('#ac6840',41,-3,54,-8,.75)
+      if(n===5) {
+        for(const [r,c] of [[4.5,ink],[3.75,amber],[3,tar],[2.5,'#527586']])
+          p.oval(c,48,-24,r*.8,r)
+        line('#acd7d2',47,-24,49,-26,.5)
+        rect(ink,47.75,-27,.5,6)
+        rect(ink,45,-24,6,.5)
+        strap(p,49,-11,5)
+      }
     }
     poly(tar,-41,0,-41,-38,0,-66,41,-38,41,0)
     for(let i=-40;i<40;i+=4) {
@@ -239,6 +348,10 @@ const facade=layer(-53,-76,94,(p,n,snow,print,warmth)=>{
   rect(ink,-43,-41,86,5)
   plank(p,r,-42,-40,84,3.5,'#8e462c')
   for(let i=-40;i<=40;i+=10) bolt(p,i,-38.5)
+  if(n===5) {
+    fascia(p.fine??p,0,-38.5,40,6)
+    anchorPlate(p.fine??p)
+  }
   if(n>=4) roof(p,snow)
 })
 
@@ -299,15 +412,24 @@ export function boathouse(p,x,y,n,snow,print,weather) {
 }
 
 function pile(p,x,top,bottom) {
-  const {rect,oval}=p
+  const {rect,oval,line}=p
   const r=random(176+x*137)
   rect(ink,x-2.5,top,5,bottom-top)
   plank(p,r,x-2,top,4,bottom-top,'#875039',true)
   rect('#1a1c29aa',x+.5,top,1.5,bottom-top)
-  rect('#19303999',x-2,bottom-5,4,5)
-  for(let i=0;i<9;i++) {
-    const u=x+r(-7,6)/4,v=bottom-r(2,18)/4
+  rect('#da8b50',x-2,top,.5,14-top)
+  // The old tidemark and barnacles stay on the timber when the tide falls.
+  rect('#193039af',x-2,14,4,bottom-14)
+  for(let i=0;i<12;i++) {
+    const u=x+r(-7,6)/4,v=14+r(0,29)/4
+    if(v+.75>=bottom) continue
+    rect('#1a2935',u-.25,v-.25,1,1)
     rect(i%3?'#799382':'#cec799',u,v,.5,.5)
+  }
+  if(p.fine) for(const d of [-1,1]) {
+    const a=x+d*1.75,h=r(4,11)*.25
+    line('#264346',a,14,a+d*.5,14+h,.75)
+    line('#758b58',a,14,a+d*.25,14+h*.6,.5)
   }
   oval('#23304699',x,bottom,5,1)
   rect('#8ab4b5',x-3,bottom,5,.5)
@@ -315,11 +437,13 @@ function pile(p,x,top,bottom) {
 }
 
 function hawser(p,x,y,w,sag) {
-  const step=p.fine?.5:1
+  const step=p.fine?.25:1
   for(let i=0;i<w;i+=step) {
     const t=i/w,b=y+4*sag*t*(1-t)
-    p.rect(tar,x+i,b,step,1.75)
-    p.rect(i%1?'#e4ad69':flax,x+i,b,step,1)
+    const twist=i%1.75
+    p.rect(ink,x+i,b-.5,step,2.25)
+    p.rect(twist<.5?'#925132':'#cf8949',x+i,b,step,1.25)
+    p.rect(twist<.5?amber:flax,x+i,b+.5-twist*.25,step,.5)
   }
 }
 
@@ -327,9 +451,16 @@ function hawser(p,x,y,w,sag) {
 const walkway=layer(-84,-34,40,(p,end,split,snow)=>{
   const {rect,line,poly}=p,r=random(753)
   for(let x=45;x<end;x+=19) {
-    plank(p,r,x,-31,2.5,14,'#754433',true)
-    rect(flax,x,-31,2.5,.75)
-    hawser(p,x+2,-29,17,2)
+    rect(ink,x-.5,-31,3.5,14)
+    plank(p,r,x,-31,2.5,14,'#985839',true)
+    hawser(p,x+2,-28,17,2)
+    p.oval(ink,x+1,-31,2,1)
+    p.oval(amber,x+1,-31,1.5,.5)
+    for(const b of [-29,-27.75]) {
+      rect(tar,x-.5,b,3.5,1.25)
+      rect(flax,x-.5,b,2.75,.5)
+    }
+    strap(p,x-.75,-22,4)
   }
   function boards(a,b) {
     rect(ink,a,-19,b-a,19)
@@ -339,7 +470,10 @@ const walkway=layer(-84,-34,40,(p,end,split,snow)=>{
       for(let x=a;x<b;) {
         const w=Math.min(r(17,34),b-x)
         plank(p,r,x,y,w-.5,depth-.25,['#9e6340','#b57548','#ab6740','#c78753'][r(0,3)])
-        if(w>3) rect(tar,x+1,y+1,.75,.75)
+        if(w>3) for(const a of [x+1,x+w-2]) {
+          rect(tar,a,y+1,.75,.75)
+          if(p.fine) rect('#ffce8f',a,y+1,.5,.25)
+        }
         x+=w
       }
       y+=depth
@@ -356,7 +490,7 @@ const walkway=layer(-84,-34,40,(p,end,split,snow)=>{
 })
 
 const apron=layer(-88,-6,36,(p,end,split,drop,snow)=>{
-  const {rect,line,oval}=p,r=random(320)
+  const {rect,line,oval}=p,r=random(320),grain=random(986)
   function span(a,b) {
     const water=17+drop
     const posts=[]
@@ -370,23 +504,40 @@ const apron=layer(-88,-6,36,(p,end,split,drop,snow)=>{
       line(ink,x,14,x+direction*9,5,3)
       line('#77402d',x,13,x+direction*9,4,2)
       line('#ba7440',x,13,x+direction*9,4,.5)
+      if(p.fine) line('#e39756',x+direction*3,11,x+direction*6,8,.5)
       pile(p,x,3,water)
       rect('#1f19278c',x-2,6,4,4)
-      bolt(p,x,12)
+      postBand(p,x,10.5)
     }
     rect(ink,a,-4,b-a,11)
     for(let x=a;x<b;x+=5) {
       const w=Math.min(b-x,5)
       plank(p,r,x,-4,w-.25,6,['#af6f43','#c38450','#b7794b','#d39860'][r(0,3)],true)
-      rect('#ffcf89',x,1,w-.5,.75)
-      if(w>2) rect(tar,x+1,0,.75,.75)
+      rect('#ffcf89',x,1,w-.5,.5)
+      if(w>2) {
+        rect(tar,x+1,0,.75,.75)
+        if(p.fine) {
+          rect('#ffe5a0',x+1,0,.5,.25)
+          const a=x+grain(3,8)/4
+          line('#54291eaa',a,-4,a+.25,grain(-12,-5)/4,.25)
+          rect('#ffce8066',x+.5,-3.75,w-1,.5)
+          if(w>=4 && grain(0,4)===0) {
+            oval('#79432e',x+3,-1.5,.75,1.25)
+            oval('#cb8346',x+3,-1.5,.25,.75)
+          }
+        }
+      }
     }
     for(let x=a;x<b;x+=38) plank(p,r,x,2,Math.min(37.5,b-x),4,'#84472e')
+    rect('#321e29',a,1.75,b-a,1)
+    rect('#d48a4a',a,2.75,b-a,.5)
+    rect('#633025',a,5,b-a,.75)
     for(const x of posts) {
-      rect(ink,x-2,2,4,4.5)
-      rect(iron,x-1.5,2,3,4)
-      rect(zinc,x-1.5,2,3,.5)
-      bolt(p,x,4)
+      rect(ink,x-2.5,0,5,7)
+      rect('#3f605f',x-2,.5,4,5.75)
+      rect('#233d46',x+1,.5,1,5.75)
+      rect('#9caf9b',x-2,.5,.5,5)
+      for(const y of [1.5,5]) bolt(p,x,y)
     }
     if(snow) {
       p.ctx.save()
@@ -401,27 +552,29 @@ const apron=layer(-88,-6,36,(p,end,split,drop,snow)=>{
     span(-83,-20)
     span(20,end)
   } else span(-83,end)
+  // Clear of the keeper at -33, the cat on the sill and the boat in the slip.
+  fender(p,-54,11)
+  fender(p,34,11.5,6.25)
+  if(end>117) fender(p,110,10)
+  ladder(p,72,17+drop)
 })
 
 const railing=layer(-7,-22,50,(p,drop)=>{
-  const {rect,oval,line}=p
+  const {rect,line}=p
   for(const x of [0,16]) {
     const top=x?-12:-18
     line(ink,x,14,x+8,6,2.5)
     line('#83432d',x,13,x+8,5,1.5)
     line('#bb7c4c',x,13,x+8,5,.5)
     pile(p,x,top,17+drop)
-    oval(ink,x,top,2.5,1)
-    oval('#e3ab6a',x,top,2,.5)
-    for(const y of [top+2,5]) {
-      rect(ink,x-2.5,y,5,2)
-      rect('#61616a',x-2,y+.5,3.5,.75)
-      rect(zinc,x-2,y+.5,1,.75)
-    }
+    postCap(p,x,top)
+    postBand(p,x,top+1)
+    postBand(p,x,5)
     for(let i=0;i<3;i++) {
-      rect('#683724',x-2.5,-9+i*1.25,5,1.5)
-      rect('#d9a362',x-2.5,-9+i*1.25,4.5,1)
-      rect(flax,x-2,-9+i*1.25,1.75,.5)
+      const y=-9+i*1.5
+      rect(ink,x-3,y-.25,6,1.75)
+      line('#a56236',x-2.75,y,x+1.5,y+.25,1)
+      for(let j=0;j<4;j++) line(flax,x-2.5+j*1.25,y+.5,x-2+j*1.25,y,.5)
     }
   }
   hawser(p,2,-8,12,2.75)

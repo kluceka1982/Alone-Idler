@@ -195,6 +195,11 @@ function handrail(p,rail) {
 function pathLamp(p,x,y) {
   p.rect(ink,x-1,y-22,3,23)
   p.rect('#a17043',x,y-22,1,20)
+  for(const h of [-14,-5,-2]) {
+    p.rect(ink,x-2,y+h,5,2)
+    p.rect('#9ab0a0',x-1,y+h,3)
+    p.rect('#fac670',x,y+h+1)
+  }
   lantern(p,x,y-23)
 }
 
@@ -213,23 +218,49 @@ function barrel(p,x,y) {
 function winch(p) {
   const {rect,line,oval}=p
   for(const x of [-161,-147]) {
-    rect(ink,x,3,4,19)
-    rect('#744733',x+1,4,2,15)
+    rect(ink,x,0,4,22)
+    rect('#744733',x+1,1,2,20)
+    rect('#dc8847',x+1,3,1,15)
+    for(const y of [1,18,20]) {
+      rect(ink,x-1,y,6,2)
+      rect('#537e73',x,y,4)
+      rect('#ffc675',x+1,y)
+    }
   }
-  line(ink,-174,-2,-144,5,3)
-  line('#875538',-174,-2,-144,5)
-  line(ink,-174,-2,-158,14,2)
-  line('#714430',-174,-1,-159,15)
-  line(ink,-173,0,-173,16)
-  oval(ink,-173,17,2,3)
-  rect('#c49a63',-174,16,2)
-  for(let x=-154;x<=-145;x+=2) {
-    oval(ink,x,11,4,6)
-    oval('#ae865e',x,11,3,5)
-    oval('#543d33',x+1,11,3,4)
+  for(const [x,y] of [[-145,4],[-159,12]]) {
+    line(ink,-174,-3,x-1,y-1,4)
+    line('#974b2b',-173,-2,x,y,2)
+    line('#ed9e52',-173,-2,x,y)
   }
-  oval(ink,-143,11,3,5)
-  rect('#ac7e59',-144,10,2,2)
+  line(ink,-173,-5,-159,-3,2)
+  line('#ffe19b',-173,-5,-159,-3)
+  line(ink,-159,-3,-155,7,2)
+  line('#d68849',-159,-3,-155,7)
+  line(ink,-177,-2,-177,17,2)
+  line('#eda452',-176,-1,-176,14)
+  oval(ink,-176,14,2)
+  rect('#ffe5a7',-177,13,2)
+  line(ink,-177,17,-175,19,2)
+  line(ink,-174,19,-172,17,2)
+  rect('#9daca0',-175,19,3)
+  rect('#9daca0',-171,16,1,2)
+  for(const [x,y,r] of [[-173,-2,4],[-159,-2,2]]) {
+    oval(ink,x,y,r)
+    oval('#dc8a40',x,y,r-1)
+    if(r>2) oval('#284847',x,y,2)
+    rect('#ffe5a7',x,y)
+  }
+  for(let x=-147;x>=-157;x-=2) {
+    oval(ink,x,11,3,6)
+    oval('#b97441',x,11,2,5)
+    rect('#ffc074',x,7,2,2)
+  }
+  oval(ink,-158,11,4,6)
+  oval('#42716b',-158,11,3,5)
+  line(ink,-159,11,-163,14,2)
+  rect('#ffe195',-159,10,2,2)
+  rect('#eeaa59',-164,14,3)
+  p.snow?.line('#dcebf6',-172,-6,-160,-4)
 }
 
 function jetty(p,layout,pier) {
@@ -270,12 +301,15 @@ function moorings({rect},layout) {
 
 function pierGear(p,{lampPost:lamp,coilX}) {
   const {rect,line,poly,oval}=p
-  rect(ink,lamp,44,4,41)
-  rect('#9c683f',lamp+1,44,1,39)
-  line(ink,lamp-14,44,lamp+2,44,2)
-  line('#734832',lamp-10,46,lamp,55,2)
-  rect(ink,lamp-13,45,1,7)
-  lantern(p,lamp-13,54)
+  rect(ink,lamp,40,4,45)
+  rect('#9c683f',lamp+1,40,1,43)
+  line('#734832',lamp-10,41,lamp,51,2)
+  rect(ink,lamp-15,39,20,4)
+  rect('#aa6137',lamp-14,40,18,2)
+  rect('#e8ac63',lamp-14,40,18)
+  rect(ink,lamp-14,39,3,4)
+  rect('#efb85c',lamp-13,40)
+  lantern(p,lamp-13,54,true)
   for(const x of [-55,-42]) barrel(p,x,82)
   for(const [x,y] of [[-86,78],[-93,83],[-80,84]]) {
     poly(ink,x-1,y,x-1,y-6,x+2,y-11,x+12,y-11,x+16,y-6,x+16,y)
@@ -290,7 +324,7 @@ function pierGear(p,{lampPost:lamp,coilX}) {
     rect('#d19455',coilX-5,y,11)
   }
   if(p.snow) {
-    snowCap(p.snow,lamp-14,44,18)
+    snowCap(p.snow,lamp-15,39,20)
     for(const x of [-55,-42]) snowCap(p.snow,x-5,67,11)
     snowCap(p.snow,-84,67,11)
   }

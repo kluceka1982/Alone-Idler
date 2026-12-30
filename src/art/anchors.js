@@ -88,7 +88,8 @@ export function coastLayout(w,h,horizon,pier,centre = Math.round(w*0.67+Math.max
   const gardenScale=compact?.78:1
   // Fit both structures between the lamp post and the crates on a short pier.
   const rack=compact ? {x:lampPost+13,scale:.67} : {x:lampPost+18,scale:1}
-  const nets=compact ? {x:Math.max(-76,lampPost+33),y:79,scale:.72}
+  // Keep the snow on the taller gable clear of the lowest crate.
+  const nets=compact ? {x:Math.min(-64,Math.max(-76,lampPost+33)),y:79,scale:.64}
     : {x:Math.max(-76,lampPost+46),y:78,scale:1}
   return {
     centre, clearing, camp, compact, originX, originY, width: originX+w-centre+16, height: originY+h-horizon+10,

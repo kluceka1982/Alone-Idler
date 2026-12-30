@@ -7,8 +7,11 @@ import { sprayDrift } from './wind.js'
 import { drawHeadland, tidalShelf } from './headland.js'
 import { boards, phase, post, outbuilding } from './construction.js'
 import { boathouse, pierBack, pierFront, pierRailing } from './boathouse.js'
+import { coastShed } from './coastSheds.js'
+import { landingDeck } from './coastFittings.js'
+import { harbourLamp } from './pathLanterns.js'
 import { boatSeats, boatSide, mooring, oar } from './rowboat.js'
-import { depot } from './depot.js'
+import { depot, depotLight } from './depot.js'
 import { netShed } from './terrace.js'
 import { winterDepth } from './winter.js'
 import { wetBoards } from './moisture.js'
@@ -44,6 +47,15 @@ function deck(p,x,y,w,drop=0) {
     rect('#5c938866',x+i,y+13+drop,3,2)
     line(ink,x+i,y+9,x+i+10,y,2)
     line(oak,x+i,y+8,x+i+10,y)
+    if(p.fine) {
+      p.fine.line('#ecab60',x+i,y+8,x+i+10,y,.5)
+      p.fine.line('#532228',x+i+.75,y+5,x+i+.75,y+13,.5)
+      for(let j=0;j<3;j++) p.fine.line('#c98a4a',x+i-1.25,y+9+j*.75,x+i+1.75,y+8.5+j*.75,.5)
+    }
+  }
+  if(w===51 && p.fine && p.ctx.drawImage) {
+    p.ctx.drawImage(landingDeck(),x-1,y-7,53,15)
+    return
   }
   rect(ink,x,y-6,w,10)
   rect(bark,x+1,y+1,w-2,2)
@@ -99,6 +111,18 @@ export function drawLanding(p,s,l,c,scene) {
       for(let i=0;i<5;i++) {
         p.rect(ink,-10,85+i*3,21,4)
         p.rect(i%2?oak:gold,-9,85+i*3,19,2)
+        if(p.fine) {
+          const b=85+i*3,f=p.fine
+          f.rect(i%2?'#723429':'#9e512e',-9,b+.5,19,1.75)
+          f.rect('#ffce80',-9,b,18,.5)
+          f.rect('#e28e43',-9,b+.75,12-i,.25)
+          f.rect('#56262a',-7+i,b+1.5,6,.25)
+          for(const a of [-8,8]) {
+            f.rect(ink,a-.75,b,1.5,3)
+            f.rect('#677480',a-.5,b,1,2.5)
+            f.rect(cream,a-.25,b+.5,.5,.5)
+          }
+        }
       }
       deck(p,-23,102,51,c.date.drop)
       wetBoards(p,c,-22,97,49)
@@ -106,7 +130,8 @@ export function drawLanding(p,s,l,c,scene) {
     if(n>=4) for(const x of [-19,18]) p.line(cream,x,94,x*.4,83)
     if(n===5) {
       const house=phase(s,'boathouse')
-      if(house) outbuilding(p,13,100,14,house,winterDepth(c).cover)
+      if(house===5 && p.ctx.drawImage) coastShed(p,'boathouse',13,100,winterDepth(c).cover)
+      else if(house) outbuilding(p,13,100,14,house,winterDepth(c).cover)
       if(s.built.rowboat!==undefined && !s.boatFishing && scene?.action!=='rowboat') {
         p.ctx.translate(-9,111+c.date.drop+Math.sin(c.time*1.6)*(s.built.breakwater===undefined?1:.3))
         p.ctx.scale(.6,.65)
@@ -118,26 +143,17 @@ export function drawLanding(p,s,l,c,scene) {
 }
 
 function lamp(p,x,y,t,strength) {
-  p.rect(ink,x-3,y-5,7,10)
   p.ctx.globalAlpha=strength
   p.glow(x,y,21+Math.sin(t*3),'#ff93168c')
-  p.ctx.globalAlpha=.38+.62*strength
-  p.rect('#ffaf3d',x-2,y-3,5,6)
-  p.rect('#fff1af',x-1,y-2,3,4)
   p.ctx.globalAlpha=1
-  p.rect(gold,x-3,y+4,7)
-  if(p.fine) {
-    const {rect,poly,oval,line}=p.fine
-    oval(ink,x+.5,y-6,1.25,1.5)
-    oval('#b37a48',x+.5,y-6,.5,.75)
-    poly(ink,x-4,y-3,x-1,y-6,x+2,y-6,x+5,y-3)
-    poly('#567277',x-3,y-3.5,x-1,y-5.5,x+1,y-5.5,x+3,y-3.5)
-    rect('#efbe73',x-3,y-3.75,7,.5)
-    for(const a of [-2,3]) line('#683e2a',x+a,y-3,x+a*.75,y+3,.5)
-    rect('#fffde4',x-.5,y-1.5,1.5,3)
-    rect(ink,x-3.5,y+3.5,8,2)
-    rect('#b87941',x-3,y+4,6.5,.75)
-    rect(cream,x-2.5,y+4,2,.5)
+  if(p.fine) harbourLamp(p,x+.5,y)
+  else {
+    p.rect(ink,x-3,y-5,7,10)
+    p.rect('#bf6032',x-2,y-6,5,2)
+    p.rect('#41675e',x-3,y-4,7)
+    p.rect('#ffaf3d',x-2,y-3,5,6)
+    p.rect('#fff1af',x-1,y-2,3,4)
+    p.rect(gold,x-3,y+4,7)
   }
 }
 
@@ -373,12 +389,13 @@ export function drawBay(p,world,c,s,scene,cat) {
   if(phase(s,'nets')>=2) ridgeShadow(p,x-64,y-16,14,19,stone)
   netShed(p,x-64,y-16,phase(s,'nets'),c)
   // Fit the rear warehouse and its crane between the roof and the right edge.
-  const scale=Math.min(1,(w-x-54)/69)
-  if(phase(s,'depot')>=2) ridgeShadow(p,w-26*scale,y-16,24*scale,34*scale,stone)
+  const scale=Math.min(1,(w-x-54)/69),store=phase(s,'depot')
+  const storeX=w-26*scale,storeY=y-16
+  if(store>=2) ridgeShadow(p,storeX,storeY,24*scale,34*scale,stone)
   ctx.save()
-  ctx.translate(w-26*scale,y-16)
+  ctx.translate(storeX,storeY)
   ctx.scale(scale,scale)
-  depot(p,phase(s,'depot'),snow,s.depot)
+  depot(p,store,snow,s.depot)
   ctx.restore()
   boats(p,c,s,x-105,y-9)
   boathouse(p,x,y-5,house,snow,s.journal?.homecoming!==undefined,
@@ -477,6 +494,7 @@ export function drawBay(p,world,c,s,scene,cat) {
   ctx.restore()
   for(const a of lamps) lamp(p,a,y-18,t,glow.lamp)
   if(shelter===5) lamp(p,tip,base-23,t,glow.lamp)
+  if(store===5) depotLight(p,storeX,storeY,scale,warmth)
   if(house===5) {
     ctx.save()
     ctx.globalAlpha=warmth

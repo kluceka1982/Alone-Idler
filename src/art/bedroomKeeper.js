@@ -1,4 +1,4 @@
-import { at, arm, boot, hand, indoorLight, ink, linen, portrait } from './roomKeeper.js'
+import { at, arm, boot, hand, ink, linen, portrait } from './roomKeeper.js'
 import { drawCat } from './cat.js'
 
 // The keeper lies on his side with his cheek turned towards the stove.
@@ -94,6 +94,89 @@ function blanket(p,kick) {
     line('#93b5ac55',x,-33,x-2,-22,.5)
     rect('#d6b381',x,-20+(i%6<3?i%3:2-i%3),.75,.75)
   }
+}
+
+// Seen from the side of the rocker, the heel sits higher than the toe.
+// The sole, welt and laces run towards the upturned ends of the runners.
+function rockingBoot(p,x,y,near) {
+  const {poly,line,rect}=p
+  at(p,x,y,()=>{
+    poly(ink,-6,-28,10,-28,7,-9,7,-2,1,1,-2,1,-11,5,-17,5,-20,3,-20,0,-18,-4,-9,-9)
+    poly('#43272b',-5,-24,8,-24,5,-10,5,-4,-12,2,-18,1,-17,-3,-8,-8)
+    poly(near?'#804731':'#64362c',-4,-23,5,-23,2,-11,4,-6,-11,0,-18,0,-16,-3,-7,-9)
+    poly('#9d5834',-17,-2,-9,-7,-4,-7,-10,-3)
+    poly('#532d2a',-3,-8,2,-11,5,-10,5,-5,-1,-3)
+    line('#d68d4d',-16,-3,-10,-6)
+    line('#ae633a',-17,1,-12,2)
+    line('#ad6840',-12,2,5,-4)
+    for(let i=0;i<3;i++) {
+      const x=-6+i,y=-11-2*i
+      line('#bb7543',x,y,x+5,y+1,p.density===4?.75:1)
+      if(p.density===4) {
+        line('#cd8750',x,y+1,x+4,y-.75,.5)
+        rect('#422631',x+5,y+.5,1,1)
+      }
+    }
+    if(p.density===4) {
+      line('#f1b571',-15,-3,-12,-4.5,.5)
+      line('#bd7345',2,-19,1,-12,.5)
+      line('#341f26',-8,-7,-6,-3,.75)
+      for(let i=0;i<9;i++) rect('#efad64',-11+1.75*i,1.5-.625*i,.75,.5)
+    }
+  })
+}
+
+function rockingLap(p,kick,swing) {
+  const {poly,line,rect}=p
+  // The toes lift off the boards as the backrest reclines.
+  const lift=3*Math.max(0,swing)
+  rockingBoot(p,-20-3*kick,6+2*kick-lift,false)
+  rockingBoot(p,-1,11-lift,true)
+  // Two knees, then the retreating edge of the blanket over the near thigh.
+  poly(ink,-33,-37,-27,-46,-13,-48,-5,-44,8,-47,22,-42,18,-23,4,-12,-10,-8,-18,-13,-30,-12)
+  poly('#173449',-31,-36,-26,-44,-14,-46,-5,-42,8,-45,20,-41,16,-24,3,-14,-10,-10,-18,-15,-28,-14)
+  poly('#336373',-31,-36,-26,-43,-15,-44,-5,-40,14,-43,3,-33,1,-17,-10,-13,-18,-18,-29,-17)
+  poly('#538b8b',-31,-36,-26,-43,-16,-42,-25,-33,-28,-20)
+  poly('#204254',-21,-40,-16,-36,-18,-25,-17,-16,-22,-20)
+  poly('#538b8b',-15,-35,-6,-39,8,-41,-6,-34,-13,-22)
+  poly('#265063',4,-33,19,-41,15,-26,2,-17)
+  for(const [x,y,a,b] of [[-28,-17,-19,-18],[-16,-17,-10,-14],[-9,-14,1,-17],[2,-17,14,-26]]) {
+    line('#8dd0b7',x,y-2,a,b-2)
+    line('#efb95f',x,y,a,b)
+    for(const t of [.2,.7]) {
+      const u=x+(a-x)*t,v=y+(b-y)*t
+      line('#d6ae77',u,v+1,u,v+3,p.density===4?.5:1)
+    }
+  }
+  if(p.density===4) for(let i=0;i<12;i++) {
+    line('#93b5ac44',i-27,-32,i-29,-21,.5)
+    line('#93b5ac66',i-10,-33,i-14,-21,.5)
+    line('#93b5ac44',i+6,-34-i*.5,i+3,-22-i*.7,.5)
+    rect('#d6b381',i-11,-18-i*.25,.5,.5)
+  }
+}
+
+function rockingKeeper(p,pose,kick,swing) {
+  const {poly,line,oval}=p
+  const {head,breath}=pose,y=-73+breath
+  // The shoulders rest against the offset back rail. The shirt front and
+  // clasped hands follow the knees towards the left end of the seat.
+  arm(p,linen,-15,y+10,-29,-55,-24,-44)
+  poly(ink,-20,-39,-18,y+11,-7,y+1,7,y-2,24,y+10,23,-37,6,-32)
+  poly(linen[1],-18,-40,-16,y+11,-6,y+2,7,y,22,y+10,21,-39,6,-34)
+  poly(linen[2],-17,-42,-15,y+11,-5,y+2,9,y+3,17,y+14,9,-45)
+  poly('#8a422e',-11,y+4,10,y+2,-6,y+17)
+  poly(linen[3],-15,y+9,-10,y+2,-7,y+16)
+  poly(linen[0],-5,y+18,10,y+1,17,y+9,4,y+12)
+  poly(linen[3],-5,y+16,10,y,16,y+8,4,y+10)
+  line(linen[1],-7,y+16,-10,-42,2)
+  for(let i=0;i<3;i++) oval('#775041',-6-i,y+18+5*i,1)
+  if(p.density===4) line('#fff5cc',-4,y+16,-7,-44,.5)
+  rockingLap(p,kick,swing)
+  at(p,5-head*2,-88-head*3,()=>portrait(p,pose),true)
+  hand(p,-19,-44)
+  arm(p,linen,20,y+11,24,-54,0,-40)
+  hand(p,-7,-40,true)
 }
 
 function shirt(p,breath,turn=0) {
@@ -238,7 +321,7 @@ function kneeCat(p,pet,time) {
   drawCat(p,{x:-38,y:6,dir:1,action:nuzzle?'gaze':'sit',focus:nuzzle*.5},time)
 }
 
-export function drawBedroomKeeper(p,pose,frame,kick) {
+export function drawBedroomKeeper(p,pose,frame,kick,swing=0) {
   const {action,breath,bedside}=pose
   if(!bedside && frame.snow) {
     p.ctx.save()
@@ -249,6 +332,7 @@ export function drawBedroomKeeper(p,pose,frame,kick) {
     }
     p.ctx.restore()
   }
+  if(action==='rock') return rockingKeeper(p,pose,kick,swing)
   const sky=action==='watch'
   shirt(p,breath,sky?(bedside?-6:6):0)
   blanket(p,kick)
@@ -256,7 +340,6 @@ export function drawBedroomKeeper(p,pose,frame,kick) {
     skyPose(p,pose)
     if(pose.knee) kneeCat(p,0,frame.time)
   } else readingOrDozing(p,pose,frame.time)
-  indoorLight(p,frame,true)
 }
 
 function readingOrDozing(p,pose,time) {
