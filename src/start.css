@@ -1,3 +1,6 @@
+.starting { background: black }
+body:has(> main.landfall) { background: black }
+main.landfall { opacity: 0 }
 .starting > :not(#start-screen, dialog) { display: none }
 .start-actions:has(#new-game:disabled) { visibility: hidden }
 #storage-question { width: min(94vw,550px) }
@@ -16,6 +19,16 @@
   height: 100%;
   padding: 0 53% 7dvh 0;
   background: #101f30;
+}
+/* The coast emerges from black before the title and the menu lettering. */
+#start-screen.arriving { animation: start-fade 3.2s cubic-bezier(.36,0,.28,1) }
+.arriving .start-heading { animation: start-fade 2s .55s ease-in-out backwards }
+.arriving :is(.start-actions, #start-version, #start-sound) { animation: start-fade 1.65s 1.2s ease-in-out backwards }
+.still #start-screen.arriving { animation-duration: .25s }
+.still .arriving :is(.start-heading, .start-actions, #start-version, #start-sound) { animation-duration: 0s; animation-delay: 0s }
+@keyframes start-fade {
+  from { opacity: 0; visibility: hidden }
+  to { opacity: 1; visibility: visible }
 }
 #start-coast, #start-screen::before {
   position: absolute;
@@ -122,7 +135,7 @@
 }
 #watch-summary:empty { display: none }
 #watch-summary svg { color: #ffdb8d; filter: drop-shadow(0 1px 2px #061225) }
-#start-version {
+#start-version, #start-sound {
   position: absolute;
   right: clamp(14px, 2vw, 36px);
   bottom: clamp(10px, 2dvh, 28px);
@@ -136,14 +149,16 @@
   border: 1px solid #c89d6088;
   border-radius: 4px;
 }
-#start-version svg { color: var(--gold) }
-#start-version:hover { background: #263e50; border-color: var(--gold) }
+#start-sound { left: clamp(14px, 2vw, 36px); right: auto; min-width: 44px }
+#start-version svg, #start-sound svg { color: var(--gold) }
+#start-version:hover, #start-sound:hover { background: #263e50; border-color: var(--gold) }
 @media (max-aspect-ratio: 1/1) {
   #start-screen {
     padding: 2.5dvh 0 calc(52px + 2.5dvh);
     justify-content: space-between;
   }
   #start-version { right: 50%; transform: translateX(50%); bottom: .7dvh; border: 0; background: none }
+  #start-sound { bottom: .7dvh }
   #start-screen::before {
     background: linear-gradient(0deg, #061220 1%, #061423c9 20%, transparent 39%),
       linear-gradient(#06102480, transparent 24%);
@@ -154,20 +169,26 @@
     grid-template-columns: repeat(2, minmax(0,1fr));
     gap: clamp(10px, 1.7dvh, 18px) 14px;
   }
-  #watch-summary, .start-actions .primary, .start-actions #new-game.primary + button { grid-column: 1 / -1 }
+  #watch-summary, .start-actions .primary, .start-actions #new-game { grid-column: 1 / -1 }
   .start-actions button { min-height: clamp(44px, 6.6dvh, 67px); font-size: clamp(24px, 4dvh, 36px) }
-  .start-actions:has(#continue-game.primary) button:not(.primary) {
+  .start-actions :is(#prologue-play,#start-options) {
     gap: .35em;
     padding-left: 0;
-    font-size: clamp(20px, 6vw, 30px);
+    font-size: clamp(18px, 5.7vw, 30px);
   }
-  .start-actions:has(#continue-game.primary) button:not(.primary) svg { position: static }
+  .start-actions :is(#prologue-play,#start-options) svg { position: static }
   #watch-summary { font-size: clamp(13px, 3.75vw, 18px) }
 }
 @media (max-height: 540px) and (aspect-ratio > 1/1) {
+  #start-screen { padding-bottom: 0 }
+  .start-heading { font-size: min(19dvh, 18vw) }
   .start-heading { margin-bottom: 3dvh }
   .start-actions { gap: 9px; width: clamp(178px, 34vw, 240px) }
   .start-actions button { min-height: clamp(34px, 11dvh, 44px); font-size: 24px }
   #watch-summary { font-size: 13px }
   #start-version { min-height: 36px }
+}
+@media (max-height: 340px) and (aspect-ratio > 1/1) {
+  .start-divider { display: none }
+  .start-actions { gap: 7px }
 }

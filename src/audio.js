@@ -1,4 +1,4 @@
-import { islandSounds } from './ambience.js'
+import { islandSounds, tideWater } from './ambience.js'
 import { breakingSurf } from './art/sea.js'
 import { roofMelt } from './art/thaw.js'
 import { musicBalance, playPhrase, songFor } from './music.js'
@@ -36,7 +36,7 @@ export function createAudio() {
   let balance=musicBalance({}), musicQuiet=0, lastReed, blockedPhrase
   let record=false
   const voices = new Set()
-  let sea, pilings, pools, breeze, shower, noise, lastCue, muteTimer
+  let sea, pilings, pierWater, pools, breeze, shower, noise, lastCue, muteTimer
   let sounds, hearth, stove, kettle, purr, glass, spatter, nextGull, nextCreak, nextShutter
   let whistle, roof, wood, water, eaves, lastThunder, nextGale, nextHorn
   let bellAt=-Infinity
@@ -44,6 +44,7 @@ export function createAudio() {
   let gears, loadingGears=false
   let lastFrame, lastRoom, lastSeat, turning
   let calm=0, sleeping=false, nightSea, mutedCoast=false
+  let menu=false, swell, activation=0
 
   function noiseBand(type,frequency,bus=outside,buffer=noise) {
     const source=context.createBufferSource()
@@ -100,6 +101,12 @@ export function createAudio() {
     hearth=context.createGain()
     hearth.connect(buses.environment)
     sea=noiseBand('lowpass',870)
+    pierWater=tideWater(context,true)
+    pilings=noiseBand('lowpass',1550,outside,pierWater)
+  }
+
+  // Keep the larger weather and room sample bank off the menu's first frame.
+  function buildIsland() {
     nightSea=noiseBand('lowpass',480,buses.environment)
     breeze=noiseBand('bandpass',250)
     shower=noiseBand('highpass',3200,background)
@@ -114,8 +121,7 @@ export function createAudio() {
     }
     stove=noiseBand('lowpass',2400,hearth,fire)
     campfire=noiseBand('lowpass',2900,outside,fire)
-    sounds=islandSounds(context)
-    pilings=noiseBand('lowpass',1550,outside,sounds.pilings)
+    sounds=islandSounds(context,pierWater)
     pools=noiseBand('highpass',510,outside,sounds.pools)
     birds=noiseBand('highpass',1150,outside,sounds.birds)
     crickets=noiseBand('bandpass',4200,outside,sounds.crickets)
@@ -465,9 +471,52 @@ export function createAudio() {
     if (loop) startTrack(sleepChanged ? .35 : 1.4)
   }
 
-  // The start screen has a saved clock but no running scene or ambience.
+  // The menu keeps the watch's score, but not a passing hush in the weather.
   function syncMusic({elapsed,sleepSince}) {
-    setMusic(calendar(elapsed),sleepSince!=null,weatherAt(elapsed))
+    setMusic(calendar(elapsed),sleepSince!=null,menu ? {} : weatherAt(elapsed))
+  }
+
+  // The preview has no simulation ticks. Use the audio clock for the waves
+  // so they also roll in when the player prefers a still picture.
+  function fadeInMenu() {
+    if (!swell) {
+      sea.gain.value=.105
+      pilings.gain.value=.065
+      swell=context.createOscillator()
+      swell.frequency.value=.14
+      const depth=context.createGain()
+      depth.gain.value=.062
+      swell.connect(depth).connect(sea.gain)
+      swell.start()
+    }
+    const now=context.currentTime
+    output.gain.cancelScheduledValues(now)
+    output.gain.setValueAtTime(0,now)
+    output.gain.linearRampToValueAtTime(.31,now+3.2)
+  }
+
+  function fadeOutMenu(seconds) {
+    // A pending autoplay request must not bring the mix back up mid-fade.
+    activation++
+    if (loop) ramp(output.gain,0,seconds)
+  }
+
+  function setMenu(on, seconds = .8) {
+    menu=on
+    if (on) return
+    // Discard any autoplay request still waiting for a user gesture.
+    activation++
+    if (swell) {
+      swell.stop()
+      swell.disconnect()
+      swell=null
+      fade(sea.gain,0,.3)
+      fade(pilings.gain,0,.3)
+    }
+    if (loop) {
+      if (!sounds) buildIsland()
+      ramp(output.gain,.45,seconds)
+    }
   }
 
   // Web Audio freezes its own clock, but the phrase timer uses wall time.
@@ -480,34 +529,44 @@ export function createAudio() {
       clearTimeout(loop)
       context.suspend().catch(()=>{})
     } else {
+      if (menu) fadeInMenu()
       context.resume().catch(()=>{})
       schedulePhrase()
     }
   }
 
+  // Resume from the start button itself. The mixer stays silent until the menu.
+  async function unlock() {
+    context ??= new AudioContext()
+    await context.resume()
+  }
+
   async function enable(on,levels) {
+    const request=++activation
     clearTimeout(muteTimer)
     if (!on) {
       clearTimeout(loop)
       loop = null
       if (output) {
-        output.gain.setTargetAtTime(0,context.currentTime,0.035)
+        ramp(output.gain,0,.12)
         for (const tone of voices) tone.stop(context.currentTime+0.15)
         muteTimer=setTimeout(()=>context.suspend(),220)
       }
       return
     }
-    context ??= new AudioContext()
-    await context.resume()
     if (loop) return
+    await unlock()
+    if (request!==activation) return
     if (!output) buildMix()
+    if (!menu && !sounds) buildIsland()
     setLevels(levels)
     for(const [param,value] of [[score.gain,balance.level],[shade.gain,balance.treble],[musicLevel.gain,1-musicQuiet]]) {
       param.cancelScheduledValues(context.currentTime)
       param.setValueAtTime(value,context.currentTime)
       targets.set(param,value)
     }
-    output.gain.setTargetAtTime(0.45,context.currentTime,0.06)
+    if (menu) fadeInMenu()
+    else ramp(output.gain,.45,.18)
     nextGull=context.currentTime+4+Math.random()*5
     nextCreak=context.currentTime+9+Math.random()*6
     nextGale=context.currentTime+3
@@ -564,6 +623,7 @@ export function createAudio() {
     pitches.forEach((pitch,i) => note(pitch,context.currentTime+i*0.12,1.1,0.065,0.025,'triangle',buses.feedback))
   }
 
-  return { enable, effect, ambience, arrival, setLevels, setMusic, syncMusic, hold,
+  return { unlock, enable, effect, ambience, arrival, setLevels, setMusic, syncMusic, hold, setMenu, fadeOutMenu,
+    get playing() { return !!loop },
     bellAge:elapsed=>(elapsed-bellAt)/1000 }
 }

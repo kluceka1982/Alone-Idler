@@ -65,7 +65,7 @@ function raftWhistle(context) {
 
 // Water slaps the pilings in pairs at high water. Small runs of bubbles
 // have a brighter, shorter resonance among the exposed rocks at low water.
-function tideWater(context,high) {
+export function tideWater(context,high) {
   const {buffer,add}=sample(context,high?17:13)
   for(let at=.15;at<(high?16:12);at+=.75+Math.random()*1.7) {
     if(high) {
@@ -305,7 +305,7 @@ function drops(context,count,pitch,length) {
   return buffer
 }
 
-export function islandSounds(context) {
+export function islandSounds(context, pilings=tideWater(context,true)) {
   return {
     birds:birds(context), crickets:crickets(context), rustle:rustle(context), howl:howl(context),
     gull:gull(context), pier:creak(context,192,0.85), timber:creak(context,116,1.4),
@@ -315,7 +315,7 @@ export function islandSounds(context) {
     posts:posts(context), horn:foghorn(context), paper:paper(context), footsteps:footsteps(context),
     fogBell:fogSignal(context,false), answer:fogSignal(context,true),
     wildGeese:geese(context), mast:mast(context), raftWhistle:raftWhistle(context),
-    pilings:tideWater(context,true), pools:tideWater(context,false),
+    pilings, pools:tideWater(context,false),
     roof:drops(context,380,310,0.09), wood:drops(context,138,590,0.11),
     water:drops(context,640,1850,0.04), eaves:drops(context,14,820,0.19),
   }

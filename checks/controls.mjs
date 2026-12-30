@@ -22,6 +22,7 @@ try {
     const errors=[]
     page.on('pageerror',error=>errors.push(error.message))
     page.setDefaultTimeout(3500)
+    page.setDefaultNavigationTimeout(15000)
     if(width===900) await page.addInitScript(()=>{
       const connect=AudioNode.prototype.connect
       window.channels=[]

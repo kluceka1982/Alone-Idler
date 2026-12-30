@@ -3,6 +3,8 @@ import './interface4.css'
 import messages from 'virtual:alone-html'
 import { saveWithLanguage, setupLanguage, translatePage } from './language.js'
 import { resumeSavedWatch, startScreen } from './start.js'
+import { playPrologue } from './prologue.js'
+import { releasePreloads } from './loading.js'
 import { setupCloseWarning } from './closeWarning.js'
 import { setupView } from './view.js'
 import { setupDiorama } from './diorama.js'
@@ -30,6 +32,8 @@ const restart=trial && query.has('start')
 const audio = createAudio()
 // Imports, resets and updates already follow an explicit choice in the game.
 const direct = trial || history.state?.resumeWatch || query.has('update')
+const freshWatch = history.state?.freshWatch
+if (direct || history.state?.startPreferences) document.querySelector('#loading-screen').remove()
 if (history.state?.resumeWatch) history.replaceState(null, '')
 if(restart) history.replaceState(null,'','?wache=flut')
 if (query.has('update')) {
@@ -39,11 +43,19 @@ if (query.has('update')) {
 }
 translatePage(messages)
 setupSharedDialogs()
-const { state, fresh } = direct
-  ? { state:(restart ? null : await resumeSavedWatch(trial)) ?? load(Date.now(),trial,restart) }
+const { state, fresh, intro } = direct
+  ? { state:(restart ? null : await resumeSavedWatch(trial)) ?? load(Date.now(),trial,restart), fresh:freshWatch }
   : await startScreen(audio)
+state.motion ??= !matchMedia('(prefers-reduced-motion: reduce)').matches
+const arrival = freshWatch ? await playPrologue(audio, state) : intro
+if (freshWatch) state.savedAt = Date.now()
+releasePreloads()
 document.querySelector('#start-screen').remove()
-document.querySelector('main').classList.remove('starting')
+document.querySelector('#storage-question').remove()
+document.querySelector('#prologue').remove()
+const main = document.querySelector('main')
+if (arrival?.finished) main.classList.add('landfall')
+main.classList.remove('starting')
 const now = Date.now()
 const installed = releaseInfo(releases)
 const suggestRestart = recommendReset(installed, state.gameVersion)
@@ -61,7 +73,6 @@ function save(game) {
   return !storage.failed
 }
 if(trial) document.getElementById('trial').hidden=false
-state.motion ??= !matchMedia('(prefers-reduced-motion: reduce)').matches
 prepareTime(state, now, !fresh)
 const away = now - state.savedAt
 const initialReport = {}
@@ -189,7 +200,7 @@ const ui = createUI(state, {
     tick()
     if (!save(state)) return false
     replacing = true
-    if (trial) history.replaceState(null, '', location.pathname)
+    history.replaceState({ startPreferences:{} }, '', trial ? location.pathname : location.href)
     navigate()
     return true
   },
@@ -197,7 +208,7 @@ const ui = createUI(state, {
     const { language, ...next } = replacement(state, Date.now(), trial, imported)
     if (!saveWithLanguage(language, () => save(next))) return false
     replacing = true
-    history.replaceState({ resumeWatch:true }, '')
+    history.replaceState({ resumeWatch:true, freshWatch:!trial && !imported }, '')
     navigate()
     return true
   },
@@ -340,10 +351,20 @@ document.addEventListener('visibilitychange', () => document.hidden ? leave() : 
 window.addEventListener('pagehide', leave)
 window.addEventListener('pageshow', resume)
 
-createScene(document.querySelector('#scene'),state,view,audio,key=>{
+const sceneReady = createScene(document.querySelector('#scene'),state,view,audio,key=>{
   if(state.wonderRequests?.[key]!==undefined) {
     clearWonderRequest(state,key)
     save(state)
     ui.showMessage('Jetzt zu sehen · '+wonders[key].name,5000)
   } else if(rememberWonder(state,key)) save(state)
 },leisure,diorama)
+if (arrival?.finished) {
+  try {
+    await sceneReady
+    await main.animate([{opacity:0},{opacity:1}], {
+      duration:state.motion ? 3200 : 250, easing:'cubic-bezier(.36,0,.28,1)',
+    }).finished
+  } finally {
+    main.classList.remove('landfall')
+  }
+}

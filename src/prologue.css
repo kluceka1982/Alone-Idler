@@ -1,0 +1,104 @@
+#prologue {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: #050e1c;
+  overflow: hidden;
+  color: #fff1d2;
+}
+#prologue[open] { display: grid; place-items: center }
+#prologue:not(.opening)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: black;
+  opacity: var(--blackout, 0);
+  pointer-events: none;
+}
+.prologue-controls.paused { z-index: 1 }
+#prologue.opening { background: black; outline: none }
+#prologue.opening .prologue-picture p { display: none }
+/* Allow the empty margins of the studio card to extend beyond a phone. */
+#prologue.opening .prologue-picture {
+  position: absolute;
+  width: min(230vw, 177.7778dvh);
+}
+.prologue-credit {
+  position: absolute;
+  width: 93%;
+  font: 400 clamp(26px, min(4.4vw, 7.5dvh), 92px)/1 var(--display);
+  text-align: center;
+  text-wrap: balance;
+  color: #ffedc5;
+  pointer-events: none;
+}
+.prologue-credit svg {
+  width: 1.28em;
+  height: .64em;
+  margin: 0 auto .48em;
+  color: var(--gold);
+  filter: drop-shadow(0 0 .11em #ffae4755);
+}
+.prologue-credit span { display: block; margin-top: .33em; color: #d7bc91; font-size: .82em }
+.prologue-credit b {
+  font: 400 1.55em/1 var(--display);
+  color: var(--gold);
+  text-shadow: 0 .04em #8b472c, 0 0 .25em #e685343b;
+}
+.prologue-picture { position: relative; width: min(100vw, 177.7778dvh) }
+.prologue-picture canvas { display: block; width: 100% }
+.prologue-picture p {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  place-content: center;
+  height: 21%;
+  padding: 2% 4% 0;
+  text-align: center;
+  text-wrap: balance;
+  font-size: clamp(15px, min(2.44vw, 4.33dvh), 54px);
+  text-shadow: 0 2px 6px #030916, 0 2px 4px #030916;
+  background: linear-gradient(transparent, #020b1b94);
+  pointer-events: none;
+}
+.prologue-picture p:not(:empty)::after {
+  content: '';
+  margin: 2% auto 0;
+  background: linear-gradient(90deg, transparent, #ffcf80, transparent);
+  width: 4em;
+  height: 2px;
+}
+.prologue-controls {
+  position: absolute;
+  top: max(12px, 3dvh);
+  right: max(10px, 2vw);
+  display: flex;
+  gap: .45em;
+  font-size: clamp(13px, 1.3vw, 20px);
+}
+.prologue-controls button {
+  color: inherit;
+  background: #081729d9;
+  border: 1px solid #ffd2807d;
+  border-radius: 4px;
+  min-height: 40px;
+  min-width: 40px;
+  padding: .5em .9em;
+}
+.prologue-controls button:hover { border-color: var(--gold) }
+:root:not(.still) .prologue-controls { transition: opacity .4s }
+.prologue-controls.quiet:not(:hover):not(:has(:focus-visible)) { opacity: .14 }
+@media (max-width: 660px) and (aspect-ratio < 4/3) {
+  .prologue-picture p {
+    top: 100%;
+    bottom: auto;
+    height: auto;
+    font-size: clamp(16px,4.6vw,21px);
+    padding: 10px 5% 0;
+    background: none;
+  }
+}

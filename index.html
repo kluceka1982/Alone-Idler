@@ -8,17 +8,34 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="stylesheet" href="./src/loading.css">
     <title>Alone – Diorama-Idler-Companion für den Browser</title>
     <meta name="description" content="Alone ist ein ruhiger Diorama-Idler-Companion für den Browser. Hüte das Leuchtfeuer, angle am Steg und erlebe deine kleine Insel im Wechsel der Jahreszeiten.">
   </head>
   <body>
+    <section id="loading-screen" aria-labelledby="loading-title">
+      <img src="./src/art/lantern-loading.webp" fetchpriority="high" alt="">
+      <div class="loading-panel">
+        <div id="loading-title" translate="no">Alone</div>
+        <div class="loading-action" aria-live="polite">
+          <label id="loading-status">
+            <span>Spiel wird geladen …</span>
+            <progress id="loading-progress"></progress>
+          </label>
+          <button id="loading-start" disabled hidden>Starten</button>
+        </div>
+        <div id="loading-error" role="alert" hidden>
+          Einige Dateien konnten nicht geladen werden. <button id="loading-retry">Erneut laden</button>
+        </div>
+      </div>
+    </section>
     <main class="starting">
-      <section id="start-screen" aria-labelledby="start-title">
+      <section id="start-screen" aria-labelledby="start-title" hidden>
         <canvas id="start-coast" aria-hidden="true"></canvas>
         <div class="start-heading">
           <h1 id="start-title">Alone</h1>
           <div class="start-divider" aria-hidden="true">
-            <svg viewBox="0 0 64 32" fill="currentColor">
+            <svg id="start-stars" viewBox="0 0 64 32" fill="currentColor">
               <path d="M30 1h4v8h2v3h3v2h7v4h-7v2h-3v3h-2v8h-4v-8h-2v-3h-3v-2h-7v-4h7v-2h3V9h2z"/>
               <path d="M5 11h3v3h3v4H8v3H5v-3H2v-4h3zm51 0h3v3h3v4h-3v3h-3v-3h-3v-4h3z"/>
               <path fill="#a66443" d="M30 13h4v6h-4z"/>
@@ -29,21 +46,38 @@
           <p id="watch-summary" role="status"></p>
           <button id="continue-game" aria-describedby="watch-summary" disabled hidden>Weiterspielen</button>
           <button id="new-game" aria-haspopup="dialog" disabled>Neues Spiel</button>
+          <button id="prologue-play" aria-haspopup="dialog" disabled>Vorgeschichte</button>
           <button id="start-options" aria-haspopup="dialog" disabled>Optionen</button>
         </div>
+        <button id="start-sound" aria-controls="audio"></button>
         <button id="start-version" aria-haspopup="dialog" aria-controls="logbook" title="Insellogbuch öffnen"></button>
-        <dialog id="storage-question" class="frame" aria-labelledby="storage-title" aria-describedby="storage-prompt storage-hint">
-          <h2 id="storage-title">Deine Wache bewahren</h2>
-          <p id="storage-prompt">Löscht dein Browser beim Schließen automatisch Cookies und Websitedaten?</p>
-          <p id="storage-hint">Dann geht deine Wache ohne Export verloren. Bei „Ja“ und „Weiß ich nicht“ erinnern wir dich vor dem Schließen ans Exportieren. Bei „Nein“ bleibt die Warnung aus.</p>
-          <form method="dialog" class="backup-actions">
-            <button value="yes">Ja</button>
-            <button value="no">Nein</button>
-            <button value="unsure">Weiß ich nicht</button>
-          </form>
-          <p>Die Warnstufe kannst du jederzeit unter „Spielstand“ ändern.</p>
-        </dialog>
       </section>
+      <dialog id="storage-question" class="frame" aria-labelledby="storage-title" aria-describedby="storage-prompt storage-hint">
+        <h2 id="storage-title">Deine Wache bewahren</h2>
+        <p id="storage-prompt">Löscht dein Browser beim Schließen automatisch Cookies und Websitedaten?</p>
+        <p id="storage-hint">Dann geht deine Wache ohne Export verloren. Bei „Ja“ und „Weiß ich nicht“ erinnern wir dich vor dem Schließen ans Exportieren. Bei „Nein“ bleibt die Warnung aus.</p>
+        <form method="dialog" class="backup-actions">
+          <button value="yes">Ja</button>
+          <button value="no">Nein</button>
+          <button value="unsure">Weiß ich nicht</button>
+        </form>
+        <p>Die Warnstufe kannst du jederzeit unter „Spielstand“ ändern.</p>
+      </dialog>
+      <dialog id="prologue" aria-label="Vorgeschichte">
+        <div class="prologue-picture">
+          <canvas width="1600" height="900" aria-hidden="true"></canvas>
+          <p aria-live="polite"></p>
+        </div>
+        <div class="prologue-credit" lang="en" translate="no" hidden>
+          <svg aria-hidden="true" viewBox="0 0 64 32"><use href="#start-stars"/></svg>
+          A Browser-Idle-Companion-Diorama Game <span>by <b>chleb</b></span>
+        </div>
+        <div class="prologue-controls">
+          <button id="prologue-pause" autofocus>Pausieren</button>
+          <button id="prologue-sound"></button>
+          <button id="prologue-skip">Überspringen</button>
+        </div>
+      </dialog>
       <div id="view">
         <div id="world">
           <canvas id="scene" tabindex="0" aria-label="Küste – bei Zoom mit Pfeiltasten oder Ziehen verschieben"></canvas>

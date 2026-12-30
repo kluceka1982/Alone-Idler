@@ -134,6 +134,8 @@ try {
     for(const reload of [false,true]) {
       if(reload) {
         await page.reload()
+        await click('#loading-start')
+        await click('#prologue-skip')
         await click('#continue-game')
       }
       await click('[data-window=east]')

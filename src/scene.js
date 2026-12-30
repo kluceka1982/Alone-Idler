@@ -30,7 +30,7 @@ import { drawButterflies } from './art/butterfly.js'
 import { createTracks } from './art/snowfall.js'
 import { createTraces } from './art/traces.js'
 import { cliffsOpen } from './game/cliffs.js'
-import { Application } from 'pixi.js'
+import { Application, UPDATE_PRIORITY } from 'pixi.js'
 import { clearBehind, detailSurface, landscapeBuffer, surface, weatherSurface } from './art/pixels.js'
 import { landscape, disc } from './art/coast.js'
 import { fineBuildings, fineTerrain, island, islandShadows } from './art/island.js'
@@ -736,4 +736,6 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
       if(inSight(world,current,weather.sight,controls)) observe(wonder.key)
     }
   })
+  // Resolve only after the scene has drawn its first frame.
+  return new Promise(resolve => app.ticker.addOnce(() => resolve(), undefined, UPDATE_PRIORITY.UTILITY))
 }

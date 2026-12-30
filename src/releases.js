@@ -1,6 +1,56 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.41.9',
+    title: 'Die ersten Umrisse',
+    story: 'Ich schloss die Augen und lauschte, bis die Melodie verklungen war. Als ich sie wieder öffnete, erkannte ich zuerst den Turm, dann die einzelnen Pfähle des Stegs.',
+  },
+  {
+    version: '0.41.8',
+    title: 'Die letzten Töne',
+    story: 'Ich sah zu, wie die Lichter am Ufer nach und nach im Dunkel verschwanden. Mit der Brandung verklangen die letzten Töne der Melodie.',
+  },
+  {
+    version: '0.41.7',
+    title: 'Ein Augenblick im Dunkeln',
+    story: 'Ich drehte den Docht der Laterne langsam herunter. Für einen Augenblick war alles schwarz, dann sah ich draußen auf der See wieder einen Lichtschein.',
+  },
+  {
+    version: '0.41.6',
+    title: 'Die Laterne am Steg',
+    story: 'Im Schein der Laterne strich ich die Seekarte auf den Planken glatt. Als ich den Kurs noch einmal geprüft hatte, steckte ich den Kompass ein und ging an Bord.',
+  },
+  {
+    version: '0.41.5',
+    title: 'Zwischen den Wellen',
+    story: 'Auf den Stufen zum Steg blieb ich stehen und lauschte. Mit dem leisen Rauschen der See kamen die ersten Töne einer Melodie zu mir herüber.',
+  },
+  {
+    version: '0.41.4',
+    title: 'Aus dem Dunkel',
+    story: 'Zuerst sah ich nur den Lichtschein über dem Wasser. Dann schälten sich langsam die Felsen aus dem Dunkel, und zuletzt erkannte ich den schmalen Steg.',
+  },
+  {
+    version: '0.41.3',
+    title: 'Vor der Überfahrt',
+    story: 'Am Steg hielt ich noch einmal inne. Erst als der letzte Ton des Nebelhorns verklungen war, löste ich die Leine vom Poller.',
+  },
+  {
+    version: '0.41.2',
+    title: 'Ein Ruf im Nebel',
+    story: 'Noch ehe ich die Insel sah, hörte ich das Nebelhorn. Ich legte die Hand auf die Reling und spürte den Ton noch eine Weile im Holz.',
+  },
+  {
+    version: '0.41.1',
+    title: 'Eine Bootslänge voraus',
+    story: 'Auf der Überfahrt flog eine Möwe eine Bootslänge vor mir her. Hoben uns die Wellen an, knarrten die Planken leise unter meinen Stiefeln.',
+  },
+  {
+    version: '0.41.0',
+    title: 'An Land',
+    story: 'Heute habe ich die kleine Kiste im Gang wiedergefunden. Da sah ich mich gleich wieder die Stufen vom Steg heraufsteigen, die Kiste unter dem Arm und noch das Schaukeln des Bootes in den Beinen.',
+  },
+  {
     version: '0.40.157',
     title: 'Ein Tropfen am Fenster',
     story: 'Auf dem Weg zur Turmtür blieb ich heute am Stubenfenster stehen. Ein Tropfen lief an der Scheibe hinab und trug das Licht der Lampe bis auf die Fensterbank.',

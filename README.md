@@ -11,6 +11,8 @@
 
 ## Deine erste Wache
 
+Vor der ersten Wache erzählt der Wärter in einem kurzen Prolog von seiner Ankunft. Du kannst ihn pausieren, stummschalten oder mit **Überspringen** oder Esc direkt zur Insel wechseln. Über **Vorgeschichte** im Hauptmenü siehst du ihn jederzeit wieder, ohne deinen Spielstand zu verändern.
+
 Wähle auf dem Startbildschirm **Neues Spiel** oder kehre mit **Weiterspielen** zu deiner letzten Wache zurück. Gibt es schon einen Spielstand, fragt Alone vor dem Ersetzen nach. Unter **Optionen** stellst du Sprache, Ton, Animationen und Grafik ein.
 
 Bei deutscher Browsersprache startet Alone auf Deutsch, sonst auf Englisch. Unter **Optionen → Sprache** oder **Spielmenü → Einstellungen → Sprache** kannst du Deutsch, English oder die automatische Auswahl wählen. Die Wahl gilt für beide Wachen im Browser. Bei automatischer Auswahl richtet sich die Sprache auch nach einem Import nach dem jeweiligen Browser.
@@ -95,7 +97,7 @@ Verwende für technische Schlüssel englische Bezeichner in Kleinbuchstaben oder
 
 | Versionen | Meilensteine |
 | --- | --- |
-| 0.40 | Laternenkammer mit bewegter Fresnel-Linse, eigenem Mobiliar und zwölf Horizontbeobachtungen im Sammelbuch |
+| 0.40–0.41 | Prolog zur Ankunft des Wärters, Laternenkammer mit bewegter Fresnel-Linse, eigenem Mobiliar und zwölf Horizontbeobachtungen im Sammelbuch |
 | 0.30–0.39 | Deutsch und Englisch mit automatischer Sprachwahl, Startbildschirm, zwanzig Bauprojekte, parallele Fertigung, Aufgabenwechsel, Naturwunder, Bucht und Klippen, Kartenstube, Jahrgangsvergleich und zehn Kapitel |
 | 0.21–0.29 | Freizeitorte, Möbel, gemeinsame Geschichten von Wärter und Katze, Nebelbänke und Winterfronten, Diorama mit Kamerawahl, gemeinsame Zeit und manuelle Pause |
 | 0.12–0.20 | Küstenstürme, Schnee, Jahreszeiten, Inselwunder, Lagerfeuer, Schlafzimmer mit Nachtmodus und Inselkalender |
