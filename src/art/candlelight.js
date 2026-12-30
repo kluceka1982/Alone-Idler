@@ -21,6 +21,24 @@ export function createWick() {
   }
 }
 
+// The wick stays fixed. The tip responds more strongly than the base.
+export function wickFlame({rect},x,y,height,time) {
+  const lean=Math.sin(time*4)+.48*Math.sin(time*8)
+  const h=height*(1+.055*Math.sin(time*7))
+  for(let i=0;i<h;i+=.25) {
+    const t=i/h
+    const a=x+h*.09*t*(lean*t+.5*Math.sin(time*5-t*5))
+    const r=height*.24*(1-t)*Math.sqrt(.15+3*t)+.125
+    rect('#ff841c',a-r,y-i,r*2,.25)
+    if(r>.5) rect('#ffce3c',a-.79*r,y-i,r*1.6,.25)
+    if(t<.71) rect('#fff6a4',a-r*.57,y-i,r*(1.16-t),.25)
+    if(t<.52) rect('#ffffe5',a-r*.24,y-i,r*.48,.25)
+    if(t<.15) rect('#c47b68',a-r*.21,y-i,r*.42,.25)
+  }
+  rect('#713137',x-.25,y-.5,.5,1.25)
+  rect('#ffeb84',x-.25,y-.75,.5,.5)
+}
+
 // Each part of the thread drifts a little further as it rises. Once the
 // wick cools, the tail lifts clear of it and follows the last curl upwards.
 export function wickSmoke(p,x,y,age,seed=x) {

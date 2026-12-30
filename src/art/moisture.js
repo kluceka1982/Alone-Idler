@@ -58,6 +58,11 @@ export function rainRing(p,frame,x,y,radius,strength) {
   for(const s of [-1,1]) {
     p.line('#dcfaff',center+s*span,y,center+s*span*.42,y+u,p.fine?.5:1)
     p.line('#9dcbe3',center+s*span,y,center+s*span*.42,y-u,p.fine?.5:1)
+    if(p.fine) {
+      p.fine.rect('#dfedfa',center+s*span*.75,y+u,.75,.25)
+      p.fine.rect('#749fbd',center+s*span*.55,y+u+.25,span*.16,.25)
+      if(u<.35) p.fine.rect('#fbffff',center+s*span*.5,y-30*u*(.35-u),.5,.5)
+    }
   }
 }
 

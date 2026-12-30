@@ -69,6 +69,16 @@ function horizonProfile({poly,line,oval,density,gradient}) {
   oval(ink,14,-5,3)
   oval('#ce7427',14,-5,2)
   oval('#ffe8a6',14,-6,1)
+  if(density===4) {
+    for(let i=0;i<15;i++) {
+      const x=-17+i*2,y=-2.5-i*.3
+      line('#cf9857',x,y,x+1,y-.25,.5)
+    }
+    line('#a55222',4,-19,8,-11,.75)
+    line('#ffdc78',3,-19,7,-11,.5)
+    line('#ffcb6e',13,-4,15,-5,.5)
+    line('#ffb842',17,-6,22,-9,.5)
+  }
 }
 
 function paper(p,x,y,map=false) {

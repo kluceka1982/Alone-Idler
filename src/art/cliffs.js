@@ -1,4 +1,5 @@
 import { random } from './pixels.js'
+import { starlight } from './celestial.js'
 import { plantWind, wrap } from './wind.js'
 import { coastalPine, hutSites, prepareRidge, ridgeLight, ridgeShadow } from './cliffTerrain.js'
 import { surfaceLight } from './lighting.js'
@@ -121,9 +122,9 @@ function pineGrove(p,{x,y,width},c,snow,ridge) {
         line(snowTint(i%2?'#586b32':'#b9b94e','#e6f4fb',snow),b,foot+1,b+side,foot-1-i%3,1)
       }
     }
-    coastalPine(p,a+d*2,ring-12,Math.round(crown*.8),snow,bend+5*d)
-    coastalPine(p,a+d,ring-3,crown,snow,bend+6*d)
-    coastalPine(p,a+d,ring-2,Math.round(crown*.86),snow,bend+4*d)
+    coastalPine(p,a+d*2,ring-12,Math.round(crown*.8),snow,bend+5*d,false,c.date.season)
+    coastalPine(p,a+d,ring-3,crown,snow,bend+6*d,false,c.date.season)
+    coastalPine(p,a+d,ring-2,Math.round(crown*.86),snow,bend+4*d,false,c.date.season)
     for(const v of [-2,0,2]) {
       line(ink,a-3,ring+v-.5,a+2,ring+v-1,1.75)
       line('#b17b42',a-3,ring+v,a+2,ring+v-.5,1)
@@ -200,7 +201,9 @@ export function cliffStars(p,{w,horizon},c) {
   for(let i=0;i<115;i++) {
     const x=rand(1,w),y=rand(2,horizon-71)
     if(nearMoon(c.sky,x,y)) continue
-    rect(i%3?'#ffefcc99':'#b0e2f9',x,y)
+    const colour=i%3?'#ffefcc99':'#b0e2f9'
+    if(p.fine) starlight(p,x,y,colour,i%12===0,.5+.5*Math.sin(i+c.time))
+    else rect(colour,x,y)
     if(i%12===0) p.glow(x,y,4,'#c6daff66')
   }
   ctx.restore()
@@ -272,11 +275,12 @@ function skyWatch(p,c,{open,points,layout},chart) {
     const alpha=starVisibility(c,open,b)
     if(last) {
       ctx.globalAlpha=Math.min(alpha,last.alpha)
-      line('#f5e1b688',last.x,last.y,x,y)
+      line('#f5e1b688',last.x,last.y,x,y,p.fine?.5:1)
     }
     ctx.globalAlpha=alpha
     p.glow(x,y,6+Math.sin(c.time*2+a),'#f4cb8577')
-    oval('#fff1bd',x,y,1.4)
+    if(p.fine) starlight(p,x-.5,y-.5,'#fff1bd',true,.5+.5*Math.sin(c.time*2+a),1.6)
+    else oval('#fff1bd',x,y,1.4)
     last={x,y,alpha}
   }
   ctx.restore()

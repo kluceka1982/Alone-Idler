@@ -107,9 +107,22 @@ function rock(p,x,y,r,h,grass=false) {
     const cut=rise*rand(2,5)/10
     p.path(stone[Math.max(0,lit-1)],0,x+i,y+1,x+i+lean*cut,y-cut,x+i+lean*cut+1.5,y-cut,x+i+1.5,y+1)
     if(i%3===0) p.path(stone[4],.65,top,v,top-lean*cut,v+cut)
+    if(p.fine) {
+      for(let j=2;j<rise;j+=4) {
+        const b=v+j+.65*Math.sin(i*.59+j),a=top-lean*(b-v)
+        box(stone[0]+'99',a,b,1.5,.5)
+        box(stone[4]+'aa',a,b-.25,i%3?.75:1.5,.25)
+      }
+      if(rise>4 && i%5===0) p.path(stone[0],.25,top,v+1,top-.25,v+3,x+i+.5,y)
+    }
     if(grass) {
       box(p.land.grass,top,v-2,1.5,4)
       box(p.land.tip,top,v-2,1.5,1)
+      if(p.fine) {
+        const lean=Math.sin(i*7)+p.drift*.35
+        p.path(p.land.grass,.5,top+.5,v,top+lean,v-3-i%2)
+        p.path(p.land.tip,.25,top+.5,v-1,top+lean,v-3-i%2)
+      }
     }
     if(p.land.snow && Math.abs(u)<.78 && i%5!==0)
       box(p.land.snow,top,v-(grass?2:1),1.6,1)
@@ -166,7 +179,7 @@ function distantShip(p,note,progress,frame) {
   const x=p.w*(.44+.62*progress),y=2+Math.sin(t*1.13)*(.14+rough)
   // An eastern sighting is the ship on the horizon itself.
   if(note) {
-    drawSight(c,note.key,x,y,.48,t,frame)
+    drawSight(c,note.key,x,y,.48,t,frame,p.fine)
     return
   }
   const ink='#192237',sail=day?'#f5ddb1':'#9ba6ac',shade=day?'#bfa17e':'#586676'
@@ -216,6 +229,12 @@ function east(p,note,frame) {
     if(i%2===0) {
       const h=rand(3,14)*(1-u)
       path(p.land.tree,0,i-2,y+2,i,y-h,i+2,y+1)
+      if(p.fine && h>3) for(let j=1;j<=4;j++) {
+        const v=y-h+h*j/5
+        path(p.land.tree,.65,i,v-1,i-j*.55,v+1)
+        path(p.land.tree,.5,i,v-1,i+j*.58,v+.75)
+        path(p.land.snow || p.land.wood,.25,i,v-1,i-j*.55,v+.5)
+      }
       if(p.land.snow && h>4) box(p.land.snow,i-.5,y-h,1,1.5)
     }
   }
@@ -274,6 +293,13 @@ function south(p,frame) {
           const back=b-3+(1-feeding)
           path('#342f38',.7,a,b,a,back,a+1+peck,back-1+3*peck)
           box('#fff1cd',a-1,back,3,1.5)
+          if(p.fine) {
+            const hx=a+1+peck,hy=back-1+3*peck
+            path('#665968',.5,a-2,back,a+1,back+.5)
+            path('#dfad68',.35,hx,hy,hx+1.5,hy+.5+peck*.5)
+            box('#252839',hx-.25,hy-.5,.75,.75)
+            path('#473940',.35,a+.75,back+1,a+1,b)
+          }
         }
       }
       p.c.globalAlpha=alpha
@@ -389,6 +415,7 @@ export function drawPanorama(front,world,frame,state,direction=state.horizon.dir
   const {sky,time:t,fog}=frame
   const k=Math.min(w/355,h/300)
   const p=panoramaBrush(c,w/k,frame)
+  p.fine=!!front.fine
   c.save()
   c.translate(0,y)
   c.scale(k,k)
@@ -413,7 +440,7 @@ export function drawPanorama(front,world,frame,state,direction=state.horizon.dir
     c.globalAlpha=1
     halo(c,x,9,33,'#ffde8a77')
     if(note.key==='whaleBack') {
-      drawWhaleBack(c,x,20,1.27,frame,note.at)
+      drawWhaleBack(c,x,20,1.27,frame,note.at,p.fine)
     } else if(note.key==='wildGeese' || note.key==='circlingGulls') {
       // The marker stays available after the last goose has flown past.
       const geese=note.key==='wildGeese'
@@ -424,13 +451,13 @@ export function drawPanorama(front,world,frame,state,direction=state.horizon.dir
         const a=x+(geese?u*p.w*.6:0)+drift*11
         const b=(geese?-5-u*18:5)+gust*5
         c.globalAlpha=frame.wildlife.birdLight*(1-.6*fog)*(1-fade((age-.8)*5))
-        drawSight(c,note.key,a,b,1.27,t,frame)
+        drawSight(c,note.key,a,b,1.27,t,frame,p.fine)
       }
     } else {
       c.globalAlpha=(.1+.9*visibility)*(.68+.32*p.sea.foam)
       // The centre shoal ends just above this channel, even at low water.
       const oar=note.key==='brokenOar'
-      drawSight(c,note.key,x+(oar?22:0),oar?36:20,1.27,t,frame)
+      drawSight(c,note.key,x+(oar?22:0),oar?36:20,1.27,t,frame,p.fine)
     }
   }
   drawGulls(p,frame,direction,front)

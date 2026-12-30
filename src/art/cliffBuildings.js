@@ -157,6 +157,27 @@ export function lantern(p,x,y,strength) {
   rect(ink,x-4,y+3.25,8,1.75)
   rect(gold,x-3.5,y+3.5,6,.5)
   rect('#bd6a35',x-3,y-4,6,.5)
+  if(p.fine) {
+    oval(ink,x,y-6,1.25,1.5)
+    oval(gold,x,y-6,.75,1)
+    oval(iron,x,y-6,.5,.75)
+    poly(ink,x-5,y-3,x-1,y-6,x+1,y-6,x+5,y-3)
+    poly('#c96d34',x-4,y-3.5,x,y-5.75,x+4,y-3.5)
+    line(pale,x-3.25,y-3.75,x,y-5.5,.5)
+    for(const z of [-3.5,3.25]) {
+      rect(ink,x-4.25,y+z,8.5,1)
+      rect(gold,x-4,y+z,8,.5)
+      rect(pale,x-3,y+z,3,.25)
+    }
+    for(const d of [-1,1]) {
+      line(iron,x+3*d-.25,y-3,x+2.5*d-.25,y+3,.75)
+      line(gold,x+3*d,y-3,x+2.5*d,y+3,.25)
+      line('#bc5e26aa',x,y-.5,x+2*d,y-2.5,.25)
+      line('#bc5e26aa',x,y+.5,x+2*d,y+3,.25)
+    }
+    rect('#fff8d3',x-1.75,y-2,.5,2)
+    rivet(p.fine,x,y+4.25)
+  }
   p.ctx.globalAlpha=strength
   p.glow(x,y,7,'#ffc5545e')
   p.ctx.restore()

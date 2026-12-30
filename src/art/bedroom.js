@@ -4,7 +4,7 @@ import { masonry, plank, windowFrame } from './study.js'
 import { bedsideLamp, createCurtains, nightstand } from './furnishings.js'
 import { createWindowGlass } from './interior.js'
 import { bedroomWall, candle } from './bedroomWall.js'
-import { wickSmoke } from './candlelight.js'
+import { wickFlame, wickSmoke } from './candlelight.js'
 import { armchair, hearth, firelight, yarnBall } from './hearth.js'
 import { bedroomPieces } from '../game/workshop.js'
 import { bedDetail, boots, frameDetails, mattress, pillow, restingHand } from './bedDetail.js'
@@ -395,11 +395,21 @@ export function createBedroom({w,h},layer,lightLayer) {
         }
         lastTime=undefined
       })
-      if(smoke!==null) wall.wicks.forEach(({x,y},i)=>{
+      // Reuse the smoke sprites for the moving flames. The wall and the
+      // soft pools of light around them can stay on their cached sheets.
+      const activeWicks=smoke!==null || (art.fine && brightness>0)
+      if(activeWicks) wall.wicks.forEach(({x,y},i)=>{
         wisps[i]??=roomActor(layer,'bedroom',24,44,12,42)
-        wisps[i](true,art.fine,x,y,1,p=>wickSmoke(p,0,0,smoke,x+y))
+        wisps[i](true,art.fine,x,y,1,p=>{
+          if(art.fine && brightness) {
+            p.ctx.globalAlpha=brightness**2
+            wickFlame(p,0,0,7.5,time+x*.71)
+            p.ctx.globalAlpha=1
+          }
+          wickSmoke(p,0,0,smoke,x+y)
+        })
       })
-      for(let i=smoke===null?0:wall.wicks.length;i<wisps.length;i++) wisps[i](false)
+      for(let i=activeWicks?wall.wicks.length:0;i<wisps.length;i++) wisps[i](false)
       const n=art.fine?4:1
       const draped=pieces?.drapes?.shown
       if(draped) {

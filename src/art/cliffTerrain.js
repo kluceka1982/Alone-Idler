@@ -1,3 +1,5 @@
+import { chip, flagstone, grit, strata } from './ground.js'
+import { flowerHead, seedHead, shrub } from './foliage.js'
 import { landscapeBuffer, random } from './pixels.js'
 import { bluff, pine } from './terrain4.js'
 import { plantWind } from './wind.js'
@@ -7,6 +9,7 @@ import { moisture } from './moisture.js'
 import { roofMelt, snowRetreat } from './thaw.js'
 import { shadowAt, surfaceLight } from './lighting.js'
 import { phase, post } from './construction.js'
+import { rivet, timber } from './architecture.js'
 import { cliffsOpen } from '../game/cliffs.js'
 import { cliffChartroom, cliffMeadow } from './anchors.js'
 
@@ -17,9 +20,10 @@ export { tree as coastalPine, stone as cliffStone }
 // Reuse a small stand of coastal pines at different distances. Shear the
 // crown around the foot of the trunk, including the snow on its branches.
 const trees=[]
-function tree({ctx},x,y,h,snow,bend,distant=false) {
+function tree({ctx,fine},x,y,h,snow,bend,distant=false,season=1) {
   const id=Math.abs(x*7+y*13+h)%6+(distant?6:0)
-  const {p,w,snow:cap}=trees[id]??=pine(80,827+id*197,distant,true)
+  const key=fine?id+12*(distant?1:season+1):id
+  const {p,w,snow:cap}=trees[key]??=pine(80,827+id*197,distant,true,fine?season:null)
   ctx.save()
   ctx.translate(x,y)
   ctx.transform(h/100,0,-bend*h/(64*80),h/80,0,0)
@@ -53,7 +57,7 @@ export function ridgeShadow(p,x,y,r,height,light) {
   p.ctx.restore()
 }
 
-function stone(p,x,y,r,snow,light) {
+function stone(p,x,y,r,snow,light,fine=false) {
   const {poly,rect,line,oval}=p
   const rand=random(167+x*513+y*317+r)
   const h=r*rand(44,110)/100,top=y-h
@@ -88,6 +92,19 @@ function stone(p,x,y,r,snow,light) {
   line('#a49a88',split-.5,rim,foot-.5,knee,.4)
   line('#292e40',foot,knee,foot-1,y)
   if(rand()) line('#34364a',split,rim,b,fall,.5)
+  if(fine) {
+    const seed=x*17+y*41
+    strata(p,left+.5,lip,split,rim,foot-split,y-lip-.5,seed)
+    strata(p,split+.5,rim,right-.5,rim,.25,y-rim-.75,seed+1)
+    const cap=snowTint('#fcdbae','#ffffff',snow)
+    const grains=random(seed+84)
+    for(let i=0;i<r;i++) {
+      const t=grains(1,18)/20
+      const u=a+(b-a)*t,v=rise+(fall-rise)*t+grains(1,5)/25*h
+      line(i%2?cap+'94':'#382e474d',u,v,u+.75,v-.25,.25)
+    }
+    chip(p,x-r*.8,y-.25,r*.16,.75,face,cap,'#2d2b37')
+  }
   const moss=snowTint('#71773a','#c8ddeb',snow)
   const sun=snowTint('#b7b356','#f4faff',snow)
   const cover=rand(0,5)
@@ -128,7 +145,7 @@ function headland(p,snow,lit,bend,season) {
   ctx.save()
   ctx.translate(88,84)
   const ridge=x=>10+Math.max(0,-x-22,x-58)*.84
-  bluff(p.fine??p,-62,104,ridge,70,234)
+  bluff(p.fine?{...p.fine,season}:p,-62,104,ridge,70,234)
   const [base,dark,leaf,light]=grasses[season].map((c,i)=>snowTint(c,winter[i],snow))
   const turf=random(993)
   for(let x=-62;x<104;x++) {
@@ -149,9 +166,19 @@ function headland(p,snow,lit,bend,season) {
     const a=3+j*3,b=11+2*j
     rect(ink,a,b,11,3)
     rect('#bd8654',a+1,b,9)
+    if(p.fine) {
+      p.fine.rect('#693725',a+1,b+1,8,.75)
+      p.fine.rect('#ffe29a',a+1,b,4,.25)
+      p.fine.rect('#231728',a+5,b,.5,1.5)
+      flagstone(p.fine,a+1,b,9,2,17*j)
+    }
     if(j%3===0) post(p,a,b,6)
   }
-  line(gold,2,5,39,29)
+  if(p.fine) {
+    timber(p.fine,2,5.75,39,29.75,1.25)
+    p.fine.line(gold,2,5,39,29,.5)
+    for(let i=0;i<5;i++) rivet(p.fine,3+9*i,5+6*i)
+  } else line(gold,2,5,39,29)
   for(let i=-72;i<92;i+=7) tree(p,i,rand(59,76),rand(14,32),snow,bend,true)
   ctx.restore()
 }
@@ -165,7 +192,7 @@ const grasses=[
 ]
 const winter=['#cbdbe2','#7994aa','#abbfcd','#f5fbfa']
 
-function meadow(p,w,h,ground,season,snow) {
+function meadow(p,w,h,ground,season,snow,fine) {
   const {rect,oval,line,gradient}=p,rand=random(1357)
   const [base,dark,leaf,light]=grasses[season].map((c,i)=>snowTint(c,winter[i],snow))
   const wash=gradient(ground(w)-5,h,[[0,light],[.24,base],[.74,base],[1,leaf]])
@@ -179,6 +206,16 @@ function meadow(p,w,h,ground,season,snow) {
   // Low patches follow the slope. Short broken strokes keep them from
   // reading as individual circles, even on a tall portrait display.
   const area=w*(h-ground(w))
+  if(fine) {
+    const flecks=random(349)
+    for(let i=0;i<area/12;i++) {
+      const u=flecks(0,4*w)/4,v=flecks(Math.ceil((crest(u)+2)*4),4*h)/4
+      const width=flecks(2,8)/4
+      line(dark+'54',u,v,u+width,v-.25,.5)
+      rect(light+'8a',u+.25,v-.25,width*.5,.25)
+      if(i%18===0) chip(p,u,v,width*.85,.625,snowTint('#82735d','#cbdfea',snow),light,dark)
+    }
+  }
   for(let i=0;i<area/60;i++) {
     const a=rand(0,w),b=rand(Math.ceil(crest(a)+3),h)
     const hue=(i%3?dark:light)+'26'
@@ -200,7 +237,7 @@ function meadow(p,w,h,ground,season,snow) {
   }
 }
 
-function tallGrass(p,w,h,ground,season,snow,bend) {
+function tallGrass(p,w,h,ground,season,snow,bend,fine) {
   const {rect,oval,line}=p,rand=random(739)
   const [,dark,leaf,light]=grasses[season].map((c,i)=>snowTint(c,winter[i],snow))
   const area=w*(h-ground(w))
@@ -211,6 +248,13 @@ function tallGrass(p,w,h,ground,season,snow,bend) {
       const height=rand(3,6)*(1-.8*snow)
       const tip=x+j*2+sway*height/4
       line(j?leaf:dark,x+j,y,tip,y-height,.5)
+      if(fine) {
+        const mid=(x+j+tip)*.5-sway*.32
+        line(leaf,x+j,y,mid,y-height*.55,.5)
+        line(light,mid,y-height*.55,tip,y-height,.25)
+        if(!j && i%4===0 && snow<.55) seedHead(p,tip,y-height,sway*.7,leaf,light)
+        continue
+      }
       line(light,tip,y-height,tip+.5,y-height+1,.5)
     }
   }
@@ -225,6 +269,10 @@ function tallGrass(p,w,h,ground,season,snow,bend) {
       if(v<ground(u)-2) continue
       const tip=u+sway*(v-t)/4
       line(dark,u-1,v,tip,t,.5)
+      if(fine) {
+        flowerHead(p,tip,t,pink?1:0,pink?'#f68e8b':'#fffcef',1.125)
+        continue
+      }
       oval(pink?'#a55055':'#bc8236',tip,t,1,.75)
       rect(pink?'#f68e8b':'#ffe6ac',tip-.75,t-.75,1.5,1)
       rect(pink?'#ffd4b1':'#fffcef',tip-.75,t-1,1,.5)
@@ -238,7 +286,7 @@ function pathCentre(w,bx,t) {
   return start+(bx+24-start)*t+3*Math.sin(t*4)
 }
 
-function footpath(p,w,h,x,y,bx,by,snow,{film,rime}) {
+function footpath(p,w,h,x,y,bx,by,snow,{film,rime},fine) {
   const {rect,line}=p,rand=random(932)
   const shoulder=snowTint('#846544','#a3b6c5',snow)
   const earth=snowTint(snowTint('#926d52','#594747',film),'#918e8b',snow)
@@ -253,6 +301,25 @@ function footpath(p,w,h,x,y,bx,by,snow,{film,rime}) {
     rect(track,a,b-r*.48,1,r)
     for(let i=0;i<5;i++) rect(i%2?grit+'99':'#402f323d',a,b+rand(-8,8),rand(2,13)/4,.5)
   }
+  const dust=random(834)
+  function scatter(a,b,r,vertical) {
+    for(let j=0;j<7;j++) {
+      const d=(j%2?1:-1)*dust(2,22)/20
+      const u=a+(vertical?r*d:dust(-2,2)/4),v=b+(vertical?dust(-2,2)/4:r*d)
+      if(Math.abs(d)>.73 && !dust(0,5)) {
+        chip(p,u,v,dust(2,6)/4,dust(2,4)/4,shoulder,grit,'#34283c9e',dust(3,7)/10)
+      } else {
+        const len=dust(2,8)/4
+        line('#412c365c',u,v,u+len,v-.25,.25)
+        rect(grit+'a3',u,v+.25,len*.5,.25)
+      }
+    }
+  }
+  if(fine) for(let a=bx;a<x+5;a++) {
+    const t=(a-bx)/(x+5-bx)
+    const b=by+6+(y-by)*t+2*Math.sin(t*5)
+    scatter(a,b,6+3*Math.sin(t*3),false)
+  }
   const centre=t=>pathCentre(w,bx,t)
   for(let b=h;b>=by+5;b--) {
     const t=(h-b)/(h-by-5),a=centre(t),r=19-8*t+rand(-4,5)/4
@@ -261,12 +328,27 @@ function footpath(p,w,h,x,y,bx,by,snow,{film,rime}) {
     rect(track,a-r*.5,b,r,1)
     for(let i=0;i<9;i++) rect(i%2?grit+'99':'#402f324d',a+rand(-18,18),b,rand(1,5),.5)
   }
+  if(fine) for(let b=h;b>=by+5;b--) {
+    const t=(h-b)/(h-by-5),a=centre(t)
+    scatter(a,b,19-8*t,true)
+    for(const d of [-1,1]) {
+      if(Math.sin(b*.5+3*d)+Math.cos(b*.81+d)<0) continue
+      const u=a+d*(5-2*t)+Math.cos(b*.47)*1.5
+      rect(earth+'90',u,b,1.75,.5)
+      rect(grit+'85',u+.5,b+.5,.75,.25)
+    }
+  }
   for(const t of [.34,.65]) {
     const a=centre(t),b=h+t*(by+5-h)
     line('#392d2d',a-15,b+2,a+13,b+3,3)
     line('#9b7762',a-15,b,a+14,b+1,3)
     line('#dec394',a-14,b,a+3,b)
     for(let i=0;i<12;i++) rect('#503c345e',a+rand(-14,12),b+rand(1,7)/4,rand(1,4),.5)
+    if(fine) for(let i=0;i<3;i++) {
+      const u=a-15+i*10,v=b+i*.5
+      flagstone(p,u,v,10,3.5,i*113+b)
+      line('#f1d59d',u+.75,v,u+8,v+.25,.25)
+    }
     p.ctx.save()
     p.ctx.globalAlpha=rime
     line('#e1f4fe',a-14,b,a+12,b+1)
@@ -307,7 +389,7 @@ export function hutSites({w,h,horizon},bx,s) {
   return sites
 }
 
-function steppingStones(p,{key,x,scale,base,path,join},snow,light) {
+function steppingStones(p,{key,x,scale,base,path,join},snow,light,fine) {
   const {oval,rect,line}=p
   if(key==='rack') {
     for(const d of [-11,11]) oval('#211d2980',x+d,base,4,1.5)
@@ -325,6 +407,12 @@ function steppingStones(p,{key,x,scale,base,path,join},snow,light) {
     const b=base+4+(join-base-4)*t+6*bend+rand(-2,2)
     const r=rand(3,5),stone=snowTint(snowTint(rand()?'#9c8972':'#918579','#65585a',light.film),'#b2bcc2',snow)
     oval('#30273488',a,b+1,r+.5,2)
+    if(fine) {
+      chip(p,a,b,r,2.25,stone,edge,'#4a3b44',.46+.22*Math.sin(i+x))
+      strata(p,a-r*.55,b-.75,a+r*.51,b-.75,0,1.75,i+3*x)
+      grit(p,a-r-.75,b+.75,.75,edge,'#36283a',stone)
+      continue
+    }
     oval(stone,a,b,r,2)
     line(edge,a-r+1,b-1,a+1,b-1.5,.75)
     rect('#46343c80',a+1,b+1,r-1,1)
@@ -334,8 +422,8 @@ function steppingStones(p,{key,x,scale,base,path,join},snow,light) {
 
 function hillside(q,w,h,x,y,bx,by,ground,snow,light,sites) {
   const p=q.fine??q,rand=random(832)
-  footpath(p,w,h,x,y,bx,by,snow,light)
-  for(const site of sites) steppingStones(p,site,snow,light)
+  footpath(p,w,h,x,y,bx,by,snow,light,!!q.fine)
+  for(const site of sites) steppingStones(p,site,snow,light,!!q.fine)
   const rocks=[]
   for(let i=0;i<12;i++) {
     const a=i%2?rand(0,bx-34):rand(x+36,w)
@@ -349,7 +437,7 @@ function hillside(q,w,h,x,y,bx,by,ground,snow,light,sites) {
     // Leave the sills and the two walks free of boulders.
     if(sites.some(({x,base,path,join})=>b>=join-3 && b-r<=base+10 &&
         a+r>=Math.min(x-18,path) && a-r<=Math.max(x+18,path))) continue
-    stone(p,a,b,r,snow,light)
+    stone(p,a,b,r,snow,light,!!q.fine)
   }
   for(let a=bx+27;a<x-61;a+=20) {
     const b=ground(a), end=ground(a+20)
@@ -359,17 +447,31 @@ function hillside(q,w,h,x,y,bx,by,ground,snow,light,sites) {
     const dx=10*light.dx(a)
     q.line('#17223a',a+dx,b+light.dy*10,a+20+dx,end+light.dy*10,2)
     p.ctx.restore()
-    post(q,a,b+1,13)
-    q.line(gold,a,b-10,a+20,end-10)
-    q.line(oak,a,b-9,a+20,end-9,2)
+    if(q.fine) {
+      timber(p,a,b-4,a+20,end-4,1.25)
+      timber(p,a,b-9.25,a+20,end-9.25,2.25)
+      for(const [u,v] of [[a,b],[a+20,end]]) {
+        timber(p,u,v,u,v-11.5,2.5)
+        p.rect(ink,u-2.25,v-13,4.5,1.75)
+        p.rect('#d58842',u-2,v-12.75,4,1)
+        p.rect('#ffdb83',u-1.75,v-12.75,3,.5)
+        for(const z of [-9,-4]) rivet(p,u,v+z)
+        p.rect('#213039',u-1.75,v-2,3.5,1.75)
+        p.rect('#87a195',u-1.5,v-2,3,.5)
+      }
+    } else {
+      post(q,a,b+1,13)
+      q.line(gold,a,b-10,a+20,end-10)
+      q.line(oak,a,b-9,a+20,end-9,2)
+      if(a+20>=x-61) post(q,a+20,end+1,13)
+    }
     p.ctx.save()
     p.ctx.globalAlpha=light.rime
     q.line('#e1f4ff',a,b-11,a+20,end-11)
     p.ctx.restore()
-    if(a+20>=x-61) post(q,a+20,end+1,13)
   }
   // Keep the lookout rock beside the junction, level with the keeper.
-  stone(p,bx+42,by+7,11,snow,light)
+  stone(p,bx+42,by+7,11,snow,light,!!q.fine)
 }
 
 // Keep the dense turf and the path cached independently of the gusts.
@@ -394,7 +496,7 @@ export function prepareRidge(p,{w,h},c,x,y,bx,by,lit,snow,light,sites) {
       turf=landscapeBuffer(turf,w,h-top,p.fine)
       turf.ctx.save()
       turf.ctx.translate(0,-top)
-      meadow(turf.fine??turf,w,h,ground,season,snow)
+      meadow(turf.fine??turf,w,h,ground,season,snow,!!turf.fine)
       turf.ctx.restore()
       turfStamp=grassKey
     }
@@ -410,14 +512,17 @@ export function prepareRidge(p,{w,h},c,x,y,bx,by,lit,snow,light,sites) {
     const rand=random(832)
     for(let i=0;i<26;i++) {
       const a=rand(0,w)
-      if(a<bx-19 || a>x+36) tree(terrain,a,Math.round(ground(a))+12,rand(21,a>x?84:52),snow,bend)
+      if(a<bx-19 || a>x+36) tree(terrain,a,Math.round(ground(a))+12,rand(21,a>x?84:52),snow,bend,false,season)
     }
     terrain.ctx.drawImage(turf.canvas,0,top,w,h-top)
-    tallGrass(terrain.fine??terrain,w,h,ground,season,snow,bend)
+    tallGrass(terrain.fine??terrain,w,h,ground,season,snow,bend,!!terrain.fine)
+    if(terrain.fine) for(let a=4;a<w;a+=7) {
+      if(a<bx-13 || a>x+43) shrub(terrain.fine,a,ground(a)+5+3*Math.sin(a),season,bend,snow)
+    }
     terrain.ctx.drawImage(slope.canvas,0,top,w,h-top)
     for(const d of [-1,1]) for(let i=0;i<4;i++) {
       const a=d<0?i*11:w-i*9
-      tree(terrain,a,h+9,rand(41,81),snow,bend)
+      tree(terrain,a,h+9,rand(41,81),snow,bend,false,season)
     }
     stamp=key
   }

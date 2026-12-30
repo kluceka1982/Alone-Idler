@@ -51,6 +51,9 @@ function garland({rect,oval,glow,density,line},x,end,y,sag,sleeping) {
       line('#fffef3',a-1,b-1,a,b+1,.5)
       line('#fffef3',a,b+1,a+1,b-1,.5)
       rect('#fff9ce',a-1.5,b-1,.25,1.5)
+      rect('#fee797aa',a-3,b+.25,6,.25)
+      rect('#ffffcd',a+.75,b+.5,.25,1.25)
+      rect('#ffbe4a',a-.5,b+2.25,1.25,.5)
     }
   }
 }
@@ -68,10 +71,10 @@ export function candle({rect,oval,glow,density,wicks},x,y,h,sleeping) {
     rect('#d7cdb5',x-3,y-h,1,h-3)
     return
   }
-  oval('#ff9c20',x,y-h-5,2,4)
+  if(density!==4) oval('#ff9c20',x,y-h-5,2,4)
   glow(x,y-h-5,sleeping?14:26,'#ff882d68')
   glow(x,y-h-5,sleeping?5:8,'#ffd344b8')
-  rect('#ffffdc',x-1,y-h-7,2,5)
+  if(density!==4) rect('#ffffdc',x-1,y-h-7,2,5)
   if(density===4) {
     oval('#fff1b1',x,y-h,3.5,.75)
     rect('#fff6c2',x+1,y-h,.75,h*.6)

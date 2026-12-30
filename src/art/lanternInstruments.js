@@ -49,6 +49,7 @@ export function lectern(c,point=iconPoint,open=true) {
   line('#f4ae59',.75,top(-19,11),top(-19,-11),top(19,-11))
   for(let i=-16;i<=16;i+=4) line('#83422f',.55,top(i,-10),top(i,10))
   if(open) {
+    const fine=c.getTransform().a>1.25
     for(const d of [-1,1]) {
       const leaf=(x,z,h=0)=>top(x*d-1,z,h)
       face('#3f1c29',leaf(0,-10),leaf(15,-10),leaf(16,11),leaf(0,12))
@@ -58,7 +59,14 @@ export function lectern(c,point=iconPoint,open=true) {
       line('#fff0bc',.8,leaf(0,9,1),leaf(5,9,3),leaf(14,9,2))
       for(let j=0;j<4;j++) {
         const z=j*4-6
-        line(j?'#925337':'#b0492f',.65,leaf(2,z,2),leaf(5,z,3),leaf(j===3?8:12,z,2.4))
+        const colour=j?'#925337':'#b0492f'
+        if(fine) {
+          for(let i=2;i<(j===3?8:12);i+=2) {
+            const h=i<5?2+(i-2)/3:3-(i-5)*.08
+            line(colour,.45,leaf(i,z,h),leaf(i+1.5,z-.15,h+(i<5?.45:-.12)))
+            line('#995532',.4,leaf(i+.25,z+1.5,h),leaf(i+1,z+1.5,h))
+          }
+        } else line(colour,.65,leaf(2,z,2),leaf(5,z,3),leaf(j===3?8:12,z,2.4))
       }
     }
     line('#482532',2.6,top(14,10,1),top(18,-8,1))

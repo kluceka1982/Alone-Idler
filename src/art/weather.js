@@ -71,7 +71,8 @@ export function cloudField(width,height,bank) {
   }
 }
 
-export function clouds(width,height,bank) {
+export function clouds(width,height,bank,fine=false) {
+  if(fine) return detailedClouds(width,height,bank,4)
   const dusk=surface(width*2,height), day=surface(width*2,height)
   const shape=cloudField(width,height,bank)
   const above=new Float32Array(width*5)
@@ -100,42 +101,58 @@ export function clouds(width,height,bank) {
 
 // Sample the same billows as the small atlas. A short and a longer
 // upwind sample separate the silver lip from the shadow below each fold.
-function detailedClouds(width,height,bank,scale) {
+function detailedClouds(width,height,bank,scale,single=false) {
   const w=scale*width,h=scale*height
   const shape=cloudField(width,height,bank)
   const curls=field(width,height,1.1,random(bank.seed+74))
+  const tufts=field(width,height,.62,random(bank.seed+93),1.7)
+  const lobes=field(width,height,4.5,random(bank.seed+31),1.45)
   function sheet(colors) {
-    const pixels=surface(2*w,h)
+    const pixels=surface(single?w:2*w,h)
     const image=pixels.ctx.createImageData(w,h)
+    const data=new Uint32Array(image.data.buffer)
     const rgb=colors.map(c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)))
-    const palette=Array.from({length:13},(_,i)=>{
-      const stop=Math.min(2,i>>2),t=i/4-stop
+    const palette=Array.from({length:25},(_,i)=>{
+      const stop=Math.min(2,i>>3),t=i/8-stop
       const color=rgb[stop].map((v,k)=>Math.round(v+(rgb[stop+1][k]-v)*t))
       return [...color,255]
     })
+    const packed=new Uint32Array(new Uint8ClampedArray(palette.flat()).buffer)
     return {
-      paint:(at,tone)=>image.data.set(palette[tone],at*4),
+      paint:(at,tone)=>{data[at]=packed[tone]},
       finish() {
         pixels.ctx.putImageData(image,0,0)
-        return repeat(pixels,w)
+        return single?pixels:repeat(pixels,w)
       },
     }
   }
   const day=sheet(bank.day),dusk=sheet(bank.dusk)
-  const rows=6*scale+1
+  const rows=9*scale+1
   const depth=new Float32Array(w*rows)
   const nearX=Math.round(.75*scale),farX=Math.round(3.25*scale)
   for(let y=0;y<h;y++) {
     const row=y%rows*w,near=(y+rows-Math.round(1.25*scale))%rows*w,far=(y+1)%rows*w
+    const edge=(y+rows-2)%rows*w
     for(let x=0;x<w;x++) {
-      const d=shape(x/scale,y/scale)+.052*curls(x/scale,y/scale)
+      const u=x/scale,v=y/scale
+      const body=shape(u,v)
+      if(body<-.22) {
+        depth[row+x]=body
+        continue
+      }
+      const fold=lobes(u,v),curl=curls(u,v),tuft=tufts(u,v)
+      const d=body+.105*fold+.065*curl+.028*tuft
       depth[row+x]=d
       if(d<0) continue
       const slope=d-depth[near+(x+w-nearX)%w]
       const cover=depth[far+(x+w-farX)%w]
       const exposed=cover<0
-      const shade=exposed?3+cover*16:7+Math.min(4,cover*10)
-      const tone=Math.max(0,Math.min(12,Math.round(shade-18*slope+(d<.045 && slope<0?1:0))))
+      // Small shelves catch light from above even inside the larger shadow.
+      // Both palettes use the same relief so the edges survive the dusk fade.
+      const rim=d-depth[edge+(x+w-1)%w]
+      const shade=exposed?8+Math.max(-3,cover*10):14+Math.min(7,cover*17)
+      const relief=27*slope+36*rim+3*fold+1.6*curl
+      const tone=Math.max(0,Math.min(24,Math.round(shade-relief+(d<.04 && rim<0?3:0))))
       day.paint(y*w+x,tone)
       dusk.paint(y*w+x,tone)
     }
@@ -148,18 +165,20 @@ export function mist4(width,near) {
   const p=surface(2*w,192)
   const rand=random(near?658:941)
   const billow=field(width,48,13,rand),wisp=field(width,48,4,rand),lace=field(width,48,1.5,rand)
+  const fringe=field(width,48,.8,rand,4)
   const image=p.ctx.createImageData(w,192)
   for(let y=0;y<192;y++) for(let x=0;x<w;x++) {
     const u=x/4,v=y/4
     const fine=wisp(u,v)
-    const d=.77-Math.abs(v-25)/21+.28*billow(u,v)+.13*fine+.065*lace(u,v)
+    const veil=lace(u,v),tip=fringe(u,v)
+    const d=.77-Math.abs(v-25)/21+.28*billow(u,v)+.13*fine+.09*veil+.037*tip
     if(d<=0) continue
     const i=4*(y*w+x)
-    const lift=Math.round(4*fine)*3
+    const lift=Math.round(12*fine+6*veil+3*tip)
     image.data[i]=(near?180:195)+lift
     image.data[i+1]=(near?210:211)+lift
     image.data[i+2]=(near?232:222)+lift
-    image.data[i+3]=Math.min(1,Math.round(d*32)/32)*(near?134:205)
+    image.data[i+3]=Math.min(1,Math.round(d*64)/64)*(near?134:205)
   }
   p.ctx.putImageData(image,0,0)
   return repeat(p,w)
@@ -187,15 +206,15 @@ export function horizonVeil(p,w,h,horizon) {
 export const snowVeil=({snow=0,meanWind=0})=>snow**2*(.35+.55*meanWind)
 
 // The preview and the moving scene use the same layered mist and whiteout.
-export function positionMist(frame,width,horizon,far,near) {
+export function positionMist(frame,width,horizon,far,near,scale=1) {
   const {driftTime,sky,shift,wind,fog,lowFog}=frame
   const squallVeil=snowVeil(frame)
   const highFog=fog-.84*lowFog
-  far.x=drift(driftTime,1.1,width,shift.x*.2)-width
-  far.y=horizon-33+Math.round(11*lowFog)
+  far.x=drift(driftTime,1.1,width,shift.x*.2,scale)-width
+  far.y=horizon-33+Math.round(11*lowFog*scale)/scale
   far.alpha=Math.min(1,.22+sky.mist)
-  near.x=drift(driftTime,3.8,width,shift.x*.7)-width
-  near.y=horizon-6+Math.round(shift.y*.7)
+  near.x=drift(driftTime,3.8,width,shift.x*.7,scale)-width
+  near.y=horizon-6+Math.round(shift.y*.7*scale)/scale
   near.alpha=Math.min(1,sky.mist*(.85+wind*.25))
   return {
     coast:(1-highFog)*(1-squallVeil),
@@ -307,16 +326,16 @@ export function paneSun(hour,extension=0) {
 }
 
 // Project only when painting. Weather and the island clock have no viewport.
-export function skyView(frame,world) {
+export function skyView(frame,world,scale=1) {
   const view=dawnView(frame)
-  const sky={...view.sky,...discPositions(world,view.hour,view.sky.elevation)}
+  const sky={...view.sky,...discPositions(world,view.hour,view.sky.elevation,scale)}
   sky.moonSlant=1-2*sky.moonX/world.w
   const light={...view.light,exposure:beaconExposure(sky,1-sky.direct)}
   return {...view,sky,light}
 }
 
-export function drift(time, speed, width, offset=0) {
-  return (Math.round(time*speed+offset) % width + width) % width
+export function drift(time, speed, width, offset=0, scale=1) {
+  return wrap(Math.round((time*speed+offset)*scale),width*scale)/scale
 }
 
 export function cloudOpacity({clouds,rain,sky},i) {
@@ -368,7 +387,13 @@ export function pierFog(p,{x,y,layout},{fog,sky,driftTime}) {
     const u=wrap(i*67+driftTime*(7+i%4),span)
     const fade=Math.min(1,u/52,(span-u)/88)
     ctx.globalAlpha=fog*fade*(.32+.25*night)
-    p.glow(u,Math.sin(i*53+driftTime*.12)*28-28*night,46+i%5*11,'#c6dceca4')
+    const v=Math.sin(i*53+driftTime*.12)*28-28*night
+    p.glow(u,v,46+i%5*11,'#c6dceca4')
+    if(p.fine) for(let j=0;j<4;j++) {
+      const a=u-20+j*11,b=v+Math.sin(j*3+i+driftTime*.23)*12
+      p.fine.oval('#dae9ff23',a,b,12+j*4,4+j)
+      p.fine.rect('#f2faff25',a-8,b-3,12+j*3,1)
+    }
   }
   ctx.restore()
 }
@@ -407,12 +432,12 @@ export function atmosphere(layer, {w:width,h:height,horizon,moonX,moonY}, mapped
     [[0,'#a4b9c3'],[0.27,'#557384cf'],[1,'#213d52ad']])
   const dark=veil(overcastNight,
     [[0,'#485c6f'],[0.25,'#25394ebd'],[1,'#0c182aaa']])
-  // Build only visited views. Two samples per pixel keep the four sets
-  // of panorama clouds within the texture budget of one detailed coast.
+  // The tower needs four skies at once. Each panorama stores one period
+  // of a bank, with two adjacent sprites sharing those same texels.
   const views=new Map()
   let activeBanks
   function selectBanks(direction,detailed,backdrop) {
-    const scale=detailed?(direction?2:4):1
+    const scale=detailed?4:1
     const key=(direction??'coast')+scale
     if(!views.has(key)) {
       let previous=backdrop
@@ -424,18 +449,22 @@ export function atmosphere(layer, {w:width,h:height,horizon,moonX,moonY}, mapped
         previous=sprite
         return sprite
       }
+      const single=detailed && !!direction
       const banks=cloudLayers(direction).map((bank,i)=>{
         const h=Math.round(horizon*bank.depth)
         const y=Math.round(horizon*bank.altitude-h/2)
-        const atlas=detailed?(tiles[key+i]??=detailedClouds(width,h,bank,scale)):clouds(width,h,bank)
-        return {speed:bank.speed,dusk:place(atlas.dusk,y),day:place(atlas.day,y)}
+        const atlas=detailed?(tiles[key+i]??=detailedClouds(width,h,bank,scale,single)):clouds(width,h,bank)
+        const strips=single?[0,width]:[0]
+        return {speed:bank.speed,strips:strips.map(offset=>({
+          offset,dusk:place(atlas.dusk,y),day:place(atlas.day,y),
+        }))}
       })
       views.set(key,banks)
     }
     const banks=views.get(key)
     if(activeBanks!==banks) {
-      for(const bank of activeBanks??[]) bank.day.visible=bank.dusk.visible=false
-      for(const bank of banks) bank.day.visible=bank.dusk.visible=true
+      for(const bank of activeBanks??[]) for(const strip of bank.strips) strip.day.visible=strip.dusk.visible=false
+      for(const bank of banks) for(const strip of bank.strips) strip.day.visible=strip.dusk.visible=true
       activeBanks=banks
     }
     return banks
@@ -464,7 +493,7 @@ export function atmosphere(layer, {w:width,h:height,horizon,moonX,moonY}, mapped
   const close=weatherLayer(layer,mist(width,true),()=>tiles.near??=mist4(width,true),0,horizon-6)
   const illuminate=fogLight(layer,width,horizon)
   let fine
-  return (frame,resolution,direction,throughGlass=false) => {
+  return (frame,resolution,direction) => {
     const detailed=resolution===4
     if(detailed && !fine) fine=shoreline(4,original)
     const {coast,shimmer,cliffs}=detailed?fine:original
@@ -474,22 +503,25 @@ export function atmosphere(layer, {w:width,h:height,horizon,moonX,moonY}, mapped
     coast.label=rocks.label='headland'
     coast.visible=rocks.visible=!direction || direction==='west'
     const {driftTime,shift}=frame
-    squall(frame,detailed && !throughGlass,skies[direction]?.seed)
+    squall(frame,detailed,skies[direction]?.seed)
     const sight=wonderSky(frame,detailed,direction)
     const cover=coverOpacity(frame)
     grey(detailed).alpha=cover.grey
     const backdrop=dark(detailed)
     backdrop.alpha=cover.dark
     const banks=selectBanks(direction,detailed,backdrop)
-    for (const [i,{speed,day,dusk}] of banks.entries()) {
+    for (const [i,{speed,strips}] of banks.entries()) {
       const opacity=cloudOpacity(frame,i)
-      day.x = dusk.x = drift(driftTime,speed,width,shift.x*speed*0.12)-width
-      day.alpha=opacity.day
-      dusk.alpha=opacity.dusk
+      const left=drift(driftTime,speed,width,shift.x*speed*0.12,resolution)-width
+      for(const {day,dusk,offset} of strips) {
+        day.x=dusk.x=left+offset
+        day.alpha=opacity.day
+        dusk.alpha=opacity.dusk
+      }
     }
     if(shimmer) shimmer(frame)
     const far=distant(detailed).sprite,near=close(detailed).sprite
-    const opacity=positionMist(frame,width,horizon,far,near)
+    const opacity=positionMist(frame,width,horizon,far,near,resolution)
     coast.alpha=opacity.coast
     blanket(detailed).alpha=opacity.veil
     rocks.position.set(Math.round(shift.x*0.55),horizon+Math.round(shift.y*0.55))

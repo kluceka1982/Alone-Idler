@@ -1,3 +1,4 @@
+import { flowerHead, leafBlade } from './foliage.js'
 import { boards, surveySite } from './construction.js'
 import { surfaceLight } from './lighting.js'
 import { snowTint, winterDepth } from './winter.js'
@@ -154,19 +155,23 @@ function vine({rect,line,poly,fine},season,cover) {
   for(const [x,y] of [[8,-26],[11,-27],[13,-25],[15,-27],[17,-24],[19,-26],
       [15,-22],[18,-21],[16,-19],[19,-17],[17,-14],[19,-12]]) {
     const d=x%2?1:-1
+    if(fine) {
+      leafBlade(fine,x,y,x+d*2,y+3.5,1.5,leaf,tip)
+      leafBlade(fine,x,y+.5,x-d*1.5,y+2,.875,leaf,tip)
+      continue
+    }
     poly('#1b372d',x-1,y,x+2,y,x+2,y+2,x+d,y+4,x-1,y+2)
     rect(leaf,x-1,y+1,3)
     rect(leaf,x,y+2)
     rect(tip,x-1,y,2)
-    if(fine) {
-      fine.line(leaf,x,y+.5,x+d,y+2.25,1)
-      fine.line(tip,x-.5,y+.5,x+d,y+2,.5)
-    }
   }
   if(season<2) for(const [x,y] of [[12,-26],[16,-23],[19,-18]]) {
+    if(fine) {
+      flowerHead(fine,x,y+1,season,'#ffc3bc',1.375)
+      continue
+    }
     rect('#97507a',x-1,y,2,2)
     rect('#ffc3bc',x-1,y,2)
-    if(fine) fine.rect('#fff1aa',x-.5,y+.5,1,.75)
   }
 }
 

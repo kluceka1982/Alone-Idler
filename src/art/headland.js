@@ -1,6 +1,6 @@
 import { LAMP_Y, towerDepth } from './anchors.js'
 import { cottageWindows, glazing } from './buildings.js'
-import { distantBeam, precipitationContrast } from './lighting.js'
+import { distantBeam, lensFlare, precipitationContrast, prismBands } from './lighting.js'
 import { depthScale, reflectedLight } from './perspective.js'
 import { waterLight } from './sea.js'
 import { rainSlope, wrap } from './wind.js'
@@ -41,6 +41,10 @@ function glints(p,world,c,sea,x,depth,scale) {
     ctx.globalAlpha=reflection*shine*(1-i/19)*(.65+.25*Math.sin(phase))
     pen.rect('#ffe391',x+offset-width/2,world.horizon+row+Math.cos(phase)*ripple,width,.85)
     pen.rect('#ffc456',x+offset-width*.25,world.horizon+row+2,width*.4,.5)
+    if(p.fine) {
+      pen.rect('#fff8cc',x+offset-width*.17,world.horizon+row-.5,width*.47,.25)
+      pen.rect('#ffcf7e9c',x+offset+width*.6,world.horizon+row+.25,width*.23,.25)
+    }
   }
   ctx.restore()
 }
@@ -71,6 +75,7 @@ function shaft(p,world,c,x,y,beam) {
   ctx.globalAlpha=alpha*(.58+.42*wet)
   ctx.fillStyle=fade
   ctx.fillRect(0,-radius,length,2*radius)
+  if(p.fine) prismBands(p.fine,0,0,length,0,2,radius)
   ctx.rotate(-rotation)
   ctx.translate(-x,-y)
   if(fog) {
@@ -155,6 +160,7 @@ export function drawHeadland(p,world,c,sea,{x,y,scale,depth,mirrored},drawLand) 
   if(beam.halo) {
     ctx.globalAlpha=beam.halo
     p.glow(x,lamp,36*scale,'#ffbc4699')
+    if(p.fine) lensFlare(p.fine,x,lamp,19*scale)
     ctx.globalAlpha=1
   }
   if(shore<1 || tower<1) {

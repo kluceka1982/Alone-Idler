@@ -57,8 +57,14 @@ export function createLayers(stage) {
   }
 
   function clear() {
+    // Paired panorama strips share one texture. Dispose its source once.
+    const released=new Set()
     for (const plane of Object.values(planes)) {
-      for (const child of plane.removeChildren()) child.destroy({ texture: true, textureSource: true })
+      for (const child of plane.removeChildren()) {
+        const first=!released.has(child.texture)
+        released.add(child.texture)
+        child.destroy({texture:first,textureSource:first})
+      }
     }
   }
   // Reframe the existing sea and sky through the transparent opening in the wall.

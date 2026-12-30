@@ -57,6 +57,8 @@ function wing(c,lift,back) {
   oval(c,'#a6ccc0',-6,-1,5,1)
   stroke(c,'#f1ffd8',-10,-2,-4,-3)
   stroke(c,'#628b8b',-9,0,-1,-1)
+  stroke(c,'#749988',-9,-2,-6,0)
+  stroke(c,'#d7fada',-6,-1,-3,-2)
   dot(c,'#eaffde',-11,-1,2)
   c.restore()
 }
@@ -72,6 +74,10 @@ function beetle(c,t,id,land,lit,hue) {
   oval(c,ink,-2,0,6,3)
   oval(c,'#423036',-3,0,4,2)
   stroke(c,'#a5572e',-5,1,0,1)
+  for(const x of [-4,-2]) {
+    stroke(c,'#83523a',x,0,x+1,2)
+    dot(c,'#cf954a',x+1,2)
+  }
   // The lantern remains visible beneath the dark wing cases.
   oval(c,'#725327',-6,1,3,2)
   oval(c,hue[0],-6,1,2,2)
@@ -89,6 +95,8 @@ function beetle(c,t,id,land,lit,hue) {
   oval(c,'#302c37',-4,-1,4,1)
   stroke(c,'#65534a',-7,-2,-4,-2)
   dot(c,'#b99261',-7,-2,2)
+  stroke(c,'#997653',-5,-2,-2,-1)
+  dot(c,'#e1b06b',-6,-2)
   c.restore()
   const feel=round(sin(t*3+id))
   stroke(c,ink,5,-1,8,-5+feel)
@@ -170,7 +178,7 @@ function firefly(g,fine,fly) {
   g.restore()
 }
 
-function leaves(g,t,rain) {
+function leaves(g,t,rain,fine) {
   for(const [u,v,side] of [[61,44,1],[87,40,-1],[78,51,1]]) {
     const base=4*u+round(2*sin(t*2+u)*rain),y=4*v
     const foot=u===78?y+18:219
@@ -187,7 +195,18 @@ function leaves(g,t,rain) {
           dot(g,bright?'#496638':'#38523a',x,Y-h,1,h)
           dot(g,bright?'#7d9d4f':'#61834a',x,Y-h)
           dot(g,'#5e8138',x,Y-h+1)
-          if(i%8<4)dot(g,'#779749',x,Y-2-i%8)
+          if(fine) {
+            const vein=i%7
+            if(vein<h) {
+              dot(g,'#8baa51',x,Y-vein)
+              dot(g,'#44613a',x,Y+vein)
+            }
+            if(i%6===3) dot(g,'#c4ca71',x,Y-h)
+            if(rain>.14 && i%13===7 && h>=4) {
+              dot(g,'#65a5b4',x,Y-3,2,2)
+              dot(g,'#f4fedc',x,Y-3)
+            }
+          } else if(i%8<4)dot(g,'#779749',x,Y-2-i%8)
           dot(g,'#a5ae54',x,Y)
         }
       }
@@ -206,12 +225,21 @@ function leaves(g,t,rain) {
   }
 }
 
-function grass(g,t) {
+function grass(g,t,rain,fine) {
   for(let i=0;i<18;i++) {
     const x=282+i*4,y=197-round(6*sin(i*.36)),tip=x-5+round(3*sin(t*2+i))
     stroke(g,'#223331',x,y,tip,y-12-i%5*2,3)
     stroke(g,'#758648',x,y,tip,y-13-i%5*2)
     stroke(g,'#58673b',x,y-3,x+7,y-10-i%4*2,2)
+    if(fine) {
+      const top=y-13-i%5*2
+      stroke(g,'#afad52',x+3,y-7,x+7,y-11-i%4*2)
+      if(i%5===1) for(let j=0;j<4;j++) {
+        const a=tip-j,b=top-j*2
+        stroke(g,'#90743c',a,b,a+(j%2?2:-2),b-3,2)
+        dot(g,'#d7c374',a+(j%2?2:-2),b-3)
+      }
+    }
   }
 }
 
@@ -226,7 +254,7 @@ export function drawFireflies(p,world,scene) {
     ctx.translate((x+87*(1-width))*4,y*4)
     ctx.scale(width,1)
     ctx.globalAlpha=opacity
-    paint(ctx,t,rain)
+    paint(ctx,t,rain,!!p.fine)
     ctx.restore()
   }
   if(scene.leaves) patch(scene.leaves,leaves)

@@ -1,3 +1,5 @@
+import { strata } from './ground.js'
+import { fallenLeaf, flowerHead, leafBlade } from './foliage.js'
 import { clearBehind, quarterGrid, random, surface } from './pixels.js'
 import { star, starField } from './coast.js'
 import { nearMoon, sealRockX } from './anchors.js'
@@ -61,6 +63,7 @@ function pollenCloud(p,layout,frame,openBed) {
     p.ctx.globalAlpha=pollen*Math.sin(Math.PI*u)*(.65+.2*Math.cos(i+time*2))
     const size=p.fine?(i%3?.5:.75):1
     p.rect(i%3?'#ffe792':'#fff9cb',left,top,size,size)
+    if(p.fine) p.fine.rect('#ffffe9',left,top,.25,.25)
   }
 }
 
@@ -94,6 +97,10 @@ function fallenPetals(p,layout,frame,water) {
     const a=x+flight*6,b=y-Math.abs(flight)*2*Math.sin(Math.PI*u)
     if(!amount || a<layout.end || a>-22) continue
     p.ctx.globalAlpha=seasonStrength*amount*leafLight(frame,layout,a,b)
+    if(p.fine) {
+      fallenLeaf(p.fine,a,b,2.25,Math.sin(i)*.75,.9,rose[i%4],false)
+      continue
+    }
     p.rect(rose[i%4],a,b,2)
     p.rect('#be7977',a+1,b+1,1,p.fine?.5:1)
   }
@@ -137,6 +144,10 @@ export function seasonalShore(p,{x,y,layout},frame,garden=false,openBed=garden) 
       const b=rand(40,42)+Math.abs(travel)*(12*u-9*Math.sin(u*Math.PI))
       const fade=i<10?1-Math.min(1,loose*12)*(1-Math.min(1,u*8,(1-u)*6)):1
       ctx.globalAlpha=seasonStrength*leafLight(frame,layout,a,b)*fade
+      if(p.fine) {
+        fallenLeaf(p.fine,a,b,3,-1+Math.sin(i),1,amber[i%4],true)
+        continue
+      }
       line(amber[i%4],a,b,a+2,b-1,1.5)
       rect('#ffbc5f',a+1,b,2,p.fine?.5:1)
     }
@@ -176,6 +187,23 @@ export function baskingSeal(p,world,frame) {
     q.poly('#40455b',-13,0,-8,-3.5,-5,-3.75,-8,-1.5,-5,-1)
     q.poly('#31364c',-4,-1.5,2,-4.75,6,-5.5,9,-3.5,5,-4,2,-2)
     q.line(edge,-10,-4,-8.5,-5,.5)
+    strata(q,-9,-4.75,6,-5.5,-2,4.75,267,true)
+    for(const [a,b,w] of [[-10,-1,3],[-5,-1.75,1.5],[-2,-1,4],[5,-1.5,2.5]]) {
+      q.line('#455871',a,b,a+w,b-.5,.5)
+      q.rect('#89a1ae',a+.25,b-.25,.75,.25)
+      q.line('#0c1c31',a+1,b+.5,a-1,b+1,.5)
+    }
+    if(water>1) {
+      // The wet ledges emerge in order as the tide retreats. Never
+      // stretch the grain or move a fracture with the waterline.
+      for(const [x,y,w] of [[-11,.5,6],[-4,1,7],[5,.5,3],[-8,2.75,6],[1,3,8],[-12,4,4]]) {
+        if(y+.75>water) continue
+        q.poly('#131f34',x,y+.75,x+w,y,x+w-1,y+.75,x+1,y+1)
+        q.line('#597383',x,y+.5,x+w*.68,y,.25)
+        q.rect('#91b1b8',x+.5,y+.25,.5,.25)
+      }
+      for(const [x,w] of [[-11,4],[-3,2],[5,5]]) q.line('#4c7085',x,water-.5,x+w,water-.75,.25)
+    }
   }
   ctx.save()
   ctx.globalAlpha*=sea.foam
@@ -279,6 +307,7 @@ function seal4({poly,line,oval,rect},lift,blink) {
   for(const [x,b,r] of [[-3,-10,.5],[-1.5,-10.75,.25],[-1,-9.25,.5],[.5,-10,.75],
     [2,-11,.25],[2.5,-9,.5],[4,-10,.5],[5.5,-8.75,.25],[1,-8.25,.25]]) {
     oval('#566279',x,b,r,r*.65)
+    line('#a0a9af',x-r,b+r*.5,x,b+r*.75,.25)
   }
 
   oval(coat,-7,y,3.5,3.25)
@@ -292,6 +321,13 @@ function seal4({poly,line,oval,rect},lift,blink) {
   line('#a2acb8',-4.25,-8.5,-2.75,-8.75)
   line(coat,-2.75,-8.75,-1.5,-7.75,.5)
   for(let i=0;i<3;i++) line('#30394f',-2+i*.5,-5.75-i*.25,-1+i*.75,-4.5)
+  for(let i=0;i<3;i++) {
+    line('#77869a',-3+i*.625,-7.75,-1+i*.75,-5,.25)
+    line('#afb7bd',9.5+i*.5,-8,11.75,-10+i*.5,.25)
+  }
+  line('#c4bcb0',-6,y-2.5,-5,y-1.75,.5)
+  line('#848391',-6.75,y+.75,-5.25,y+1.5,.5)
+  for(let i=0;i<3;i++) line('#b6a393',-7+i*.75,y+2,-6+i*.75,-7.5,.25)
 
   line(sun,-9,y-2.75,-7.75,y-3.25,.5)
   line('#ffdca9',-7.75,y-3.25,-6.25,y-3.25,.5)
@@ -334,6 +370,28 @@ export function drawMoth(p,{look,wing,shelter}) {
   const spread=4+2*wing
   p.ctx.globalAlpha=look
   p.glow(0,0,10-5*shelter,'#ffc16966')
+  if(p.density===4 || p.fine) {
+    const {poly,line,oval,rect}=p
+    for(const s of [-1,1]) {
+      const a=s*spread
+      poly('#542231',0,-2,a,-5,a,1,a*.6,3.75,0,3)
+      poly('#bc653d',0,-1,a*.9,-.75,a*.55,3.25,0,2.25)
+      poly('#ffbf68',0,-2,a*.95,-4.5,a*.9,0,a*.6,1.5,s,.75)
+      poly('#ffeca9',0,-2,a*.9,-4.25,a*.8,-2,a*.5,-.75)
+      line('#af5637',s,-1,a*.8,-3,.5)
+      line('#ffe598',s,.25,a*.55,2.75,.5)
+      for(let i=0;i<4;i++) rect('#ffedb5',a*(.88-i*.08),-.25+i*.75,.5,.5)
+      oval('#743335',a*.6,-1.5,.75,.875)
+      oval('#ffeab2',a*.6,-1.75,.375,.5)
+      line('#652338',0,-2,s*1.25,-4.75,.5)
+      line('#fff0c1',s*1.25,-4.75,s*2,-5.25,.5)
+    }
+    oval('#431f2e',0,0,1,3.25)
+    oval('#8e492f',0,-1.5,.75,1.5)
+    for(let i=0;i<4;i++) line('#e7a65d',-.5,i*.75,.25,i*.75,.25)
+    rect('#fff2c5',-.5,-2.5,.5,.75)
+    return
+  }
   for(const s of [-1,1]) {
     p.poly('#692e27',0,-2,s*spread,-5,s*spread,1,s*2,4,0,3)
     p.poly('#ffdd97',0,-2,s*spread,-4,s*(spread-1),1,s*2,3)
@@ -366,7 +424,7 @@ function verge(p,season) {
 }
 
 function verge4(blooms,season) {
-  const {rect,oval,line,poly}=blooms
+  const {rect,oval,line}=blooms
   const rand=random(9817)
   for(const [x,y] of [[-80,43],[-45,43],[-24,43],[-53,65],[3,56],[52,30],[75,24],[64,52],[40,68]]) {
     // Cushions of saxifrage root in the seams beside the outside rail.
@@ -383,18 +441,11 @@ function verge4(blooms,season) {
         const u=a+rand(-6,4)/4,v=b-rand(3,8)
         line('#213927',a,b,u,v,.75)
         line('#88a14f',a,b,u,v)
-        for(const s of [-1,1]) {
-          poly('#466034',a,b,a+s*2,b-2.5,a+s*.75,b-2)
-          line('#acb761',a,b,a+s*2,b-2.5)
-        }
-        oval('#af5750',u,v,1.5,1)
-        for(const [dx,dy] of [[-.75,0],[.75,0],[0,-.75],[0,.5]]) oval(rose[i%4],u+dx,v+dy,.5,.5)
-        oval('#ffbc4c',u,v,.5)
+        for(const s of [-1,1]) leafBlade(blooms,a,b,a+s*2,b-2.5,.75,'#466034','#acb761')
+        flowerHead(blooms,u,v,season,rose[i%4],1.375)
       } else {
         const s=rand()?1:-1
-        poly('#633023',a-2,b,a,b-2,a+2,b-1,a+.5,b+.5)
-        poly(amber[i%4],a-2,b-.5,a+s,b-2.75,a+2,b-.5,a,b)
-        line('#f8c271',a,b,a+s,b-2)
+        fallenLeaf(blooms,a-2,b-.75,4,s,1,amber[i%4],true)
       }
     }
   }
@@ -456,10 +507,7 @@ export function driftLeaves(p,world,frame,near) {
     const light=leafLight(frame,near?world.layout:null,x-world.x,y-world.y)
     p.ctx.globalAlpha=alpha*light*Math.min(1,u*10,(1-u)*10,v*9,(1-v)*9)
     if(p.fine) {
-      const length=near?3.5:2, v=Math.cos(spin)*1.5,mid=x+length*.55
-      p.poly(color,x,y,mid,y-v-1,x+length,y-v,mid,y+.75)
-      p.line(leaves?'#ffd36a':'#fff8df',x,y,mid,y-v*.6,.5)
-      if(near) p.line(leaves?'#8f3920':'#e08a85',mid,y-v*.6,x+length,y-v,.5)
+      fallenLeaf(p.fine,x,y,near?3.75:2.25,-Math.cos(spin)*1.5,.25+.75*Math.abs(Math.sin(spin)),color,leaves)
       continue
     }
     p.rect(color,x,y,near?3:2)
@@ -495,8 +543,9 @@ export function floatingLeaves(p,world,frame) {
     const w=autumn?3:2
     ctx.globalAlpha=strength*leafLight(frame,layout,a-x,b-y)*Math.min(1,u*9,(1-u)*9)
     rect('#183448',a,b+1,w+1,p.fine?.5:1)
-    line((autumn?amber:rose)[i%4],a,b,a+w,b+wave*.6)
-    if(p.fine) p.fine.rect(autumn?'#ffcd68':'#fff7e2',a+.5,b-.5,1.25,.5)
+    const colour=(autumn?amber:rose)[i%4]
+    if(p.fine) fallenLeaf(p.fine,a,b,w,wave*.6,.68,colour,autumn)
+    else line(colour,a,b,a+w,b+wave*.6)
     ctx.globalAlpha*=sea.foam*.68
     rect('#bbdfdb',a-1,b+1,2,p.fine?.5:1)
   }
@@ -586,7 +635,7 @@ export function seasonalLight(p,{w,horizon},{seasonal:{heat,stars},sky,time,part
       const y=horizon*(0.1+row*0.006)
       if(nearMoon(sky,x,y)) continue
       if(p.fine) {
-        star(p,x,y,'#d3f0ff',i%16===0)
+        star(p,x,y,'#d3f0ff',i%16===0,shine)
         continue
       }
       p.rect('#d3f0ff',x,y)
@@ -599,6 +648,8 @@ export function seasonalLight(p,{w,horizon},{seasonal:{heat,stars},sky,time,part
       if(p.fine) {
         p.fine.rect('#fff4c4',x,horizon+2+row*.34,2+i%6,.5)
         p.fine.rect('#ffe8a6',x+2,horizon+2.75+row*.34,1+i%3)
+        p.fine.rect('#fffad9',x+shine*2,horizon+1.5+row*.34,1.25,.25)
+        p.fine.rect('#ffe49aaa',x+4,horizon+3.25+row*.34,1+shine*2,.25)
       } else p.rect('#fff4c4',x,horizon+2+row*0.34,2+i%6)
     }
   }

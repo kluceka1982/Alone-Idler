@@ -1,3 +1,4 @@
+import { strata } from './ground.js'
 import { archX } from './anchors.js'
 import { random, surface, weatherSurface } from './pixels.js'
 import { seaState } from './sea.js'
@@ -30,6 +31,7 @@ function slab(p,x,y,w,h,lean,lit,fine) {
   line('#879196',u-.5,v,k-.5,y-1,.5)
   if(!fine) return
   const rand=random(721+w*91+h*76)
+  strata(p,a+.25,v,u,v,-lean*.7,y-v-.5,231+x,true)
   line('#ced3bc',a+.5,v,u-1,v,.25)
   line('#24364d',x+1,top+.25,u,v,.25)
   line('#101d33',k+.5,y-1,b+1,top+1.75,.5)
@@ -54,12 +56,18 @@ function growth(p,x,y,grass,fine) {
     const a=x+r(-7,7)/4,b=y+r(-1,3)/4
     rect('#34483e',a,b,1,r(2,5)*.25)
     rect(i%2?'#858441':'#a48442',a,b,.75,.5)
-    if(fine) rect('#e2bd65',a,b,.5,.25)
+    if(fine) {
+      rect('#e2bd65',a,b,.5,.25)
+      rect('#a07337',a-.25,b+.5,.25,.5)
+      rect('#dd9e43',a+.75,b+.25,.5,.25)
+    }
     if(grass && i%3) {
       const v=b-r(3,10)/4
       line('#345449',a,b,a+.75,v,.5)
       line('#aec070',a-.25,b,a+.5,v,.25)
       if(fine && i%2) {
+        line('#527849',a,b,a-.75,v+.25,.5)
+        line('#baca71',a-.25,b-.5,a-1,v,.25)
         line('#ced381',a+.5,v,a+1.5,v-.75,.25)
         rect('#f1d78f',a+1.5,v-.75,.5,.5)
       }
@@ -158,6 +166,9 @@ function wash(p,x,y,half,time,sea) {
     rect('#387283aa',a-w*.75,b+1,w+1,.5)
     rect('#183c52a8',a-w*.5,b+1.5,w*.9,.5)
     rect('#86cfd2',a-w*.5+lift,b+2+lift,w*.75,.25)
+    rect('#69bbbe',a-w*.5,b+lift+.25,w*.6,.25)
+    rect('#b3edf4',tip+d*lift,b+1.25,.5,.25)
+    rect('#86b9c9ae',a-w*.75,b+2.75+lift,w*.4,.25)
     if(lift>.52) {
       rect('#f1fff0',a-.5,b-.75,1,.25)
       rect('#dfede1',tip+d*1.25,b-1.25,.25,.25)

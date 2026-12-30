@@ -4,7 +4,7 @@ import { plan } from './lanternCamera.js'
 
 // Project every corner of the floor artwork onto the same receding plane.
 // The planks keep their grain, joints and nail holes throughout a turn.
-export function floorboards(c,{w,bottom,project},rug) {
+export function floorboards(c,{w,bottom,project},rug,fine) {
   const {path,oval,box}=brushes(c)
   const rand=random(1182)
   function line(col,width,...corners) {
@@ -29,15 +29,24 @@ export function floorboards(c,{w,bottom,project},rug) {
     for(let j=0;j<20;j++) {
       const u=x+rand(1,11)/100,v=rand(-180,180)/100
       line(j%2?'#ffac5649':'#241b2655',.7,u,v,u+.003,v+.07,u,v+rand(10,25)/100)
+      if(fine && j%2===0) line('#f5bb7455',.3,u+.003,v,u+.006,v+.07,u+.004,v+.17)
       if(j%8===0) {
         const q=project(u,v)
         oval('#371f28',q.x,q.y,2*q.zoom,1.1*q.zoom)
         oval('#bf7041',q.x,q.y,q.zoom,.5*q.zoom)
+        if(fine) for(const d of [-1,1]) {
+          line(d<0?'#311925aa':'#ffb97670',.35,u,v-.08,u+.012*d,v-.02,
+            u+.012*d,v+.02,u,v+.1)
+        }
       }
     }
     for(let j=-2;j<2;j++) {
       const z=j+rand(1,9)/10
       line('#321c29',.9,x,z,x+.12,z)
+      if(fine) {
+        line('#f3a75c88',.3,x,z+.005,x+.12,z+.005)
+        line('#2b162399',.4,x+.04,z,x+.05,z+.03,x+.047,z+.08)
+      }
       for(const u of [x+.015,x+.105]) {
         const q=project(u,z+.03)
         oval('#d18d53',q.x,q.y+.5,1,.75)
@@ -79,7 +88,7 @@ function wovenRunner(line) {
   diamond(0,mid,.032,.078*depth,'#fcd991','#da8b50')
 }
 
-export function staircase(c,view,rail) {
+export function staircase(c,view,rail,fine) {
   const {oval,path,box,metal}=brushes(c)
   const {project,spots:{stairs:q}}=view
   const [x,z]=plan.stairs
@@ -109,6 +118,11 @@ export function staircase(c,view,rail) {
     path('#41212a',0,hub.x,hub.y+drop,b.x,b.y+drop,b.x,b.y+drop+5,hub.x,hub.y+drop+5)
     path(i<3?'#ac6035':'#693231',0,hub.x,hub.y+drop,p.x,p.y+drop,b.x,b.y+drop)
     path(i<3?'#ffc273':'#985139',1.2,b.x,b.y+drop,hub.x,hub.y+drop)
+    if(fine) for(let j=1;j<=3;j++) {
+      const t=j*.19,u=point(a-t*.52,.14),v=point(a-t*.52,.22)
+      path(j%2?'#270f2599':'#ffc48066',.35,u.x,u.y+drop,v.x,v.y+drop)
+      if(j===2) oval('#e3ab6e',u.x,u.y+drop,.65,.4)
+    }
   }
   box(metal(hub.x-4,8),hub.x-4,hub.y-3,8,35)
   oval(brass,hub.x,hub.y-3,4,1.5)

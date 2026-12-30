@@ -1,12 +1,13 @@
 import { brushes, brass, edge, iron, sailcloth, towerPiece } from './lanternProps.js'
 import { fresnel, halo } from './fresnel.js'
+import { prismBands } from './lighting.js'
 import { towerFigures } from './lanternKeeper.js'
 import { floorboards, staircase } from './lanternFloor.js'
 import { random } from '../random.js'
 import { posts, railTop, windows as panes } from './lanternCamera.js'
 import { gullFlight, sunBearing } from './panorama.js'
 import { fade, paneSun } from './weather.js'
-import { rainSlope } from './particles.js'
+import { rainSlope, snowCrystal, streak } from './particles.js'
 import { windView, wrap } from './wind.js'
 import { paneMoisture } from './moisture.js'
 
@@ -30,7 +31,7 @@ export function lanternLight(f,w) {
 
 // Grow from the sill and the seams of the five panes. Keep the centre
 // clear and the roots fixed as the tips thaw in daylight.
-function iceRims(c,{w,top},f) {
+function iceRims(c,{w,top},f,fine) {
   const {path,oval}=brushes(c)
   const rand=random(722),cold=Math.sqrt(f.frost)
   const thaw=(1-cold)*f.sky.daylight*f.sky.direct
@@ -42,6 +43,11 @@ function iceRims(c,{w,top},f) {
       const rim=1-Math.min(1,Math.min(x-left,right-x)/19)
       const y=34-cold*(rand(2,7)+rim*11)
       path('#d6f2ff91',1,x,34,x+1,y)
+      if(fine) for(let j=y;j<32;j+=2) {
+        fine.line('#a2d4fb91',x+.75,j+1,x-.5,j-.75,.5)
+        fine.line('#f0ffffb5',x+.75,j+1,x+2.25,j-.5,.25)
+        fine.rect('#ffffff',x+.75,j,.5,.5)
+      }
       for(let j=y+1;j<33;j+=3) path('#e9fcff86',.7,x-1,j,x+1,j+2,x+3,j-1)
     }
     for(const dir of [1,-1]) {
@@ -61,7 +67,7 @@ function iceRims(c,{w,top},f) {
   c.restore()
 }
 
-export function lanternWindows(c,f,{w,top}) {
+export function lanternWindows(c,f,{w,top},fine) {
   const {path,oval}=brushes(c)
   const {time:t,rain,snow,frost,storm}=f
   const residue=paneMoisture(f)
@@ -79,7 +85,13 @@ export function lanternWindows(c,f,{w,top}) {
       const drift=snow?wind.driftTime*speed*.09+2*Math.sin(i+t):wind.rainDrift*speed
       const x=w*skyLeft+wrap(rand(0,Math.ceil(width))+drift,width)
       const y=u-top
-      if(snow) oval('#f4fbffce',x,y,i%3?.7:1.6)
+      if(fine && snow) snowCrystal(fine,x,y,2,i%3===0,'#f4fbffce',i+t*.45)
+      else if(fine) {
+        streak({fine},x,y,length,slope,1)
+        fine.oval('#97c7db86',x,y,.75,1.25)
+        fine.rect('#f3fcff',x-.5,y-.75,.5,.5)
+        fine.rect('#b9e8ff',x-.25,y+.75,.75,.25)
+      } else if(snow) oval('#f4fbffce',x,y,i%3?.7:1.6)
       else {
         path('#d2f0f678',.9,x,y,x-slope*length,y-length)
         oval('#d3eff68c',x,y,1,1.5)
@@ -92,11 +104,15 @@ export function lanternWindows(c,f,{w,top}) {
         const x=w*skyLeft+beads(2,Math.floor(width)-2),y=beads(10,top+42)-top
         path('#bde6fc77',.7,x,y-9*residue,x,y)
         oval('#cfefff',x,y,.75,1)
+        if(fine) {
+          fine.rect('#244861ad',x,y,.5,.75)
+          fine.rect('#ffffff',x-.25,y-.5,.5,.25)
+        }
       }
     }
     c.restore()
   }
-  if(frost) iceRims(c,{w,top},f)
+  if(frost) iceRims(c,{w,top},f,fine)
   return f.wildlife.gulls>0 && gullFlight(f.elapsed)!==null
 }
 
@@ -122,7 +138,7 @@ function rigging(c,x,y,side) {
   c.restore()
 }
 
-function structure(c,view,f,s,lamp,levels) {
+function structure(c,view,f,s,lamp,levels,fine) {
   const {w,top,bottom}=view
   const {box,oval,path,metal}=brushes(c)
   const {light,sky}=f
@@ -131,7 +147,7 @@ function structure(c,view,f,s,lamp,levels) {
   const ceiling=roof.map(v=>-top*v)
   const floor=[62,52,47,47,52,62]
   const roofX=x=>lamp+(x-lamp)*.82
-  floorboards(c,view,s.workshop?.pieces.wovenMat?.shown)
+  floorboards(c,view,s.workshop?.pieces.wovenMat?.shown,fine)
   if(moon || f.flash) {
     c.save()
     c.globalAlpha=Math.min(1,moon*.8+f.flash)
@@ -142,6 +158,7 @@ function structure(c,view,f,s,lamp,levels) {
     for(let i=0;i<6;i++) {
       const a=i*x/6,b=a+x/6-2
       path(wash,0,a,62-i*1.6,b,60-i*1.6,b+shift,bottom,a+shift,bottom)
+      if(fine) fine.poly(wash,a+.5,62-i*1.6,a+1.25,62-i*1.6,a+shift+1.5,bottom,a+shift+.5,bottom)
     }
     halo(c,x,64,78,'#9ccfff55')
     c.restore()
@@ -157,6 +174,7 @@ function structure(c,view,f,s,lamp,levels) {
     g.addColorStop(0,'#ffd6809f')
     g.addColorStop(1,'rgba(255,198,75,'+(.2*(1-haze))+')')
     path(g,0,lamp,-10,lamp+dx,dy-41,lamp+dx,dy+39,lamp,10)
+    if(fine) prismBands(fine,lamp,0,dx,dy,10,40)
     if(haze) {
       c.globalAlpha=lit*haze
       halo(c,lamp+dx*.5,dy*.5,66,'#ffe5a469')
@@ -232,6 +250,10 @@ function structure(c,view,f,s,lamp,levels) {
         c.save()
         c.globalAlpha=lit*Math.max(0,1-Math.abs(x-lamp-light.dx*w*.48)/90)
         box(edge,x-3,y,2,44-y)
+        if(fine) {
+          fine.rect('#fff3a6cd',x-2.75,y,.5,44-y)
+          for(const row of [y+8,12,35]) fine.rect('#fff7accd',x-4,row,6,.5)
+        }
         halo(c,x,-5,40,'#ffb03d76')
         c.restore()
       }
@@ -314,9 +336,9 @@ export function drawLantern(p,world,f,s,scene,cat,view) {
   c.save()
   c.scale(k,k)
   c.translate(0,top)
-  const birds=lanternWindows(c,f,view)
+  const birds=lanternWindows(c,f,view,p.fine)
   const levels=lanternLight(f,w)
-  structure(c,view,f,s,lamp,levels)
+  structure(c,view,f,s,lamp,levels,p.fine)
   // Sort at the point where each sprite meets the floor. A near object
   // passes in front of the glass, a far one disappears behind the pedestal.
   const queue=[]
@@ -333,10 +355,10 @@ export function drawLantern(p,world,f,s,scene,cat,view) {
   queue.push({depth:0,draw:()=>{
     c.save()
     c.translate(lamp,0)
-    fresnel(c,f,level,service)
+    fresnel(c,f,level,service,p.fine)
     c.restore()
   }})
-  queue.push({depth:spots.stairs.depth,draw:()=>staircase(c,view,shown('brassRail'))})
+  queue.push({depth:spots.stairs.depth,draw:()=>staircase(c,view,shown('brassRail'),p.fine)})
   const size=Math.min(1.09,w/445)
   place(spots.oil,()=>oilCan(c),size)
   place(spots.pad,()=>{

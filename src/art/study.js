@@ -245,6 +245,15 @@ function shelves(p,l,rand) {
         rect('#c4ecce',x-2,top-12,.5,8)
         rect('#799176',x+2,top-10,.5,9)
         rect('#c88642',x-1,top-21,2.5,2)
+        rect('#f1c47b',x-1,top-21,2,.5)
+        rect('#82bda2',x-.75,top-18,.5,6)
+        for(const z of [-17,-14]) rect('#548276',x-1.5,top+z,3.75,.5)
+        rect('#171629',x-2,top-9,5,6)
+        rect(i%2?'#e4b46a':'#deb888',x-2,top-9,4.5,5.5)
+        rect('#fff0ad',x-1.75,top-8.75,4,.5)
+        oval(i%2?'#8f3626':'#385149',x,top-7,1)
+        rect('#825331',x-1.5,top-5.5,3,.5)
+        rect('#90ae94',x-2,top-1.5,4,.5)
       }
     }
   }
@@ -477,6 +486,17 @@ function steps(p,l) {
         stud(p,x-3,110+i*11,.75)
       }
       for(let i=0;i<2;i++) line('#eb9037',x-7,161+i*1.5,x+8,156+i*1.5,.5)
+      plank(p,x-11,64,26,4)
+      for(const d of [-7,1,9]) stud(p,x+d,66,1.25)
+      line(brass,x+.75,68,x+.75,74,1)
+      for(let j=0;j<20;j++) {
+        line('#fcca6b',x-7+j*.25,158-j*2.5,x-6.75+j*.25,157-j*2.5,.5)
+        line('#9a4f24',x+8,109+j*2.5,x+8,110+j*2.5,.5)
+      }
+      poly('#79351d',x-9,134,x-3,133,x-4,145,x-10,146)
+      poly('#bc6020',x-8.5,135,x-4,134,x-5,144,x-9,145)
+      line('#ffd779',x-9,134,x-3,133,.75)
+      stud(p,x-6.25,136,1)
     }
   }
   rect(ink,post-5,0,16,h)
@@ -495,9 +515,13 @@ function steps(p,l) {
         line('#ffd18c',x-3,y-3,post,y-9,.5)
         line('#a09989',x-2,y-2,post,y-7,.5)
         line('#754732',x-3,y+1,w,y-2,.5)
+        line('#c4ac8688',x-2,y-.5,w-1,y-3.5,.25)
+        line('#202031',x-2,y-.25,post,y-4,.25)
         for(let a=x;a<post-2;a+=4) {
           const b=y-2-5*(a-x)/(post-x)
           line('#171b2a',a,b,a+1,b+1,.5)
+          rect('#c7a687',a+.25,b,.75,.25)
+          rect('#e7c89273',a+1.5,b-.25,1.5,.25)
         }
       }
       for(let j=x+4;j<post-5;j+=6) {

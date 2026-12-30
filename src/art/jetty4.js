@@ -1,3 +1,4 @@
+import { knot } from './ground.js'
 import { clearBehind, detailSurface, quarterGrid, random } from './pixels.js'
 import { drift4 } from './winter.js'
 import { rivet } from './architecture.js'
@@ -206,7 +207,7 @@ function trap(p,x,y) {
 }
 
 function planks(p,{end,waterline}) {
-  const {rect,line,poly,oval}=p
+  const {rect,line,poly}=p
   const rand=random(176)
   // The moving tide continues these uprights at exactly the same spacing.
   for(let x=end;x<-18;x+=18) {
@@ -232,9 +233,14 @@ function planks(p,{end,waterline}) {
       line(i%2?'#69322c99':'#ffd78b88',a,y-.5,a+rand(4,11)/4,y-3.5)
     }
     line('#f3b568',x+.25,y,x+4.75,y,.5)
+    line('#683026ab',x+.25,y-.25,x+4.25,81,.5)
+    line('#fed389b5',x+.75,y-.25,x+4.75,81,.25)
+    line('#efb26180',x+2.75,y-.25,x+4.75,84,.25)
+    rect('#351d28',x+5.25,81.75,.75,.5)
+    rect('#efbf79',x+5.5,81.75,.5,.25)
     rect('#33202b',x+2,y-1,.5,.5)
     rect('#ffdb91',x+2.25,y-.75,.5)
-    if(!rand(0,4)) oval('#6c422c',x+5,83.5,1,.5)
+    if(!rand(0,4)) knot(p,x+5,83.5,1.125)
     p.frost?.line('#acd7e2',x+2,y-1,x+5,82,.5)
   }
   for(let x=end+7;x<-23;x+=18) {

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createSceneFrame, viewport } from '../src/sceneFrame.js'
-import { drawRain, drawRainSplashes, drawSnow, precipitationLayer, rainSlope } from '../src/art/particles.js'
+import { drawRain, drawRainSplashes, drawSnow, precipitationLayer, rainSlope, snowCrystal } from '../src/art/particles.js'
 import { wetShore } from '../src/art/squall.js'
 import { winterShore } from '../src/art/snowfall.js'
 import { drawLanding } from '../src/art/bay.js'
@@ -48,6 +48,45 @@ test('thunderstorm streaks match storm winds and stay clipped to their own panes
     assert.equal(left,skyLeft*500)
     assert.equal(width,(skyRight-skyLeft)*500)
     assert.ok(angles.length && angles.every(a=>a===Math.sign(rainSlope(panoramaSky(f,direction)))))
+  }
+})
+
+test('the six tips of a nearby snow crystal turn together around the same centre',()=>{
+  function tips(angle) {
+    const points=[]
+    snowCrystal({rect(_,x,y,w,h){
+      if(w===.25 && h===.25 && Math.hypot(x-10,y-20)>1.4) points.push([x,y])
+    }},9.75,19.75,2,true,'#f4fcff',angle)
+    assert.equal(points.length,6)
+    for(const [x,y] of points) {
+      assert.ok(points.some(([a,b])=>Math.abs(a+x-20)+Math.abs(b+y-40)<1e-8))
+    }
+    return points
+  }
+  assert.notDeepEqual(tips(0),tips(.4))
+  assert.deepEqual(tips(.4),tips(.4))
+})
+
+test('all four lantern panes draw tapered drops on the fine grid',()=>{
+  const f=frameAt(32481000)
+  let pane
+  const samples=[]
+  const ctx={save(){},restore(){},beginPath(){},clip(){},rect(x,y,width){
+    pane={x,width,lines:[]}
+    samples.push(pane)
+  }}
+  const fine={rect(){},oval(){},line(_,x,y,a,b,w){pane.lines.push({x,y,a,b,w})}}
+  lanternWindows(ctx,f,{w:500,top:120},fine)
+  assert.equal(samples.length,4)
+  for(const [i,{lines,x,width}] of samples.entries()) {
+    const slope=rainSlope(panoramaSky(f,windows[i].direction))
+    assert.ok(lines.length>0)
+    for(let j=0;j<lines.length;j+=3) {
+      const start=lines[j],end=lines[j+2]
+      assert.ok(start.w<end.w)
+      assert.ok(end.a>=x && end.a<=x+width)
+      assert.ok(Math.abs((end.a-start.x)/(end.b-start.y)-slope)<1e-8)
+    }
   }
 })
 

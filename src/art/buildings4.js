@@ -143,8 +143,13 @@ function creeper({rect,line,poly},x,y,dx,height,seed) {
     for(let j=0;j<=reach;j+=5) {
       const left=a+s*j+rand(-4,4),top=b-j*.45+rand(-6,4)
       poly('#10212a',left-6,top,left-3,top-5,left+5,top-3,left+5,top+3,left+s,top+9)
-      rect(rand()?'#344634':'#223732',left-4,top-2,8,5)
-      rect('#57603b',left-3,top-3,4,3)
+      poly(rand()?'#405438':'#254435',left-5,top,left-3,top-4,left,top-2,
+        left+4,top-3,left+3,top+2,left+s,top+7,left-3,top+2)
+      line('#677941',left-3,top-3,left,top,2)
+      line('#8d9c4d',left,top-1,left+s,top+5)
+      line('#5c773b',left+s,top+2,left+3,top)
+      line('#536939',left+s,top+3,left-3,top+1)
+      rect('#a5a556',left+2,top-3,2)
       if(!rand(0,3)) rect(rand()?'#be9a4e':'#919245',left-3,top-4,3,2)
     }
   }

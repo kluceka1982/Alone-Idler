@@ -1,4 +1,5 @@
 import { brushes, iron, brass, edge } from './lanternProps.js'
+import { lensFlare } from './lighting.js'
 
 const tau=Math.PI*2
 export function halo(c,x,y,r,colour) {
@@ -96,7 +97,7 @@ function mount(c,r,level,a) {
 
 export function radius(level) {return [23,29,33,40,42,44][level]}
 
-export function fresnel(c,f,level,service) {
+export function fresnel(c,f,level,service,fine) {
   const {oval,box,metal,path}=brushes(c)
   const {light,time,sky}=f
   const a=Math.atan2(light.dz,light.dx), r=radius(level)
@@ -232,9 +233,19 @@ export function fresnel(c,f,level,service) {
     for(const y of [-h+6,42]) {
       halo(c,gleam,y,9,'#ffb52eaa')
       oval('#fff6b8',gleam,y,4,.9)
+      if(fine) lensFlare(fine,gleam,y,7+2*light.facing)
     }
     halo(c,0,0,r*2.7,'#ff982480')
     halo(c,light.dx*r*.45,1,29+level*3,'#ffde6fc0')
+    if(fine && level) {
+      c.globalAlpha=intensity*(.28+.72*light.facing)
+      lensFlare(fine,light.dx*r*.45,1,14+level*3)
+      for(const side of [-1,1]) for(let i=0;i<5;i++) {
+        const x=gleam*.65+side*(4+i*.75),y=side*(15+i*4)
+        fine.rect('#fffaccbd',x,y,4-i*.5,.5)
+        fine.rect('#afffed91',x-1.25,y+.75,2.25,.25)
+      }
+    }
     c.restore()
   }
   const flap=service==null?0:Math.min(1,service,6-service)

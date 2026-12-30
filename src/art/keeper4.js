@@ -41,7 +41,23 @@ export function profile({ctx,poly,rect,line,oval},x,y,size=1,tilt=0,asleep=false
   line(wool,-6,-1.75,4.5,-3,1.5)
   line(ink,-9,-.5,-1,-2,1.25)
   line(gold,-9,-.5,-4,-1.5,.5)
-  oval(sun,2,-2,.625)
+  line('#ae531e',-1,-6,-2.5,-3.25,.5)
+  line('#ffc44b',-.5,-6,-2,-3.25,.25)
+  line('#f4a935',1,-5.75,3,-3.75,.25)
+  for(let i=0;i<9;i++) rect('#cb9055',-5+i,-1.5-i*.125,.5,.25)
+  oval(leather,2,-2,1)
+  oval('#d78532',2,-2,.75)
+  oval(sun,1.75,-2.25,.5)
+  rect('#fff6da',1.5,-2.5,.25,.25)
+  line('#753d30',.25,1,1,1.5,.5)
+  line('#ffd195',-.25,1.75,.25,2,.25)
+  line('#ffefc0',-5.5,.25,-3,-.25,.25)
+  if(!asleep) rect('#342639',-4.5,1.25,1,.5)
+  for(let i=0;i<4;i++) {
+    const u=-4.5+i*.75
+    line('#fff0c0',u,3,u+.75,3.5+i*.25,.25)
+    line('#605766',u,5.25-i*.25,u-.5,6.75-i*.5,.25)
+  }
   ctx.restore()
 }
 
@@ -55,12 +71,25 @@ function sleeve(p,sx,sy,ex,ey,hx,hy,pose) {
   line(gold,sx,sy-2,ex,ey-1,.75)
   line('#ffdd77',ex,ey-1.5,hx,hy-1.5,.5)
   line('#873f23',ex+1,ey-1,ex-.5,ey+1,.75)
-  line(ink,hx+1,hy-2,hx+1.5,hy+1,.75)
+  // Keep the ribbed cuff perpendicular to the forearm, even at full reach.
+  const length=Math.hypot(ex-hx,ey-hy)||1
+  const u=(ex-hx)/length,v=(ey-hy)/length
+  for(const [d,c] of [[2.5,leather],[2,gold],[1.5,wool]]) {
+    const x=hx+d*u,y=hy+d*v
+    line(c,x-v*1.5,y+u*1.5,x+v*1.5,y-u*1.5,.5)
+  }
+  line('#ac4d1f',sx,sy,ex,ey,.5)
+  for(let i=1;i<5;i++) {
+    const f=i/5
+    p.rect(sun,sx+(ex-sx)*f,sy+(ey-sy)*f-.5,.5,.25)
+  }
   if(pose.action==='inspect') drawHammer(p,pose)
   oval('#783e2d',hx,hy,1.5,1.75)
   oval('#e3a167',hx-.25,hy-.5,1.25,1)
   line('#ffe3a0',hx-1,hy-1.25,hx+.25,hy-1.5,.5)
   line('#a85938',hx-1,hy,hx,hy-.25,.25)
+  line('#904229',hx-.75,hy+.5,hx+.5,hy+.25,.25)
+  oval('#ffc383',hx+.5,hy-.75,.5,.75)
   if(pose.openPalm) {
     line('#7e4129',-14.5,-13.5,-17.75,-14.75,.75)
     line('#da8e56',-14.25,-14.25,-17.75,-15.25,.75)
@@ -76,6 +105,12 @@ function boot({poly,line,rect},x,y) {
   rect('#b88655',x,y-5.75,4,.5)
   rect('#edbb78',x+.5,y-5.5,.75,1)
   rect('#58403a',x-3,y,6,.5)
+  line('#735046',x+3,y-4.5,x+2.5,y-1,.5)
+  for(let i=0;i<3;i++) {
+    rect('#cc9566',x+.5,y-4+i,1,.25)
+    rect(ink,x-2+i*1.5,y+.25,.5,.5)
+  }
+  line('#c18555',x-2.75,y-.75,x+2,y-.75,.25)
 }
 
 // The hip stays in the deepest part of the sling. The head tips back
@@ -204,8 +239,16 @@ export function keeper4(p,pose) {
   line('#9a411c',4,head+4,6,head+6,.5)
   line(ink,-3,hem-2,6,hem-2,1.25)
   rect('#eab15a',4,hem-2,1.5,1)
+  rect(leather,4.5,hem-1.75,.75,.5)
+  for(let i=0;i<6;i++) rect('#c18252',-2+i,hem-1.5,.5,.25)
+  poly('#853e20',3,hem-7,6,hem-7.5,6.5,hem-4,4,hem-3)
+  poly('#db7421',3.5,hem-6.75,5.75,hem-7,6.25,hem-4.5,4,hem-3.75)
+  line(gold,3.25,hem-6.5,5.75,hem-7,.5)
+  oval(leather,4.75,hem-5.75,.5)
+  rect(sun,4.5,hem-6,.5,.25)
   poly('#6a2227',neck-1,head+4,2,head+1,5,head+3,neck,head+7)
   line('#dc5d32',neck,head+5,3,head+2,.75)
+  line('#ff9c4a',neck+2,head+5,4,head+2.75,.25)
   profile(p,neck,head,1,pose.tilt)
   const hx=pose.handX??(standing?-14:task?-9:-10)
   const hy=pose.handY??(task?-12+breath:-8)
@@ -257,6 +300,8 @@ export function chop4(p,{lean:x,shoulder:y,top,hx,hy,dx,dy,ax,ay,elbow}) {
   poly('#49576a',x-3,y,x+1,y-1,4,-6,-4,-6)
   line('#ffe59a',x-4,y,-5,-6,.75)
   line('#718598',x-2,y+2,-3,-6,1)
+  for(let i=-2;i<=2;i++) line('#293446',x+i,y+1,i*1.5,-6,.25)
+  line('#ab9c81',x-1,y+1,-1.25,-6,.25)
   line('#1f2233',-4,-6,4,-6,1)
   rect(gold,2,-6,1,.75)
   line('#9c3324',x-3,y,x+2,y-1,2)
@@ -271,16 +316,21 @@ export function chop4(p,{lean:x,shoulder:y,top,hx,hy,dx,dy,ax,ay,elbow}) {
   line('#70777a',x-2,y,3,elbow,2)
   line('#70777a',3,elbow,hx-1,hy-1,2)
   line('#ffcf7c',x-2,y,3,elbow,.5)
+  line('#b4b8ac',3,elbow,hx-1,hy-1,.5)
+  line('#3f485b',3,elbow+1,hx-1,hy,.5)
   line('#825036',hx-3*dx,hy-3*dy,ax,ay,1.5)
   line('#ecc180',hx-3*dx,hy-3*dy,ax,ay,.5)
   for(const [u,v] of [[hx,hy],[a,b]]) {
     oval('#74392b',u+.5,v+.5,1.25)
     oval('#efae6e',u+.5,v,1)
     rect(sun,u,v-.75,1,.5)
+    line('#a64a29',u,v+.25,u+1,v,.25)
   }
   const point=(u,v)=>[ax+u*dx-v*dy,ay+u*dy+v*dx]
   poly('#222d43',...point(-1.5,-1.5),...point(1.5,-1.5),...point(3,3),...point(-2,3))
   poly('#8596ac',...point(-1,-1),...point(1,-1),...point(2.5,3),...point(-1.5,3))
   line('#c2dbe4',...point(-1,1.75),...point(2,1.75),.75)
+  line('#44516a',...point(-.75,-.5),...point(1,.25),.5)
+  line('#ffe9a8',...point(.5,.75),...point(1.75,2.25),.25)
   line('#fff2c9',...point(-2,3),...point(3,3),.5)
 }

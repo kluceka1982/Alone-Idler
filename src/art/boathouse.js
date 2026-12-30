@@ -1,3 +1,4 @@
+import { knot } from './ground.js'
 import { random } from './pixels.js'
 import { amber, bolt, flax, ink, iron, layer, plank, rust, shutter, strap, tar, zinc } from './harbour.js'
 import { drift4, snowTint } from './winter.js'
@@ -173,6 +174,11 @@ function interior(p,print,warmth) {
   poly('#63392d',-15,-9,15,-9,22,0,-22,0)
   for(let i=-18;i<22;i+=5) line('#2c1f28',i*.66,-9,i,0,.75)
   for(const y of [-8,-6,-3]) rect('#d6955355',-14,y,29,.5)
+  if(p.fine) for(let i=-18;i<22;i+=5) {
+    line('#efad638c',i*.66+.5,-9,i+.5,-.5,.25)
+    line('#3c1f2c99',i*.66+1.25,-8,i+1,-2,.25)
+    rect('#d38c57',i+1,-1,.75,.25)
+  }
   if(p.fine) for(let j=0;j<36;j++) {
     const x=r(-14,14),y=r(-8,-1)
     rect(r()?'#efa85976':'#26192199',x,y+r(0,3)*.25,r(1,4),.25)
@@ -478,6 +484,12 @@ const walkway=layer(-84,-34,40,(p,end,split,snow)=>{
       for(let x=a;x<b;) {
         const w=Math.min(r(17,34),b-x)
         plank(p,r,x,y,w-.5,depth-.25,['#9e6340','#b57548','#ab6740','#c78753'][r(0,3)])
+        if(p.fine && w>12) {
+          const a=x+w*(.5+.2*Math.sin(x+y))
+          knot(p.fine,a,y+depth*.46,1.25)
+          line('#4a233291',x+2,y+depth-.75,a+1,y+depth-.75,.25)
+          line('#ffca7b88',a,y+.25,x+w-1,y+.25,.25)
+        }
         if(w>3) for(const a of [x+1,x+w-2]) {
           rect(tar,a,y+1,.75,.75)
           if(p.fine) rect('#ffce8f',a,y+1,.5,.25)

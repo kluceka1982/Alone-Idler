@@ -101,19 +101,30 @@ function detailedBee(p,{fold,pollen,index,walk},time,spring) {
         box('#edffff',a,b-r,2,Math.max(1,r))
       }
     }
+    line('#5687a3',ox,-4,dx,-4+dy)
+    line('#d9ffff',mix(ox,dx,.4),-4+dy*.4,dx,-5+dy)
+    line('#6898ae',mix(ox,dx,.6),-4+dy*.6,mix(ox,dx,.8),-2+dy*.8)
     ctx.restore()
   }
   wing(true)
   const step=walk?round(Math.sin(time*22)):0
+  line(colors.D,0,3,-1-step,6)
+  box(colors.A,-2-step,6,2)
   line(colors.D,-3,3,-5+step,6);line(colors.D,3,3,5-step,6)
   line(colors.D,6,-3,7,-7);line(colors.D,8,-3,11,-6);box(colors.D,11,-7,2,2)
   const nod=fold>.8&&!walk?round(sin(time*6+index)*.7):0
   for(const stripe of stripes) box(stripe.colour,stripe.x,stripe.y+stripe.head*nod,stripe.width)
+  box(colors.H,-5,-3,2)
+  box(colors.L,1,-2)
+  box(colors.A,5,2+nod,2)
+  box(colors.L,9,1+nod)
   wing(false)
   if(pollen>0) {
     ctx.globalAlpha*=pollen
     box('#652f36',-6,3,6,4);box('#652f36',-5,2,4,6)
     box(spring?'#ffe445':'#fa877e',-5,3,4,4);box(spring?'#fff39b':'#ffb8ad',-5,3,3,2);box('#ffe4be',-4,3)
+    box('#ffefad',-3,5)
+    box('#d57941',-5,6,2)
   }
 }
 

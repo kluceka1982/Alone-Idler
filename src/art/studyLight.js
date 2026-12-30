@@ -97,7 +97,7 @@ export function deskLight(p,l,{time},levels,action) {
   rect('#ffe09a',book+26+sway,y+14,4,.75)
 }
 
-export function bedroomWindowLight(p,{bed:x,floor:y,pane},frame,{sun,moon,flash}) {
+export function bedroomWindowLight(p,{bed:x,floor:y,pane},frame,{sun,moon,flash},fine=false) {
   const {ctx,glow}=p
   // The gaps between panes remain dark as the projection crosses the boards.
   const slant=windowSlant(frame.sky,{sun,moon})
@@ -109,6 +109,10 @@ export function bedroomWindowLight(p,{bed:x,floor:y,pane},frame,{sun,moon,flash}
     const a=pane.x+i*span+slant*66,b=a+span-4
     const dx=slant*(reach-21)
     p.poly(wash,a,y+21,b,y+21,b+dx+3,y+reach,a+dx-1,y+reach)
+    if(fine) {
+      p.poly(wash,a+.75,y+21,a+1.5,y+21,a+dx+.75,y+reach,a+dx-.25,y+reach)
+      p.poly(wash,b-2,y+21,b-1.5,y+21,b+dx+1.5,y+reach,b+dx+1,y+reach)
+    }
   }
   ctx.globalAlpha=.62*moon+.46*sun+.34*flash
   glow(x+6,y-53,frame.sleeping?47:76,moon>sun?'#88cfffac':'#ffefbca9')
@@ -123,7 +127,7 @@ export function bedroomLight(p,l,frame,levels,pieces) {
   glow(l.stove,y-35,frame.sleeping?25:37,'#ff641852')
   rect('#ffe197',l.stove+23,y-37,1.5,1.5)
   rect('#ffb3449d',l.stove-12,y+4,24,.75)
-  bedroomWindowLight(p,l,frame,levels)
+  bedroomWindowLight(p,l,frame,levels,true)
   rect('#fffae5',x+2,y-66,3,.75)
   if(frame.snow) {
     ctx.globalAlpha=frame.snow*(.55+.25*frame.sky.daylight)
@@ -137,6 +141,10 @@ export function bedroomLight(p,l,frame,levels,pieces) {
   glow(x-24,base-19,15,'#ffdf84dc')
   pool(p,x-24,base,frame.sleeping?16:27,4,'#ffbe51b2')
   rect('#fff2ae',x-28,base-4,9,.75)
+  const gleam=x-24+Math.sin(frame.time*3)
+  rect('#fff9bedb',gleam-5,base-14.5,10,.5)
+  rect('#ffe49792',gleam-12,base-.5,20,.25)
+  rect('#fff3bc99',gleam-7,base+.5,11,.5)
   rect('#ffce66',x+.75,base-22,.75,19)
   if(raised) {
     for(const b of [10,20]) rect('#ffef98',x-25,base+b,3,.75)
@@ -159,6 +167,10 @@ function sunlight(p,l,frame,{sun,glint},table) {
   const shaft=p.gradient(pane.bottom,end,[[0,'#ffe9ad30'],[1,'#ffe9ad00']])
   poly(shaft,x-width,pane.bottom,x+width,pane.bottom,
     x+width+slant,end,x-width+slant,end)
+  if(p.fine) for(const offset of [-.88,-.75,-.72,-.16,.22,.54,.79]) {
+    const left=x+offset*width
+    poly(shaft,left,pane.bottom,left+.75,pane.bottom,left+slant+1.75,end,left+slant,end)
+  }
   p.glow(edge,desk-4,84,'#fff0be52')
   // A thin mullion shadow splits the reflection on the tabletop.
   table.ctx.globalAlpha=glint
@@ -169,7 +181,11 @@ function sunlight(p,l,frame,{sun,glint},table) {
   for(let i=0;i<9;i++) {
     const t=(time*0.08+i*0.37)%1
     ctx.globalAlpha=glint*Math.sin(t*Math.PI)
-    rect('#fff9da',edge+(i%5-2)*5+3*Math.sin(time+i),desk-3-t*23)
+    const a=edge+(i%5-2)*5+3*Math.sin(time+i),b=desk-3-t*23
+    if(p.fine) {
+      rect('#fff9da',a,b,.5,.5)
+      rect('#ffe2909c',a+.25,b+.5,.25,.5)
+    } else rect('#fff9da',a,b)
   }
   ctx.globalAlpha=sun
   const boards=p.gradient(floor,end,[[0,'#ffedb943'],[1,'#ffedb906']])
@@ -196,6 +212,15 @@ export function reflectedLight(p,l,frame,levels,back) {
   rect('#b3ddff99',x,bottom,width)
   rect('#e1faff',l.scope-16,bottom-6,32)
   poly('#78b8f22b',x,bottom,x+width,bottom,x+width+27,desk+5,x-8,desk+5)
+  if(p.fine && silver) {
+    const span=width/pane.cols
+    for(let i=0;i<pane.cols;i++) {
+      const a=x+i*span+1
+      rect('#f1ffffb3',a,bottom-.5,span-4,.5)
+      rect('#86c9ee83',a+2,bottom+1,span-8,.25)
+      poly('#bbdeff1e',a,bottom,a+span-4,bottom,a+span+13,desk+5,a+12,desk+5)
+    }
+  }
   glow(book,desk-9,69,'#99cbff4c')
   if(sun) sunlight(p,l,frame,levels,table)
 
@@ -220,6 +245,7 @@ export function reflectedLight(p,l,frame,levels,back) {
     for(let i=0;i<pane.cols;i++) {
       const a=x+i*span, b=a+span-4
       poly(wash,a,bottom,b,bottom,b+31+i*4,l.h,a+28+i*4,l.h)
+      if(p.fine) poly(wash,a+1,bottom,a+2,bottom,a+30+i*4,l.h,a+29+i*4,l.h)
     }
     glow(x+width/2,bottom,125,'#b1ceff84')
     rect('#f1fbff',x,bottom,width,2)

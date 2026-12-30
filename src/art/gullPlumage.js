@@ -61,6 +61,8 @@ function plumage({ctx:c,rect:dot}) {
       poly(ink,sx-4,sy-2,ex,ey-2,ex+f*2,ey+1,ex-f*4,ey+4,sx+3,sy+6)
       poly(black,sx-2,sy,ex,ey,ex-f*4,ey+2,sx+3,sy+5)
       poly(i===4?shade:mid,sx-3,sy,mix(sx,ex,.53),mix(sy,ey,.53),mix(sx,ex,.39),mix(sy,ey,.39)+4,sx,sy+5)
+      line(low,sx,sy+2,mix(sx,ex,.78),mix(sy,ey,.78)+1,1)
+      line(over,sx,sy+1,mix(sx,ex,.42),mix(sy,ey,.42),1)
       if(i<3)rect(far?shade:white,mix(sx,ex,.84),mix(sy,ey,.84),3,2)
     }
     poly(ink,-10,-7,wx-5,wy-3,wx+4,wy-3,wx+11,bottom-3,15,7,-4,7)
@@ -72,6 +74,11 @@ function plumage({ctx:c,rect:dot}) {
     poly(mid,-10,-5,...bend(-4,-1),wx+4,wy-1,wx+10,wy+10,wx+3,wy+8,wx+4,wy+12,wx-4,wy+9,10,3,-4,3)
     poly(over,-9,-6,wx-5,wy-1,wx+3,wy-1,wx+5,wy+4,wx-3,wy+3,3,0,-6,1)
     line(far?light:white,-7,-6,wx-4,wy-1,2)
+    for(let i=0;i<5;i++){
+      const x=mix(-6,wx-3,i/5),y=mix(-5,wy,i/5)
+      line(mid,x,y,x+2,y+2,1)
+      line(far?back:shade,x+2,y+2,x+4,y+1,1)
+    }
     if(!far&&p===birds[1])for(let i=0;i<4;i++)rect(low,wx-5+i*3,wy+2+i%2*4,2,3)
   }
   function folded(p,young){
@@ -86,6 +93,12 @@ function plumage({ctx:c,rect:dot}) {
     poly(back,1,-9,15,-9,23,-6,17,-4,21,-4,13,0,15,1,7,4,-4,3)
     poly(light,-10,-5,-5,-10,10,-10,18,-7,9,-7,13,-4,5,-5,8,-2,1,-4,-1,-1,-7,-2,-8,2,-11,-1)
     line(shade,-7,-8,-3,-10,2)
+    for(let j=0;j<3;j++){
+      const x=5+j*4,y=-6+j*2
+      line(low,x,y,x+6,y+1,1)
+      line(light,x+1,y+1,x+5,y+2,1)
+      rect(shade,19+j*3,-6+j,2,1)
+    }
     for(let j=0;j<3;j++){
       const x=-1+6*j,y=2-j
       line(low,x,y,x+2,y+1,1);line(low,x+2,y+1,x+4,y-1,1)
@@ -111,6 +124,8 @@ function plumage({ctx:c,rect:dot}) {
       if(air<.6){
         poly(ink,x-1,y-2,x+2,y-2,x+3,y+3,x-8,y+3,x-8,y)
         rect(i?feet:'#bf6262',x-6,y,7,2);rect('#ffd198',x-4,y,3,1)
+        line(orange,x-1,y,x-5,y+2,1)
+        rect('#ffd9a1',mx-1,my-1,2,1)
       }else line(feet,x-2,y,x+4,y,2)
     }
     c.translate(0,shift)
@@ -118,6 +133,8 @@ function plumage({ctx:c,rect:dot}) {
     poly(ink,10,-8,35,-11-fan,33,-6,38,-6,33,1+fan,12,8)
     poly(shadow,10,-6,32,-8-fan,29,-4,35,-4,30,fan,10,6)
     poly(white,11,-4,32,-9-fan,28,-4,32,-4,22,1,11,1)
+    line(shadow,18,-2,31,-6-fan,1)
+    line(white,23,1,30,fan,1)
     if(open>.06)spreadWing(p,true,beat,tip,bank,open,brake)
     const hx=round(mix(-16-flight*8-9*lean-8*peck,1,tuck)),hy=round(mix(-15+7*flight+20*peck+3*lean+lowHead*4-4*stretch,-13+3*sleep,tuck))
     const b=type===BLACK_BACK?1:0
@@ -154,9 +171,15 @@ function plumage({ctx:c,rect:dot}) {
       poly(bill,-10,-2,-length+5,-1,-length+1,1,-length+1,3,-length+4,1,-10,1)
       rect(young?'#af9390':gleam,-length+6,-1,7,1)
       rect(young?'#302936':'#ad6126',-14,-1,2,1)
+      line(orange,-18,0,-12,1,1)
+      rect(young?shade:gleam,-length+2,1,2,1)
       if(!young)rect('#ef4c29',-length+5,3+gap,3,2)
     }
     const closed=frac(t*.32+type*.24)>.96||sleep>.45||o.close
+    line(shadow,-9,-6,-5,-8,1)
+    line(shade,-5,-8,-1,-6,1)
+    line(shade,1,3,6,1,1)
+    line(shade,2,5,7,3,1)
     if(closed){
       line(ink,-8,-3,-5,-1,2);line(ink,-5,-1,-2,-3,2)
     }else{

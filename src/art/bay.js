@@ -1,3 +1,4 @@
+import { leafBlade } from './foliage.js'
 import { random } from './pixels.js'
 import { cape } from './bayTerrain.js'
 import { beach, breakwater, shoreRocks } from './foreshore.js'
@@ -11,6 +12,7 @@ import { boathouse, pierBack, pierFront, pierRailing } from './boathouse.js'
 import { coastShed } from './coastSheds.js'
 import { landingDeck } from './coastFittings.js'
 import { harbourLamp } from './pathLanterns.js'
+import { lensFlare } from './lighting.js'
 import { boatSeats, boatSide, hullFrame, mooring, oar } from './rowboat.js'
 import { depot, depotLight } from './depot.js'
 import { netShed } from './terrace.js'
@@ -106,7 +108,7 @@ export function drawLanding(p,s,l,c,scene) {
   if(n<5) boards(p,-9,84,17)
   if(n>1) {
     for(const x of [-19,18]) {
-      if(n<5 && p.fine) upright(p.fine,x,111,20)
+      if(p.fine && p.ctx.drawImage) upright(p.fine,x,111,20)
       else post(p,x,111,20)
       wetPost(p,x,111,c.date.drop)
     }
@@ -131,7 +133,7 @@ export function drawLanding(p,s,l,c,scene) {
       wetBoards(p,c,-22,97,49)
     }
     if(n>=4) for(const x of [-19,18]) {
-      if(n===4 && p.fine) cord(p.fine,x,94,x*.4,83)
+      if(p.fine) cord(p.fine,x,94,x*.4,83)
       else p.line(cream,x,94,x*.4,83)
     }
     if(n===5) {
@@ -152,7 +154,12 @@ function lamp(p,x,y,t,strength) {
   p.ctx.globalAlpha=strength
   p.glow(x,y,21+Math.sin(t*3),'#ff93168c')
   p.ctx.globalAlpha=1
-  if(p.fine) harbourLamp(p,x+.5,y)
+  if(p.fine) {
+    harbourLamp(p,x+.5,y)
+    p.ctx.globalAlpha=strength
+    lensFlare(p.fine,x+.5,y+.25*Math.sin(t*4+x),5)
+    p.ctx.globalAlpha=1
+  }
   else {
     p.rect(ink,x-3,y-5,7,10)
     p.rect('#bf6032',x-2,y-6,5,2)
@@ -223,6 +230,12 @@ export function shelteredWater(p,world,c) {
     const a=rand(tip,w), b=y+drop+rand(9,39)
     const dx=Math.sin(t*.6+i)*(.9*energy+.65*surf)
     p.rect(i%3?'#8bd9cf69':'#16385285',a+dx,b,rand(6,23),p.fine?.5:1)
+    if(p.fine) {
+      const crest=b+.5*Math.sin(i+t*1.4)
+      p.fine.rect('#beeae682',a+dx*2,crest-.5,2+i%4,.25)
+      p.fine.rect('#33547191',a+dx+3,crest+1,5+i%6,.5)
+      p.fine.rect('#82d8d568',a+dx+9,crest+1.5,2+i%5,.25)
+    }
     if(i%4===0) p.rect('#c1ede685',a+dx+2,b+1,rand(2,6)*(.6+.4*surf),p.fine?.5:1)
   }
   p.ctx.restore()
@@ -283,7 +296,13 @@ function salvage(p,bx,by,c,s,scene,rowing) {
   const arc=Math.sin(Math.PI*lift)
   const y=by-11*lift-11*arc
   if(!key) {
-    for(let i=-5;i<5;i+=2) line('#5e642e',x+i,y,x+i+2,y-2+Math.sin(c.time+i),2)
+    for(let i=-5;i<5;i+=2) {
+      const top=y-2+Math.sin(c.time+i)
+      if(p.fine) {
+        leafBlade(p.fine,x+i,y,x+i+2,top,1.25,'#5e642e','#a6b55b')
+        leafBlade(p.fine,x+i,y,x+i-1.5,top+.5,.875,'#476147','#7e9c4a')
+      } else line('#5e642e',x+i,y,x+i+2,top,2)
+    }
     line('#a2c39a',x-6,y+1,x+6,y+1)
     return
   }
@@ -305,6 +324,12 @@ function salvage(p,bx,by,c,s,scene,rowing) {
     line(cream,x-5,y-3,x+4,y-2)
     line(cream,x-1,y-7,x,y+1)
     oval('#e3ffdd',x+2,y-5,1)
+    if(p.fine) {
+      p.fine.poly('#228583',x-3,y-1,x+2,y-2,x+4,y-4,x+2,y,x,y+1)
+      p.fine.poly('#a5fff0',x-3.5,y-4,x-2,y-6,x+.5,y-6,x-2,y-5)
+      p.fine.line('#e2ffdb',x-3,y-2,x+2,y-5,.5)
+      p.fine.rect('#fffce5',x+1,y-.75,.75,.5)
+    }
   } else if(key==='brassKey') {
     line(bark,x-6,y,x,y-2,4)
     line('#c88846',x-6,y-1,x,y-3,2)
@@ -312,10 +337,21 @@ function salvage(p,bx,by,c,s,scene,rowing) {
     oval(bark,x+1,y-3,1)
     line(cream,x+3,y-3,x+8,y-6,2)
     rect(gold,x+7,y-6,2,3)
+    if(p.fine) {
+      p.fine.line('#95512d',x+3,y-1.5,x+9,y-5,.75)
+      p.fine.line('#fff5b9',x+3,y-3,x+8,y-6,.5)
+      for(const i of [5,7]) p.fine.line(gold,x+i,y-i+1,x+i+1,y-i+3,.75)
+      p.fine.line(cream,x-1,y-4,x+1,y-5,.5)
+    }
   } else {
     line(bark,x-7,y+1,x+6,y-2,5)
     line('#f4e3c2',x-7,y,x+6,y-3,3)
     for(const i of [-4,0,4]) line('#5a4136',x+i,y-2-i*.23,x+i+1,y-i*.23)
+    if(p.fine) {
+      p.fine.line('#b58047',x-6,y+2,x+7,y-1,.5)
+      for(let i=-6;i<=6;i+=2) p.fine.line('#92552c',x+i,y+1-i*.23,x+i+.5,y+2-i*.23,.5)
+      p.fine.line('#fff9dc',x-6,y-.5,x+5,y-3,.5)
+    }
   }
   return grip
 }
@@ -495,6 +531,10 @@ export function drawBay(p,world,c,s,scene,cat) {
     for(let i=0;i<8;i++) {
       const dx=Math.sin(t*2+i)*3*pier.ripple+i*.6*pier.drift
       rect(i%2?'#ffcd79a1':'#df7a3988',a-4+dx,y+17+drop+i*3,rand(2,10))
+      if(p.fine) {
+        p.fine.rect('#ffec9ad9',a-2+dx,y+16.5+drop+i*3,2+i%3,.5)
+        p.fine.rect('#ffa741a6',a+dx*1.25,y+18.5+drop+i*3,3,.25)
+      }
     }
   }
   ctx.restore()

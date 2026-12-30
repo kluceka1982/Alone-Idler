@@ -6,6 +6,25 @@ import { snowTint } from './winter.js'
 
 const fur='#0a101d', sheen='#212639', rim='#f2ad5c'
 
+// Short, overlapping locks. Anchor both rows to the same moving shoulder.
+function coatTufts({line},x,y,dir=1) {
+  for(let j=0;j<4;j++) {
+    const u=x+dir*j*.75,v=y+j*1.25
+    line('#303044',u,v,u+dir*2.5,v+1.5,1)
+    line('#594458',u,v,u+dir*1.75,v+1,.5)
+    line('#191d30',u+dir*2,v,u+dir*4,v+1,.75)
+  }
+}
+
+function pawPads({oval,line},x,y) {
+  oval('#7c4c48',x,y,1.75,.875)
+  oval('#dfa16b',x+.25,y-.25,1.5,.625)
+  for(const d of [-.5,.5]) {
+    line('#844848',x+d,y-.25,x+d+.25,y+.5,.25)
+    line('#ffce8b',x+d+.25,y-.5,x+d+.75,y-.5,.25)
+  }
+}
+
 // Draw at the scale of the study cat so the single-pixel whiskers stay crisp.
 export function dozingCat({oval,line,poly,rect,density},time) {
   const breath=Math.round(Math.sin(time*1.6)*0.7)
@@ -47,6 +66,12 @@ export function dozingCat({oval,line,poly,rect,density},time) {
   line('#453545',10,-2,16,-4)
   line('#c97541',-2,-2,2,-2)
   if(density===4) {
+    coatTufts({line},4,-12-breath)
+    for(const d of [-1,1]) {
+      line('#443649',-9+d,-11,-9+d*2,-9,.5)
+      line('#ad6b58',-9,-4,-9+d*1.25,-3,.5)
+      pawPads({line,oval},-10+3*d,.5)
+    }
     for(let i=0;i<9;i++) {
       const a=i*.24
       const x=4+13*Math.cos(a),y=-7-(8+breath)*Math.sin(a)
@@ -250,7 +275,11 @@ function rollingCat({oval,line,poly,rect,fine},roll,time) {
       line(colour,x,belly,knee,y,2)
       line(colour,knee,y,paw,y-roll,2)
       line(far?'#bd7950':'#ffbb7d',paw,y-roll,paw+1,y-roll)
-      if(fine) fine.line('#965758',paw+.5,y-roll+.5,paw+1,y-roll+.5,.5)
+      if(fine) {
+        fine.line('#534052',knee+.5,y+.5,x+.5,belly,.5)
+        fine.oval('#b66c58',paw+.75,y-roll+.5,.625,.5)
+        for(let i=0;i<3;i++) fine.rect('#ffce92',paw+i*.625,y-roll,.375,.5)
+      }
     }
   }
   legs(true)
@@ -259,6 +288,9 @@ function rollingCat({oval,line,poly,rect,fine},roll,time) {
   oval('#3b3543',-3,-5-breath+3*roll,3,1)
   oval('#593e39',-2,belly,4,2*roll)
   line('#bd7950',-4,belly-roll,-1,belly-1.5*roll)
+  if(fine) for(let i=-3;i<=3;i++) {
+    fine.line(i%2?'#875454':'#c88660',i-2,belly-roll,i-1.5,belly+roll*.5,.5)
+  }
   // The tail uncurls to the left as the head tips back.
   const tip=2-14*roll, lift=roll*(Math.sin(time*3)-2)-2*sideways
   line(fur,-8,-3,-6-roll,-roll,2)
@@ -288,6 +320,11 @@ function rollingCat({oval,line,poly,rect,fine},roll,time) {
   brush.line('#ffca79',x+1,y,x+2,y+.5,.75)
   if(roll>.5) brush.line('#ffca79',x-2,y+.5,x-1,y,.75)
   rect('#ffe5a0',nose,chin)
+  if(fine) {
+    fine.oval('#cf8263',nose+.25,chin+.25,.625,.5)
+    fine.rect('#ffe5a0',nose,chin,.5,.25)
+    fine.line('#544258',x-2,y+roll,x-1,y-1+roll,.5)
+  }
   for(const side of [-1,1]) for(const d of [-1,1]) {
     if(side<0 && roll<.6) continue
     brush.line('#ffe5a0',nose+side*(1+roll),chin,nose+side*(3+2*roll),chin+d,.25)
@@ -381,6 +418,15 @@ export function drawCoastCat(p,world,cat,time) {
     const vein=['#e4f48e','#b7d36b','#ffb337'][season]
     line(snowTint(blade,'#374439',wet*.75),a-2,0,a+3,tip,2)
     line(vein,a,-1,a+2,tip)
+    if(fine) {
+      fine.line('#633d2c',a-3,.5,a-1,-.25,.25)
+      fine.line(vein,a-1,-.25,a+3,tip,.25)
+      for(let j=0;j<3;j++) {
+        const b=tip*(j+1)/4
+        fine.line(vein,a+j,b,a+j+.25,b-1,.25)
+        fine.line(vein,a+j,b,a+j+.75,b+.75,.25)
+      }
+    }
     if(wet) {
       ctx.globalAlpha=wet
       rect('#d7eeee',a+1,tip,1,fine?.5:1)
@@ -403,6 +449,11 @@ export function drawCoastCat(p,world,cat,time) {
     oval(fur,0,-4,7,3)
     line(rim,-5,-6,2,-7)
     line(fur,-6,-5,-12,-4+stride,2)
+    if(fine) {
+      fine.line('#704854',-6,-5,-12,-4+stride,.5)
+      fine.oval('#c88758',-11.75,-3.5+stride,.5,.75)
+      for(const side of [-1,1]) fine.line('#d68c5b',side*(5+stride),.75,side*(5+stride)+1,.75,.5)
+    }
   } else if(walking) {
     const jumping=cat.action==='jump'
     const stride=jumping?0:Math.round(2*Math.sin(time*18))
@@ -410,8 +461,19 @@ export function drawCoastCat(p,world,cat,time) {
     for(const side of [-1,1]) {
       line(sheen,side*4,-5,side*(4-stride+reach),-reach,2)
       line(fur,side*4,-5,side*(4+stride+reach),-reach,2)
+      if(fine) {
+        const toe=side*(4+stride+reach)
+        fine.line('#413446',side*4,-4,toe,-reach,.5)
+        fine.oval('#9f634c',toe+1,.75-reach,1,.5)
+        fine.line('#ffcc81',toe+1,.5-reach,toe+1.5,.5-reach,.25)
+        fine.line('#343346',side*(4-stride+reach),-reach,side*(4-stride+reach)+1,-reach,.5)
+      }
     }
     line(fur,-6,-6,-10,-10+stride,2)
+    if(fine) {
+      fine.line('#534055',-5.5,-6,-9.5,-10+stride,.5)
+      fine.line('#c27954',-10,-10+stride,-9,-10+stride,.5)
+    }
     oval(fur,0,-5,7,3)
     line(rim,-5,-7,2,-8)
   } else {
@@ -420,20 +482,43 @@ export function drawCoastCat(p,world,cat,time) {
     line(fur,-2,-1,-8,0,2)
     line(rim,-4,-7,-1,-9)
     rect('#efad60',3,0,2)
+    if(fine) {
+      fine.oval(sheen,-2,-4,3,3.5)
+      fine.line('#554256',2,-5-rise,3,0,.5)
+    }
   }
   if(cat.paw) {
     const paw=-4+Math.round(4*(cat.press??0))+(cat.shake??0)
     line(fur,2,-7,7,paw,2)
     line(rim,7,paw,9,paw)
+    if(fine) {
+      fine.line('#554154',3,-6,7,paw,.5)
+      fine.rect('#ad6651',8,paw,.25,.75)
+      fine.line('#ffd894',7.5,paw,9,paw,.25)
+    }
     if(cat.snow) rect('#eaf4ff',8,paw+1,2)
   }
   const x=walking||stalk?6:cat.tucked?2:asleep?4:2
   const y=(stalk?-6:walking?-8:cat.tucked?(asleep?-3:-8):asleep?-5:-11-(cat.rise??0))
     -Math.round(3*(cat.lookBack??0))+(cat.gaze??0)
   const turn=cat.lookBack>.2 && cat.dir>0
+  if(fine) {
+    const back=stalk?-7:walking?-8:asleep?-7-(Math.sin(time*2.35)>.6?1:0):-9-(cat.rise??0)
+    for(let i=0;i<6;i++) {
+      const v=back+(i-4)**2*.08
+      fine.line('#4c4051',i-6,v+1,i-5,v+2,.5)
+      fine.line(i%2?'#ffe5a0':'#c0774c',i-6,v,i-5,v-.25,.5)
+      fine.line(i%2?sheen:'#322c41',i-5,v+2,i-4,v+3.25,.5)
+    }
+    if(!walking && !stalk && !cat.tucked) {
+      fine.line('#9e5036',-7,-.5,-2,0,.5)
+      fine.line('#ffbc65',-4,-.5,1,-1,.5)
+      fine.oval('#eb9057',4,0,1.5,.5)
+    }
+  }
   if(turn) {
     ctx.save()
-    ctx.translate(2*x,0)
+    ctx.translate(2*x*(cat.scale??1),0)
     ctx.scale(-1,1)
   }
   oval(fur,x,y,4,3)
@@ -444,28 +529,20 @@ export function drawCoastCat(p,world,cat,time) {
   rect(asleep?'#ffca79':'#ffd35b',x+1,y,2)
   rect('#ffe5a0',x+4,y+1)
   rect('#bd7d55',x+4,y+2,3)
-  if(turn) ctx.restore()
   if(fine) {
     const {line,oval,poly,rect}=fine
-    const back=stalk?-7:walking?-8:asleep?-7-(Math.sin(time*2.35)>.6?1:0):-9
-    for(let i=0;i<6;i++) {
-      const v=back+(i-4)**2*.08
-      line('#4c4051',i-6,v+1,i-5,v+2,.5)
-      line(i%2?'#ffe5a0':'#c0774c',i-6,v,i-5,v-.25,.5)
-    }
-    if(!walking && !stalk && !cat.tucked) {
-      line('#9e5036',-7,-.5,-2,0,.5)
-      line('#ffbc65',-4,-.5,1,-1,.5)
-      oval('#eb9057',4,0,1.5,.5)
-    }
-    if(turn) {
-      ctx.translate(2*x,0)
-      ctx.scale(-1,1)
-    }
     poly('#764141',x-3.5,y-4,x-2,y-2,x-3.5,y-1.5)
     line('#ffcf86',x-4,y-5.5,x-2,y-3.5,.5)
     line('#c97650',x+3,y-5,x+1,y-2,.5)
     oval('#30293b',x-.75,y,2,1.75)
+    for(let i=0;i<3;i++) {
+      line('#574253',x-3,y-1+i,x-1.5,y+i,.5)
+      line('#9a5945',x+2.25,y-3.5+i*.5,x+2.75,y-3+i*.5,.25)
+    }
+    line('#c68053',x+.75,y-1,x+2.25,y-1.5,.25)
+    oval('#704654',x+2.75,y+1.75,1,.625)
+    rect('#ef926b',x+3.5,y+1,.75,.5)
+    line('#ffd88b',x+2.5,y+2.25,x+3.5,y+2,.25)
     if(!asleep) {
       oval('#ffb438',x+1.75,y,1,1.25)
       rect(fur,x+2,y-.75,.5,1.75)
@@ -473,10 +550,12 @@ export function drawCoastCat(p,world,cat,time) {
     } else line('#ffbb7a',x+1,y,x+2,y+.5,.5)
     for(const s of [-1,1]) line('#ffe5a0',x+3,y+1.75,x+7,y+1.5+s,.25)
   }
+  if(turn) ctx.restore()
   if(cat.tucked) {
     line(fur,-6,-1,4,-1,3)
     line(rim,2,-1,6,-2,2)
     line('#ffcc81',5,-2,6,-3)
+    if(fine) for(let j=0;j<5;j++) fine.line('#b1694d',1+j,-1-j*.25,1.5+j,-.25-j*.25,.25)
   }
   ctx.restore()
 }
@@ -491,6 +570,7 @@ export function drawCat(p,cat,time) {
   const blink=startled ? cat.focus>0.83 : time%4.7>4.51
   ctx.save()
   const scale=p.density??1
+  const fine=scale===4 || !!p.fine
   ctx.translate(cat.x*scale,cat.y*scale)
   ctx.scale(cat.dir,1)
   if(action==='tail') {
@@ -498,6 +578,10 @@ export function drawCat(p,cat,time) {
       const y=-6+Math.sin(i*.18+time*1.6)*i*.25+i*.65
       oval(fur,i,y,2)
       rect(i>17?'#ad7653':sheen,i,y-2,1,1)
+      if(fine) {
+        line(i>17?'#f8bc79':'#524055',i,y-1.75,i+.75,y-.5,.5)
+        line('#332c42',i,y-.5,i-.5,y+.75,.5)
+      }
     }
     ctx.restore()
     return
@@ -513,8 +597,9 @@ export function drawCat(p,cat,time) {
   for(let i=0;i<17;i++) {
     const x=-8-i+Math.max(0,i-12)*0.75
     const y=asleep||startled?-3:long?-9-i*0.6+tail*i*0.25:-4+i*0.5+tail*i*0.33
-    if(scale===4) {
+    if(fine) {
       oval(fur,x,y,2.25)
+      oval('#171c2d',x,y-.5,1.75,1.25)
       line(i%3?'#3a3547':'#795051',x,y-1.75,x-1.5,y-2.25,.5)
       if(i>11) line('#5c4650',x,y,x-1,y+.75,.5)
     } else {
@@ -542,7 +627,7 @@ export function drawCat(p,cat,time) {
     line('#bb997a',10,-4,16,-5)
     line('#927658',10,-4,15,-2)
     oval('#c88e62',12,-3,2,1)
-    if(scale===4) {
+    if(fine) {
       line('#f5c090',10,-4,17,-4,.25)
       line('#8d5350',3,-12,6,-10,.5)
       for(let i=0;i<8;i++) {
@@ -552,6 +637,13 @@ export function drawCat(p,cat,time) {
       }
       line('#f3c691',6,-7,7,-6,.5)
       line('#ffdeae',9,-6,9.75,-6.75,.5)
+      coatTufts(p,-11,-10-breath)
+      poly('#6a4146',2.75,-12.5,5,-10,3,-9)
+      poly('#773f41',10,-9,11.75,-11.5,12,-8)
+      line('#46394a',3,-7,4.75,-5,.75)
+      line('#ae6e54',7,-5,9,-5.25,.25)
+      line('#e09572',10,-5,11,-4.75,.5)
+      pawPads(p,12,-3)
     }
     ctx.restore()
     return
@@ -561,10 +653,25 @@ export function drawCat(p,cat,time) {
     for(const sign of [-1,1]) for(const side of [-1,1]) {
       const stride=stretch?sign*5:action==='jump'?sign*6*reach:Math.round(4*Math.sin(time*11)*side*sign)
       line(side<0?sheen:fur,sign*7,-9,sign*8+stride,-2-4*reach,3)
+      if(fine) {
+        const x=sign*8+stride,y=-2-4*reach
+        line(side<0?'#42374a':'#2c2d43',sign*7+.25,-8,x+.25,y+.75,.75)
+        oval(side<0?'#493747':fur,x+2,y+1.25,2,1.25)
+        if(side>0) pawPads(p,x+2.25,y+1.5)
+      }
     }
     oval(rim,0,-12,13,6)
     oval(fur,0,-11,13,6)
     if(stretch) oval(fur,-7,-13,7,7)
+    if(fine) {
+      poly('#191f32',-11,-13,-6,-16,3,-16,8,-14,2,-13,-6,-10)
+      for(let i=0;i<6;i++) {
+        const x=i*2-6,y=-17+Math.abs(i-3)*.25
+        line('#535065',x,y,x+.75,y+2,.5)
+        line('#29273d',x+1,y,x+2,y+3,.75)
+      }
+      line('#875251',-6,-6.5,3,-6,.5)
+    }
   } else if(!startled) {
     oval(rim,0,-9,10,10)
     oval(fur,0,-9,10,10)
@@ -578,12 +685,17 @@ export function drawCat(p,cat,time) {
       const y=-3+3*d*cat.knead
       line(fur,4+4*d,-9,6+4*d,y,3)
       oval('#ad7054',7+4*d,y,2,1)
+      if(fine) pawPads(p,7+4*d,y)
     }
   }
   if(cat.paw) {
     line(fur,6,-8,14,-3,3)
     oval(fur,15,-2,3,2)
     line(rim,14,-3,17,-2)
+    if(fine) {
+      line('#604657',7,-7,14,-2,.75)
+      pawPads(p,16,-2)
+    }
   }
   const grooming=action==='wash'
   // Follow an unseen point overhead, pausing with ears pricked.
@@ -595,17 +707,22 @@ export function drawCat(p,cat,time) {
   const hy=startled?-6-lift:stretch?-7:moving?-14:grooming?-18+Math.round(swing*2):-23+breath-lift
   if(looking) oval(fur,2,-18,6,9)
   if(startled) oval(fur,5,-8-Math.round(lift/2),6,4+Math.round(lift/2))
-  if(scale===4) {
+  if(fine) {
     const y=long?-14:startled?-9-breath:-13
-    for(let j=0;j<7;j++) {
-      const u=-8+j*.5,v=y+j*1.25
-      line(j%2?'#383044':'#544253',u,v,u+2,v+1,.5)
-      line('#262639',u+2,v-1,u+4,v,.75)
+    coatTufts(p,-8,y)
+    if(!long) {
+      const x=startled?6:3
+      for(let j=0;j<6;j++) {
+        const v=hy+4+j*1.25,u=x+(j%3)*.5
+        line('#342e40',u-3,v,u,v+2,1.25)
+        line('#604451',u-2,v,u,v+1.5,.5)
+        line('#47394e',u+2,v,u,v+2,.75)
+        line('#af7153',u+2.75,v,u+1.25,v+1.5,.375)
+      }
     }
     if(!long && !startled) {
       line('#5c4450',4,-9,4.5,-1,.5)
-      oval('#d38755',7,-.5,1.75,.5)
-      for(let j=0;j<3;j++) rect('#74464a',6+j,-.5,.25,.75)
+      if(cat.knead==null) pawPads(p,7,-.5)
     }
   }
   ctx.translate(hx*scale,hy*scale)
@@ -615,7 +732,7 @@ export function drawCat(p,cat,time) {
     const cool=cat.sill && s===1
     line(cool?'#add5e9':rim,s*8,ear,s*3,-5)
     if(!away) poly('#855348',s*6,-3,s*7,ear+3,s*3,-4)
-    if(scale===4) {
+    if(fine) {
       line(cool?'#d5ecfa':'#ffe4a3',s*8,ear,s*5,ear+3,.5)
       for(let j=0;j<4;j++) line(away?sheen:'#db9564',s*(7-j*.5),ear+2+j,s*(6-j*.5),ear+4+j,.5)
       for(let j=0;j<3;j++) line('#494056',s*7,j-1,s*8.75,j+.5,.5)
@@ -624,10 +741,25 @@ export function drawCat(p,cat,time) {
   oval(fur,0,0,8,6)
   rect(cat.sill?'#90b8cd':rim,-3,-6,7)
   line('#c18041',-8,-2,-7,2)
+  if(fine) {
+    for(const s of [-1,1]) {
+      poly('#1c2033',s*7,-2,s*4,-4,s*.5,-4,s*3,-2,s*6,2,s*7,1)
+      for(let j=0;j<3;j++) {
+        line(j===1?'#594353':'#343047',s*(1+j*1.5),-5,s*(2+j*1.5),-3+j*.25,.75)
+        line('#44384b',s*7,1+j,s*5,2+j,.5)
+      }
+    }
+    line('#664950',-2,-4.75,0,-3,.5)
+    line('#664950',2,-4.75,0,-3,.5)
+    if(!away) {
+      oval('#3d3141',2,3,2,1.25)
+      oval('#503847',4,3,1.5,1)
+    }
+  }
   if(away) {
     line(sheen,-5,2,-1,4)
     rect(sheen,2,2,4)
-    if(scale===4) for(const side of [-1,1]) {
+    if(fine) for(const side of [-1,1]) {
       for(let j=0;j<4;j++) line('#41374b',side*(1+j),-5,side*(3+j),-3+j*.5,.5)
       line('#ac7661',side*6,2,side*10,1,.25)
       line('#d0a489',side*5,2,side*10,3.5,.25)
@@ -641,19 +773,37 @@ export function drawCat(p,cat,time) {
     }
     rect('#c0836a',2,2,2)
     for(const s of [-1,1]) line('#b99b80',5*s,2,10*s,3)
-    if(scale===4) for(const s of [-1,1]) {
+    if(fine) for(const s of [-1,1]) {
       const y=lift>1?-2:-1,x=s<0?-3:4
       line('#bd7957',x-.5,y+.5,x+.5,y-.5,.5)
       line('#95624c',x+2,y-.5,x+3,y+.5,.5)
       line('#604151',2.75,3,2.75+s*1.5,4,.5)
-      if(!blink && !grooming) rect('#ffe173',x,y+1,.5,alert?2:1)
+      if(!blink && !grooming) {
+        const h=alert?1.625:1.125,cx=x+1.5,cy=y+h
+        oval('#a45529',cx,cy,1.875,h+.25)
+        oval('#ffb537',cx,cy,1.625,h)
+        line('#ffed84',x+.5,cy+h-.75,x+2.25,cy+h-.75,.5)
+        oval(fur,cx+Math.sign(turn)*.625,cy,alert?.75:.5,h)
+        rect('#fffce0',cx-.75,cy-.75,.75,.75)
+      } else {
+        line('#ebae71',x,y,x+1,y+.75,.5)
+        line('#ebae71',x+1,y+.75,x+2.5,y,.5)
+      }
+      for(let j=0;j<3;j++) rect('#bc8064',2.75+s*(1.25+j*.5),2.5+j%2*.5,.25,.25)
       line('#efc7a2',s*5,2,s*11,1,.25)
       line('#c29d85',s*5,3,s*10,5,.25)
-      if(!blink && !grooming) rect('#fff9ce',s<0?-3:4,lift>1?-2:-1,.75,.5)
+    }
+    if(fine) {
+      poly('#ec987b',1.75,2,4,2,3,3.25)
+      line('#ffd09a',2,2,3,2,.25)
     }
     if(grooming) {
       line(fur,1,13,5,6,3)
       oval('#d7a47a',6,5,2)
+      if(fine) {
+        line('#5a4653',2,13,5,6,.75)
+        pawPads(p,6,5)
+      }
     }
   }
   ctx.restore()

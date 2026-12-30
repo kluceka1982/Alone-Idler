@@ -1,3 +1,5 @@
+import { strata } from './ground.js'
+import { needles, snowCap } from './foliage.js'
 import { landscapeBuffer, random } from './pixels.js'
 import { coastalPine, cliffStone } from './cliffTerrain.js'
 import { bluff } from './terrain4.js'
@@ -43,7 +45,10 @@ function fir(p,x,height,bend,snow) {
         line(light?edge:leaf,a-d,b-1,a+d,b,.5)
         if(!r(0,3)) rect(light?sun:edge,a,b-1.25,1,.5)
         const cap=r(0,3)
-        if(snow && cap) {
+        if(p.fine) {
+          if(cap%2) needles(p.fine,a,b,d,drop*.66,shadow,leaf,light?edge:leaf)
+          if(snow && cap) snowCap(p.fine,a,b-1.6,d,leaf,edge,sun)
+        } else if(snow && cap) {
           rect(light?edge:leaf,a-1,b-1.5,2.25,1+snow*.5)
           rect(light?sun:edge,a-.75,b-1.5,1.5,.75)
         }
@@ -123,7 +128,7 @@ function verge(p,end,season,snow) {
 
 // Low shelves overlap the vertical joints. Their upper planes catch warm
 // light while the broken edges at the waterline stay in cold shadow.
-function shelf(p,x,y,w,h,r,snow,wet) {
+function shelf(p,x,y,w,h,r,snow,wet,fine) {
   const {poly,line,rect}=p
   const a=x+w*r(16,39)/100,b=x+w*r(63,87)/100,top=y-h
   const lip=top+h*r(21,46)/100,split=x+w*r(35,75)/100
@@ -139,6 +144,11 @@ function shelf(p,x,y,w,h,r,snow,wet) {
   line('#ae9b8b',left,lip+2,split,lip,.5)
   line('#182338',split,lip,toe,y-1,.75)
   line('#938f89',split-1,lip,toe-1,y-2,.5)
+  if(fine) {
+    strata(p,left+.5,lip+2,split,lip+1,toe-split,y-lip-3,53*x,wet)
+    strata(p,split,lip+.5,x+w-2,lip+.5,-2,y-lip-2,53*x+1,wet)
+    strata(p,a,top+.5,b,rise+.5,-1,lip-Math.max(top,rise)-.5,x+73,wet)
+  }
   const moss=snowTint('#69713d','#e9f4f8',snow)
   const lichen=snowTint('#b7ab60','#ffffff',snow)
   const patch=r(0,8)/10
@@ -165,9 +175,9 @@ function shelf(p,x,y,w,h,r,snow,wet) {
 
 // Keep the rock, turf and tower independent of the moving crowns.
 const promontory=layer(-134,-144,180,(q,end,season,snow,lit)=>{
-  const p=q.fine??q,r=random(951)
+  const p=q.fine??q,r=random(951),fine=!!q.fine
   p.poly('#222f41',-119,16,-108,-2,-102,-12,-95,-15,-84,-21,-77,16)
-  bluff(p,-94,Math.max(140,end+20),crest,16,513)
+  bluff(q.fine?{...p,season}:p,-94,Math.max(140,end+20),crest,16,513)
   seams(p,end)
   verge(p,end,season,snow)
   q.ctx.save()
@@ -177,16 +187,16 @@ const promontory=layer(-134,-144,180,(q,end,season,snow,lit)=>{
   q.ctx.restore()
   const rim=random(951)
   for(let x=23;x<end+8;x+=rim(8,16))
-    cliffStone(p,x,crest(x)+rim(1,5),rim(4,9),snow)
+    cliffStone(p,x,crest(x)+rim(1,5),rim(4,9),snow,null,fine)
   for(const [x,y,size] of [[-93,-11,11],[-84,-19,10],[-76,-22,7],[-13,-22,7],[14,-18,9]])
-    cliffStone(p,x,y,size,snow)
-  cliffStone(p,-101,-4,8,snow)
-  cliffStone(p,-108,3,7,snow)
+    cliffStone(p,x,y,size,snow,null,fine)
+  cliffStone(p,-101,-4,8,snow,null,fine)
+  cliffStone(p,-108,3,7,snow,null,fine)
   for(let x=-111;x<end;x+=r(15,26))
-    shelf(p,x,r(1,9),r(23,35),r(8,17),r,snow,false)
+    shelf(p,x,r(1,9),r(23,35),r(8,17),r,snow,false,fine)
   const shore=random(740)
   for(let x=-123;x<end;x+=shore(13,21))
-    shelf(p,x,17+shore(0,3)+Math.max(0,x*.045),shore(24,33),shore(8,18),shore,snow,true)
+    shelf(p,x,17+shore(0,3)+Math.max(0,x*.045),shore(24,33),shore(8,18),shore,snow,true,fine)
 })
 
 // The same silhouette masks the rotating beam in fog.

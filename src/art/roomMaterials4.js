@@ -77,6 +77,7 @@ export function masonry4(p,{w,h,floor},rand,lights) {
   }
   const top=floor-12,depth=h-top
   rect('#180f1e',0,top,w,depth)
+  const grain=random(784)
   for(let x=-24;x<w;x+=24) {
     const dx=(x-w/2)*.24
     poly(['#61362e','#512d2c','#60342a','#56302a'][rand(0,3)],x,top,x+23,top,x+dx+28.75,h,x+dx,h)
@@ -91,6 +92,36 @@ export function masonry4(p,{w,h,floor},rand,lights) {
       const b=x+a+dx*4/depth
       p.oval(ink,b,top+4,.75,.5)
       rect('#ba8252',b-.25,top+3.5,.75,.25)
+    }
+    // Butt joints stagger across the boards. Project the nail heads
+    // and the grain with the same widening as the floor below them.
+    const point=(a,t)=>x+dx*t+a*(1+.24*t)
+    const join=grain(21,88)/100,b=top+depth*join
+    const l=point(0,join),r=point(23,join)
+    line('#21101dc9',l,b,r,b,.75)
+    line('#d988526b',l+.5,b+.75,r-1,b+.75,.25)
+    for(const a of [2.5,20.5]) {
+      const u=point(a,join)
+      p.oval('#2c1722',u,b+2,.75,.5)
+      rect('#d18c56',u-.5,b+1.5,.75,.25)
+    }
+    const t=grain(16,87)/100,v=top+t*depth,a=grain(5,17)
+    if(Math.abs(b-v)>6 && grain(0,3)) {
+      const length=grain(10,21)/4
+      for(const d of [-1,1]) {
+        const colour=d<0?'#281526af':'#db915068'
+        const z=length/depth
+        line(colour,point(a,t-z),v-length,point(a+d*1.25,t),v,.25)
+        line(colour,point(a+d*1.25,t),v,point(a,t+z),v+length,.25)
+      }
+      p.oval('#301a24',point(a,t),v,.75,1.5)
+      rect('#cc7848a1',point(a,t)+.25,v-.75,.25,1.5)
+    }
+    for(let i=0;i<9;i++) {
+      const s=grain(1,22),z=grain(0,78)/100
+      const colour=i%2?'#3619238a':'#d0915b45'
+      line(colour,point(s,z),top+depth*z,point(s+.5,z+.12),top+depth*(z+.12),.25)
+      line(colour,point(s+.5,z+.12),top+depth*(z+.12),point(s,z+.22),top+depth*(z+.22),.25)
     }
   }
   rect(gradient(top,h,[[0,'#110c1ccf'],[.42,'#210f1f22'],[1,'#120d2066']]),0,top,w,depth)
@@ -206,6 +237,10 @@ export function ivyLeaf({poly,line},x,y,d,i) {
   poly('#214135',x,y,a,y+2,tip,b,x+d,y+2)
   line('#babb62',x,y,tip-d,b-1,.25)
   line('#c8b663',x+d*2,y+1,a,y,.25)
+  line('#879952',x+d*1.5,y+1,x+d*2,y-1,.25)
+  line('#9ba558',a-d,y+2,a+d,y+1.75,.25)
+  line('#527145',a-d,y+2,a-2*d,b-1.5,.25)
+  line('#dfd980',x+d,y-.75,x+2*d,y-1.5,.25)
 }
 
 export function stud({oval,rect},x,y,r=1) {

@@ -86,3 +86,32 @@ export function contact(p,x,y,r) {
   pool(p,x,y,r*1.9,Math.min(5,r*.46),'#06091bf0')
   p.oval('#080817b0',x,y,r,Math.min(1.75,r*.18))
 }
+
+// A narrow reflection in the glass, inside the softer pool of light.
+// The caller supplies the exposure and any occlusion from the housing.
+export function lensFlare({rect,glow},x,y,r) {
+  glow(x,y,r*.54,'#ffb13e82')
+  for(const [span,colour] of [[1,'#ffda7238'],[.62,'#ffe69061'],[.27,'#fff6b8bf']]) {
+    const w=span*r
+    rect(colour,x-w,y-.25,2*w,.5)
+    rect(colour,x-.25,y-w*.63,.5,w*1.26)
+  }
+  rect('#fff6b677',x-r*.36,y+.5,r*.72,.25)
+  rect('#fff6b677',x-r*.32,y-.75,r*.64,.25)
+  rect('#fffddd',x-.75,y-.75,1.5,1.5)
+}
+
+// Fine bands from the same stepped lens in all three views. Keep them
+// inside the existing cone, with the brightest refraction near its axis.
+export function prismBands(p,x,y,dx,dy,near,far) {
+  const fade=p.ctx.createLinearGradient(x,y,x+dx,y+dy)
+  fade.addColorStop(0,'#fffbc094')
+  fade.addColorStop(.38,'#ffe8a942')
+  fade.addColorStop(.84,'#ffbd6815')
+  fade.addColorStop(1,'#ffdf8700')
+  for(const u of [-.89,-.75,-.71,-.4,-.23,-.09,.03,.075,.27,.54,.58,.86]) {
+    const a=y+u*near,b=y+dy+u*far
+    const thickness=Math.abs(u)<.1?.055:.023
+    p.poly(fade,x,a,x+dx,b,x+dx,b+far*thickness,x,a+.25)
+  }
+}

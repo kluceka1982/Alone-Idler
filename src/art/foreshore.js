@@ -1,3 +1,5 @@
+import { chip, grit, strata } from './ground.js'
+import { seedHead } from './foliage.js'
 import { landscapeBuffer, random } from './pixels.js'
 import { snowTint } from './winter.js'
 import { ink, layer } from './harbour.js'
@@ -59,6 +61,16 @@ function granite(p,x,y,w,h,seed,snow,wet=false,weather) {
     line(i%3?'#131a307a':'#d9c7aa66',j,k,j+span,k-span*.3,.5)
     if(i%5===0) rect('#151a2a99',j,k+.75,span*.7,.5)
   }
+  if(p.fine) {
+    strata(p.fine,l,lip+.25,split,lip+.25,knee-split,y-lip-1,seed,wet)
+    strata(p.fine,split,lip,u-.5,lip,.5,y-lip-2,seed+35,wet)
+    strata(p.fine,a,high+.75,b,low+.75,0,lip-Math.max(high,low)-.75,seed+72,wet)
+    const salt=random(seed+231)
+    for(let i=0;i<w*.45;i++) {
+      const j=x+w*salt(-65,58)/100,k=y-(y-lip)*salt(12,46)/100
+      grit(p.fine,j,k,salt(1,4)/4,wet?'#abc0bb':'#bfae93','#101f37',face)
+    }
+  }
   const patch=r(0,7)/10
   const moss=snowTint(wet?'#48604a':'#85813b','#e2f1f8',snow)
   const tip=snowTint(wet?'#769575':'#ceb258','#fffefa',snow)
@@ -117,6 +129,11 @@ function marram(p,x,y,height,seed,snow,season,bend) {
     line(shadow,a,b,mid,(v+b)/2,1)
     line(i%3?leaf:shadow,mid,(v+b)/2,u,v,.75)
     line(i%4?leaf:light,a-.25,b,mid-.25,(v+b)/2,.5)
+    if(p.fine) {
+      p.fine.line(light,mid-.25,(v+b)/2,u,v,.25)
+      if(i%5===0) seedHead(p.fine,u,v,.5+sway*.4,leaf,light)
+      continue
+    }
     if(i%5===0) {
       line(light,u,v,u+.75,v-2,.75)
       line(light,mid,(v+b)/2,u,v,.5)
@@ -141,6 +158,11 @@ function pebble(p,x,y,size,kind) {
   const {oval,rect}=p
   const colours=['#ae6f46','#755452','#776d6a','#554253','#bd8966']
   oval('#422e397a',x+size*.38,y+.5,size*1.15,size*.53)
+  if(p.fine) {
+    chip(p.fine,x,y,size,size*.69,colours[kind],kind===3?'#ae9a87':'#ffce94',
+      '#4a3945',.25+kind*.1)
+    return
+  }
   oval(colours[kind],x,y,size,size*.6)
   rect(kind===3?'#ae9a87':'#e5bf8d',x-size*.65,y-size*.5,size,.5)
 }
@@ -169,6 +191,24 @@ function sand(p,h,drop,snow,weather) {
     if(Math.cos(y*.7)>.1) rect(sun+'b3',hollow-1,y,1,.5)
   }
   // Ripple marks on dry sand and glints in the thin film left by the sea.
+  if(p.fine) {
+    const grain=random(593)
+    for(let i=0;i<h*8;i++) {
+      const y=grain(0,h*4)/4,x=grain(0,Math.floor(dryLine(y,h)*4))/4
+      const width=grain(1,6)/4
+      rect(i%3?dune+'9b':sun+'b7',x,y,width,.25)
+      if(i%4===0) rect(sun,x,y-.25,.25,.25)
+    }
+    // Small ridges at the last high-water mark stay above the wash.
+    for(let i=0;i<h;i+=4) {
+      const x=dryLine(i,h)-grain(3,10)
+      for(let j=0;j<9;j++) {
+        const u=x+j*.5,v=i+Math.sin(j*.38+i)*.75
+        rect(dune+'97',u,v,.5,.5)
+        rect(sun+'b7',u,v-.25,.5,.25)
+      }
+    }
+  }
   for(let i=0;i<h;i+=6) {
     const start=5+7*Math.sin(i),w=dryLine(i,h)-start-9
     for(let j=0;j<w;j++) {
@@ -267,6 +307,12 @@ export function beach(p,h,horizon,snow,c,sea,stone) {
     if(pulse>-.2-force) rect('#eafcebbb',x+swash-1,y+i,1.5+pulse+force,1)
     if(Math.sin(phase*2)>.15) rect('#badddbaa',x+swash+1.75,y+i,1+pulse,.75)
     if(Math.cos(i*4+phase)>.3) rect('#e5f7dfb3',x+.25,y+i,1.25,.5)
+    if(p.fine) {
+      const tip=x+swash+1.5
+      p.fine.rect('#2861818a',tip+1.5,y+i,1+pulse,.5)
+      p.fine.rect('#aedfd698',tip+3.5+pulse,y+i+.5,.5+surge,.25)
+      p.fine.rect('#d3f7e892',x+swash*.46,y+i+.5,.5,.5)
+    }
   }
   ctx.restore()
   ctx.drawImage(bank.canvas,0,y-24,112,height+24)
@@ -285,6 +331,8 @@ export function beach(p,h,horizon,snow,c,sea,stone) {
       const lip=x-reach
       p.fine.rect('#faffec',lip,y+i,.75+reach,1)
       p.fine.rect('#92decf',x+1,y+i,1+pulse,.5)
+      p.fine.rect('#81a3948c',lip-.5,y+i+.5,.5+reach*.4,.5)
+      p.fine.rect('#ffffeca6',lip+reach*.25,y+i-.25,.75,.25)
       if(pulse>.2) {
         p.fine.rect('#fffae7',lip-.75,y+i,.5,.5)
         p.fine.rect('#e5fff7',x+2+pulse,y+i-.5,.75,.25)
@@ -308,6 +356,10 @@ function seatStone(p,x,y,snow) {
   line(edge,x-15,y-1,x-6,y-1,.75)
   line('#242c3e',x+5,y-3,x+1,y+3,.75)
   line('#b7a593',x+4,y-3,x+1,y+1,.5)
+  if(p.fine) {
+    strata(p.fine,x-4,y-5.5,x+6,y-5.5,-1,3,517)
+    strata(p.fine,x-4,y-2,x+7,y-2.5,-1,5,518)
+  }
   const r=random(311)
   for(let i=0;i<23;i++)
     rect(i%3?'#131a307a':'#d7c4a865',x+r(-4,7),y+r(-5,2),r(2,7)/4,.5)
@@ -414,6 +466,11 @@ function sandpiper(p,x,y,nod,tuck,fluff) {
       rect('#f6d69d',u+.25,v+.25,.5,.25)
     }
     line('#e9c590',x+3,y-5.5,x+5,y-5,.25)
+    for(let i=0;i<4;i++) {
+      line('#59454a',x-1+i,y-6.75,x+i,y-6,.25)
+      rect('#f6dcad',x-1+i,y-6.5,.5,.25)
+    }
+    line('#987c62',a-2,b+1.25,a-.75,b+1.5,.25)
   }
 }
 
@@ -467,7 +524,14 @@ function shrimp(p,x,y,t) {
   line('#f5cd9b',u+dir,v-.5,u+dir*3.5,v-1.25,.4)
   line('#ffdfaa',u+dir,v,u+dir*3,v+.5,.4)
   for(const d of [-1,1]) line('#ec845b',u-2*dir,tail,u-3*dir,tail+d*.65,.6)
-  if(p.fine) for(let i=-1;i<=1;i++) line('#ffc792',u+i,v+.5,u+i-.5*dir,v+1.25,.25)
+  if(p.fine) {
+    for(let i=-1;i<=1;i++) {
+      line('#ffc792',u+i,v+.5,u+i-.5*dir,v+1.25,.25)
+      rect('#ac553e',u+i*dir,v+(tail-v)*(1-i)/3,.25,.75)
+    }
+    rect('#fff4cd',u+dir-.25,v-.5,.25,.25)
+    line('#ffcc8f',u-dir,tail,u-dir*2,tail-.25,.25)
+  }
 }
 
 export function breakwater(p,w,{tip,base,count},stage,snow,c,sea,source,horizon,stone) {

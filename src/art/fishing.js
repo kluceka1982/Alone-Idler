@@ -65,6 +65,23 @@ export function landedFish(p,frame,id,reel,x,y,water) {
   oval(ink,x,mid,w+unit,h/2+unit)
   oval(tint(body),x,mid,w,h/2)
   line(fin,x+w*.55,top+1,x+w*.55,mid+2,unit)
+  if(p.fine) {
+    const gleam=tint('#ffedc3')
+    for(const d of [-1,1]) {
+      line(gleam,x,tail-4,x+flip+2*d,tail-.75,.25)
+      const edge=x+d*(w-.25),tip=edge+d*(flat?.75:1.25)
+      poly(fin,edge,mid-1.5,tip,mid+1+turn,edge,mid+.75)
+      line(gleam,edge,mid-.75,tip,mid+turn,.25)
+    }
+    for(let i=0;i<3;i++) for(let j=-1;j<=1;j++) {
+      const a=x+w*(j*.38+(i%2)*.12),b=mid-.75+i
+      line(fin,a,b,a+.25,b+.25,.25)
+      rect(gleam,a+.25,b+.5,.25,.25)
+    }
+    line(fin,x-w*.65,top+2.25,x,top+3,.5)
+    line(fin,x,top+3,x+w*.5,top+2.5,.25)
+    line(gleam,x-w*.5,top+2,x,top+2.75,.25)
+  }
   if(id===2) for(let i=0;i<4;i++) line(fin,x+2,top+2+i*1.5,x,top+3+i*1.5,unit)
   if(id===4) line(tint('#ffe3b7'),x-1,top+1,x-4,top+3,unit)
   if(flat || id===4) for(const [a,b] of [[-.5,.4],[.25,.32],[.4,.61],[-.2,.72]]) {
@@ -72,6 +89,10 @@ export function landedFish(p,frame,id,reel,x,y,water) {
   }
   oval(ink,x-1,top+1.5,p.fine?.65:.5)
   if(flat) oval(ink,x+1,top+1.5,p.fine?.65:.5)
+  if(p.fine) {
+    rect('#e2fff7',x-1.25,top+1.25,.5,.25)
+    if(flat) rect('#e2fff7',x+.75,top+1.25,.5,.25)
+  }
   p.ctx.save()
   p.ctx.globalAlpha*=light*(.6+.4*turn)
   line('#efffff',x-w*.6,top+3,x-w*.6,mid+1,unit)

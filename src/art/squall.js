@@ -20,6 +20,7 @@ export function stormShelf(width,horizon,electric,fine=false,seed=0,target) {
   }
   const rand=random((electric?637:941)+seed)
   const fray=random((electric?129:871)+seed)
+  const curl=random(1521+seed)
   p.rect(p.gradient(0,horizon,electric ? [
     [0,'#1d1b3a'],[0.65,'#493f68'],[0.9,'#a791b3'],[1,'#c7c1d9'],
   ] : [
@@ -33,6 +34,12 @@ export function stormShelf(width,horizon,electric,fine=false,seed=0,target) {
       const y=base+Math.sin(angle*Math.round(width/295)+i*3+seed)*11+
         Math.sin(angle*Math.round(width/119)+i+seed)*4+rand(-3,3)
       const w=rand(16,54),h=rand(5,15)
+      if(fine) for(let j=-4;j<=4;j++) {
+        const top=y-h-h*Math.sqrt(1-(j/5)**2)
+        const span=w*curl(16,28)/100
+        oval(electric?'#33295153':'#12293e52',x+w*j/5,top,span,curl(4,17)*.25)
+        oval('#1623384d',x+w*j/5-1,top+1,span*.7,1.25)
+      }
       oval(electric?'#28204465':'#10283866',x,y-h,w,h)
       oval('#11193055',x-3,y-h-3,w-3,h-2)
       if(rand()) oval('#15253a48',x+6,y+rand(1,6),rand(4,21),rand(1,3))
@@ -42,6 +49,15 @@ export function stormShelf(width,horizon,electric,fine=false,seed=0,target) {
           const span=fray(4,17),depth=fray(3,14)/4
           oval(electric?'#9987bc19':'#acd7e019',a,b,span,depth)
           oval('#141a3755',a+1,b-1,span,depth)
+          // Scud tears away from the rolling front in thin horizontal curls.
+          const low=b+depth,tip=a+span*.62
+          oval(electric?'#b59dd52e':'#8fcad12e',a,low,span*.7,.5)
+          for(let k=0;k<4;k++) {
+            const u=tip-k*span*.4,v=low+curl(-6,4)*.25
+            const radius=span*curl(3,10)/24
+            oval('#0c1a3444',u,v,radius,depth*.53)
+            oval(electric?'#d7c6f22b':'#e2f5eb25',u-.5,v+depth*.5,radius*.7,.25)
+          }
         }
       }
     }
@@ -73,6 +89,11 @@ function strikePath(p,horizon,strike,boltX) {
         if(p.fine) {
           p.fine.line('#e2eaffc0',a,b,c,d,j<2 ? .5 : .25)
           p.fine.line('#cbd5ff80',a,b,c+forks(-4,4),d-2)
+          if(j===1) {
+            const tip=c+(c-a)*.75
+            p.fine.line('#ecfaffad',c,d,tip,d+3,.25)
+            p.fine.line('#b8caff80',tip,d+3,tip+2,d+6,.25)
+          }
         } else p.line('#dce5ff9a',a,b,c,d)
         a=c
         b=d
@@ -81,11 +102,14 @@ function strikePath(p,horizon,strike,boltX) {
     if(p.fine) {
       p.glow(x,y,10,'#b4baff3c')
       const a=x+dx/2+forks(-7,7)/4,b=y-dy/2
+      p.fine.line('#b7caff22',x-2,y-2,a-2,b-2,3.5)
       for(const [color,size] of [['#939eff22',2.5],['#d7e4ff78',1.25],['#ffffff',.75]]) {
         const r=size/2
         p.fine.line(color,x-r,y-r,a-r,b-r,size)
         p.fine.line(color,a-r,b-r,x+dx-r,y-dy-r,size)
       }
+      p.fine.line('#f5fcffcb',x+.25,y,a+.25,b,.25)
+      p.fine.line('#ffffffcc',a+.25,b,x+dx,y-dy,.25)
     } else {
       p.line('#aeacff75',x-1,y,x+dx-1,y-dy,3)
       p.line('#f9fdff',x,y,x+dx,y-dy)
@@ -103,18 +127,24 @@ export function stormSky(layer,width,horizon,cache) {
   const afterglow=skyWash(layer,width,horizon,(p,w)=>{
     p.rect(p.gradient(0,horizon,[[0,'#a8b6ff22'],[.65,'#d7e2ffac'],[1,'#e1f4ff77']]),0,0,w,horizon)
   })
-  // All four windows sample the front in one frame. Keep their small
-  // silhouettes so switching bearings doesn't regenerate every billow.
+  // All four bearings can be visible together. Cache one period per
+  // bearing and keep the scrolling sprite at its normal two periods.
   const shelves=new Map()
   function showShelf({sprite,pixels},electric,alpha,fine,seed,driftTime) {
     sprite.visible=alpha>0
     sprite.x=shelfOffset(driftTime,width,electric,fine?4:1)
     if(alpha && pixels.shelfSeed!==seed) {
-      if(fine) stormShelf(width,horizon,electric,true,seed,pixels)
-      else {
-        const key=electric?~seed:seed
-        if(!shelves.has(key)) shelves.set(key,stormShelf(width,horizon,electric,false,seed).canvas)
-        pixels.ctx.drawImage(shelves.get(key),0,0)
+      const key=(fine?'fine':'base')+(electric?~seed:seed)
+      if(!shelves.has(key)) {
+        stormShelf(width,horizon,electric,fine,seed,pixels)
+        const n=fine?4:1
+        const tile=surface(width*n,horizon*n)
+        tile.ctx.drawImage(pixels.canvas,0,0)
+        shelves.set(key,tile.canvas)
+      } else {
+        const tile=shelves.get(key)
+        pixels.ctx.drawImage(tile,0,0,width,horizon)
+        pixels.ctx.drawImage(tile,width,0,width,horizon)
         pixels.shelfSeed=seed
       }
       sprite.texture.source.update()
@@ -171,6 +201,9 @@ export function spray(p,x,y,frame,{gale,drift,foam,surf}) {
         line('#e1fbff',left,top,left+2+trail,top-.75,.5)
         rect('#ffffff',left+2+trail,top-2-age*3,.5,.5)
         rect('#bbdfed',left-.5,top+.75,.75,.5)
+        rect('#d7f6ff',left+1+trail*.5,top-1.25,.25,.5)
+        rect('#8ecfdeb0',left+trail*1.4,top-1-age*4,.5,.25)
+        line('#cff4ff8c',left+1,top,left+trail,top+1.5,.25)
       }
       continue
     }
@@ -270,10 +303,18 @@ export function drawPuddles(p,layout,frame,damp,ice,light=surfaceLight(frame)) {
     ctx.globalAlpha=fill*brightness*(1-.55*fog)*(1-ice)*(.86+.14*wave)
     rect(gold?'#ffbf6c':'#98bdcf',center-span,y,2*span,p.fine?.5:1)
     rect(gold?'#fff0ab':'#ccedfc',center-span*.4,y-1,span,p.fine?.5:1)
+    if(p.fine) {
+      p.fine.rect('#fffce3',center-span*.26,y-.5,span*.48,.25)
+      p.fine.rect('#85bfd688',center-span*.6,y+.5,span*.94,.25)
+    }
     if(ice) {
       ctx.globalAlpha=Math.sqrt(fill)*ice
       p.oval('#99b7c9',x,y,radius,1)
       line('#e0f7ff',x-radius*.7,y,x+radius*.3,y-1,p.fine?.5:1)
+      if(p.fine) for(const d of [-1,1]) {
+        p.fine.line('#ccedfbbc',x+d*radius*.2,y-.25,x+d*radius*.45,y+.75)
+        p.fine.rect('#fafcff',x+d*radius*.64,y,.5,.5)
+      }
     }
     rainRing(p,frame,x,y,radius,Math.sqrt(fill)*(1-ice))
   }

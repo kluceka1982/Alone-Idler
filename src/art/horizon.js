@@ -6,7 +6,7 @@ import { snowTint } from './winter.js'
 
 // The sketch keeps the whole silhouette. In the north window the whale
 // surfaces once, leaving a ring while the note remains available.
-export function drawWhaleBack(c,x,y,k,frame,at) {
+export function drawWhaleBack(c,x,y,k,frame,at,fine=false) {
   const {sky,motion,elapsed,rain=0,snow=0,fog=0}=frame
   const u=motion?Math.max(0,(elapsed-at)/26000):.34
   if(u>=1) return
@@ -36,6 +36,16 @@ export function drawWhaleBack(c,x,y,k,frame,at) {
     c.lineTo(-6,-8)
     c.lineTo(1,-7)
     c.stroke()
+    if(fine) {
+      c.fillStyle=snowTint('#182a40','#415e79',light)
+      c.beginPath()
+      c.moveTo(-21,-2)
+      for(const [a,b] of [[-8,-7],[4,-6],[7,-9],[7,-5],[18,-2],[3,-3],[-13,-2]]) c.lineTo(a,b)
+      c.fill()
+      c.fillStyle=rim
+      for(let i=0;i<9;i++) c.fillRect(-15+i*2,-4-i%3*.5,.75,.25)
+      c.fillRect(-20,-2.5,1.25,.5)
+    }
     c.restore()
   }
   c.strokeStyle=rim
@@ -64,7 +74,7 @@ export function drawWhaleBack(c,x,y,k,frame,at) {
 
 // The little silhouettes in the book are also the actual objects in the windows.
 const ink='#243247', light='#ffe2a1', sail='#fff3d4'
-function silhouette(c,key,t,frame) {
+function silhouette(c,key,t,frame,fine) {
   const glow=frame?.sky ? seaState(frame).foam : 1
   const glint=snowTint('#718aa1',light,glow)
   function stroke(col,w,...points) {
@@ -79,6 +89,15 @@ function silhouette(c,key,t,frame) {
   const bird=(x,y,n,col=ink)=>{
     const tip=Math.sin(t*4+n+(frame?.wind??0)*Math.sin(t*2+n))*2
     stroke(col,1.3,x-5,y+tip,x-2,y-1,x,y+1,x+2,y-1,x+5,y+tip)
+    if(fine) {
+      for(const s of [-1,1]) {
+        stroke(col,0,x,y+1.5,x+s*2,y-1.25,x+s*5,y+tip,x+s*2.5,y+.5)
+        stroke('#71879b',.4,x+s*2,y-.75,x+s*4,y+tip*.75)
+      }
+      stroke(col,1.5,x-1,y+1,x+1,y+1)
+      stroke(ink,.8,x,y+1,x+1.5,y-.25)
+      stroke(glint,.5,x+1.5,y-.25,x+2.25,y)
+    }
   }
   function flock(y,col) {
     for(let i=-2;i<=2;i++) bird(9*i,y+4*Math.abs(i)+Math.sin(i+t),i,col)
@@ -116,6 +135,14 @@ function silhouette(c,key,t,frame) {
     shape(-33,0,-20,-7,-13,-23,10,-27,11,-11,20,-13,26,-3,34,0)
     for(let x=-11;x<10;x+=5) stroke(snowTint('#374962','#637487',glow),2,x,-21,x-5,-5)
     if(frame) stroke('#c0cddd90',.85,-19,-8,-13,-23,10,-27)
+    if(frame && fine) {
+      for(let j=0;j<10;j++) {
+        const x=-12+j*2,y=-21-j*.4
+        stroke('#97acba8c',.4,x,y,x-1,y+5,x-3.5,y+11)
+        stroke('#0f213aaf',.45,x-4,y+12,x-1,y+11,x+1,y+9)
+      }
+      stroke('#869bad',.45,12,-10,18,-11,24,-3)
+    }
   } else if(key==='paleSand' || key==='circlingGulls') {
     if(key==='paleSand') {
       stroke(glint,0,-34,1,-11,-5,14,-5,34,1)
@@ -124,6 +151,7 @@ function silhouette(c,key,t,frame) {
         for(let i=0;i<14;i++) {
           const x=i*7%36-18
           stroke('#75542f88',.55,x,-1-i%3,x+1+i%2,-1-i%3)
+          if(fine) stroke('#fff2c299',.3,x,-1.5-i%3,x+.75,-1.75-i%3)
         }
       }
       for(let x=-14;x<14;x+=8) stroke(ink,2,x,-5,x+1,-8,x+4,-8)
@@ -145,10 +173,20 @@ function silhouette(c,key,t,frame) {
         stroke('#43576c',0,x-24,0,x-17,y+6,x-5,y,x-13,y+9,x-20,0)
         stroke(snowTint('#697787','#f6b97c',glow),.85,x-17,y+6,x-5,y,x+9,y+3)
         stroke('#141f38',1,x+5,y+12,x+11,-2)
+        if(fine) for(let j=0;j<4;j++) {
+          stroke('#879baa91',.4,x-17+j,y+7,x-18+j,y+10,x-21+j,-2)
+          stroke('#93a8ba9e',.4,x+7+j,y+6,x+9+j,y+10,x+12+j,-2)
+          stroke('#172336bc',.5,x-9+j*4,y+3,x-11+j*4,y+7)
+        }
       }
     }
   } else {
     shape(-29,0,-9,-8,7,-9,25,0)
+    if(frame && fine) for(let i=-16;i<17;i+=4) {
+      const top=-7+Math.abs(i)*.27
+      stroke('#899baa99',.5,i,top,i-2,top+2,i-3,-.25)
+      stroke('#455777',.75,i-1,top+1,i+2,top+.5)
+    }
     shape(-5,-6,-3,-25,3,-25,6,-6)
     shape(-6,-30,0,-35,7,-30)
     stroke(ink,2,-5,-25,6,-25)
@@ -200,7 +238,7 @@ function waterMarks(c,key,frame,water) {
   c.restore()
 }
 
-export function drawSight(c,key,x,y,k,t,frame) {
+export function drawSight(c,key,x,y,k,t,frame,fine=false) {
   c.save()
   c.translate(x,y)
   c.scale(k,k)
@@ -217,7 +255,7 @@ export function drawSight(c,key,x,y,k,t,frame) {
       c.scale(1,water.width)
     }
   }
-  silhouette(c,key,t,frame)
+  silhouette(c,key,t,frame,fine)
   c.restore()
 }
 
@@ -239,7 +277,7 @@ export function sightSketch(key) {
     c.beginPath()
     c.arc(42,23,11,0,Math.PI*2)
     c.fill()
-    drawSight(c,key,108,52,1.28,0)
+    drawSight(c,key,108,52,1.28,0,undefined,true)
     for(let i=0;i<56;i++) c.fillRect(i*67%210,51+i*13%25,3+i%11,.5)
     sketches.set(key,canvas.toDataURL())
   }

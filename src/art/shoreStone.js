@@ -1,3 +1,4 @@
+import { flagstone } from './ground.js'
 import { random } from './pixels.js'
 import { sprite } from './architecture.js'
 
@@ -36,6 +37,9 @@ function weed({line,rect},x,y,length) {
     const a=x+i,b=y+length*(i===1?1:.6)
     line('#1b3336',a,y,a-.75,b,1)
     line(i===1?'#668547':'#486651',a,y,a-.75,b,.5)
+    const d=i%2?1:-1
+    line('#587348',a-.5,b-1,a+d*.75,b-.5,.5)
+    line('#aec166',a-.5,b-1.25,a+d*.75,b-.75,.25)
     rect('#b6b967',a,y,.75,.5)
     rect('#90a353',a-.75,b-.5,.75,.5)
   }
@@ -147,6 +151,7 @@ const stairs=sprite(50,22,27,9,(p,exposed)=>{
     rect('#d5c09a',x+.75,y+.25,16,1.5)
     rect(shell,x+1,y+.25,8,.5)
     rect('#f1d09a',x+.5,y+2,18,.5)
+    flagstone(p,x+.25,y+2.5,20.25,2.5,45+i)
     for(let j=0;j<20;j++) {
       rect(j%2?'#87654d99':'#ffe6b4',x+rand(4,73)*.25,y+rand(2,7)*.25,rand(1,5)*.25,.25)
     }

@@ -58,6 +58,9 @@ function fish({ctx,rect,oval,poly,fine},x,y,angle) {
     fine.rect('#fffef1',1,-.5)
     fine.rect('#ef8041',-.75,-1.5,1.25,.5)
     fine.rect('#fcbb53',-1,0,1,.5)
+    fine.line('#4188a1',.5,-.5,.25,.5)
+    fine.line('#ffdc80',-3.5,-.75,-2.25,0)
+    for(let i=-1.5;i<.25;i+=.5) fine.rect('#b7f5ef',i,-.5,.25,.25)
     ctx.restore()
     return
   }

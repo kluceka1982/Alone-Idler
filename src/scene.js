@@ -36,7 +36,7 @@ import { landscape, disc } from './art/coast.js'
 import { fineBuildings, fineTerrain, island, islandShadows } from './art/island.js'
 import { cottageWindows, darkWindows, glazing, houseShade, facadeLight } from './art/buildings.js'
 import { glazing4 } from './art/buildings4.js'
-import { beaconHalo, houseShadeAlpha, surfaceLight, windowSky } from './art/lighting.js'
+import { beaconHalo, houseShadeAlpha, lensFlare, surfaceLight, windowSky } from './art/lighting.js'
 import { atmosphere, bayFog, maskSea, pierFog, skyView } from './art/weather.js'
 import { skyWash, weatherBuffer, weatherLayer } from './art/weatherLayer.js'
 import { crossesHeadland, drawWonder } from './art/wonders.js'
@@ -320,6 +320,7 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
         const halo=scale===4?weatherSurface(75,75):surface(75,75)
         halo.glow(37,37,37,'#ffbb3c70')
         halo.glow(37,37,12,'#fff78bb0')
+        if(halo.fine) lensFlare(halo.fine,37.5,37.5,21)
         const glow=layer('halo',halo)
         glow.anchor.set(.5)
         beams.set(scale,{ray,glow})
@@ -375,7 +376,7 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
         // Compress positions with the window, keeping a visible point of light.
         // The circular disc is wider than the same patch of projected sky.
         sky.moonWidth=scale/span
-        const paneStars={ctx:c,fine:front.fine,rect(color,x,y,a=1,b=1) {
+        const paneStars={ctx:c,fine:front.fine,span,horizon,rect(color,x,y,a=1,b=1) {
           front.rect(color,x*span,(y-horizon)*.65,Math.max(.5,a*.55),Math.max(.5,b*.65))
         }}
         nightStars(paneStars,world,view)
@@ -387,7 +388,7 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
         c.drawImage(sprite.texture.source.resource,x-34*scale,y-34*scale,68*scale,68*scale)
       }
       c.globalAlpha=1
-      const weather=updateWeather(view,resolution,direction,true)
+      const weather=updateWeather(view,resolution,direction)
       windowWeather(c,world,pane,scale,weather.sight,view.wonder?.key,sky)
       c.beginPath()
       c.rect(0,-lanternHorizon,w*span,lanternHorizon+40)
@@ -446,7 +447,7 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
     if (appearance() !== lastAppearance) rebuild()
     const current = frame.step(state.paused ? 0 : ticker.deltaMS,world,state)
     current.particleStep = current.sleeping ? 4 : particleStep(state.motion && ticker.started && !document.hidden ? ticker.elapsedMS : 0)
-    const lighting=skyView(current,world)
+    const lighting=skyView(current,world,controls.detailScale)
     const { time, light, sky } = lighting
     world.x = current.x
     world.y = current.y
@@ -525,14 +526,14 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
       if(cliffs) cliffStars(field.pixels,world,seaFrame)
       field.sprite.texture.source.update()
     }
-    sun.position.set(Math.round(world.w*seaFrame.sky.sunX),sky.sunY)
+    sun.position.set(Math.round(world.w*seaFrame.sky.sunX*resolution)/resolution,sky.sunY)
     moon.position.set(sky.moonX,sky.moonY)
     sun.alpha=throughGlass?0:seaFrame.sky.sunAlpha*sky.direct
     moon.alpha=throughGlass?0:seaFrame.sky.moonAlpha*sky.direct
     const weatherView=panorama?weatherPicture(seaFrame,state.diorama?.weather):picture
     const weather=throughGlass?null:updateWeather(weatherView,resolution,direction)
     updateGround(coast)
-    const {pixels:sea,sprite:waterSprite}=water(!throughGlass && resolution===4)
+    const {pixels:sea,sprite:waterSprite}=water(resolution===4)
     const pose = keeperPose(state,world.layout,time,controls.feeding,current.fire,leisure.scene,current)
     const journal=state.journal??{}
     const pieces=state.workshop?.pieces

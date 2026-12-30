@@ -1,3 +1,4 @@
+import { needles, snowCap } from './foliage.js'
 import { door, pierWalkY } from './anchors.js'
 import { lowerSteps } from './terrain4.js'
 import { random } from './pixels.js'
@@ -119,6 +120,10 @@ function powder(p,frame,cover) {
     if(i%particleStep) continue
     p.ctx.globalAlpha=cover*drifting*Math.sin(u*Math.PI)
     p.rect('#f2faff',x,y,i%3+1,p.fine?.5:1)
+    if(p.fine) {
+      p.fine.rect('#b9daef',x-.75*crosswind,y+.5,1.25,.25)
+      p.fine.rect('#ffffff',x+2*crosswind,y-.5,.5,.25)
+    }
   }
 }
 
@@ -130,6 +135,15 @@ function bough(p,{time,motion,snow,wind,crosswind=0},cover) {
   p.ctx.globalAlpha=cover
   p.line('#172935',x,-57,x-17,y,2)
   for(let i=0;i<5;i++) {
+    if(p.fine) {
+      const a=x-i*3,b=y-3+i*.7
+      needles(p.fine,a,b,-1,1.5,'#182d37','#375253','#72978f')
+      needles(p.fine,a-2,b+1,-1,2.25,'#142733','#284649','#5d8181')
+      p.ctx.globalAlpha=cover*(1-lift)
+      snowCap(p.fine,a-2,b-1.5-i%2*.5,-1,'#7395af','#c9deed','#f5ffff')
+      p.ctx.globalAlpha=cover
+      continue
+    }
     p.line('#375253',x-i*3,y-3+i*.7,x-i*3-5,y+1+i*.7,2)
     p.ctx.globalAlpha=cover*(1-lift)
     p.rect('#e4f6ff',x-i*3-6,y-4+i*.7,5,2)
@@ -140,6 +154,12 @@ function bough(p,{time,motion,snow,wind,crosswind=0},cover) {
     if(u<0 || u>1) continue
     p.ctx.globalAlpha=cover*release*(1-u*u)
     p.oval('#e1f3ff',x-2-i+u*wind*crosswind*9,-55+u*u*48+i*.22,1+i%3,1)
+    if(p.fine) {
+      const a=x-2-i+u*wind*crosswind*9,b=-55+u*u*48+i*.22
+      p.fine.rect('#a4c6df',a-1,b+.5,1+i%3,.5)
+      p.fine.rect('#ffffff',a-.75,b-.75,1,.25)
+      p.fine.rect('#f2ffff',a+u*crosswind*6,b-1-3*u,.5,.5)
+    }
   }
 }
 
@@ -188,6 +208,11 @@ function roofIce(p,layout,frame,melt) {
       ctx.globalAlpha=Math.sqrt(ice)*(.68+.32*sky.daylight)
       line('#92b7cd',left,-21,left,tip,1.5)
       line('#e6faff',left,-21,left,Math.max(-21,tip-1),p.fine?.5:1)
+      if(p.fine) {
+        p.fine.line('#477696',left+1.25,-21,left+.75,tip,.25)
+        p.fine.line('#ceefff',left+.75,-21,left+.5,tip,.5)
+        for(let j=-20;j<tip;j+=1.75) p.fine.rect('#fbffff',left,j,.75,.25)
+      }
     }
     if(!melt) continue
     // Skip releases at low flow. A change in the weather must not
@@ -203,6 +228,7 @@ function roofIce(p,layout,frame,melt) {
     if(p.fine) {
       p.fine.oval('#91bdcf',x,y,.6,.65+fall)
       p.fine.rect('#e4faff',x-.25,y-.5,.5,.75+fall)
+      p.fine.rect('#ffffff',x,y+.5+fall,.5,.25)
     } else rect('#e4faff',x,y,1,1+fall)
   }
 }

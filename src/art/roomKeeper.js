@@ -4,6 +4,9 @@ import { gestureAge } from '../game/diorama.js'
 export const ink='#151424'
 const skin='#df8959', honey='#ffc082'
 
+// The lantern room scales its context, the study and bedroom scale coordinates.
+const hasDetail=p=>p.density===4 || !!p.fine
+
 export function at(p,x,y,draw,flip=false) {
   const n=p.density??1
   p.ctx.save()
@@ -49,7 +52,7 @@ export function roomPose(scene,elapsed,motion,hornAt=-Infinity) {
 export function portrait(p,{head,brim,action,eyes=0,smile=0}) {
   const {poly,line,oval,rect}=p
   const turn=Math.round(head*3)
-  const fine=p.density===4
+  const fine=hasDetail(p)
   const band=-1-turn
   const lip=band+6-Math.round(2*brim)
 
@@ -73,6 +76,12 @@ export function portrait(p,{head,brim,action,eyes=0,smile=0}) {
       line('#564e5580',x,y,a,b,.75)
       line('#fff4cfb0',x+.75,y,a+.75,b,.5)
     }
+    for(let i=0;i<9;i++) {
+      const x=-6+2*i,y=8+Math.min(i,5)*1.25
+      const drift=2.5-i*.45
+      line('#685c6066',x,y,x+drift,y+3+i%3,.5)
+      line('#fff2c6bb',x+.5,y+1,x+drift+.5,y+3+i%3,.25)
+    }
   }
 
   // Like the outdoor profile, keep the eyes just under the brim and catch
@@ -95,8 +104,21 @@ export function portrait(p,{head,brim,action,eyes=0,smile=0}) {
       }
     }
     if(fine) {
+      for(const x of [4,13]) {
+        line('#84533f',x-.5,6.5,x+2.5,6,.5)
+        line('#f4d7a3',x-1,5.25,x+2.5,4.75,.5)
+        line('#ac6848',x,9.25,x+2.5,9.5,.5)
+        if(closed) line('#2b2026',x,7,x+1.5,7.75,.5)
+        else rect('#946348',x+.75,8.5,1.5,.5)
+      }
+      for(let i=0;i<4;i++) {
+        line('#ab8c73',9,10+i*.5,4.25+i*.5,11.5+i*.75-brow,.5)
+        line('#ffefc0',9,9.5+i*.5,4+i*.5,11+i*.75-brow,.5)
+        line('#fce0ac',11,10+i*.5,14,11+i*.75,.5)
+      }
       oval('#7b402f',10.5,9.5,2.5,2)
       oval('#ce9065',10.5,9.25,2,1.5)
+      line('#ffdd99',10,8.25,11.5,8.75,.5)
     } else {
       rect('#7b402f',9,8,3,4)
       rect('#7b402f',8,9,5,2)
@@ -146,6 +168,14 @@ export function portrait(p,{head,brim,action,eyes=0,smile=0}) {
     line('#fff0af',11,lip-1,end-6,lip-2,.5)
     for(let i=0;i<11;i++) line('#bb8e54',-6+i*2,-4-i*lift/10,-5+i*2,-4-i*lift/10,.5)
     oval('#fffad0',-9.5,-4,.5)
+    line('#90391d',-1,-17,4,-8,.75)
+    line('#ffda71',-1.75,-17,3.25,-8,.5)
+    for(let i=0;i<8;i++) {
+      const x=4+i*1.75,y=lip-2.25-Math.abs(4-i)*.3
+      line('#b76222',x,y,x+.75,y,.25)
+    }
+    line('#9e5126',-10,-2.5,-8.25,-3.5,.5)
+    line('#ffdd82',-10,-2,-8.25,-3,.5)
   }
 }
 
@@ -166,12 +196,15 @@ export function boot(p,x,y,front=false) {
     line('#c8834a',5,-12,toe-4,-9)
     rect(ink,-9,-3,toe+9,4)
     rect('#ad6840',-7,-4,toe+5)
-    if(p.density===4) {
+    if(hasDetail(p)) {
       line('#cc8548',5,-25,5,-14,.75)
       line('#321f28',-6,-24,-5,-12,.75)
       for(let j=0;j<3;j++) line('#ab5e37',-3,-14-2*j,3,-16-2*j,.5)
       for(let i=-6;i<toe-2;i+=2) rect('#e29956',i,-4,.75,.5)
       line('#f2b76b',6,-11,toe-5,-10,.5)
+      for(let i=-6;i<toe-1;i+=3) rect('#472934',i,-1,1.5,.75)
+      line('#462632',toe-7,-9,toe-8,-5,.75)
+      line('#ab6240',toe-6,-9,toe-7,-5,.5)
     }
   },front)
 }
@@ -192,7 +225,7 @@ export function arm(p,cloth,sx,sy,ex,ey,x,y) {
       oval(tone,a,b-lift,h)
       oval(tone,c,d-lift,k)
     }
-    if(p.density===4) {
+    if(hasDetail(p)) {
       line(cloth[3],a+u*(r-3),b+v*(r-3)-2,c+u*(s-3),d+v*(s-3)-2,.5)
       for(let j=-4;j<=4;j+=1.25) {
         line('#f4d6aa20',a+u*j,b+v*j-2,c+u*j,d+v*j-2,.5)
@@ -209,11 +242,18 @@ export function arm(p,cloth,sx,sy,ex,ey,x,y) {
   oval(cloth[2],ex,ey-4,6,4)
   line(cloth[1],ex-5,ey-2,ex+1,ey-4)
   line(cloth[1],ex-3,ey+1,ex+4,ey-3)
-  line(cloth[3],ex-5,ey-5,ex-2,ey-7,p.density===4?.5:1)
+  line(cloth[3],ex-5,ey-5,ex-2,ey-7,hasDetail(p)?.5:1)
   oval(cloth[0],x,y,6,6)
   oval(cloth[1],x,y-1,5,5)
   for(const i of [-3,0,3]) line(cloth[2],x+i-1,y-4,x+i,y+2)
-  if(p.density===4) for(let i=0;i<6;i++) p.rect('#fcd9b29e',x+i-3,y+1,.5,.5)
+  if(hasDetail(p)) {
+    for(let i=-4;i<=4;i++) {
+      line(i%2?cloth[0]:cloth[2],x+i-1,y-3,x+i,y+2,.5)
+      p.rect('#fcd9b29e',x+i,y+1,.5,.5)
+    }
+    line(cloth[3],ex-4,ey-3,ex,ey-5,.5)
+    line(cloth[0],ex-3,ey+2,ex+3,ey-1,.5)
+  }
 }
 
 export function hand(p,x,y,flip=false,reach=0) {
@@ -226,7 +266,7 @@ export function hand(p,x,y,flip=false,reach=0) {
       const a=i===0?6+reach:6-i,b=-3+i*2
       line('#92422f',0,b+1,a,b+2,2)
       line(i===0?honey:skin,0,b,a,b+1,2)
-      if(p.density===4) {
+      if(hasDetail(p)) {
         line('#cd6846',2,b,2,b+1,.5)
         rect('#ffe0a1',a,b+1,1.5,.75)
       }

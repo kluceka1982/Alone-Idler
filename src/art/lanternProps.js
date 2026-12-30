@@ -83,6 +83,7 @@ export function towerPiece(c,key,x,y) {
   c.save()
   c.translate(x,y)
   const {box,oval,path,metal}=brushes(c)
+  const fine=c.getTransform().a>1.25
   switch(key) {
     case 'paddedSeat': case 'seat':
       for(const i of [-1,0,1]) {
@@ -92,6 +93,11 @@ export function towerPiece(c,key,x,y) {
         path(brass,1,i*11-1,-21,i*14-1,base-2)
         box(iron,i*14-3,base-3,6,3)
         box(brass,i*14-2,base-3,4,1)
+        if(fine) {
+          path('#d78b46',.45,i*11,-18,i*14,base-4)
+          oval(iron,i*13,-9,1.4)
+          oval(edge,i*13-.25,-9.25,.7)
+        }
       }
       path(iron,3,-13,-9,13,-9)
       path('#b96737',1,-13,-10,13,-10)
@@ -105,6 +111,16 @@ export function towerPiece(c,key,x,y) {
         for(let i=0;i<5;i++) box(edge,i*5-11,-24,.9,1)
         path('#f8dfaf',.45,7,-28,9,-29,11,-29)
         path('#382736',.45,8,-27,11,-28)
+        if(fine) {
+          for(let i=-16;i<=16;i+=2) {
+            const b=-21.5-i*i*.009
+            path('#ffd579',.4,i,b,i+.8,b-.25)
+          }
+          for(const a of [-8,0,8]) {
+            oval('#8e3330',a,-27,1.5,.75)
+            oval('#ffc982',a,-27.25,.7,.35)
+          }
+        }
       }
       break
     case 'wovenMat':
@@ -117,6 +133,17 @@ export function towerPiece(c,key,x,y) {
       oval('#d7aa69',0,-7,25,7)
       oval('#5c9b95',0,-8,24,7)
       oval('#34616a',0,-8,17,4)
+      if(fine) {
+        for(let i=0;i<60;i++) {
+          const a=i*Math.PI/30,u=Math.cos(a),v=Math.sin(a)
+          path(i%2?'#b8d5ad':'#26646b',.5,19*u,-8+4.75*v,22*u-v,-8+6*v)
+        }
+        for(let i=-12;i<=12;i+=2) path('#4c8586',.4,i-1,-9,i,-8,i+1,-9)
+        for(let i=-4;i<=4;i++) {
+          const x=i*5
+          path('#fcd886',.55,x-1,-3-x*x/152,x,-2-x*x/152,x+1,-3-x*x/152)
+        }
+      }
       for(let i=-4;i<=4;i++) {
         const x=i*5
         path('#88b5a2',1,x,-2-x*x/160,x+1,-1-x*x/160)
@@ -157,6 +184,18 @@ export function towerPiece(c,key,x,y) {
       oval('#d99549',0,-8,2,1.6)
       path(brass,0,-7,-4,-20,-22,-17,-21,-6,-10)
       path(edge,1,-17,-21,-7,-10)
+      if(fine) {
+        box(metal(-3,6),-3,-17,6,2)
+        for(let i=-2;i<3;i++) box('#653631',i,-17,.45,2)
+        path(edge,.5,8,-12,12,-12,13,-5,9,-4)
+        for(const y of [-12,-2]) for(const a of [-6,6]) {
+          oval(iron,a,y,.8)
+          oval(edge,a-.25,y-.25,.45)
+        }
+        path('#ffe78f',.5,-19,-21,-16,-20,-17,-19)
+        path('#713528',0,0,-10,1.5,-8,1,-7,-1,-7,-1.5,-8)
+        box(edge,-.75,-8,.5,.75)
+      }
       break
   }
   c.restore()

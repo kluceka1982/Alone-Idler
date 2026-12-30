@@ -1,6 +1,36 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.40.156',
+    title: 'Eine helle Ader',
+    story: 'Auf dem Rückweg vom Steg entdeckte ich eine helle Ader im dunklen Fels. Ich folgte ihr mit dem Finger, bis sie unter der untersten Stufe verschwand.',
+  },
+  {
+    version: '0.40.155',
+    title: 'Die hellen Spitzen',
+    story: 'Auf dem Weg zum Holzplatz blieb ich heute unter einer Kiefer stehen. Ganz vorn an den dunklen Zweigen saßen schon die ersten hellgrünen Nadeln.',
+  },
+  {
+    version: '0.40.154',
+    title: 'Silber und Gold',
+    story: 'Heute Nacht sah ich vom Steg aus eine silberne Spur unter dem Mond. Jedes Mal, wenn das Licht vom Turm darüberstrich, wurde sie für einen Augenblick golden.',
+  },
+  {
+    version: '0.40.153',
+    title: 'Ein heller Saum',
+    story: 'Vom Turm aus sah ich heute, wie die Sonne hinter einer Wolke verschwand. Ein heller Saum blieb noch eine Weile an ihrem Rand, und unten auf dem Wasser blitzten die Wellenkämme auf.',
+  },
+  {
+    version: '0.40.152',
+    title: 'Die Spitze des Schnurrhaars',
+    story: 'Heute Morgen saß die Katze auf meinem Schoß. Bei jedem Atemzug strich die Spitze eines ihrer Schnurrhaare über eine Masche an meinem Ärmel.',
+  },
+  {
+    version: '0.40.151',
+    title: 'Ein Anker aus Gold',
+    story: 'Als ich heute den Tee eingoss, fiel ein Sonnenstrahl auf den kleinen goldenen Anker an meiner blauen Tasse. Während der Tee abkühlte, wanderte das Licht über die Muschel und die grüne Flasche bis zum Rand des Schreibtischs.',
+  },
+  {
     version: '0.40.150',
     title: 'Der Bogen im Regen',
     story: 'Heute Abend habe ich eine alte Skizze der Bucht ans Fenster gehalten. Im Regen konnte ich gerade noch erkennen, wo ich den Felsbogen damals zu schmal gezeichnet hatte.',

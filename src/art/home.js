@@ -33,6 +33,29 @@ export function gramophone(p,t) {
   for(const x of [-16,15]) rect(light,x,-8,1,7)
   oval(ink,0,-10,17,4)
   oval('#89705d',0,-11,15,3)
+  if(p.density===4) {
+    for(let i=0;i<12;i++) {
+      const a=i*Math.PI/6
+      line(i%2?'#f8bc51':'#883d20',-8+6*Math.cos(a),-30+8*Math.sin(a),-8+8*Math.cos(a),-30+10*Math.sin(a),.5)
+    }
+    line('#fff0ad',-13,-38,-9,-40,.75)
+    line('#ffc564',-15,-35,-16,-29,.5)
+    line('#532127',2,-32,10,-22,.75)
+    line(light,3,-30,10,-22,.5)
+    rect('#ee9d4c',-16,-1.75,33,.5)
+    rect('#fff5b7',-3,-5,6,.5)
+    for(const i of [-11,-7,7,11]) {
+      rect('#ca803f',i,-5.75,1,3)
+      rect(light,i,-5.5,.5,1.25)
+    }
+    oval('#32232b',0,-11,13,2.5)
+    oval('#a98559',0,-11,10,1.75)
+    oval('#534034',0,-11,9,1.25)
+    rect(light,-.5,-13,1,2.5)
+    line(brass,17,-4,21,-4,1)
+    line(brass,21,-4,21,-8,1)
+    rect(light,20,-8,4,1.5)
+  }
   if(on) {
     const x=-13*lift,y=-12-12*lift
     oval('#151427',x,y,15,4)
@@ -66,6 +89,28 @@ export function easel(p,stroke=0) {
   rect(brass,-21,-11,43)
   rect(oak,-4,-45,9,5)
   rect(light,-3,-45,7)
+  if(p.density===4) {
+    for(let i=0;i<38;i++) {
+      const a=(i*17%31)-16,b=-23+i%9
+      if(b>=-19 || a>13 || a<-14 || Math.abs(a+2)<4)
+        rect(i%3?'#7ebcae':'#f1dea8',a,b,1+i%3,.25)
+    }
+    for(let i=0;i<19;i++) {
+      const a=i-10,b=-34+Math.abs(a+6)*.5
+      line(i%3?'#293749':'#83938b',a,b,a-1,b+1+i%2,.5)
+    }
+    for(const a of [-14,-9,6,9]) line('#273748',a,-26,a-1,-21,.5)
+    line('#baa273',-12,-34,-6,-35.75,.75)
+    for(const a of [7,11]) {
+      line(ink,a,-37,a+1,-36,.5)
+      line(ink,a+1,-36,a+2,-37,.5)
+    }
+    rect('#a95c32',-20,-10,42,1)
+    rect('#f1b668',-14,-9.75,9,.25)
+    p.oval(ink,0,-43,1.25)
+    p.oval(light,-.25,-43.25,.75)
+    for(const a of [-18,18]) rect('#a46a37',a,-41,.5,28)
+  }
   if(stroke) line('#fff0bc',-12,-19,-12+10*stroke,-21,2)
 }
 
@@ -94,6 +139,23 @@ export function feeder(p,winter,time,frame) {
   rect(ink,-18,-3,37,5)
   rect('#a95b32',-17,-2,35,3)
   rect(light,-17,-2,35)
+  if(p.density===4) {
+    for(let i=0;i<4;i++) {
+      const b=-25+i*3
+      for(let x=-1-i*3;x<2+i*3;x+=4) rect('#64242a',x,b,.5,2.5)
+      rect('#ffac50',-2-i*3,b+.25,4+i*6,.25)
+    }
+    oval(ink,0,-20,3.5)
+    oval(brass,0,-20,2.75)
+    oval('#352026',0,-20,2)
+    for(let i=0;i<22;i++) oval(i%3?brass:light,i*1.25-13,-3.25-i%3*.5,.75,.5)
+    for(const a of [-10.5,11]) {
+      rect('#894227',a,-13,.75,9)
+      line('#deb878',a,-10,a+(a>0?-4:4),-14,.75)
+      oval(ink,a,-.25,1)
+      oval(brass,a,-.5,.5)
+    }
+  }
   if(!winter || time==null) return
   const t=time%37
   if(t>18) return
@@ -103,6 +165,42 @@ export function feeder(p,winter,time,frame) {
   const fluff=Math.max(cover,rime)*(1-flight)
   const d=t<11?1:-1
   const peck=t>8 && t<11?3*Math.max(0,Math.sin(t*6)):0
+  const fine=p.density===4 || p.fine
+  if(fine) {
+    for(const a of [-2,1]) {
+      line(ink,x+a,y+2,x+a+d*.5,y+4.5,.75)
+      line('#a86a41',x+a,y+4.25,x+a+d*1.5,y+4.75,.5)
+    }
+    poly(ink,x-3*d,y+1,x-10*d,y-2,x-10*d,y-4,x-2*d,y-2)
+    line('#738fa0',x-9*d,y-3.5,x-3*d,y-1,.75)
+    line('#e1e2c6',x-9*d,y-2.25,x-6*d,y-1.25,.5)
+    oval(ink,x,y,6+fluff,4+fluff)
+    oval('#cb7533',x+d,y+1,4.75+fluff,3+fluff)
+    oval('#ffbc4c',x+1.25*d,y+.5,4+fluff,3+fluff)
+    oval('#ffde82',x+2*d,y+1,2+fluff,2+fluff)
+    for(let i=0;i<4;i++) line('#eb9843',x+(i-1)*d,y+1.5,x+i*d,y+2.25,.5)
+    // The primaries fold flat against the flank on landing.
+    const lift=flight?6-6*Math.cos(t*21):0
+    for(let i=3;i>=0;i--) {
+      const a=x-(7-i*.75)*d,b=y-lift-2+i*1.25
+      line(ink,x-d,y-2,a,b,1.75)
+      line(i%2?'#405473':'#688ca1',x-d,y-1.75,a,b+.25,1)
+      line('#d1dccd',a+d,b+.5,a+d*2,b+lift*.2+.5,.5)
+    }
+    oval('#486581',x-1.5*d,y-1.5,3.5,2)
+    line('#9bbbc5',x-4*d,y-1.75,x-d,y-.25,.5)
+    const hx=x+4*d,hy=y-3+peck
+    oval(ink,hx,hy,3.5,3.25)
+    line('#638297',hx-2*d,hy-2,hx+d,hy-2.75,.5)
+    oval('#d7d1b4',hx-.5*d,hy+.75,2,1.5)
+    oval('#fff6d8',hx-d,hy+.5,1.5,1)
+    oval('#997153',hx+d,hy-1,1)
+    oval(ink,hx+d,hy-1,.75)
+    rect(light,hx+d-.5,hy-1.5,.5,.5)
+    poly(ink,hx+2*d,hy-.5,hx+5.5*d,hy+1,hx+2*d,hy+1.5)
+    line(brass,hx+2.5*d,hy,hx+4.5*d,hy+.75,.5)
+    return
+  }
   for (const a of [-2,1]) line(ink,x+a,y+2,x+a,y+5)
   line(ink,x-3*d,y,x-9*d,y-3,2)
   oval(ink,x,y,6+fluff,4+fluff)
@@ -129,6 +227,36 @@ export function basket(p,front) {
     oval('#532428',0,-7,24,9)
     oval('#9c3942',0,-6,23,7)
     for(let i=-16;i<=17;i+=6) line('#e17c55',i,-11,i+3,-6,2)
+    if(p.density===4) {
+      for(let i=-21;i<=21;i++) {
+        const y=-18+i*i*.015
+        line(i%3?'#efad62':'#954526',i,y,i+1,y+1.5,.75)
+        rect('#ffd887',i,y,1,.25)
+      }
+      for(let i=-15;i<=15;i+=6) {
+        line('#f8b277',i,-11,i+2.5,-6,.5)
+        line('#782b3c',i+2,-11,i+4.5,-6,.5)
+      }
+      for(const y of [-10,-7]) rect('#ffe5a038',-17,y,35,.5)
+    }
+    return
+  }
+  if(p.density===4) {
+    // Alternate the willow strips in front of and behind the uprights.
+    for(let i=-27;i<28;i+=.25) {
+      const y=-4-i*i/100
+      rect(ink,i,y,.25,12)
+      if(Math.abs(i)>26) continue
+      for(let j=0;j<5;j++) {
+        const t=(i+27+j*2)%4,b=y+1.75+j*1.75
+        rect(t<.5?'#582521':t<2?'#a5552e':'#c47b3e',i,b,.25,1.5)
+        rect(t<1?'#8f4427':'#ffc378',i,b,.25,.5)
+      }
+      const twist=(i+27)%2
+      rect('#945027',i,y+.25,.25,1.75)
+      rect('#ffc577',i,y+.25+twist*.5,.25,.75)
+      rect('#ffebaf',i,y+.25+twist*.5,.25,.25)
+    }
     return
   }
   for(let i=-27;i<=27;i++) {
@@ -171,9 +299,16 @@ export function sling(p,occupied,t,width=50,sitUp=0,wind=0) {
     rect('#1a3444',x,y,1,6)
     rect('#498481',x,y,1,4)
     rect(Math.abs(x)%7<2?brass:light,x,y,1,2)
-    if(p.fine) {
-      p.fine.rect('#10283a',x,y+5,.75,1)
-      p.fine.rect('#95b9a2',x,y+2,.5,1.5)
+    if(p.fine || p.density===4) {
+      rect('#10283a',x,y+5,.75,1)
+      rect('#95b9a2',x,y+2,.5,1.5)
+      rect('#f2b352',x,y+4,1,.5)
+      rect('#c6eee1',x,y+2,.5,.5)
+      if(x%2===0) {
+        rect('#905335',x,y+5,.5,1.75)
+        rect(light,x+.25,y+5,.25,1.5)
+        rect('#f3b35a',x-.25,y+6.5,1,.5)
+      }
     }
   }
   if(occupied) {

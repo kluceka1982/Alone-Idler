@@ -1,3 +1,4 @@
+import { leafBlade } from './foliage.js'
 import { door, LAMP_Y, stairRoute, pierWalkY } from './anchors.js'
 import { buildTime } from '../game/construction.js'
 import { cliffsOpen } from '../game/cliffs.js'
@@ -250,7 +251,8 @@ export function drawOuting(p,pose,frame) {
     const flower=frame.sky?flowerPose(frame,pose.glassBed):{}
     const a=-16+(flower.lean??0)*.4,b=-13+(flower.droop??0)
     line('#375339',-15,-4,a,b)
-    line('#90ba53',-15,-6,-19,-9)
+    if(p.fine) leafBlade(p.fine,-15,-6,-19,-9,1.5,'#4e823d','#aedc68')
+    else line('#90ba53',-15,-6,-19,-9)
     blossom(p,a,b,frame.date.season,flower.closed)
     if(flower.beads>.25 || flower.frost>.45) oval('#e2faff',a+1,b-1,.75)
     oval('#eda164',x,y,1.5)

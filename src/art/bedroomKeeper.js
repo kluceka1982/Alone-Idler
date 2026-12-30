@@ -73,6 +73,15 @@ export function sleepingPortrait({oval,poly,line,rect,density}) {
   oval('#f6ce92',18,-48,3)
   oval('#fff1bd',17,-49,2)
   if(fine) for(const [x,y] of [[15,-48],[17,-50],[19,-50],[20,-48],[17,-46]]) oval('#ffe8b2',x,y,.75)
+  if(fine) {
+    for(let i=0;i<6;i++) {
+      const x=27+i*2.75
+      line('#ffbc635e',x,-53,x+(34-x)*.35,-56-i%2,.5)
+      line('#ae4328',x,-49,x+1,-48.5,.25)
+    }
+    line('#eda65c',16,-47,18,-46,.5)
+    line('#fff8d5',16,-49,18,-50,.5)
+  }
 }
 
 function blanket(p,kick) {
@@ -307,6 +316,16 @@ function skyProfile({poly,line,oval,rect,density}) {
   oval(ink,3,-4,3)
   oval('#ce7427',3,-4,2)
   oval('#ffe8a6',3,-5,1)
+  if(density===4) {
+    for(let i=0;i<10;i++) {
+      const x=-17+i*2,y=5-i*.5-Math.max(0,i-4)*.5
+      line('#d59f60',x,y,x+1,y-.5,.5)
+    }
+    line('#8d401e',-5,-17,-3,-5,.75)
+    line('#ffcc55',-6,-17,-4,-5,.5)
+    line('#ffc460',2,-3,4,-4,.5)
+    line('#f5a647',9,-7,22,-19,.5)
+  }
 }
 
 function skyPose(p,{bedside,breath}) {

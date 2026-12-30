@@ -59,18 +59,38 @@ function precipitation({ w,h,y },density) {
 export function streak(p,x,y,length,wind,index,lit=false) {
   const {line,rect}=p.fine
   const weight=.25*(index+1)
-  const half=length*.55
-  line(lit?'#ffd47891':'#bfdcff9c',x-length*wind,y-length,x-half*wind,y-half,Math.max(.25,weight-.25))
-  line(lit?'#fff5b9':'#c9e6ff',x-half*wind,y-half,x,y,weight)
-  if(index) rect(lit?'#fffde0':'#f3fcff',x,y,weight,weight+.25)
+  const half=length*.55,tip=length*.2
+  line(lit?'#ffc97470':'#b0d7fa6b',x-length*wind,y-length,x-half*wind,y-half,.25)
+  line(lit?'#ffde90b3':'#b4dafead',x-half*wind,y-half,x-tip*wind,y-tip,Math.max(.25,weight-.25))
+  line(lit?'#fff5b9':'#c9e6ff',x-tip*wind,y-tip,x,y,weight)
+  if(index) {
+    rect(lit?'#fffde0':'#f3fcff',x,y,weight,weight+.25)
+    if(index===2) {
+      rect(lit?'#ffda78a6':'#78abc883',x+.5,y+.5,.5,.5)
+      rect(lit?'#fff6b8':'#e5f8ff',x+.25,y+.75,.25,.5)
+    }
+  }
 }
 
-export function snowCrystal({rect},x,y,index,branched,color) {
+export function snowCrystal({rect},x,y,index,branched,color,phase=0) {
   const size=.75+index*.375
   if(branched) {
-    rect(color,x-1,y,2.75,.75)
-    rect(color,x,y-1,.75,2.75)
-    for(const a of [-.5,.75]) for(const b of [-.5,.75]) rect(color,x+a,y+b,.5,.5)
+    // Three axes meet at the centre, with a pair of facets on each arm.
+    const cx=x+.25,cy=y+.25
+    for(let i=0;i<3;i++) {
+      const angle=phase+i*Math.PI/3
+      const dx=Math.cos(angle),dy=Math.sin(angle)
+      for(const s of [-1,1]) {
+        const a=s*dx,b=s*dy
+        rect(color,cx+a*.5,cy+b*.5,.5,.5)
+        rect(color,cx+a,cy+b,.5,.5)
+        rect(color,cx+a*1.5,cy+b*1.5,.25,.25)
+        rect(color,cx+a-b*.5,cy+b+a*.5,.25,.25)
+        rect(color,cx+a+b*.5,cy+b-a*.5,.25,.25)
+      }
+    }
+    rect(color,x,y,1,1)
+    rect('#ffffff',cx,cy,.5,.5)
     if(color==='#fff5b9') {
       rect('#fff1aa80',x-2,y+.25,4.75,.25)
       rect('#fff1aa80',x+.25,y-2,.25,4.75)
@@ -78,6 +98,10 @@ export function snowCrystal({rect},x,y,index,branched,color) {
   } else {
     rect(color,x,y,size,size*.6)
     rect(color,x+.25,y-.25,size-.5,size)
+    if(index) {
+      rect('#ffffff',x+.25,y,.5,.25)
+      rect('#afd6f4a8',x+size*.5,y+size*.65,size*.5,.25)
+    }
   }
 }
 
@@ -132,7 +156,17 @@ function rainPass(p,world,frame,index,splashes) {
       p.ctx.globalAlpha=impact*(1-(age-fall)/.32)
       const spread=(age-fall)*index*8
       if(p.fine) {
-        p.fine.oval('#b8e4ff8c',x,end,spread,spread*.23)
+        const u=(age-fall)/.32
+        const h=spread*.23
+        // The arcs travel outwards from the fixed impact point. Only the
+        // small secondary droplets above the surface catch the wind.
+        for(const s of [-1,1]) {
+          p.fine.oval('#aad4e8ad',x+s*spread*.81,end+h*.65,.5,.25)
+          if(u<.5) p.fine.oval('#edfaff',x+s*spread*.85+wind*u,end-12*u*(.5-u)*index,.25,.375)
+        }
+        p.fine.oval('#628faf8c',x,end-h,spread*.68,.25)
+        p.fine.oval('#b8e4ffbd',x,end+h,spread*.72,.25)
+        p.fine.oval('#b8e4ff40',x,end,spread,h)
         p.fine.rect('#deefff',x-spread,end,1.5,.5)
         p.fine.rect('#deefff',x+spread,end,1,.5)
       } else {
@@ -178,7 +212,7 @@ export function drawSnow(p,world,frame,index) {
     p.ctx.globalAlpha=Math.min(1,opacity+lit*brightness)*Math.min(1,(flake.end-y)/8)
     const color=shaft>.15?'#fff5b9':lit>.15?'#ffdfa3':near?'#f4fcff':'#d6ecfa'
     const large=near && (i%5===0 || lamp>.35)
-    if(p.fine) snowCrystal(p.fine,x,y,index,large,color)
+    if(p.fine) snowCrystal(p.fine,x,y,index,large,color,phase+time*(i%2?.42:-.3))
     else if(large) {
       p.rect(color,x-1,y,3)
       p.rect(color,x,y-1,1,3)

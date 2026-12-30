@@ -1,5 +1,8 @@
+import { strata } from './ground.js'
+import { flowerHead, leafBlade } from './foliage.js'
 import { westGate, tidalSteps } from './shoreStone.js'
 import { readyStep, patterns } from '../game/chapters.js'
+import { starlight } from './celestial.js'
 import { completePage, constellations, pendingFinds } from '../game/collections.js'
 import { archX, moonFraction, moonTravel } from './anchors.js'
 import { calendar } from '../game/calendar.js'
@@ -27,6 +30,11 @@ export function discoveryGlints(p,spots,{time,motion},behindRaft=false) {
       rect(season===3?'#718dad':'#f1d499',a-3,y-2,7,9)
       rect('#a87c50',a-3,y+6,7)
       p.line('#716832',a-1,y+1,a+2,y+5)
+      if(p.fine) {
+        leafBlade(p.fine,a+1,y+4,a-2,y+3,.75,'#666c34','#b1a04d')
+        flowerHead(p.fine,a-1,y+1,season,flowers[season],2)
+        return
+      }
       p.line('#848046',a+1,y+4,a-2,y+3)
       p.oval('#80532e',a-1,y+1,2)
       for(const [u,v] of [[-1,0],[1,0],[0,-1],[0,1]]) p.oval(flowers[season],a-1+u,y+1+v,1)
@@ -157,8 +165,7 @@ function drawStars(p,stars,x,y) {
     glow(left,top,6,'#ffe7ac99')
     if(p.fine) {
       oval('#ffcc7b',left,top,1)
-      rect('#fff6de',left-1.75,top-.25,3.75,.75)
-      rect('#fff6de',left-.25,top-1.75,.75,3.75)
+      starlight(p,left-.25,top-.25,'#fff6de',true)
     } else {
       rect('#fff6de',left-1,top,3)
       rect('#fff6de',left,top-1,1,3)
@@ -220,6 +227,7 @@ export function strand(p, world, frame, state, spots) {
       grid.poly('#536171',a-r+.5,b+1.5,a-r*.6,b-3,a+1,b-4.5,a+r*.3,b-1,a-2,b+1)
       line('#a0b7bc',a-r*.6,b-3,a+1,b-4.5,.5)
       line('#394556',a+1,b-4,a-2,b-.5,.5)
+      strata(grid,a-r*.58,b-2.75,a+r*.47,b-2.75,-1.25,4.5,73*dx,true)
       rect('#95acb2',a-r*.5,b-1,r*.35,.5)
       rect('#b9dae0',a-r,b+2,r*.75,.5)
       rect('#86abbc',a-r*.5,b+3.75,r+4,.5)
@@ -232,10 +240,11 @@ export function strand(p, world, frame, state, spots) {
   }
   if (white) {
     spots?.set('shell',{title:'Weiße Muschel',x:x-14,y,width:20,height:18,shell:true})
-    oval('#f5dfb2',x-14,y,4,3)
-    if(p.fine) for(let i=-3;i<=3;i++) {
-      line(i%2?'#bd8468':'#fff4d1',x-14,y+2,x-14+i,y-2.75+Math.abs(i)*.5,.5)
-    } else for (const dx of [-3,0,3]) line('#b47e60',x-14,y+2,x-14+dx,y-2)
+    if(p.fine) scallop(grid,x-14,y,'#fff6d5')
+    else {
+      oval('#f5dfb2',x-14,y,4,3)
+      for (const dx of [-3,0,3]) line('#b47e60',x-14,y+2,x-14+dx,y-2)
+    }
   }
   // Each season has at most one shell left. On a tall shore use the
   // shallows below the pier instead of continuing onto the cliff.
@@ -247,22 +256,24 @@ export function strand(p, world, frame, state, spots) {
     grid.oval('#283047',left,top+3,10,3)
     grid.oval('#526078',left,top+2,9,2)
     grid.rect('#9fb9bd',left-6,top+4,10)
-    if(shell.id==='beach') {
-      grid.oval(['#ffb394','#7799c0','#e69462','#fff4d5'][shell.season],left,top,5,3)
-      grid.line('#fff0c1',left-3,top,left,top-2,p.fine ? .5 : 1)
-      if(p.fine) for(let i=-3;i<=3;i++) {
-        grid.line(i%2?'#ffebc8':'#60343e88',left,top+2,left+i,top-2+Math.abs(i)*.25,.5)
+    const beach=shell.id==='beach'
+    const tint=(beach?['#ffb394','#7799c0','#e69462','#fff4d5']:['#ffe3a2','#f1cbfd','#ffae69','#daf1ff'])[shell.season]
+    if(p.fine) {
+      for(let i=0;i<13;i++) {
+        const a=left-8+i*1.25,b=top+1+(i*3%7)*.5
+        grid.rect(i%3?'#29354a':'#8798a0',a,b,1+i%3,.5)
       }
+      scallop(grid,left,top,tint,!beach)
+      continue
+    }
+    if(beach) {
+      grid.oval(tint,left,top,5,3)
+      grid.line('#fff0c1',left-3,top,left,top-2,1)
       continue
     }
     oval('#743b32',left,top+2,7,3)
-    const tint=['#ffe3a2','#f1cbfd','#ffae69','#daf1ff'][shell.season]
     for (const dx of [-5,-3,0,3,5]) line(tint,left,top+4,left+dx,top-2)
     rect('#fff8d5',left-1,top-1,3,2)
-    if(p.fine) for(let i=-5;i<=5;i+=2) {
-      line(tint,left,top+4,left+i,top-1,.5)
-      oval('#fff1bd',left+i,top-1,.75,.5)
-    }
   }
   if (!exposed && !stairs) return
   if(stairs) spots?.set(stairs.key,{title:'Steintreppe',x:x-5,y,width:34,height:19})
@@ -283,9 +294,70 @@ export function strand(p, world, frame, state, spots) {
   rect('#c4dee4',x-25,y+9,26)
 }
 
+// The same finds recur on the rocks and on the keeper's desk.
+function scallop({oval,line,rect},x,y,tint,rare=false) {
+  const foot=y+(rare?3:2.5),n=rare?5:4
+  oval('#211827a6',x,foot,n+1,1)
+  for(let i=-n;i<=n;i++) {
+    const a=x+i*1.25,b=y-(rare?4:3)+i*i*.16
+    line('#622f39',x-1,foot-1,a-.75,b-.5,1.75)
+    oval('#733c45',a,b,1,.875)
+    oval(tint,a,b,.75,.75)
+    line(tint,x-.5,foot-.75,a-.5,b,1)
+    line('#9a454894',x,foot,a+.5,b+.25,.5)
+    line('#ffefc4',x-.25,foot-1,a-.25,b,.25)
+    rect('#fffbe5',a-.5,b-.5,.75,.5)
+  }
+  rect('#c2734a',x-1.75,foot,3.5,.75)
+  rect('#ffdb95',x-1.25,foot,2.25,.25)
+  if(rare) {
+    oval('#9e594a',x,y,1.5)
+    oval('#fabeb6',x,y-.25,1.25)
+    oval('#fffbea',x-.25,y-.75,.75)
+  }
+}
+
+function messageGlass({rect,oval,line},x,y) {
+  oval(ink,x,y-6,5,6.25)
+  rect(ink,x-2.75,y-16.5,5.75,7)
+  oval('#204653',x,y-6,4.5,5.75)
+  rect('#46867e',x-2,y-14,4.25,5)
+  oval('#569c90',x-.25,y-6.75,3.75,4.75)
+  oval('#397871',x+.5,y-6,3,4.75)
+  rect('#704129',x-2,y-17,4.25,3)
+  rect('#cd854a',x-1.75,y-17,3.25,2.5)
+  oval('#ffcc7b',x,y-17,2,.5)
+  for(let i=0;i<6;i++) rect('#884634',x-1.5+i*.5,y-16.5+i%3*.5,.25,.5)
+  rect(ink,x-3.25,y-14.75,6.75,2)
+  rect('#7ac1ac',x-2.75,y-14.5,5.75,1.25)
+  rect('#e4ffec',x-2.5,y-14.5,3.5,.5)
+  rect('#894528',x-2.5,y-12.5,5.25,1.25)
+  for(let i=-2;i<3;i++) line('#ffc376',x+i-.25,y-12.5,x+i+.25,y-11.75,.5)
+  rect('#674335',x-2.5,y-10,5.5,8)
+  rect('#f1c782',x-2.25,y-9.75,4.5,7.25)
+  rect('#ffe5a0',x-2,y-9.75,.5,7)
+  oval('#ffecb3',x,y-9.75,2.25,.5)
+  oval('#995438',x+.25,y-9.75,1.25,.25)
+  for(let i=0;i<6;i++) rect('#995438',x-1.25,y-8.5+i*.75,2.75-i%3*.5,.25)
+  oval('#b14031',x+.25,y-4,.75)
+  rect('#ffab63',x,y-4.5,.5,.5)
+  line('#c5ffeb',x-1.5,y-11,x-3.25,y-8.75,.5)
+  rect('#e7ffec',x-3.5,y-8,.5,3.5)
+  rect('#76c3ba',x+3.5,y-7,.5,3.25)
+  line('#78b9ad',x-2.25,y-1.75,x+.5,y-1.25,.5)
+}
+
 function bottle(p,x,y,spots,key,title='Flaschenpost') {
   spots?.set(key,{title,x,y:y-8,width:18,height:24})
-  const {rect,oval}=p.fine??p
+  if(p.fine || p.density===4) {
+    messageGlass(p.fine??p,x,y)
+    if(p.fine) {
+      p.rect('#c3edf2',x-6,y,5,.5)
+      p.rect('#76adc4',x+1,y+.75,6,.5)
+    }
+    return
+  }
+  const {rect,oval}=p
   oval(ink,x,y-6,5,7)
   rect(ink,x-3,y-17,7,10)
   rect('#367576',x-2,y-14,5,9)
@@ -295,15 +367,6 @@ function bottle(p,x,y,spots,key,title='Flaschenpost') {
   rect('#7c5039',x-2,y-6,5)
   rect('#c6ffff',x-3,y-10,1,7)
   rect('#b6d6c6',x-2,y-13,5)
-  if(p.fine) {
-    rect('#d5fff2',x-1.5,y-14,.5,4)
-    rect('#7cb2a2',x+3,y-9,.5,5)
-    rect('#fcce88',x-1.75,y-16.75,3.5,.5)
-    rect('#b6d6c6',x-3,y-13.25,6.5,.5)
-    for(let i=0;i<4;i++) rect('#965435',x-1,y-8+i,3-i%2,.25)
-    rect('#c3edf2',x-6,y,5,.5)
-    rect('#76adc4',x+1,y+.75,6,.5)
-  }
 }
 
 export function keepsakes(p, {right,desk,chart,scope,pane}, j) {
@@ -312,20 +375,12 @@ export function keepsakes(p, {right,desk,chart,scope,pane}, j) {
     // At the back of the desk, just behind the shell and clear of the cup.
     const x=right-23, y=desk-8
     bottle(p,x,y)
-    if(p.density===4) {
-      rect('#d5fff2',x-1,y-13,.5,4)
-      rect('#7cb2a2',x+3,y-9,.5,7)
-      for(let i=0;i<4;i++) rect('#965435',x-1,y-8+i,3-i%2,.25)
-    }
   }
-  if (j.shell !== undefined) {
+  if (j.shell !== undefined && p.density===4) scallop(p,right-24,desk-4,'#ffe1ac')
+  else if (j.shell !== undefined) {
     oval('#804836',right-24,desk-3,6,4)
     oval('#ffe1ac',right-24,desk-4,5,3)
     for (const dx of [-4,0,4]) line('#c7865b',right-24,desk-1,right-24+dx,desk-6)
-    if(p.density===4) for(let i=-4;i<=4;i++) {
-      const b=desk-7+Math.abs(i)*.45
-      line(i%2?'#e59259':'#fff4bf',right-24,desk-1,right-24+i,b,.5)
-    }
   }
   const {x,y,w} = chart
   for (let season=0;season<4;season++) {

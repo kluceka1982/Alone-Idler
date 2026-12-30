@@ -262,12 +262,17 @@ export function firelight(p,{stove:x,floor},time) {
       const h=12-Math.abs(i)+2*Math.cos(i+time*6)
       for(const [c,f] of [['#fa5417',1],['#ffae22',.75],['#fff394',.45]]) {
         const tip=5-h*f
-        poly(c,i-3,5,i-2,1,i+lean,tip,i+2,1,i+3,5)
+        if(p.fine) {
+          const curl=Math.sin(time*6+i)*.88
+          poly(c,i-3,5,i-2+curl,2,i-1.25+lean*.42,3+(tip-3)*.65,
+            i+lean,tip,i+1+lean*.45,3+(tip-3)*.56,i+2+curl,2,i+3,5)
+        } else poly(c,i-3,5,i-2,1,i+lean,tip,i+2,1,i+3,5)
       }
     }
     for(const d of [-1,1]) {
       line('#391723',-7,5+d,6,5-d,2)
       line('#fc7521',-7,5+d,6,5-d,p.fine?.5:1)
+      if(p.fine) line('#ffcf528e',-5,4.75+d,4,4.75-d,.25)
     }
     for(const d of [-1,1]) {
       rect(ink,5*d,-9,1,19)

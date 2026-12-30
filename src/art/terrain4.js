@@ -1,3 +1,5 @@
+import { chip, flagstone, grit, strata } from './ground.js'
+import { herbs, leafBlade, needles, shrub, snowCap } from './foliage.js'
 import { clearBehind, detailSurface, quarterGrid, random, surface } from './pixels.js'
 import { drift4, paintOverSnow, winterDepth, winterPlane } from './winter.js'
 import { seasonalVerge } from './seasons.js'
@@ -59,6 +61,30 @@ export function bluff(p,start,end,edge,bottom,seed) {
         rect(j%2?'#9ca5a861':'#0a1424a1',xx,yy,rand(2,10)/4,rand(1,4)/4)
       }
     }
+    if(p.season!=null) {
+      // The coast, cape and far ridge share the same dip. Keep the
+      // seams fixed when winter paint is removed or the wind turns.
+      const depth=bottom-Math.max(a,b)-2
+      strata(p,left+.5,a+1,x-1,b+1,-tilt*depth,depth,seed+left)
+      // Narrow splinters on the sheltered side of each buttress.
+      for(let j=7;j<depth-4;j+=9) {
+        const u=x-j*tilt-1,v=b+j
+        const span=w*(.24+.09*Math.sin(j+left)),h=4+2*Math.cos(j+seed)
+        const k=u-span-h*tilt
+        poly('#0c17278c',u-span,v,u,v-1.25,u-h*tilt,v+h,k,v+h+1)
+        poly('#63758942',u-span,v,u,v-1.25,k+span*.45,v+h,k,v+h+1)
+        line('#8297a667',u-span,v,u-.75,v-1.25,.25)
+        line('#6c859c50',u-span,v,k,v+h,.25)
+      }
+      const grain=random(seed+left*73)
+      for(let j=5;j<depth;j+=grain(6,12)) {
+        const u=left+1-j*tilt,v=a+j,span=w*grain(2,7)/10
+        line('#101c2db3',u,v,u+span,v-span*.25,.5)
+        line('#9bb1b770',u+.5,v-.25,u+span*.65,v-span*.16-.25,.25)
+        if(p.frost) p.frost.line('#bddce8ab',u,v-.25,u+span*.55,v-span*.14-.25,.25)
+        if(span>5 && grain()) drift4(p.snow,u+1,v-.25,span*.7,.75,-.25)
+      }
+    }
     poly('#17232d',left-1,a-1,x+1,b-1,x-1,b+3,left+w*.36,a+4,left-2,a+6)
     poly('#6f7054',left-2,a,x,b,x-3,b+1,left,a+2)
     turf(p,left,a,w,(b-a)/w,rand)
@@ -74,6 +100,9 @@ export function bluff(p,start,end,edge,bottom,seed) {
 
 function turf(p,x,y,width,slope,rand) {
   const {rect,line,poly}=p
+  const tones=herbs[p.season]
+  if(tones && width>=6 && Math.sin(x*31+y)>.67)
+    shrub(p,x+3,y+slope*3,p.season)
   for(let i=0;i<width;i+=.75) {
     const u=x+i,v=y+i*slope
     const h=rand(3,13)/4
@@ -82,6 +111,11 @@ function turf(p,x,y,width,slope,rand) {
     poly(rand()?'#283c2d':'#3e5032',u-1,v-h,u+1,v+2,u+1.5,v-h*.7,u+.5,v+2.5)
     line(ochre[rand(0,3)],u,v+.25,u+rand(-5,5)/4,v-h,.5)
     if(rand()) rect(rand()?'#baa15b':'#849048',u,v-h,rand(2,5)/4,.5)
+    if(tones) {
+      const a=u+Math.sin(u*3)*1.5
+      line(tones[0],u,v+.5,a,v-h,.5)
+      line(tones[1],(a+u)/2,v-h*.5,a+.25,v-h-.5,.25)
+    }
     if(!rand(0,10)) {
       const drop=rand(4,13)
       for(let j=1;j<drop;j+=.75) {
@@ -89,6 +123,10 @@ function turf(p,x,y,width,slope,rand) {
         rect('#152527',a-.5,v+j,2.25,1.5)
         rect(rand()?'#4c613b':'#2c402f',a,v+j,1.5,.75)
         if(rand()) rect('#899147',a,v+j,.75,.25)
+        if(tones && j%1.5<.75) {
+          const d=Math.sin(j*2.1)>0?1:-1
+          leafBlade(p,a+.5,v+j,a+.5+d*2,v+j+1.25,.875,...tones)
+        }
       }
     }
     if(p.frost) {
@@ -116,6 +154,7 @@ function retainingWall(p,x,y,length) {
         p.rect('#afb4a2a3',u,v+.5,.5)
       }
       if(!row) p.rect('#ffdf9a',a+1,b+.25,rand(1,5))
+      flagstone(p,a+.25,b+.25,7.5,3.75,a*41+b)
     }
     drift4(p.snow,u,v,8)
     if(!rand(0,2)) turf(p,u,v,5,0,rand)
@@ -242,10 +281,22 @@ function steps(p,treads,width) {
     const split=left+rand(5,width-3)
     line('#513d38',split,b,split+Math.sign(dx),b+1.25,.5)
     rect('#594539',split+Math.sign(dx),b+1.5,.5,1.5)
+    const join=split+Math.sign(dx)
+    flagstone(p,left,b,split-left,dy,13*left+b)
+    flagstone(p,split,b,right-split,dy,17*right+b)
+    line('#f6d29ca8',split+.5,b,join+.5,b+1.25,.25)
+    line('#42323b96',left,b+dy-.25,right-.25,b+dy-.25,.25)
+    for(const d of [-1,1]) {
+      const a=d<0?left:right-3
+      grit(p,a+.25,b+1,.75,'#edd19f','#46343e','#957566')
+      grit(p,a+1.5,b+.5,.5,'#c7af87','#46343e','#715f55')
+      if(p.frost) p.frost.line('#d1e8f5b0',a,b,a+2.5,b,.25)
+    }
     for(const end of [left-3,right]) {
       rect('#303040',end,b,3,dy+3)
       rect('#716965',end,b,2.75,dy+1)
       rect('#c2a983',end,b,2.75,1)
+      flagstone(p,end,b,2.75,dy+1,end*31+b)
     }
     drift4(p.snow,left-3,b,3,1)
     if(postX!==null) rail.push([postX,b])
@@ -284,6 +335,11 @@ function woodlot(p,{x,y}) {
   const rand=random(203)
   oval('#372e30',x+2,y,17,2)
   oval('#866848',x+3,y,15,1)
+  const chips=random(257)
+  for(let i=0;i<42;i++) {
+    const a=x+chips(-60,57)/4,b=y+chips(-3,6)/4
+    grit(p,a,b,chips(1,6)/4,i%3?'#d29c5c':'#f4cb82','#342730','#9c6236')
+  }
   for(const [u,v] of [[-13,-2],[-7,-2],[-10,-6]]) {
     const a=x+u,b=y+v
     rect(ink,a-2,b-2.75,11,5)
@@ -328,7 +384,7 @@ function woodlot(p,{x,y}) {
   }
 }
 
-export function pine(height,seed,distant,winter) {
+export function pine(height,seed,distant,winter,season) {
   const rand=random(seed)
   const w=distant?48:92
   const p=quarterGrid(surface(w*4,(height+10)*4))
@@ -343,6 +399,14 @@ export function pine(height,seed,distant,winter) {
     rect(ink,x-r,y+4,2*r+.5)
     rect(distant?'#24303b':'#533a32',x-r+.5,y+4,r)
     if(!distant && y>14) rect(rand(0,5)?'#936245':'#342733',x-r+.5,y+4,.5)
+  }
+  const tipColour=distant?'#506b73':['#94ad58','#718749','#b78e48','#78999e'][season]
+  if(!distant && season!=null) {
+    for(let i=12;i<height;i+=3) {
+      const x=trunk(i/height)+Math.sin(i)*i/height
+      line('#362732',x,i,x+.5,i+4,.5)
+      line('#af7751',x-.5,i,x-.25,i+1.5,.25)
+    }
   }
   for(let row=0;row<height*.78;row+=rand(4,8)) {
     const t=row/height
@@ -364,11 +428,31 @@ export function pine(height,seed,distant,winter) {
         for(let i=0;i<8;i++) {
           const left=a+rand(-9,9)/4,top=b+rand(-4,8)/4
           const n=rand(3,12)/4
-          rect(shades[rand(1,3)],left,top,rand(2,9)/4,.75)
-          rect(shades[rand(0,2)],left+s*n*.4,top+.75,.75,n)
+          const face=shades[rand(1,3)],length=rand(2,9)/4,back=shades[rand(0,2)]
+          if(season==null) {
+            rect(face,left,top,length,.75)
+            rect(back,left+s*n*.4,top+.75,.75,n)
+          } else {
+            line(back,left,top,left+s*length,top+n,.5)
+            line(face,left,top,left+s*length,top+n*.4,.5)
+          }
           if(!distant && s<0 && !rand(0,7)) rect('#7a7845',left,top,1,.5)
         }
-        if(rand(0,3) && snow) {
+        if(season!=null) {
+          needles(p,a,b,s,tail*.44,shades[1],shades[2],f>.6?tipColour:shades[3])
+          if(!distant) {
+            needles(p,u+s,v+1,s,tail*.76,shades[0],shades[1],shades[2])
+            if(f>.66 && Math.sin(j*7+row)>.96) {
+              p.oval('#412a29',u,v+3,.75,1.5)
+              for(let k=0;k<4;k++) rect('#bc8151',u-.5+k%2*.5,v+2+k*.5,.5,.25)
+            }
+          }
+        }
+        if(!rand(0,3) || !snow) continue
+        if(season!=null) {
+          snowCap(snow,a,b-.75-tail*.15,s,distant?'#46617a':'#7893b1',
+            distant?'#7498af':'#c3d9e7',distant?'#96b4c6':'#f3faff')
+        } else {
           snow.rect(distant?'#46617a':'#7893b1',a-1.25,b-.5,3.5,2)
           snow.rect(distant?'#8aabc2':'#c3d9e7',a-1.5,b-.75,3,1.25)
           if(!distant) snow.rect('#f3faff',a-1,b-1,2,.75)
@@ -379,20 +463,20 @@ export function pine(height,seed,distant,winter) {
   return {p,snow,w}
 }
 
-function woodland(layout,pines,winter) {
+function woodland(layout,pines,season) {
   const right=layout.width-layout.originX
   const trees=[]
   const pixels=surface((right+48)*4,(layout.originY+20)*4)
   const rand=random(759)
   function plant(x,y,h,distant) {
-    const {p,snow,w}=pine(h,381+x*71,distant,winter)
+    const {p,snow,w}=pine(h,381+x*71,distant,season===3,season)
     trees.push({x:x+48-w/2,y:layout.originY+y-h-4,h,p,snow})
   }
   for(let x=45;x<right+20;x+=10) plant(x,-8,rand(28,66),true)
   for(const [x,y,h] of pines) plant(x,y,h,false)
   let lastBend,lastCover
   function sway(wind,cover) {
-    const bend=Math.round(8*wind)
+    const bend=Math.round(32*wind)/4
     if(bend===lastBend && cover===lastCover) return false
     lastBend=bend
     lastCover=cover
@@ -430,7 +514,7 @@ export function inletBank(front,inlet,right,bottom,scale,paint) {
   const {width,height}=bank.canvas
   const settle=front.snow && winterPlane(bank,{width,height,originX:-x*scale,originY:-y*scale},true)
   const grid=p=>scale===4 && p?quarterGrid(p):p
-  paint({...grid(bank),snow:grid(bank.snow),frost:grid(bank.frost)},inlet+15,right,
+  paint({...grid(bank),season:front.season,snow:grid(bank.snow),frost:grid(bank.frost)},inlet+15,right,
     u=>Math.max(60,102-(u-inlet)*.55),bottom)
   for(const key of ['snow','frost']) {
     if(settle) front[key].ctx.drawImage(bank[key].canvas,x*scale,y*scale)
@@ -446,6 +530,7 @@ function foreground(p,layout,right,bottom,coats) {
   bluff(p,-109,right,pierLedge,bottom,965)
   if(inlet!==null) {
     p.poly('#142739',inlet-58,132,inlet+13,81,inlet+22,108,inlet+19,135)
+    strata(p,inlet-4,96,inlet+12,84,-10,32,813,true)
     for(let i=0;i<68;i++) {
       const x=inlet+rand(-43,14),y=rand(93,131)
       if((135-y)*1.3>61+x-inlet) continue
@@ -471,6 +556,8 @@ function foreground(p,layout,right,bottom,coats) {
     p.poly('#495665',a,y-1,a+2,b+3,peak,b,peak-3,b+5,a+3,y-1)
     p.line('#84909b',a+2,b+3,peak,b,.5)
     p.line('#78888e',peak,b,x+2,b+1,.5)
+    strata(p,a+2,b+3,x+r*.55,b+2,-1,y-b-3,171+y,true)
+    chip(p,x+r*.45,y-1,r*.28,1.25,'#435365','#829199','#172636')
     drift4(p.snow,peak,b,r*.7,1,.05)
     for(let i=0;i<r;i++) {
       const u=a+rand(2,r),v=b+rand(2,Math.max(3,Math.floor(y-b)))
@@ -488,6 +575,7 @@ export function terrain4(layout,pier,season,pines) {
   const coats=[]
   function crop(x,y,endY) {
     const p=detailSurface(x,y,right-x,endY-y,4)
+    p.season=season
     p.ctx.translate(-4*x,-4*y)
     if(winter) {
       coats.push(winterPlane(p,{width:p.canvas.width,height:p.canvas.height,originX:-4*x,originY:-4*y},true))
@@ -498,7 +586,7 @@ export function terrain4(layout,pier,season,pines) {
   }
   const land=crop(-190,-72,104)
   const front=crop(Math.min(-174,layout.end-24),-37,bottom)
-  const forest=woodland(layout,pines,winter)
+  const forest=woodland(layout,pines,season)
   const {x:cut,y:level}=layout.clearing
   const ridge=x=>Math.min(10-Math.min(60,x*.34),level+Math.max(0,Math.abs(x-cut)-21)*.8)
   bluff(land,28,right,ridge,104,337)

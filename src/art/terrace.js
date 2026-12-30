@@ -1,3 +1,5 @@
+import { knot } from './ground.js'
+import { flowerHead, leafBlade } from './foliage.js'
 import { boards, outbuilding, phase, post, storeCrates } from './construction.js'
 import { arbor } from './arbor.js'
 import { coastShed } from './coastSheds.js'
@@ -21,6 +23,7 @@ function platform(p,x,y,w) {
   p.rect(ink,x,y,w,4)
   p.rect(wood,x+1,y+1,w-2,2)
   p.rect(sun,x,y,w,1)
+  if(p.fine && w>=12) knot(p.fine,x+w*.4,y+1.9,1.25)
   if(p.fine) for(let i=2;i<w;i+=5) {
     p.fine.rect('#522e29',x+i,y,.5,2)
     p.fine.rect(cream,x+i+1,y+1,.5,.5)
@@ -39,14 +42,13 @@ function flower({oval,rect},x,y,colour) {
 }
 
 function sprig(p,x,y,tip,b,colour,frost,index) {
-  const {line,poly,rect}=p
+  const {rect}=p
   for(let i=0;i<4;i++) {
     const d=(i+index)%2?1:-1
     const t=.1+.18*i,a=x+(tip-x)*t,v=y+(b-y)*t
     const u=a+d*(1.25+((index+2*i)%5)*.25),h=v-.75-(i+index)%4*.5
-    poly('#183b33',a,v+1,a,v-1,u,h-.5,u,h+1,a+d,v+.5)
-    line(index<2?'#4e9376':i<2?'#508359':'#87aa47',a,v,u,h,.75)
-    line(frost?'#d8edf0':index<2?'#a2db99':'#c6da73',a,v-.25,u,h,.25)
+    leafBlade(p,a,v,u,h,.875,index<2?'#4e9376':i<2?'#508359':'#87aa47',
+      frost?'#d8edf0':index<2?'#a2db99':'#c6da73')
     rect('#adcd68',u,h,.5,.5)
   }
   if(colour && index<2) {
@@ -503,7 +505,10 @@ export function drawTerrace(p,s,layout,c,near=[]) {
     p.ctx.globalAlpha=Math.max(c.seasonStrength??1,c.wildlife?.forage??0)
     for(const [x,y] of clover) {
       p.line('#567139',x,42,x,y)
-      p.oval(flowers[c.date.season],x,y,1.5,1)
+      if(p.fine) {
+        leafBlade(p.fine,x,41,x-2,39,1,'#497445','#b6cb6b')
+        flowerHead(p.fine,x,y,c.date.season,flowers[c.date.season],1.5)
+      } else p.oval(flowers[c.date.season],x,y,1.5,1)
     }
     p.ctx.globalAlpha=1
   }

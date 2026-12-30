@@ -7,6 +7,7 @@ import { surface, weatherSurface } from './pixels.js'
 import { gull } from './gulls.js'
 import { fire } from './campfire.js'
 import { furnishingSource } from './furnishings.js'
+import { detailedIcon } from './iconDetails.js'
 
 const ink = '#0c1027'
 const brown = '#7f3e32'
@@ -459,7 +460,8 @@ function source(name) {
   if (!icons[name]) {
     const n = ['wood','coins','fish'].includes(name) ? 20 : 32
     const p = iconSurface(n,fine)
-    painters[name](p)
+    if(fine) detailedIcon(p,name,painters[name])
+    else painters[name](p)
     icons[name] = p.canvas.toDataURL()
   }
   return icons[name]

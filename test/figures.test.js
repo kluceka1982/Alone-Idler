@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { drawKeeper, drawWoodcutter, keeperPose } from '../src/art/keeper.js'
 import { drawCat, drawCoastCat, dozingCat } from '../src/art/cat.js'
+import { arm, boot, hand, jersey, portrait } from '../src/art/roomKeeper.js'
 import { feedingAt } from '../src/art/gulls.js'
 import { createSceneFrame, viewport } from '../src/sceneFrame.js'
 import { tasks } from '../src/game/rules.js'
@@ -91,14 +92,58 @@ test('the line and float follow the crosswind from the pier and the boat',()=>{
   }
 })
 
+test('the tower and rooms paint the same fine features in their own coordinate systems',()=>{
+  function strokes(draw,grid) {
+    const p=brush(),marks=[],moves=[]
+    if(grid!=='tower') delete p.fine
+    if(grid==='room') p.density=4
+    p.gradient=()=> 'shade'
+    p.ctx.translate=(x,y)=>moves.push([x/(p.density??1),y/(p.density??1)])
+    for(const key of ['rect','line','poly','oval']) p[key]=(...args)=>marks.push([key,...args])
+    draw(p)
+    p.check()
+    return {marks,moves}
+  }
+  for(const draw of [
+    p=>portrait(p,{head:.4,brim:.25,action:'listen'}),
+    p=>{boot(p,6,9);arm(p,jersey,0,0,5,12,16,14);hand(p,16,14)},
+    ...['sleep','walk','gaze','jump','startle','tail'].map(action=>
+      p=>drawCat(p,{x:7,y:12,dir:-1,action,focus:.5},2)),
+  ]) {
+    const room=strokes(draw,'room')
+    assert.deepEqual(strokes(draw,'tower'),room)
+    assert.notDeepEqual(strokes(draw,'classic').marks,room.marks)
+  }
+})
+
+test('looking back mirrors just the head, even when the cat is small and tucked in',()=>{
+  for(const scale of [.65,1]) {
+    const p=brush(),moves=[]
+    let facing=1
+    const stack=[]
+    p.ctx.save=()=>stack.push(facing)
+    p.ctx.restore=()=>{facing=stack.pop()}
+    p.ctx.translate=x=>moves.push(x)
+    p.ctx.scale=x=>{facing*=x}
+    let tail
+    p.line=()=>{tail=facing}
+    drawCoastCat(p,{x:0,y:0},{action:'sleep',x:10,y:15,dir:1,tucked:true,lookBack:1,scale},0)
+    assert.deepEqual(moves,[10,4*scale])
+    assert.equal(tail,1)
+    assert.equal(stack.length,0)
+  }
+})
+
 test('4× cat drawing preserves each resting, travel and thunder pose',()=>{
   const p=brush()
   const room={...p.fine,density:4}
-  for(const action of ['watch','sit','walk','jump','wash','gaze','sleep','stretch','startle']) {
+  for(const action of ['watch','sit','walk','jump','wash','gaze','sleep','stretch','startle','tail','stalk']) {
     for(const dir of [-1,1]) for(const focus of [0,.5,.9,1]) {
       const cat=Object.freeze({x:20,y:32,dir,action,focus})
       drawCat(room,cat,focus*4.6)
-      if(['sit','walk','sleep'].includes(action)) drawCoastCat(p,{x:10,y:15},cat,focus)
+      if(['sit','walk','sleep','jump','stalk'].includes(action)) {
+        drawCoastCat(p,{x:10,y:15},{...cat,flight:focus,paw:action==='sit',press:focus},focus)
+      }
       if(action==='sleep') {
         dozingCat(room,focus)
         const rolling={...cat,roll:focus,stone:{x:cat.x,y:cat.y+2}}

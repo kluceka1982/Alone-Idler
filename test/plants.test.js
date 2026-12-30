@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { DAY, calendar } from '../src/game/calendar.js'
 import { coastLayout } from '../src/art/anchors.js'
 import { plantWind } from '../src/art/wind.js'
-import { flowerPose, flowers } from '../src/art/garden.js'
+import { blossom, flowerPose, flowers } from '../src/art/garden.js'
+import { shrub } from '../src/art/foliage.js'
 import { drawTerrace, terraceDiscoveries } from '../src/art/terrace.js'
 import { discoveryGlints, keepsakes } from '../src/art/discoveries.js'
 import { seasonalShore } from '../src/art/seasons.js'
@@ -50,6 +51,39 @@ test('glass keeps out wind, rain and snow while both beds follow the light',()=>
   assert.ok(flowerPose(snow).snow && flowerPose(snow).frost)
   for(const frame of [rain,snow]) assert.deepEqual(flowerPose(frame,true),flowerPose(calm))
   for(const glass of [false,true]) assert.ok(flowerPose({...calm,sky:{daylight:0}},glass).closed>0)
+})
+
+test('detailed petals fold towards the same stem as daylight fades',()=>{
+  for(let season=0;season<4;season++) {
+    function sample(closed) {
+      const p=brush(true)
+      blossom(p,11,7,season,closed)
+      const petals=p.marks.filter(m=>m[1]===flowers[season])
+      assert.equal(petals.length,[5,7,10,5][season])
+      assert.ok(p.marks.some(m=>m[0]==='line' && m.at(-1)===.25))
+      return Math.max(...petals.map(m=>Math.abs(m[2]-11)+m[4]))
+    }
+    assert.ok(sample(0)>sample(.5) && sample(.5)>sample(1))
+  }
+})
+
+test('coastal shrubs keep their roots, bear autumn berries and shed the snow layer at thaw',()=>{
+  function sample(season,bend,cover) {
+    const p=brush(true)
+    p.ctx.globalAlpha=.6
+    shrub(p,5,20,season,bend,cover)
+    assert.equal(p.ctx.globalAlpha,.6)
+    const twigs=p.marks.filter(m=>m[1]==='#271f27')
+    assert.ok(twigs.length && twigs.every(m=>m[2]===5 && m[3]===20))
+    return {tip:twigs[2][4],colours:new Set(p.marks.map(m=>m[1]))}
+  }
+  for(let i=0;i<4;i++) {
+    const {tip,colours}=sample(i,-1,0)
+    assert.ok(tip<5 && sample(i,1,0).tip>5)
+    assert.equal(colours.has('#9b2729'),i===2)
+    assert.ok(!colours.has('#f2ffff'))
+  }
+  assert.ok(sample(3,0,.7).colours.has('#f2ffff'))
 })
 
 test('the wall shelters the herbs, snow thaws and watering still adds two flowers for a day',()=>{

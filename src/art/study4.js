@@ -171,6 +171,17 @@ export function enamel({rect,oval,line},x,y,d) {
   oval('#ffe1a3',x,y-14,7,1.75)
   oval('#52231a',x,y-14,5.75,1)
   rect('#d58245',x-4,y-14.5,5,.25)
+  rect('#c6e2d5',x-5,y-12,10,.5)
+  rect('#c9a56d',x-5,y-3.25,10,.5)
+  for(const s of [-1,1]) {
+    line('#f1d49a',x,y-4.25,x+2*s,y-6,.5)
+    line('#f1d49a',x+2*s,y-6,x+2*s,y-6.75,.5)
+  }
+  line('#ffe3a3',x,y-9,x,y-4.75,.5)
+  rect('#ffe3a3',x-1.25,y-8,3,.5)
+  oval('#ffe3a3',x,y-9.75,.75)
+  oval('#314669',x,y-9.75,.25)
+  rect('#fff4bc',x-1,y-15,2,.25)
 }
 
 export function seaChart(p,w,h) {

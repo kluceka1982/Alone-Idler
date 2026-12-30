@@ -11,7 +11,7 @@ import { coastalLight, coastalSky } from './panorama.js'
 import { baskingSeal, nightStars } from './seasons.js'
 import { fineBuildings, fineTerrain, island, islandShadows } from './island.js'
 import { facadeLight, houseShade } from './buildings.js'
-import { beaconHalo, houseShadeAlpha, surfaceLight } from './lighting.js'
+import { beaconHalo, houseShadeAlpha, lensFlare, surfaceLight } from './lighting.js'
 import { drawKeeper, drawWoodcutter, keeperPose } from './keeper.js'
 import { animate, beam, createWaves, landingLight, pierPiles } from './motion.js'
 import { createRain, createSnow, drawRainSplashes, precipitationLayer } from './particles.js'
@@ -46,7 +46,8 @@ function paintSky(world, frame, fine) {
   const sun = sky.sunAlpha > 0
   g.globalAlpha = (sun ? sky.sunAlpha : sky.moonAlpha)*sky.direct
   const orb = disc(!sun,date.phase,fine ? weatherSurface(68,68) : undefined)
-  g.drawImage(orb.canvas,(sun?Math.round(w*sky.sunX):sky.moonX)-34,(sun?sky.sunY:sky.moonY)-34,68,68)
+  const scale=fine?4:1
+  g.drawImage(orb.canvas,(sun?Math.round(w*sky.sunX*scale)/scale:sky.moonX)-34,(sun?sky.sunY:sky.moonY)-34,68,68)
   const cover=coverOpacity(frame)
   g.globalAlpha=cover.grey
   veil.rect(veil.gradient(0,horizon,overcastDay),0,0,w,horizon)
@@ -117,6 +118,7 @@ function drawGlow(p, { light, lampX, lampY }) {
   p.glow(lampX,lampY,54+24*light.facing,'#ffae4177')
   p.glow(lampX,lampY,23,'#ffe693e6')
   p.glow(lampX,lampY,10,'#fffcd6')
+  if(p.fine) lensFlare(p.fine,lampX,lampY,21*(.7+.45*light.power+.85*light.facing))
   ctx.globalAlpha = 1
 }
 
@@ -134,7 +136,7 @@ export function startCoast(canvas, resolution, state, scene) {
   const world = { w,h,x,y,horizon:y,layout,waves:createWaves(w,h-y,x) }
   // Only the animation clock moves. No ticking, offline gains or discoveries.
   const watch = { ...state, motion:true, lightning:false, autoLeisure:false }
-  const first = coastalLight(skyView(scene.step(0,world,watch),world),world)
+  const first = coastalLight(skyView(scene.step(0,world,watch),world,resolution),world)
   if (first.rain) world.rain = createRain(world)
   if (first.snow) world.flakes = createSnow(world)
   const fine = resolution === 4
@@ -144,7 +146,7 @@ export function startCoast(canvas, resolution, state, scene) {
   const drawSky = paintSky(world,coastalSky(first),fine)
   const banks=cloudLayers().map((bank,i)=>{
     const h=Math.round(y*bank.depth)
-    return {...clouds(w,h,bank),opacity:cloudOpacity(first,i),speed:bank.speed,top:Math.round(y*bank.altitude-h/2)}
+    return {...clouds(w,h,bank,fine),height:h,opacity:cloudOpacity(first,i),speed:bank.speed,top:Math.round(y*bank.altitude-h/2)}
   })
   const electric=first.thunderstorm>0
   const shelf=(first.storm || electric) && stormShelf(w,y,electric,fine)
@@ -171,22 +173,22 @@ export function startCoast(canvas, resolution, state, scene) {
   const mirror=reflection.canvas
   const ray = state.light ? beam(resolution).canvas : null
   return delta => {
-    const frame = skyView(scene.step(delta,world,watch),world)
+    const frame = skyView(scene.step(delta,world,watch),world,resolution)
     frame.particleStep = 2
     const { time, driftTime } = frame
     drawSky(p,frame)
     for (const bank of banks) {
-      const left=drift(driftTime,bank.speed,w)-w
+      const left=drift(driftTime,bank.speed,w,frame.shift.x*bank.speed*.12,resolution)-w
       ctx.globalAlpha=bank.opacity.dusk
-      if(ctx.globalAlpha) ctx.drawImage(bank.dusk.canvas,left,bank.top)
+      if(ctx.globalAlpha) ctx.drawImage(bank.dusk.canvas,left,bank.top,2*w,bank.height)
       ctx.globalAlpha=bank.opacity.day
-      if(ctx.globalAlpha) ctx.drawImage(bank.day.canvas,left,bank.top)
+      if(ctx.globalAlpha) ctx.drawImage(bank.day.canvas,left,bank.top,2*w,bank.height)
     }
     if(shelf) {
       ctx.globalAlpha=electric?first.thunderstorm*.77:first.storm*.67
       ctx.drawImage(shelf.canvas,shelfOffset(driftTime,w,electric,resolution),0,2*w,y)
     }
-    const opacity=positionMist(frame,w,y,far,near)
+    const opacity=positionMist(frame,w,y,far,near,resolution)
     ctx.globalAlpha=opacity.coast
     ctx.drawImage(coast.canvas,0,y-50,w,56)
     if(opacity.veil) {

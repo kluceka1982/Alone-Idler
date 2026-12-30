@@ -49,13 +49,14 @@ export function cliffChartroom({w,horizon}) {
 }
 
 // Keep the western arc continuous through midnight, even on a change of season.
-export function discPositions({w,horizon},hour,elevation) {
+export function discPositions({w,horizon},hour,elevation,scale=1) {
   const angle=hour*Math.PI/12
-  const noonY=Math.round(horizon*.29)
+  const snap=n=>Math.round(n*scale)/scale
+  const noonY=snap(horizon*.29)
   return {
-    moonX:Math.round(w*(moonFraction+moonTravel*Math.sin(angle))),
-    moonY:Math.round(horizon*(.50-.08*Math.cos(angle))),
-    sunY:Math.round(horizon-16-(horizon-16-noonY)*elevation),
+    moonX:snap(w*(moonFraction+moonTravel*Math.sin(angle))),
+    moonY:snap(horizon*(.50-.08*Math.cos(angle))),
+    sunY:snap(horizon-16-(horizon-16-noonY)*elevation),
   }
 }
 

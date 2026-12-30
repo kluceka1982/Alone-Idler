@@ -31,6 +31,10 @@ function restingHand(p,x,y,flip) {
     for(let i=0;i<3;i++) {
       line('#ad5439',2,-3+i*2,7-i,-2+i*2,2)
       line(i?'#df8959':'#ffce87',1,-4+i*2,7-i,-3+i*2,2)
+      if(p.fine) {
+        line('#a6533d',3,-3+i*2,3.5,-2.5+i*2,.5)
+        line('#ffd496',6-i,-2.75+i*2,7-i,-2.5+i*2,.75)
+      }
     }
     line('#ffbd79',-4,-1,-5,2,2)
   },flip)
@@ -54,6 +58,14 @@ function lookout(p,{breath},rail) {
     oval('#44292c',x,-8,8,5)
     line('#a35938',x-6,-12,x+5,-12)
     rect('#ad6840',x-8,-5,16,2)
+    if(p.fine) {
+      for(let j=-6;j<=6;j+=2) {
+        rect('#eba162',x+j,-5,1,.5)
+        rect('#eca063',x+j,-25.5,1,.5)
+      }
+      line('#412632',x,-23,x,-12,.75)
+      line('#b96f43',x+.75,-23,x+.75,-12,.5)
+    }
     arm(p,jersey,d*15,shoulder,d*28,-60,d*32,rail+4)
     restingHand(p,d*33,rail,d<0)
   }
@@ -72,6 +84,17 @@ function lookout(p,{breath},rail) {
   rect('#572d29',-19,-52,38,5)
   line('#b16943',-18,-52,17,-52)
   for(const x of [-14,10]) rect('#344456',x,-53,4,7)
+  if(p.fine) {
+    for(let i=-16;i<=16;i+=2) {
+      rect('#d68a51',i,-49,1,.5)
+      line('#93b5bc55',i,shoulder+3,i*.9,-54,.25)
+    }
+    for(const d of [-1,1]) for(let i=0;i<5;i++) {
+      const y=shoulder+5+i*5
+      line('#91adba',0,y+2,18*d,y,.5)
+      line('#162a42',0,y+5,18*d,y+3,.5)
+    }
+  }
   at(p,0,shoulder-21,()=>{
     oval(iron,0,1,18,18)
     oval('#858087',0,2,16,15)
@@ -95,6 +118,19 @@ function lookout(p,{breath},rail) {
     for(const d of [-1,1]) line('#494054',0,0,d*17,-3,2)
     rect('#b97438',-4,-1,8,4)
     rect('#ffe7a4',-3,-1,6,1)
+    if(p.fine) {
+      rect(iron,-2,.25,4,1.75)
+      rect('#ffcf71',-.5,0,1,2.5)
+      for(const d of [-1,1]) {
+        line('#ffdd73',0,-19,8*d,-6,.75)
+        line('#b36026',d,-19,9*d,-6,.5)
+        for(let i=0;i<7;i++) {
+          const x=d*(5+i*2)
+          line('#d0a365',x,1-i*.35,x+d,1-i*.35,.5)
+          line('#ead3ae',x*.8,6,x*.65,14-i*.5,.5)
+        }
+      }
+    }
   })
 }
 
@@ -119,6 +155,18 @@ function keeper(p,pose,service,pat,tilt) {
   for(let i=0;i<5;i++) line('#587485',-12+x,chest+4+i*5,17,chest+3+i*5,2)
   rect('#572d29',-19,hip-4,38,5)
   rect('#cd8040',7,hip-4,7,5)
+  if(p.fine) {
+    rect(iron,8,hip-3,5,3)
+    rect('#ffde87',9,hip-2,5,.75)
+    line('#ffcf6a',7,hip-4,13,hip-4,.5)
+    for(let i=-15;i<7;i+=2) rect('#cc8854',i,hip-1,1,.5)
+    for(let i=0;i<5;i++) {
+      const y=chest+4+i*5
+      if(y+2>=hip-4) break
+      line('#98b5bc',x-12,y,14,y-1,.5)
+      line('#182b42',x-12,y+2,14,y+1,.5)
+    }
+  }
   const head=look ? look*(.75+.24*Math.sin(t*.61)) : action==='write' ? .5+.48*Math.sin(t*.54) : pose.head
   at(p,x+2+lean*5,chest-22-3*head,()=>{
     c.rotate(look?-.4*look:lean*.32)

@@ -1,3 +1,4 @@
+import { flowerHead } from './foliage.js'
 import { random } from './pixels.js'
 import { snowTint } from './winter.js'
 
@@ -77,9 +78,13 @@ export function thrift(p,x,y,sway,snow,season) {
     const a=x+r(-16,16)/4+sway,b=y-r(12,36)/4
     line('#34402d',x+i-2,y,a,b,.75)
     line('#b6bd62',x+i-2,y,a,b,.25)
+    if(p.fine) {
+      p.fine.line('#8da358',x+i-2,y,x+i-4,y-2.5,.5)
+      flowerHead(p.fine,a,b-.25,season,snowTint(pink,'#9b9d92',snow),1.375)
+      continue
+    }
     oval('#55373d',a,b,1.25,1)
     oval(snowTint(pink,'#9b9d92',snow),a,b-.5,1,.75)
     rect(snowTint('#ffe7b0','#ffffff',snow),a-.75,b-1,.75,.75)
-    if(p.fine) rect('#fff4cc',a+.25,b-.5,.5,.25)
   }
 }

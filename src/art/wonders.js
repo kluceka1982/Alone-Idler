@@ -24,6 +24,10 @@ function rainbow(p,w,y) {
       }
       p.ctx.globalAlpha=0.25+0.32*(y-top)/radius
       grid.rect(colors[i],x,top,step,bottom-top)
+      if(p.fine) {
+        grid.rect('#fffbe72b',x,top,step,.5)
+        grid.rect('#fcf6ff21',x,bottom-.25,step,.25)
+      }
       bottom=top
     }
     p.ctx.globalAlpha=1
@@ -43,6 +47,11 @@ function aurora(p,w,y,t) {
       p.ctx.translate(x,p.fine?Math.round(base*4)/4:Math.round(base))
       p.ctx.globalAlpha=(0.62+0.3*fold)*rand(65,100)/100
       grid.rect(curtain,0,-88,step,91)
+      if(p.fine) {
+        const ray=.5+.5*Math.sin(13*u+2*Math.sin(u*2.7+t*.2))
+        grid.rect('#b7ffda94',0,-2-ray*2,.25,1.25+ray)
+        if(ray>.64) grid.rect('#90ffc633',0,-ray*30,.25,ray*27)
+      }
       p.ctx.restore()
     }
   }
@@ -69,6 +78,10 @@ function meteors(p,w,y,t,direction) {
       for(let j=0;j<20;j+=.25) {
         p.ctx.globalAlpha=Math.sin(phase*Math.PI)**3*(1-j/20)
         rect('#fff4ce',x+j,top-j*.61,.25,1.25-j*.05)
+        if(j%2===0) {
+          rect('#b9efffc2',x+j,top-j*.61+1.5,.75,.25)
+          rect('#ffcf808c',x+j+1,top-j*.61-.75,.25,.25)
+        }
       }
       continue
     }
@@ -86,7 +99,8 @@ export function halo(p,x,y,r) {
   if(p.fine) {
     p.fine.glow(x,y,r+18,'#d3efff50')
     const ring=p.ctx.createRadialGradient(x,y,r-5,x,y,r+5)
-    for(const [stop,color] of [[0,'#ffbf9500'],[.36,'#ffbf9554'],[.5,'#fffbd9df'],[.64,'#8fc5ff64'],[1,'#8fc5ff00']]) {
+    for(const [stop,color] of [[0,'#ffbf9500'],[.32,'#ffbf9554'],[.42,'#ffc98d86'],
+      [.5,'#fffbd9df'],[.56,'#c7e9ffc0'],[.64,'#8fc5ff64'],[.8,'#9686ea24'],[1,'#8fc5ff00']]) {
       ring.addColorStop(stop,color)
     }
     p.fine.rect(ring,x-r-5,y-r-5,2*r+10,2*r+10)
@@ -122,7 +136,14 @@ function horizonLight(p,w,y,t,red,flash,direction) {
     const height=rand(1,5)
     grid.oval(red?'#692348':'#342855',x,top,width,height)
     grid.rect(red?'#ffb25b':'#fac5ff',x-width*0.6,top+(p.fine?height:3),width,p.fine ? .5 : 1)
-    if(p.fine) grid.rect(red?'#ffd27e':'#ffddfc',x,top+height+.5,width*.4)
+    if(p.fine) {
+      grid.rect(red?'#ffd27e':'#ffddfc',x,top+height+.5,width*.4)
+      for(let j=0;j<4;j++) {
+        const a=x+width*(j*.38-.6),b=top+height*(.45+.32*Math.sin(i+j*3))
+        grid.oval(red?'#84314a':'#47305d',a,b,width*.24,height*.45)
+        grid.rect(red?'#ffbf68aa':'#ffd4faaa',a-width*.12,b+height*.4,width*.26,.25)
+      }
+    }
   }
 }
 
@@ -198,6 +219,10 @@ function whale(p,x,y,u,frame,discoveryMask) {
       grid.line('#85aec1',-14*back,-2.75*back,-5*back,-4.75*back,.5)
       grid.line('#648ca4',4,-5*back,8.75,-8*back)
       grid.rect('#b9dae4',-11*back,-1.75*back,1.25)
+      grid.poly('#304b65',-13*back,-2.5*back,-4*back,-4.5*back,5*back,-3*back,12*back,-1.25*back,2*back,-2*back)
+      grid.line('#587b94',-9*back,-3.5*back,0,-4*back,.5)
+      grid.line('#44667e',6,-5*back,8,-6.5*back,.5)
+      for(let i=0;i<5;i++) grid.rect('#8dabb9',(i*2-8)*back,(-2.75+i%2*.5)*back,.5,.25)
     }
     p.ctx.restore()
   }
@@ -239,6 +264,11 @@ function whale(p,x,y,u,frame,discoveryMask) {
         grid.poly('#32516a',s,5-h,s*6,1-h,s*13,-h,s*7,3-h)
         grid.line('#80a7b9',s*3,6-h,s*7,3-h)
         grid.line('#d5edf1',s*10,-h-.75,s*14,-h-1)
+        grid.line('#4e758d',s*4,5-h,s*10,2-h,.5)
+        for(let i=0;i<4;i++) {
+          const x=s*(5+i*2)
+          grid.line('#7796a7',x,5-h-i*.5,x+s,4.5-h-i*.5,.25)
+        }
       }
     }
     p.ctx.restore()
@@ -275,11 +305,15 @@ function flock(p,w,y,u,t,frame) {
     if(p.fine) {
       const {line,poly,oval}=p.fine
       oval('#182234',left,top,1,.5)
+      line('#152534',left,top,left+dir*1.75,top-.5,.5)
+      line('#c29667',left+dir*1.75,top-.5,left+dir*2.25,top-.5,.25)
       for(const s of [-1,1]) {
         const joint=left+s*1.5, tip=left+s*3.5
         poly('#1c2a3c',left,top,joint,top-flap*.7-.75,tip,top-flap,
           joint,top-flap*.7+.25,left,top+.5)
         line('#526078',left,top-.25,joint,top-flap*.7-.75)
+        line('#344359',joint,top-flap*.7-.5,tip,top-flap)
+        line('#162439',joint,top-flap*.7,tip-s*.5,top-flap+.5)
       }
       continue
     }
@@ -327,7 +361,12 @@ export function drawWonder(p,{w,h,horizon:y},frame,discoveryMask=false) {
     for(let i=0;i<w;i++) {
       const x=rand(-20,w+20)+12*Math.sin(t*0.1+i), top=y+rand(-19,30)+5*Math.sin(x/22)
       grid.oval(i%3?'#fffbea38':'#92b6d02b',x,top,rand(6,28),rand(1,5))
-      if(p.fine) grid.oval('#ecffff33',x+6,top-1.75,9,.5)
+      if(p.fine) {
+        const dy=Math.sin(i*1.7+t*.33)
+        grid.oval('#ecffff33',x+6,top-1.75,9,.5)
+        grid.rect('#dbf6ff45',x-7+dy,top-2.25,8+dy*3,.25)
+        grid.oval('#83abcc24',x-4,top+dy+1.5,8,1)
+      }
     }
   }
   const reflection={aurora:'#69ffca',redSky:'#ff8949',plankton:'#32faff',heatLightning:'#ddb5ff'}[key]
@@ -350,6 +389,8 @@ export function drawWonder(p,{w,h,horizon:y},frame,discoveryMask=false) {
         grid.rect(reflection,x+.75,wave,width*.65,.5)
         grid.rect(reflection,x+width*.65+1,wave-.25,width*.35,.5)
         grid.rect(blue?'#c6fffb':reflection,x-.5,wave+.75,width*.45)
+        grid.rect(blue?'#e7fffc':'#fff4d394',x+width*.35,wave-.5,.75,.25)
+        grid.rect(reflection,x+1+pulse*2,wave+1.25,width*.23,.25)
       } else p.rect(reflection,x+1,wave,width)
     }
   }

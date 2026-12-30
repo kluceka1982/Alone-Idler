@@ -3,6 +3,8 @@ import { discoveryGlints, floatingPost, west } from './discoveries.js'
 import { channelDistance, pennant, reef, vesselVisibility } from './navigation.js'
 import { seaState, waterLight } from './sea.js'
 import { sprayDrift } from './wind.js'
+import { weatherSurface } from './pixels.js'
+import { lensFlare } from './lighting.js'
 
 const ink = '#141d32'
 
@@ -25,6 +27,7 @@ export function buoy({rect, oval, line, glow, fine,ctx}, x, y, lit, strength=1) 
   if (lit) {
     ctx.globalAlpha=strength
     glow(x,y-10,9,'#ffb13777')
+    if(fine) lensFlare(fine,x,y-10,4.5)
     ctx.globalAlpha=1
     rect('#fffad4',x-1,y-11,2,2)
   }
@@ -108,6 +111,7 @@ function fishingBoat({rect, poly, line, glow, fine,ctx}, x, y, lit, frame) {
   if (lit) {
     glow(x+6,y-6,5,'#ffb95588')
     rect('#fff0ae',x+5,y-7,2,2)
+    if(fine) lensFlare(fine,x+6,y-6,3.75)
   }
 }
 
@@ -125,12 +129,27 @@ function wash(p,frame,x,y,length,visibility) {
   p.ctx.globalAlpha=visibility*sea.foam*(.48+.52*force)
   p.rect('#a3d8e6',left,y,width*.58,h)
   p.rect('#e1faf9',left+width*.67,y+Math.sin(phase)*force,width*.33,h)
-  if(p.fine) p.rect('#679eba',left+width*.3,y+1,width*.45,.25)
+  if(p.fine) {
+    p.rect('#679eba',left+width*.3,y+1,width*.45,.25)
+    for(let i=0;i<4;i++) {
+      const a=left+width*(.12+i*.22),b=y+Math.sin(phase+i)*force
+      p.fine.rect('#cbf3f5',a,b-.5,1.25,.25)
+      p.fine.rect('#7ac1c9',a+drift,b+1.5,width*.12,.25)
+    }
+  }
   if(force>.25) p.rect('#e1faf9',left+width*.35+drift*2,y+2,width*.24,h)
   p.ctx.restore()
 }
 
-// Apply the same haze to the whole craft, including its shadow and rigging.
+function vessel(p,frame,cutter,x,y,lit) {
+  p.oval('#10243c99',x,y+(cutter?2:3),15,2)
+  if(cutter) fishingBoat(p,x,y,lit,frame)
+  else raft(p,x,y,frame)
+}
+
+// Rotate the finished hull as a single layer. Rotating individual texels
+// leaves hairline gaps through which the rain behind the boat can show.
+let vesselSheet
 export function serviceVessel(p,frame,cutter,x,y,lit,distance) {
   const {ctx}=p
   ctx.save()
@@ -142,9 +161,12 @@ export function serviceVessel(p,frame,cutter,x,y,lit,distance) {
     ctx.rotate(roll*(cutter ? .13 : .06))
     ctx.translate(-x,-y)
   }
-  p.oval('#10243c99',x,y+(cutter?2:3),15,2)
-  if(cutter) fishingBoat(p,x,y,lit,frame)
-  else raft(p,x,y,frame)
+  if(p.fine && ctx.drawImage) {
+    const sheet=vesselSheet??=weatherSurface(36,34)
+    sheet.ctx.clearRect(0,0,36,34)
+    vessel(sheet,frame,cutter,18,26,lit)
+    ctx.drawImage(sheet.canvas,x-18,y-26,36,34)
+  } else vessel(p,frame,cutter,x,y,lit)
   ctx.restore()
   wash(p,frame,x,y+(cutter?1:4),cutter?17:18,visibility)
 }

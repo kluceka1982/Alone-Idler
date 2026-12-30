@@ -223,6 +223,11 @@ test('drifting layers wrap on the pixel grid without skipping a column', () => {
       assert.equal(drift((width-1)/speed,speed,width),width-1)
       assert.equal(drift(width/speed,speed,width),0)
       assert.equal(drift((width+1)/speed,speed,width),1)
+      for(const x of [-.5,-.25,0,.25,.5]) {
+        const wrapped=x<0?width+x:x
+        assert.equal(drift((width+x)/speed,speed,width,0,4),wrapped)
+        assert.equal(drift(-width/speed,speed,width,x,4),wrapped)
+      }
     }
   }
 })

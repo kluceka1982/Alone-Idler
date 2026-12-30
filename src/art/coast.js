@@ -1,4 +1,5 @@
 import { nearMoon } from './anchors.js'
+import { discDetail, starlight } from './celestial.js'
 import { random, surface, weatherSurface } from './pixels.js'
 
 export function disc(crescent = false, phase = 0, p = surface(68,68)) {
@@ -7,15 +8,7 @@ export function disc(crescent = false, phase = 0, p = surface(68,68)) {
   const offset = phase === 2 ? -5 : 5
   p.glow(34,34,33,'#ffdb9970')
   if(p.fine) {
-    const rand=random(992)
-    for(let y=-12;y<=12;y+=.25) for(let x=-12;x<=12;x+=.25) {
-      const r=x*x+y*y
-      if(r>135 || (crescent && phase!==3 && (x-offset)**2+(y+4)**2<=115)) continue
-      const edge=r>121?'#ffcd83':r>106?'#ffe1a0':'#fff3bb'
-      const basin=Math.sin(x*.88+y*.5)+Math.cos(y*1.1-x*.24)+rand(-4,4)*.08
-      const tone=crescent && basin>1.3?'#ebd3a0':!crescent && r<92-y*3?'#fff9cf':edge
-      p.fine.rect(tone,34+x,34+y)
-    }
+    discDetail(p.fine,crescent,phase,offset)
     return p
   }
   for (let y=-12; y<=12; y++) {
@@ -28,15 +21,11 @@ export function disc(crescent = false, phase = 0, p = surface(68,68)) {
   return p
 }
 
-export function star(p,x,y,color,bright) {
+export function star(p,x,y,color,bright,pulse) {
   const {rect}=p
   if(p.fine) {
-    rect(color,x,y,.75,.75)
-    if(bright) {
-      rect('#fff6de99',x-1.25,y+.25,3.25,.25)
-      rect('#fff6de99',x+.25,y-1.25,.25,3.25)
-      rect('#fffdf3',x+.25,y+.25,.5,.5)
-    }
+    if(p.span) starlight(p.fine,x*p.span,(y-p.horizon)*.65,color,bright,pulse,.58)
+    else starlight(p,x,y,color,bright,pulse)
   } else {
     rect(color,x,y)
     if(bright) {
@@ -67,8 +56,9 @@ export function starField(p,{w,horizon},{sky,time}) {
   for(let i=0;i<24;i++) {
     const x=twinkle(1,w-1),y=twinkle(2,Math.floor(horizon*.36))
     if((y<horizon*.32 && (x<w*.32 || x>w*.58)) || nearMoon(sky,x,y)) continue
-    p.ctx.globalAlpha=sky.stars*(1-sky.mist)*(.36+.36*Math.sin(i*17+time*1.4))
-    star(p,x,y,'#fff6de',true)
+    const flicker=Math.sin(i*17+time*1.4)
+    p.ctx.globalAlpha=sky.stars*(1-sky.mist)*(.36+.36*flicker)
+    star(p,x,y,'#fff6de',true,.5+.5*flicker)
   }
   p.ctx.globalAlpha=1
 }
@@ -106,6 +96,13 @@ export function landscape(width, height, horizon, day = false, fine=false, seaSe
         rect(color,x,top,span*.75,depth*.5)
         rect(color,x+span*.75,top-.25,span*.45,depth*.5)
         if(span>4) rect(color,x+1.25,top+depth*.5,span*.5,.25)
+        if(span>6) {
+          // Break up long flat bands with a shaded trough and a narrow rim.
+          const lip=x+span*(.25+.125*(i%3))
+          rect(day?'#80d6d624':'#72afd11d',lip,top-.5,span*.36,.25)
+          rect('#04142635',x+.5,top+depth*.75,span*.58,.5)
+          rect(day?'#d5faff20':'#6997c021',x+span*.85,top+.5,span*.22,.25)
+        }
       } else rect(color,x,horizon+y,span,depth)
     }
   }

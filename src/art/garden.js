@@ -1,3 +1,4 @@
+import { flowerHead, leafBlade } from './foliage.js'
 import { quarterGrid, random, surface } from './pixels.js'
 import { fascia, rivet } from './architecture.js'
 import { plantWind } from './wind.js'
@@ -10,6 +11,7 @@ export const flowers=['#ffdc62','#ff8790','#bb9cf5','#f1f8ff']
 
 // The keeper's hand and the pressed specimen show the same flower.
 export function blossom(p,x,y,season,closed=0) {
+  if(p.fine || p.density===4) return flowerHead(p.fine??p,x,y,season,flowers[season],3.65,closed)
   if(closed>.5) {
     p.oval('#36563b',x,y+1,2,1.5)
     p.oval(flowers[season],x,y-1,1.5,2)
@@ -220,7 +222,8 @@ function ribs(p,glass) {
   rect('#c78945',62,3,92)
 }
 
-function seedlings4({ctx,rect,oval,line,poly},season,{lean,droop,closed,frost,beads}) {
+function seedlings4(p,season,{lean,droop,closed,frost,beads}) {
+  const {ctx,rect,oval,line}=p,q=quarterGrid(p)
   const rand=random(1290)
   const flower=colours[season]
   for(const [x,y] of stems4) {
@@ -235,11 +238,7 @@ function seedlings4({ctx,rect,oval,line,poly},season,{lean,droop,closed,frost,be
         const u=(125-row)/(125-top)
         const c=x+(a-x)*u,j=row+4*droop*u
         const s=rand()?1:-1,d=c+s*rand(7,14),tip=j-rand(3,10)
-        const mid=(c+d)/2
-        poly('#172e2a',c,j+3,c,j-3,mid,tip-2,d,tip,d-s*2,tip+6,mid,j+3)
-        oval(rand()?'#527843':'#30533c',mid,(j+tip)/2,4,3)
-        line('#95ac55',c,j-1,d-s*2,tip+1)
-        rect(frost>.4?'#d9edf0':'#d5ce6d',d-s*3,tip,3)
+        leafBlade(q,c/4,j/4,d/4,tip/4,1,rand()?'#527843':'#30533c',frost>.4?'#d9edf0':'#bace68')
         if(beads && !i) {
           ctx.globalAlpha=beads
           oval('#8fc8dc',d-s,tip+1,2,2)
@@ -248,12 +247,7 @@ function seedlings4({ctx,rect,oval,line,poly},season,{lean,droop,closed,frost,be
         }
       }
       if(i && rand()) continue
-      const spread=4-Math.round(3*closed)
-      oval('#762534',a,b,spread+2,5)
-      for(const [dx,dy] of [[-spread,-2],[0,-5],[spread,-2],[1,2]]) oval(flower,a+dx,b+dy,closed>.5?2:3,2)
-      const radius=Math.round(2*(1-closed))
-      rect('#d1571e',a-radius,b-2,2*radius+1,4)
-      if(radius) rect('#fff6a1',a-radius,b-2,radius+1,2)
+      flowerHead(q,a/4,b/4,season,flower,i?1.6:2.1,closed)
       if(beads) {
         ctx.globalAlpha=beads
         rect('#f6fff3',a-1,b-6,2,2)

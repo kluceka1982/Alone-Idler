@@ -1,3 +1,4 @@
+import { strata } from './ground.js'
 import { dryTime } from '../game/weather.js'
 import { surfaceLight } from './lighting.js'
 import { windEnergy } from './sea.js'
@@ -24,6 +25,8 @@ function ledge(p,light,snow,heat) {
   line(snowTint('#948975','#d59657',light),5,9,18,10)
   if(p.fine) {
     const edge=snowTint(snowTint('#b29d85','#ffc273',light),'#edf7ff',snow)
+    strata(p.fine,-13,4,0,5,-1,3.5,289)
+    strata(p.fine,6,6,27,4,-2,4,872)
     for(const [x,y,w] of [[-16,3,7],[-12,6,3],[2,6,7],[8,8,6],[19,8,6],[26,5,4]]) {
       line('#353543',x,y,x+w,y+.75,.5)
       line(edge,x+.5,y-.25,x+w*.7,y)
@@ -51,6 +54,9 @@ function stones(p,row,light,snow) {
       poly(face,x-2.75,y,x-1.75,y-1.5,x+1,y-2,x+2.5,y-.5,x-.5,y+.5)
       line(rim,x-1.75,y-1.5,x+1,y-1.75,.5)
       line(edge,x-2.5,y-.5,x-.5,y+.5)
+      line('#26253fb3',x+.25,y-1.5,x-.5,y+.25,.25)
+      line(rim,x+.5,y-1.5,x,y-.5,.25)
+      rect(edge,x-1.75,y-.75,.75,.25)
       rect('#292b39',x+1,y,1,.5)
       continue
     }
@@ -184,7 +190,11 @@ function sparks(p,frame,{heat,seconds}) {
     const progress=u/lifetime
     const color=progress<.55?'#ffe57d':progress<.8?'#ff952e':'#ff77185e'
     p.ctx.globalAlpha=opacity*Math.min(1,(1-progress)*5)
-    if(p.fine) p.fine.line(color,x,y,x-push*.75,y+1-u,.5)
+    if(p.fine) {
+      p.fine.line(color,x,y,x-push*.75,y+1-u,.5)
+      p.fine.glow(x,y,1.75*(1-progress)+.5,'#ff912a88')
+      p.fine.rect('#fffaaf',x,y,.25,.5)
+    }
     else p.rect(color,x,y,1,u<0.35?2:1)
   }
   p.ctx.globalAlpha=1

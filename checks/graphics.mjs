@@ -359,6 +359,76 @@ async function verifyWonders(page) {
   console.log('OK',page.viewportSize(),'ten 4× sightings, reflection, camp and driftwood')
 }
 
+async function verifyTowerWeather(page) {
+  await page.evaluate(()=>{
+    const {state,view}=sample
+    const {stage,ticker}=stageApp
+    const group=name=>stage.children.find(g=>g.label===name)
+    const tick=()=>ticker.update(ticker.lastTime+100)
+    state.journal={...state.journal,light:0}
+    state.horizon??={direction:'west',pending:{},notes:[]}
+    Object.assign(state,{elapsed:3400000,motion:false})
+    view.frameRoom('lantern')
+    tick()
+    const sheets=new Set()
+    const count=group('weather').children.length
+    function check() {
+      const visible=group('weather').children.filter(s=>s.visible)
+      const clouds=visible.filter(s=>s.label==='cloud')
+      if(clouds.length!==12 || clouds.some(s=>s.scale.x!==.25 || s.scale.y!==.25))
+        throw Error('Expected three pairs of detailed day and dusk cloud banks')
+      for(const tile of clouds) {
+        const twin=clouds.find(s=>s!==tile && s.texture===tile.texture)
+        if(!twin || Math.abs(twin.x-tile.x)!==tile.width || twin.y!==tile.y || twin.alpha!==tile.alpha)
+          throw Error('Gap in the rolling panorama sky')
+      }
+      if(!group('water').children.some(s=>s.visible && s.scale.x===.25))
+        throw Error('Low resolution sea behind lantern glass')
+      if(group('weather').children.length!==count) throw Error('Rebuilt cached window layers')
+      return clouds[0].texture
+    }
+    check()
+    view.showPanorama(true)
+    for(const direction of ['north','east','south','west']) {
+      state.horizon.direction=direction
+      tick()
+      sheets.add(check())
+    }
+    if(sheets.size!==4) throw Error('Cloud bank shared by different bearings')
+    view.showPanorama(false)
+    tick()
+    check()
+    // Turn the lit lens through the panes. At each change of lunar phase
+    // inspect the cached disc itself, including the transparent new moon.
+    const choice=document.querySelector('#art-preview')
+    for(const [elapsed,phase] of [[10530000,0],[11790000,1],[2845000,2],[21475000,3]]) {
+      state.elapsed=elapsed
+      for(const scale of [4,1,4]) {
+        choice.value=String(scale)
+        tick()
+        const discs=group('sky').children.filter(s=>s.visible && s.width===68 && s.height===68)
+        if(discs.length!==2 || discs.some(s=>s.alpha!==0))
+          throw Error('Extra celestial disc in front of lantern glass')
+        const moon=discs[0].texture.source.resource
+        if(moon.width!==68*scale || frame.date.phase!==phase) throw Error('Wrong lunar phase or grid')
+        const rgba=moon.getContext('2d').getImageData(0,0,moon.width,moon.height).data
+        if(rgba.some(v=>v)!==(phase!==1)) throw Error('Stale moon texture at '+phase)
+      }
+    }
+    state.motion=true
+    ticker.speed=1
+    for(let level=0;level<=5;level++) {
+      state.levels.lens=level
+      for(const power of [0,100]) {
+        state.light=power
+        tick()
+        if(!!frame.light.power!==!!power) throw Error('Stale light on lens '+level)
+      }
+    }
+  })
+  console.log('OK',page.viewportSize(),'4× tower, four panoramas, all lunar phases and six lens levels')
+}
+
 async function verifyWeather(page) {
   await page.evaluate(async()=>{
     const {ticker,stage,canvas}=stageApp
@@ -444,8 +514,15 @@ async function verifySwitch(page) {
         choice.value=String(scale)
         tick()
         const details=group.children.filter(sprite=>sprite.scale.x<=.5 && sprite.visible)
-        // The house has two independently lit panes. Upstairs also has candlelight.
-        const expected=scale===1?0:{coast:4,study:5,bedroom:7}[room]
+        // Both sample layouts have two candles. Each flame reuses its
+        // own small smoke sprite without repainting the full wall.
+        const expected=scale===1?0:{coast:4,study:5,bedroom:9}[room]
+        if(room==='bedroom' && scale===4) {
+          const wicks=details.filter(s=>s.width===24 && s.height===44)
+          if(wicks.length!==2 || wicks.some(s=>!s.texture.source.resource
+            .getContext('2d').getImageData(40,132,16,40).data.some(v=>v)))
+            throw Error('Missing candle flame')
+        }
         if(scale===4) {
           for(const plane of stage.children.filter(g=>g.visible)) {
             for(const sprite of plane.children.filter(s=>s.visible)) {
@@ -1763,6 +1840,7 @@ try {
       await setup(page,4,stairCheck)
       if(weatherCheck) {
         await verifyWeather(page)
+        await verifyTowerWeather(page)
         await verifyWonders(page)
       }
       if(stairCheck) {

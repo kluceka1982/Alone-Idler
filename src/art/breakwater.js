@@ -1,3 +1,4 @@
+import { flagstone } from './ground.js'
 import { random } from './pixels.js'
 import { snowTint } from './winter.js'
 import { bolt, flax, ink, iron, zinc } from './harbour.js'
@@ -19,6 +20,7 @@ export function capstone(p,x,y,w,snow,seed) {
   line('#1f293b',j,y+1,j-1,y+2.5,.75)
   line('#1f293b',j-1,y+2.5,j-1,y+5,.75)
   line('#ae9980',j+.75,y+1,j,y+2,.5)
+  if(p.fine) flagstone(p.fine,a+1,y+1,b-a-5,3.75,seed)
   if(p.fine) for(let i=0;i<2*w;i++) {
     const u=x+r(2-w,w-4),v=y+r(-5,15)/4
     rect(i%3?'#17233b70':'#fff0c580',u,v,r(2,9)/4,.25)

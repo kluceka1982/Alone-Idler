@@ -1,23 +1,51 @@
 import { random, surface, weatherSurface } from './pixels.js'
 import { snowCrystal } from './particles.js'
+import { wickFlame } from './candlelight.js'
 import { wrap } from './wind.js'
 
 // Keep the centre of the pane clear for the green bearings. The lower
 // study looks into the bank, the bedroom looks across its top.
-export function fogGlass(p,{width:w,height:h,cols},{fog,lowFog,sky,wicks},study,reflection) {
+export function fogGlass(p,{width:w,height:h,cols},{fog,lowFog,sky,wicks,time=0},study,reflection) {
   const {ctx,rect,oval,line}=p
   const top=study ? .38-.65*lowFog : .42+.36*lowFog
   ctx.globalAlpha=fog*(.28+sky.daylight*.5)
   rect(p.gradient(h*top,h,[[0,'#ccdee700'],[.7,'#c4dbe3ce'],[1,'#e1eff4']]),0,0,w,h)
+  if(p.fine) {
+    const mist=random(614)
+    for(let i=0;i<w;i++) {
+      const x=mist(0,w),y=mist(Math.max(0,Math.floor(top*h)),h)
+      const radius=mist(1,4)*.25
+      p.fine.oval('#97b9d355',x,y,radius,radius*1.5)
+      p.fine.rect('#effbffa6',x-.25,y-radius,.5,.25)
+    }
+  }
   if(study) {
     ctx.globalAlpha=fog**2*(1-sky.daylight)*.55*(wicks?.study.brightness??1)
     const x=w*(1-.58/cols),y=h*.74
     p.glow(x,y,30,'#ffb74ead')
-    oval('#ffc460',x,y,4,8)
-    oval('#fff1aa',x,y+1,2,5)
-    for(const s of [-1,1]) line('#ffe5a0',x+s*6,y-9,x+s*6,y+8)
-    rect('#efb261',x-6,y-11,13,2)
-    rect('#ffb655',x-7,y+10,15,2)
+    if(p.fine) {
+      // Mirror the same flicker as the desk lamp across the glazing.
+      ctx.save()
+      ctx.translate(x,y)
+      ctx.scale(-1,1)
+      wickFlame(p.fine,0,6,15,time)
+      for(const s of [-1,1]) {
+        line('#ffe5a0',s*4,-10,s*6,-4,.5)
+        line('#ffe5a0',s*6,-4,s*6,5,.75)
+        line('#ffc664',s*6,5,s*4,9,.5)
+        rect('#ffefbf',s*5,-3+Math.sin(time*4),.25,4)
+      }
+      oval('#efb261',0,-11,5.5,.75)
+      oval('#ffb655',0,10,7,1)
+      rect('#fff8bf',-4,9.5,6,.5)
+      ctx.restore()
+    } else {
+      oval('#ffc460',x,y,4,8)
+      oval('#fff1aa',x,y+1,2,5)
+      for(const s of [-1,1]) line('#ffe5a0',x+s*6,y-9,x+s*6,y+8)
+      rect('#efb261',x-6,y-11,13,2)
+      rect('#ffb655',x-7,y+10,15,2)
+    }
     if(reflection) {
       ctx.save()
       ctx.globalAlpha*=.66
@@ -68,6 +96,7 @@ function iceFlowers(p,{width,height,cols,rows},cold) {
             for(let k=1;k<tip;k+=.75) {
               const s=a+u*k,t=b+v*k,n=Math.min(1.5,tip-k)
               line('#e1fcffaa',s,t,s+dx*n,t+dy*n)
+              line('#b3e8ffb0',s,t,s-sign*dy*n*.65,t+sign*dx*n*.65,.25)
               rect('#ffffff',s,t,.5,.5)
             }
           }
@@ -91,7 +120,7 @@ export function createWinterGlass(pane) {
         const x=wrap(rand(0,width)+driftTime*speed*0.57+6*Math.sin(phase+time),width)
         if(i%particleStep) continue
         p.ctx.globalAlpha=Math.sqrt(snow)*(0.74+0.16*Math.sin(phase+time))
-        if(p.fine) snowCrystal(p.fine,x,y,2,i%3===0,'#f5fcff')
+        if(p.fine) snowCrystal(p.fine,x,y,2,i%3===0,'#f5fcff',phase+time*.38)
         else p.rect('#f5fcff',x,y,2,2)
         if(!p.fine && i%3===0) {
           p.rect('#f2faff',x-1,y,4)
@@ -156,6 +185,9 @@ export function createGlassRain({width,height,cols,rows}) {
         fine.oval('#78b5d77f',x,center-.25,r*.78,r)
         fine.rect('#c1eeff',x-r*.6,center+r*.6,r*1.4,.25)
         fine.rect('#f3fcff',x-r*.55,center-r*.75,.5,.5)
+        fine.rect('#548fbca6',x+r*.5,center-r*.5,.25,r)
+        fine.rect('#f4ffff',x,center+r,.5,.25)
+        if(r>.7) fine.rect('#ccefff99',x-r*.8,center-.25,.25,r*.65)
         if(mass>1) fine.rect('#d4f7ff',x+r*.5,center,.25,.75)
         return
       }
@@ -193,6 +225,10 @@ export function createGlassRain({width,height,cols,rows}) {
           fine.rect('#193e5d52',x-.5,trail,1,end-trail)
           fine.rect('#d4f8ff70',x-.5,trail,.25,end-trail)
           fine.rect('#adcce69c',x+.25,trail,.25,(end-trail)*.76)
+          for(let j=trail+2;j<end-1;j+=3.5) {
+            fine.rect('#ecffff92',x-.5,j,.25,.75)
+            fine.rect('#29476182',x+.25,j+.5,.25,.5)
+          }
         } else rect('#bde6fc55',x,trail,1,end-trail)
       }
       if(satellite) bead(x+dx,lower,satellite)

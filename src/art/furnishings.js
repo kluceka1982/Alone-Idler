@@ -1,3 +1,4 @@
+import { leafBlade } from './foliage.js'
 import { surface } from './pixels.js'
 import { sideWind } from './wind.js'
 import { at } from './roomKeeper.js'
@@ -182,6 +183,22 @@ function bench(p,x,y) {
   oval(edge,x-21,y-8,2)
   for(let i=0;i<4;i++) oval('#d69253',x-11+i*5,y+20-i%2,3,1)
   if(p.density===4) {
+    for(const a of [-25,20]) {
+      rect('#d4793d',x+a+1,y+8,.5,25)
+      rect('#462127',x+a+4,y+11,.75,21)
+      for(let j=0;j<9;j++) rect('#582927',x+a+2+j%2,y+9+j*2,.25,1.5+j%3)
+      rect('#3f444c',x+a-1,y+30,7,3)
+      rect('#8c9483',x+a-1,y+30,7,.5)
+      stud(p,x+a+2.25,y+31.25,.875)
+    }
+    oak(p,x-24,y+22,48,5)
+    for(const a of [-21,22]) stud(p,x+a,y+24,1.25)
+    for(let i=0;i<7;i++) {
+      const a=x-12+i*3,b=y+20-i%2
+      oval('#a95b2c',a,b,2,1.5)
+      oval('#ffca74',a,b-.5,1.5,1)
+      oval('#8c3d25',a,b-.25,.75,.5)
+    }
     for(let i=-26;i<4;i+=5) {
       rect('#613126',x+i,y+3+i%2,4,.5)
       rect('#ed9953',x+i,y+4,2,.25)
@@ -190,6 +207,13 @@ function bench(p,x,y) {
     rect('#b9cbcb',x+9,y-4,.75,12)
     stud(p,x+15,y+12,2)
     rect(cream,x-22,y-6,7,.5)
+    rect('#ef8a41',x-22,y-3.5,20,.5)
+    rect('#c68240',x-17,y-5.5,5,1.25)
+    for(const a of [-19,-6]) stud(p,x+a,y-4.5,.75)
+    line(cream,x+9,y+19,x+22,y+6,.5)
+    for(const a of [9,22]) stud(p,x+a,y+28-a,1)
+    rect('#e8f4e3',x+8,y-6,10,.5)
+    for(let j=0;j<9;j++) rect('#60717e',x+9+j,y-5.25,.5,1)
   }
 }
 
@@ -207,6 +231,18 @@ export function ship({line,poly,rect,density},x,y) {
   poly('#ffedba',x+6,y-21,x+13,y-8,x+6,y-8)
   rect('#d45335',x-11,y-26,6,3)
   if(density===4) {
+    for(const [a,b] of [[-5,-26],[4,-23]]) {
+      for(let i=1;i<=4;i++) {
+        const v=b+3+i*3
+        line('#bd793d',x+a-1-i,y+v,x+a-1,y+v+.5,.25)
+      }
+      rect('#fff4c4',x+a+.25,y+b+1,.25,17)
+      line('#ffa134',x+a+.5,y+b+5,x+a+5,y+b+5,.5)
+    }
+    for(let i=0;i<4;i++) line('#c1763e',x+6,y-19+i*3,x+7+i*1.5,y-17+i*3,.25)
+    rect('#ffe1a3',x-10,y-25.5,4,.5)
+    rect('#8b251c',x-11,y-23.75,6,.5)
+    line('#854428',x-13,y-5,x+11,y-5,.5)
     for(const d of [-1,1]) {
       line('#eda85d',x+4,y-22,x+d*13,y-6,.5)
       line('#b57d49',x-4,y-24,x+d*13,y-6,.25)
@@ -216,7 +252,8 @@ export function ship({line,poly,rect,density},x,y) {
   }
 }
 
-export function flowers({rect,line,oval,density},x,y) {
+export function flowers(p,x,y) {
+  const {rect,line,oval,density}=p
   for (let i=-3;i<=3;i++) {
     const a=x+i*4, b=y-16-(i*i+4*i+20)%7
     line('#41552d',x+i*3,y-6,a,b,2)
@@ -226,15 +263,33 @@ export function flowers({rect,line,oval,density},x,y) {
     oval(i%2?'#bd4554':'#ef925d',a,b,3,2)
     rect('#ffd590',a-1,b-2,2,2)
     if(density===4) {
-      for(let j=0;j<5;j++) oval(i%2?'#ed7475':'#ffb475',a+2*Math.cos(j*1.26),b+1.5*Math.sin(j*1.26),1,.75)
+      for(let j=0;j<5;j++) {
+        const u=a+2*Math.cos(j*1.26),v=b+1.5*Math.sin(j*1.26)
+        oval(i%2?'#ed7475':'#ffb475',u,v,1,.75)
+        line('#cd564b',a,b,u,v,.25)
+        rect('#ffe3ab',u-.5,v-.5,.75,.25)
+      }
       oval('#ffc765',a,b,1)
-      line('#c4c56f',a-4,b+4,a,b+6,.5)
+      for(let j=0;j<7;j++) oval('#fff1aa',a+Math.cos(j*.9),b+.75*Math.sin(j*.9),.25)
+      oval('#b34327',a,b,.5)
+      leafBlade(p,a,b+6,a-5,b+4,1.75,'#617c39','#c4c56f')
     }
   }
   rect(ink,x-16,y-10,32,10)
   rect('#9a4832',x-14,y-9,28,8)
   rect('#dd8851',x-16,y-9,32,2)
   for(let i=-12;i<=12;i+=4) rect('#662c24',x+i,y-6,1,5)
+  if(density===4) {
+    rect('#ffd482',x-15,y-9,29,.5)
+    rect('#582325',x-14,y-7,28,.75)
+    rect('#e88542',x-14,y-1.5,28,.5)
+    for(let i=-12;i<12;i+=4) {
+      rect('#e37944',x+i+1,y-6,.5,4)
+      rect('#742731',x+i+2.5,y-5,.25,2)
+      oval(ink,x+i+.5,y-8,.625)
+      rect(cream,x+i+.25,y-8.25,.5,.5)
+    }
+  }
 }
 
 export function curtain({rect,line,density},x,y,dir,h) {
@@ -369,12 +424,28 @@ export function fittings(p,l,w,action) {
   const middle=pane.x+Math.round(pane.width/2)
   const top=x=>pane.y-2+Math.round(12*Math.sin((x-pane.x)*Math.PI/pane.width))
   const left=middle-Math.round(flags.length*6.5)
-  for(let x=pane.x;x<=pane.x+pane.width;x++) rect(edge,x,top(x))
+  const step=p.density===4?.25:1
+  for(let x=pane.x;x<=pane.x+pane.width;x+=step) {
+    const b=pane.y-2+Math.round(12*Math.sin((x-pane.x)*Math.PI/pane.width)/step)*step
+    rect(edge,x,b,step,1)
+    if(p.density===4) rect(x%2<1?cream:'#8b472c',x,b,step,.5)
+  }
   flags.forEach(({kind},i)=>{
     const x=left+i*13, y=top(x+6)
     poly(ink,x,y,x+13,y,x+6,y+16)
     poly(colours[kind],x+1,y,x+12,y,x+6,y+13)
     rect(cream,x+5,y+3,3,3)
+    if(p.density===4) {
+      const {line}=p
+      rect('#ffe4a280',x+1,y,11,.75)
+      poly('#1a172b55',x+6,y+1,x+12,y+1,x+6,y+13)
+      for(const d of [-1,1]) {
+        stud(p,x+6.25+d*4.25,y+.75,.625)
+        for(let j=0;j<6;j++) line(cream,x+6+d*(4-j*.6),y+2+j*1.5,x+6+d*(3.75-j*.6),y+2.75+j*1.5,.25)
+      }
+      poly(cream,x+6,y+2,x+7,y+4,x+9,y+5,x+7,y+6,x+6,y+9,x+5,y+6,x+3,y+5,x+5,y+4)
+      rect(brass,x+5.5,y+4.5,1,1)
+    }
   })
 }
 
@@ -398,6 +469,17 @@ export function bedsideLamp({rect,oval,poly,line,density},x,y,lit=true) {
     if(lit) rect('#fffeda',x-8,y-28,16,.5)
     rect(brass,x-13,y-14,27,.5)
     rect(cream,x-1,y-13,.5,9)
+    for(let i=-12;i<=12;i+=2) {
+      rect(brass,x+i,y-15.5,.75,.5)
+      rect('#d78b41',x+i,y-13.75,.5,1.5)
+      oval(lit?cream:edge,x+i+.25,y-12.25,.5,.625)
+    }
+    for(const z of [-11,-6,-4]) {
+      rect('#5c3026',x-3,y+z,6,.75)
+      rect(edge,x-3,y+z,4,.5)
+    }
+    oval('#fff2b0',x-2,y-9,1.25,.75)
+    rect('#ffe1a6',x-6,y-2.5,7,.5)
   }
 }
 
@@ -420,6 +502,11 @@ export function nightstand(p,x,y) {
   rect(cream,x-17,y-30,32)
   if(p.density===4) {
     oak(p,x-17,y-30,35,4)
+    for(const a of [-14,12]) {
+      rect('#c77a3b',x+a,y-6,.5,4)
+      rect(brass,x+a-.5,y-2,4,1)
+      rect(edge,x+a-.5,y-2,2,.5)
+    }
     for(const top of [y-25,y-15]) {
       oak(p,x-14,top,29,7)
       stud(p,x,top+3,1.75)

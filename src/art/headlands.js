@@ -1,3 +1,5 @@
+import { strata } from './ground.js'
+import { needles } from './foliage.js'
 import { archX } from './anchors.js'
 import { random, surface, weatherSurface } from './pixels.js'
 
@@ -9,6 +11,10 @@ function pine(p,x,y,h,shade,light) {
     const v=y-h+i*h*.23,r=h*i*.065
     p.poly(shade,x-r,v,x,v-h*.43,x+r,v,x,v-.5)
     if(light) p.line(light,x-r,v-.25,x,v-h*.32)
+    if(p.density===4) for(const d of [-1,1]) {
+      p.line(shade,x,v-h*.23,x+d*(r+.5),v-.5,.5)
+      p.line(light??shade,x+d*r*.5,v-h*.15,x+d*(r+.25),v+.25,.25)
+    }
   }
 }
 
@@ -110,6 +116,7 @@ function slab(p,rand,x,y,w,h,lean,lit,fine) {
     return
   }
   const knee=(l+split)/2+rand(-4,3)*.25
+  strata(p,x+.75,y+2,x+w*.69,y+1.5,lean,h-3,89*x+y,true)
   const mid=y+h*.54
   poly('#1a2a3e85',l,y+1.75,knee,mid,split,v,l-1,y+h*.32)
   line(top,l-.5,y+1.75,knee-.5,mid)
@@ -138,6 +145,7 @@ function ledge(p,rand,x,y,w,h) {
   poly(face,x,y-.5,x+w*.27,y-h,x+w*.4,y-h,x+w*.17,y-h*.2)
   poly(dark,x+w*.46,y-.5,x+w*.67,y-h*.77,x+w*.89,y-.5)
   line(sun,x+w*.23,y-h+.5,x+w*.46,y-h)
+  if(p.density===4) strata(p,x+w*.27,y-h+1,x+w*.68,y-h+1.5,-.5,h-2,3*w+h,true)
   for(let i=0;i<w;i++) {
     const a=rand(2,8)*.1,b=rand(3,8)*.1
     const u=x+w*(a*b+.45*(1-b)),v=y-h*(1-b)
@@ -189,7 +197,7 @@ function windsweptPine(p,fine) {
       if(fine) {
         line(i%4?'#294847':'#172f3b',a,b+.75,a+.75,b+1.5,.5)
         rect(i%3?'#809153':'#c3ae66',a,b-.25,.75,.25)
-        if(i%3===0) line('#5c7955',a,b-.25,a+1,b+.25,.5)
+        if(i%4===0) needles(p,a,b,1,.75,'#203d40','#426950','#849757')
       }
     }
   }
@@ -206,6 +214,9 @@ function restingGull(p,x,y,fine,tucked=false) {
     rect('#ffefd3',x+.25,y-.25,1.25,.5)
     rect('#d6a168',head-1.25,top+.5,.75,.25)
     rect(deep,head-.25,top+.25)
+    line('#fff0d3',x+.5,y-1,x+1.5,y-.75,.25)
+    line('#35465b',x+1.5,y-.5,x+2.75,y-.75,.25)
+    rect('#eaf3e9',x+2.25,y-.75,.25,.25)
   }
 }
 
@@ -242,11 +253,13 @@ function innerRim(p,fine) {
 function outcrop(p,x,y,w,h,lean) {
   const {line,poly,rect}=p
   const a=x+lean,b=y+h
+  const fine=p.density===4
   poly('#1a2c42',x,y+1,x+w*.55,y-1,x+w,y,a+w*.5,b-1,a,b)
   poly('#425a71',x,y+1,x+w,y,a+w*.27,b-2,a,b)
   poly('#75838b',x,y+1,x+w*.55,y-1,x+w,y,x+w*.35,y+1.5)
   line(x>0 || h<7?'#90a0a4':'#c4b598',x,y+1,x+w*.55,y-1,.5)
   line('#5c7587',x,y+1,a,b-1,.75)
+  if(fine) strata(p,x+.5,y+1,x+w*.55,y+1,lean,h-2,x*17+h,true)
   const r=random(173*h+x)
   for(let i=0;i<h*.65;i++) {
     const t=r(0,15)*.05,u=x+lean*t+r(0,4)*.25,v=y+2+t*(h-2),length=w*r(3,6)/10
@@ -340,6 +353,7 @@ function arch(p,cx,fine) {
 
 export function headlands(width,mapped,scale) {
   const p=scale===4?weatherSurface(width,56).fine:surface(width,56)
+  p.density=scale
   islands(p,width,mapped)
   arch(p,archX(width),scale===4)
   return p

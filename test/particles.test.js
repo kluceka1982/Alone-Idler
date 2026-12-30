@@ -109,7 +109,7 @@ test('4× ice, rain beads and spray keep nested samples as particle density fall
     const calls=[]
     const mark=(...coords)=>calls.push(JSON.stringify(coords))
     const p={ctx:{save(){},restore(){},translate(){},scale(){}},rect:mark,line:mark,glow:mark,poly:mark,
-      fine:{line:mark,oval:mark,rect:mark}}
+      fine:{line:mark,oval:mark,rect:mark,glow:mark,poly:mark}}
     for(let i=0;i<3;i++) drawSnow(p,world,{...frame,particleStep},i)
     const flakes=calls.splice(0)
     drops(p,7,1,particleStep)

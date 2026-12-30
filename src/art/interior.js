@@ -11,7 +11,7 @@ import { roomActor, roomArt, roomMask } from './roomArt.js'
 import { at, roomPose } from './roomKeeper.js'
 import { backrest, drawStudyKeeper } from './studyKeeper.js'
 import { weatherBuffer } from './weatherLayer.js'
-import { wickSmoke } from './candlelight.js'
+import { wickFlame, wickSmoke } from './candlelight.js'
 import { rainSlope, streak } from './particles.js'
 import { sideWind, wrap } from './wind.js'
 import { enamel } from './study4.js'
@@ -97,7 +97,12 @@ export function fire(p,x,y,time) {
   p.ctx.globalAlpha=0.82+flare
   for(let i=0;i<5;i++) {
     const age=(time*0.42+i*0.2)%1
-    rect('#ffbf56',-11+5*i+Math.sin(i+time*3),-7-age*18)
+    const a=-11+5*i+Math.sin(i+time*3),b=-7-age*18
+    if(p.fine) {
+      rect('#ffbf56',a,b,.5,1)
+      rect('#fffacd',a,b,.25,.5)
+      rect('#ff6e2b99',a-.25,b+1,.25,.75)
+    } else rect('#ffbf56',a,b)
   }
   // Both showers of sparks rise behind the ironwork.
   p.ctx.globalAlpha=1
@@ -126,12 +131,15 @@ function lampFlame(p,l,time,fine,brightness) {
   const {rect,oval,poly,ctx}=p
   const {lamp,desk}=l
   const y=desk-28
-  const flicker=Math.round(Math.sin(time*4)+Math.sin(time*8))
+  const wave=Math.sin(time*4)+Math.sin(time*8)
+  const flicker=fine?wave:Math.round(wave)
   ctx.globalAlpha=brightness**2
-  oval('#ff9522',lamp,y-3,4,6)
-  poly('#ffb332',lamp-4,y,lamp+flicker,y-16,lamp+4,y)
-  oval('#ffffbe',lamp,y-3,2,5)
-  rect('#fff7cb',lamp,y-9,1,5)
+  if(!fine) {
+    oval('#ff9522',lamp,y-3,4,6)
+    poly('#ffb332',lamp-4,y,lamp+flicker,y-16,lamp+4,y)
+    oval('#ffffbe',lamp,y-3,2,5)
+    rect('#fff7cb',lamp,y-9,1,5)
+  }
   ctx.globalAlpha=brightness*(0.87+0.06*flicker)
   p.glow(lamp,y-4,62,'#ff9e343b')
   p.glow(lamp,y-4,22,'#ffb42987')
@@ -141,8 +149,11 @@ function lampFlame(p,l,time,fine,brightness) {
   p.glow(-13,0,92,'#ffcf6742')
   ctx.restore()
   p.glow(l.book,desk-8,31,'#ffbc4820')
-  oval('#fff9b4',lamp,y-4,2,5)
-  if(!fine) {
+  if(fine) {
+    ctx.globalAlpha=brightness**2
+    wickFlame(p,lamp,y,15,time)
+  } else {
+    oval('#fff9b4',lamp,y-4,2,5)
     rect('#ffe7a7',lamp-6,y+9,13)
     rect('#eeaa56',lamp-9,y+22,17)
     p.line('#fff5b4',lamp-8,y-7,lamp-4,y-15)
@@ -186,7 +197,12 @@ export function createWindowGlass(pane,layer,room) {
       window.ctx.save()
       window.ctx.globalAlpha=glint
       for(let i=0;i<5;i++) {
-        window.rect('#ffedb3',pane.width*(.73+.1*glint)+Math.sin(i*4)*6,pane.height*.78+i*2,9-i,1)
+        const x=pane.width*(.73+.1*glint)+Math.sin(i*4)*6,y=pane.height*.78+i*2
+        window.rect('#ffedb3',x,y,9-i,1)
+        if(window.fine) {
+          window.fine.rect('#fffae1',x+2,y-.25,3,.5)
+          window.fine.rect('#ffce74b0',x-1.5,y+.75,2,.25)
+        }
       }
       window.ctx.restore()
     }

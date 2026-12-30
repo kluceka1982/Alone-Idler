@@ -1,3 +1,5 @@
+import { strata } from './ground.js'
+import { seedHead } from './foliage.js'
 import { surface } from './pixels.js'
 
 const {round,sin,PI}=Math
@@ -117,6 +119,19 @@ function paintWing(kind,hind,glint) {
       stroke('#c697ed',8,18,13,18); pixel(teal,16,19,2)
     }
   }
+  // Keep the veins on the painted wing so they foreshorten with the wingbeat.
+  const vein=['#9f932c','#7f3833','#264592','#ae9a7a','#83242b','#433181'][kind]
+  if(hind) {
+    stroke(vein,3,20,7,24)
+    stroke(vein,7,24,8,29)
+    stroke(vein,4,20,13,22)
+    stroke(cream,4,22,6,24)
+  } else {
+    stroke(vein,3,18,8,13)
+    stroke(vein,8,13,10,9)
+    stroke(vein,8,13,12,12)
+    stroke(cream,5,17,8,15)
+  }
   return canvas
 }
 
@@ -130,6 +145,8 @@ function thorax(bend,feet) {
     line(ink,s,-5,5*s+bend,-13)
     dot(ink,5*s-1+bend,-14,2,2)
     dot('#ffc980',5*s-1+bend,-14,2)
+    dot('#ffedac',5*s-1+bend,-14)
+    dot('#926449',3*s+bend,-10)
     if(feet)line(ink,s,2,s*5,6+feet)
   }
   oval(ink,0,5,2,7)
@@ -138,6 +155,9 @@ function thorax(bend,feet) {
   oval('#241925',0,-2,2,5)
   oval('#604339',0,-2,1,3)
   dot('#c38b50',-1,-4,1,3)
+  dot('#f2bf75',-1,-5,2)
+  dot('#c88748',0,1,2)
+  dot('#754634',-1,6,3)
   oval(ink,0,-7,2,2)
   dot('#fff3c9',-1,-8)
   dot('#c89452',1,-7)
@@ -213,10 +233,15 @@ function smallButterfly({ctx,rect},{kind,x,y,t,turn,open,size,alpha=1}) {
   ctx.restore()
 }
 
-export function sunStone({poly,line}) {
+export function sunStone({poly,line,fine}) {
   poly('#292939',-14,2,-9,-3,6,-3,12,1,7,3,-12,4)
   poly('#70605a',-12,1,-9,-3,6,-3,10,0)
   line('#d49859',-9,-3,5,-3)
+  if(fine) {
+    strata(fine,-9,-2.75,5,-2.75,-2,5.25,626)
+    fine.line('#a48664',-12,1,6,.25,.25)
+    fine.line('#181e32',3,0,1.25,3,.5)
+  }
 }
 
 export function drawButterflies(p,world,visitors) {
@@ -244,6 +269,10 @@ export function drawButterflies(p,world,visitors) {
         brush.line('#304236',a,b,a-1+drift,b-3.5-i%5*.5,p.fine?.75:1)
         brush.line('#8a9952',a,b,a-1+drift,b-3.75-i%5*.5)
         brush.line('#667744',a,b-.75,a+1.75+drift,b-2.75-i%4*.5,p.fine?.5:1)
+        if(p.fine) {
+          brush.line('#aec269',a+1,b-2,a+1.75+drift,b-3-i%4*.5,.25)
+          if(i%5===1) seedHead(brush,a-1+drift,b-3.75-i%5*.5,drift-.25,'#83733f','#dfc674')
+        }
       }
       ctx.restore()
     }

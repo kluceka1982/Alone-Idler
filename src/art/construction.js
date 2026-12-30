@@ -1,3 +1,4 @@
+import { strata } from './ground.js'
 import { barrelFull, buildTime } from '../game/construction.js'
 import { capacity } from '../game/supplies.js'
 import { cliffsOpen } from '../game/cliffs.js'
@@ -320,10 +321,18 @@ export function dryingRack(p,stage,c) {
       p.rect(silver?'#fffcef':'#f4dfa5',a-1,y+4,silver?2:1,3)
       p.rect(ink,a,y+7,1,1)
       if (p.fine) {
-        p.fine.line('#dbb26e',i+.5,-23,a+.5,y,.5)
-        p.fine.line(silver?'#ffffff':'#e2e8de',a-.75,y+3,a-.25,y+7,.5)
-        p.fine.rect('#435672',a+.75,y+3,.5,4)
-        p.fine.rect('#dae3dd',a,y+6.5,.75,.5)
+        const q=p.fine
+        q.line('#dbb26e',i+.5,-23,a+.5,y,.5)
+        q.poly('#203243',a-1.75,y-1.5,a,y-.5,a+1.75,y-1.5,a+.5,y+2,a-.5,y+2)
+        for(const d of [-1,1]) q.line('#9bced0',a,y+1,a+1.25*d,y-.75,.5)
+        q.rect(gleam,a-1,y+.5,2,.5)
+        q.line(silver?'#ffffff':'#e2e8de',a-.75,y+3,a-.5,y+7,.5)
+        q.rect('#435672',a+.75,y+3,.5,4)
+        for(let j=0;j<4;j++) q.line('#47717c',a+.5,y+3+j*.75,a,y+3.5+j*.75,.25)
+        q.line('#bb6340',a-1,y+6,a+.75,y+6.5,.5)
+        q.oval(gleam,a,y+7.25,.75)
+        q.oval(ink,a+.25,y+7.25,.5)
+        q.rect('#fffefa',a,y+7,.25,.25)
       }
     }
   }
@@ -456,6 +465,10 @@ export function drawSites(p,s,layout,c) {
     p.poly('#364052',x-16,y+8,x+26,y+4,x+27,y+13,x+9,y+19,x-2,y+15,x-12,y+15)
     p.poly('#505864',x-14,y+10,x+6,y+9,x-3,y+14,x-15,y+13)
     p.poly('#242939',x+8,y+10,x+20,y+8,x+13,y+16,x+4,y+18)
+    if(p.fine) {
+      strata(p.fine,x-12,y+9,x+5,y+8,-2,5,111)
+      strata(p.fine,x+7,y+10,x+23,y+8,-3,6,112)
+    }
     stoneFooting(p,x-19,y+3,43,snow)
   }
   for(let i=0;i<s.levels.lens;i++) p.rect(gleam,-10+4*i,-99,3,1)
