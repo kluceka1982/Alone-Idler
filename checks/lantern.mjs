@@ -87,6 +87,8 @@ try {
   const close=()=>page.keyboard.press('Escape')
   const advance=ms=>page.evaluate(ms=>window.step(ms),ms)
   await page.goto(url)
+  await click('#storage-question [value=yes]')
+  await page.waitForSelector('#settings')
   if(await page.isVisible('#update-later')) await click('#update-later')
   await click('#galerie')
   await click('[data-lantern]')

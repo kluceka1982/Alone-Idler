@@ -12,7 +12,106 @@ const ink='#100f19', edge='#e3a65c', brass='#a45b25', cream='#ffe59b'
 const blue='#244565', sea='#4978a0', sky='#9abdd1'
 const colours={ wood:'#b85939', fish:'#457e98', ships:'#866496', lit:'#d79637' }
 
+function benchFrame(p,x,y,stage) {
+  const {rect,oval,line,poly}=p
+  oval('#130e1a88',x,y+35,32,2)
+  if(stage>=2) for(const a of [x-26,x+19]) {
+    rect(ink,a,y+4,8,32)
+    rect('#713528',a+1,y+5,6,30)
+    rect('#bc6636',a+1,y+5,3.75,29)
+    rect('#efad57',a+1,y+5,.75,29)
+    for(let i=0;i<14;i++) {
+      const u=a+1.5+(i*7%16)/4,v=y+6+(i*13%20)
+      line(i%2?'#50202a88':'#ffa95199',u,v,u+.25,v+2+i%4,.25)
+    }
+    rect(edge,a+1,y+5,6,.5)
+    stud(p,a+4,y+8)
+    rect(ink,a,y+29,8,5)
+    rect('#406268',a+.5,y+29.5,7,3)
+    rect('#97b9ad',a+1,y+29.5,6,.5)
+    stud(p,a+4,y+31)
+  }
+  if(stage>=3) {
+    line(ink,x-24,y+4,x+21,y+21,5)
+    line('#974729',x-23,y+5,x+22,y+22,3.5)
+    line(edge,x-23,y+5,x+22,y+22,.75)
+    oak(p,x-25,y+21,51,5)
+    for(const a of [-22,22]) stud(p,x+a,y+23)
+  }
+  if(stage===4) {
+    oak(p,x-30,y-1,61,6)
+    for(const a of [-23,-14,14,23]) stud(p,x+a,y+2)
+  }
+  for(let i=0;i<5-stage;i++) {
+    const a=x-24+i%2*4,b=y+32-i*4
+    oak(p,a,b,40,3)
+    rect('#e29951',a+34,b,6,3)
+    oval('#974727',a+37,b+1.5,2,.75)
+    rect('#ffcf7e',a+36,b+1,2,.5)
+  }
+  // A toothed saw rests across the loose stock.
+  const a=x-18,b=y+35.5-(5-stage)*4
+  poly(ink,a,b-5,a+26,b-3,a+26,b,a,b)
+  poly('#82929d',a,b-4.5,a+25,b-2.5,a+25,b-1,a,b-1)
+  line('#c1d9d3',a,b-4.5,a+24,b-2.5,.5)
+  for(let i=1;i<25;i+=1.5) rect('#dce5ce',a+i,b-1,.75,1)
+  oval(ink,a,b-3,5,3.5)
+  oval('#c56831',a,b-3,4,2.75)
+  oval(ink,a-.5,b-3,2,1.5)
+  stud(p,a+3,b-3,.75)
+}
+
+function materials(p,x,y,order,stage) {
+  const {rect,oval,line}=p
+  const cloth=['curtains','rug','hammock','drapes','runner','wovenMat','catPad','paddedSeat'].includes(order)
+  const metal=['brassRail','scopeMount','lamp','gramophone'].includes(order)
+  for(let i=0;i<=stage;i++) {
+    const a=x+(i?i-5:-8),b=y-5-i*3.5,w=i?21:30
+    if(cloth) {
+      rect(ink,a-.5,b-.5,w+1,4)
+      rect(i%2?blue:'#315e82',a,b,w,3)
+      rect('#7daeb8',a,b,w,.5)
+      for(let j=2;j<w-2;j+=1.5) rect('#f6cb83',a+j,b+1,.75,.5)
+      oval(ink,a,b+1.25,2,2)
+      oval(sky,a,b+1.25,1.5)
+      oval(blue,a,b+1.25,.75)
+      rect(cream,a-1,b+.25,.75,.5)
+    } else if(metal) {
+      rect(ink,a-.5,b-.5,w+1,4)
+      for(const [j,c] of ['#ad5824',cream,'#f3ab43','#dc842c','#994126','#572725'].entries())
+        rect(c,a,b+j*.5,w,.5)
+      oval(ink,a+w,b+1.25,1.75)
+      oval(edge,a+w,b+1.25,1.25)
+      oval('#47222a',a+w,b+1.25,.75)
+    } else {
+      oak(p,a,b,w,2.75)
+      rect('#d88846',a+w-4,b,4,2.5)
+      oval('#743627',a+w-2,b+1.25,1.5,.75)
+      rect(cream,a+w-3,b+.75,1.5,.25)
+    }
+  }
+  const end=y-5-stage*3.5
+  line(ink,x-10,y-4,x+4,end-2,2.5)
+  line(cloth?sky:'#cb7534',x-9.5,y-3.5,x+4.5,end-1.5,1.5)
+  line(cream,x-9.5,y-3.5,x+4.5,end-1.5,.5)
+  if(cloth) {
+    oval(ink,x+5,end-1,1.75)
+    oval(cream,x+5,end-1,1.25)
+    oval(blue,x+5,end-1,.5)
+  } else {
+    line(ink,x+1,end-5,x+7,end,3)
+    line('#6c8291',x+1.5,end-4.5,x+7.5,end+.5,2)
+    line('#c8daca',x+1.5,end-4.5,x+7.5,end+.5,.5)
+  }
+  for(let i=0;i<stage*3;i++) {
+    const a=x-20+i*3,b=y+32+i%3
+    line(ink,a,b,a+2,b-.75,1)
+    line(cloth?sky:edge,a,b,a+2,b-.75,.5)
+  }
+}
+
 export function workInProgress(p,{x,y},order,stage) {
+  if(p.density===4) return order==='bench'?benchFrame(p,x,y,stage):materials(p,x,y,order,stage)
   const {rect,line,oval}=p
   if(order==='bench') {
     if(stage>=2) for(const a of [-26,19]) {

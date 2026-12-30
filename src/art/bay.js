@@ -6,11 +6,12 @@ import { seaState, waterLight } from './sea.js'
 import { sprayDrift } from './wind.js'
 import { drawHeadland, tidalShelf } from './headland.js'
 import { boards, phase, post, outbuilding } from './construction.js'
+import { cord, upright } from './buildSite.js'
 import { boathouse, pierBack, pierFront, pierRailing } from './boathouse.js'
 import { coastShed } from './coastSheds.js'
 import { landingDeck } from './coastFittings.js'
 import { harbourLamp } from './pathLanterns.js'
-import { boatSeats, boatSide, mooring, oar } from './rowboat.js'
+import { boatSeats, boatSide, hullFrame, mooring, oar } from './rowboat.js'
 import { depot, depotLight } from './depot.js'
 import { netShed } from './terrace.js'
 import { winterDepth } from './winter.js'
@@ -79,6 +80,7 @@ function hull(p,x,y,n=5) {
   }
   const {poly,line}=p
   if(n===1) return boards(p,x-14,y,26)
+  if(p.fine) return hullFrame(p,x,y,n)
   if(n<4) {
     line(ink,x-19,y,x+18,y,2)
     for(let i=-16;i<20;i+=6) post(p,x+i,y,6+Math.round(Math.abs(i)/4))
@@ -104,7 +106,8 @@ export function drawLanding(p,s,l,c,scene) {
   if(n<5) boards(p,-9,84,17)
   if(n>1) {
     for(const x of [-19,18]) {
-      post(p,x,111,20)
+      if(n<5 && p.fine) upright(p.fine,x,111,20)
+      else post(p,x,111,20)
       wetPost(p,x,111,c.date.drop)
     }
     if(n>=3) {
@@ -127,7 +130,10 @@ export function drawLanding(p,s,l,c,scene) {
       deck(p,-23,102,51,c.date.drop)
       wetBoards(p,c,-22,97,49)
     }
-    if(n>=4) for(const x of [-19,18]) p.line(cream,x,94,x*.4,83)
+    if(n>=4) for(const x of [-19,18]) {
+      if(n===4 && p.fine) cord(p.fine,x,94,x*.4,83)
+      else p.line(cream,x,94,x*.4,83)
+    }
     if(n===5) {
       const house=phase(s,'boathouse')
       if(house===5 && p.ctx.drawImage) coastShed(p,'boathouse',13,100,winterDepth(c).cover)

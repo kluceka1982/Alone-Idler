@@ -1,6 +1,36 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.40.150',
+    title: 'Der Bogen im Regen',
+    story: 'Heute Abend habe ich eine alte Skizze der Bucht ans Fenster gehalten. Im Regen konnte ich gerade noch erkennen, wo ich den Felsbogen damals zu schmal gezeichnet hatte.',
+  },
+  {
+    version: '0.40.149',
+    title: 'Zwischen den Spanten',
+    story: 'Heute Morgen fiel die Sonne zwischen den Spanten des Ruderboots hindurch. Als ich die ersten Planken festgenagelt hatte, waren die hellen Streifen auf dem Steg schon ein gutes Stück schmaler.',
+  },
+  {
+    version: '0.40.148',
+    title: 'Die freie Zeile',
+    story: 'Heute habe ich mein altes Logbuch wieder aufgeschlagen. In der freien Zeile vorn kann ich noch vermerken, ob ich den Zettel an der Tür brauche. Wo schon etwas steht, lasse ich die Feder ruhen.',
+  },
+  {
+    version: '0.40.147',
+    title: 'Vor der ersten Wache',
+    story: 'Noch bevor ich die Lampe zum ersten Mal anzündete, stand ich mit dem kleinen Zettel in der Hand an der Tür. Ich überlegte, ob ich ihn als Erinnerung an den Riegel hängen sollte.',
+  },
+  {
+    version: '0.40.146',
+    title: 'Der Zettel am Riegel',
+    story: 'An den Riegel der Tür habe ich einen kleinen Zettel gehängt. Wenn ich abends die Stube verlasse, erinnert er mich daran, eine Abschrift der letzten Seiten aus dem Logbuch mitzunehmen.',
+  },
+  {
+    version: '0.40.145',
+    title: 'Der Hammer am Bretterstapel',
+    story: 'Die Bretter für die nächste Vorratskiste habe ich mit einem Stück Tau zusammengebunden. Als ich den Hammer an den Stapel lehnte, blieb ein heller Span an meinem Ärmel hängen.',
+  },
+  {
     version: '0.40.144',
     title: 'Ein kleines Nicken',
     story: 'Beim Zurückschaukeln spüre ich die glatten Stäbe der Lehne an meinen Schultern. Schwinge ich wieder nach vorn, senkt sich der Schirm meiner Mütze ein wenig.',

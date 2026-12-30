@@ -1,4 +1,5 @@
 import { english, locale } from './language.js'
+import { exportStatus } from './closeWarning.js'
 import { buildingPlot } from './game/construction.js'
 import { MAX_STORE, oilCapacity, plots, supplies } from './game/supplies.js'
 import { exportProgress, importProgress } from './game/state.js'
@@ -42,6 +43,7 @@ export function setupMenu(state, actions) {
   $('#game-stats').insertAdjacentHTML('beforeend',
     '<dt>Vorratslager</dt><dd id="store-level"></dd><dt>Ölkannen</dt><dd id="oil-stock"></dd><dt>Garten</dt><dd id="plot-name"></dd>')
   function updateStats() {
+    $('#last-export').textContent = exportStatus(state)
     $('#store-level').textContent = 'Stufe ' + state.store + ' / ' + MAX_STORE
     $('#oil-stock').textContent = state.oil + ' / ' + oilCapacity(state)
     $('#plot-name').textContent = buildingPlot(state) ? 'Im Bau' :
@@ -92,7 +94,7 @@ export function setupMenu(state, actions) {
 
   const ask = imported => confirmReplacement(actions.trial, actions.replace, imported)
   $('#reset-save').onclick = () => ask()
-  $('#export-save').onclick = () => {
+  function exportWatch() {
     $('#save-error').textContent = ''
     // Include untouched defaults even when the destination has different settings.
     const backup = exportProgress({
@@ -107,7 +109,13 @@ export function setupMenu(state, actions) {
     link.download = (actions.trial ? 'Alone-Probewache-' : 'Alone-') + new Date().toISOString().replaceAll(':','-') + '.json'
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 10000)
+    // Browsers report the request, not whether the player kept the download.
+    state.lastExportAt = Date.now()
+    actions.save()
+    $('#last-export').textContent = exportStatus(state)
   }
+  $('#export-save').onclick = exportWatch
+  $('#remind-export').onclick = exportWatch
   const input = $('#save-file')
   $('#import-save').onclick = () => input.click()
   input.onchange = async () => {

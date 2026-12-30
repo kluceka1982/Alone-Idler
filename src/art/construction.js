@@ -8,8 +8,11 @@ import { weatherBuffer } from './weatherLayer.js'
 import { snowTint, winterDepth } from './winter.js'
 import { slingDrop } from './anchors.js'
 import { coastShed } from './coastSheds.js'
-import { foundation } from './shoreStone.js'
+import { ashlar, foundation } from './shoreStone.js'
 import { brassVane, cliffSign, crateStack, rainCask } from './coastFittings.js'
+import { boardStack, cord, shedSite, survey, upgradeSite, upright } from './buildSite.js'
+import { rivet, timber as beam } from './architecture.js'
+import { rackTimber } from './cliffBuildings.js'
 import { stepLantern } from './pathLanterns.js'
 
 const ink='#191b28', timber='#89462b', edge='#e6a959', dark='#492a28'
@@ -31,6 +34,7 @@ export function post(p,x,y,h) {
 }
 
 export function boards(p,x,y,w) {
+  if(p.fine && p.ctx?.drawImage) return boardStack(p,x,y,w)
   for (let i=0;i<3;i++) {
     const a=x+i%2*2,b=y-i*2
     p.rect(ink,a-1,b-2,w+2,3)
@@ -41,6 +45,7 @@ export function boards(p,x,y,w) {
 }
 
 export function surveySite(p,x,y,w) {
+  if(p.fine && p.ctx?.drawImage) return survey(p.fine,x,y,w)
   for(const a of [x-w,x+w]) post(p,a,y,9)
   p.line(gleam,x-w,y-7,x,y-5)
   p.line(gleam,x,y-5,x+w,y-7)
@@ -53,6 +58,7 @@ export function surveySite(p,x,y,w) {
 
 export function outbuilding(p,x,y,h,stage,snow,logs) {
   if (!stage) return
+  if(stage<5 && p.fine && p.ctx?.drawImage) return shedSite(p,x,y,h,logs!==undefined,stage,snow)
   const {rect,poly,line,oval}=p
   oval('#15121b91',x,y,15,2)
   if (stage===1) return surveySite(p,x,y,11)
@@ -205,17 +211,17 @@ function rainBarrel(p,x,stage,s,c) {
   p.rect(ink,x-1,-21,3,28)
   p.rect('#c67537',x,-21,1,28)
   p.line(edge,x,6,x+4,6)
-  if (stage===2) return
   x+=3
-  if(stage===5 && p.fine && p.ctx.drawImage) {
+  if(p.fine && p.ctx.drawImage) {
     p.fine.line('#ffdc94',x-3.5,-21,x-3.5,6,.5)
-    rainCask(p.fine,x,s.rainWater/barrelFull)
-    if(c.rain) {
+    rainCask(p.fine,x,stage===5?s.rainWater/barrelFull:0,stage)
+    if(stage===5 && c.rain) {
       const drop=6.75+Math.floor(c.time*12)%8*.25
       p.fine.oval('#caf5ff',x+.75,drop,.5,.75)
     }
     return
   }
+  if(stage===2) return
   p.rect(ink,x-6,9,13,12)
   for (let i=-5;i<6;i+=2) p.rect(i<1?'#bd7136':timber,x+i,10,2,10)
   for (const y of [12,18]) p.rect(ink,x-6,y,13,1)
@@ -242,7 +248,10 @@ function rainBarrel(p,x,stage,s,c) {
 function weatherVane(p,x,stage,bearing) {
   if (!stage) return
   const angle=bearing*Math.PI/4+Math.PI/2
-  if(stage===5 && p.fine) return brassVane(p.fine,x,angle,()=>post(p,x,-49,22))
+  if(p.fine) return brassVane(p.fine,x,angle,()=>{
+    if(stage===5) post(p,x,-49,22)
+    else upright(p.fine,x,-49,stage===2?7:16)
+  },stage)
   p.rect(ink,x-4,-49,9,3)
   p.rect(brass,x-3,-49,7,1)
   if (stage<2) return
@@ -283,6 +292,15 @@ function weatherVane(p,x,stage,bearing) {
 
 export function dryingRack(p,stage,c) {
   if (stage===1) return boards(p,-10,-3,15)
+  if(stage<5 && p.fine && p.ctx.drawImage) {
+    if(stage===2) for(const x of [-11,11]) upright(p.fine,x,0,11)
+    if(stage===4) for(let x=-8;x<=8;x+=4) {
+      cord(p.fine,x,-23,x,-18+x%3)
+      rivet(p.fine,x,-18+x%3)
+    }
+    if(stage>=3) rackTimber(p,stage,winterDepth(c).cover)
+    return
+  }
   for (const a of [-11,11]) post(p,a,0,stage===2?11:24)
   if (stage<3) return
   p.rect(ink,-13,-25,27,3)
@@ -314,7 +332,13 @@ export function dryingRack(p,stage,c) {
 function lamps(p,stage,darkness) {
   if (!stage) return
   for (const [x,y] of [[-5,28],[35,54],[9,70]]) {
-    post(p,x,y,stage<3?4:9)
+    if(p.fine && stage<5) {
+      upright(p.fine,x+.5,y,stage===1?4:stage===2?6:9)
+      if(stage>=3) {
+        beam(p.fine,x-1,y-9,x+2,y-9,.75)
+        rivet(p.fine,x+.5,y-8.5)
+      }
+    } else post(p,x,y,stage<3?4:9)
     if (stage<4) continue
     const on=stage===5 ? darkness : 0
     if (on) {
@@ -376,6 +400,11 @@ export function storageHut(p,x,y,stage,snow) {
   outbuilding(p,x,y,19,stage,snow)
   if(stage>=3) for(let i=0;i<2;i++) {
     const a=x-9-i,b=y+3*i
+    if(stage<5 && p.fine) {
+      ashlar(p.fine,a,b,12+2*i,4,91+i)
+      p.fine.rect(snowTint('#d3ad79','#e1eff0',snow),a+.5,b,11+2*i,.5)
+      continue
+    }
     p.rect(ink,a,b,12+2*i,4)
     p.rect('#675f58',a+1,b,10+2*i,3)
     p.rect(snowTint('#b09a7d','#e1eff0',snow),a+1,b,10+2*i)
@@ -434,6 +463,10 @@ export function drawSites(p,s,layout,c) {
       ['garden',layout.garden.x-10,18],['greenhouse',layout.garden.x-10,18]]) {
     const n=phase(s,key)
     if (!n) continue
+    if(p.fine && p.ctx.drawImage) {
+      upgradeSite(p,key,x,y,n)
+      continue
+    }
     boards(p,x,y,14)
     if (n>=2) post(p,x,y,6+n*2)
     if (n>=3) post(p,x+14,y,6+n*2)

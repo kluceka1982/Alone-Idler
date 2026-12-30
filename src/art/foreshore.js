@@ -4,6 +4,7 @@ import { ink, layer } from './harbour.js'
 import { capstone, chain, marker, rockLife } from './breakwater.js'
 import { driftwood, scallop, thrift, tracks } from './strand.js'
 import { boards, post } from './construction.js'
+import { cord, upright } from './buildSite.js'
 import { plantWind, sprayDrift } from './wind.js'
 import { moisture, rainRing } from './moisture.js'
 import { tideDrop } from '../game/calendar.js'
@@ -471,9 +472,15 @@ function shrimp(p,x,y,t) {
 
 export function breakwater(p,w,{tip,base,count},stage,snow,c,sea,source,horizon,stone) {
   if(stage<5) {
-    post(p,tip,base,17)
-    post(p,w-16,base+17,18)
-    p.line('#ffe09c',tip,base-14,w-16,base+2)
+    if(p.fine) {
+      upright(p.fine,tip,base,17)
+      upright(p.fine,w-16,base+17,18)
+      cord(p.fine,tip,base-14,w-16,base+2)
+    } else {
+      post(p,tip,base,17)
+      post(p,w-16,base+17,18)
+      p.line('#ffe09c',tip,base-14,w-16,base+2)
+    }
     boards(p,w-36,base+12,21)
   }
   if(stage===1) return

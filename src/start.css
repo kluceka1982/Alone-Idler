@@ -1,5 +1,10 @@
 .starting > :not(#start-screen, dialog) { display: none }
 .start-actions:has(#new-game:disabled) { visibility: hidden }
+#storage-question { width: min(94vw,550px) }
+#storage-prompt { color: #ffe6b4; font-weight: 800 }
+#storage-question .backup-actions { margin-top: 18px }
+#storage-question button:last-child { flex-grow: 2 }
+#storage-question p:last-child { font-size: var(--caption); color: var(--muted) }
 #start-screen {
   position: relative;
   isolation: isolate;

@@ -1,9 +1,45 @@
 import { random } from './pixels.js'
 import { sprayDrift } from './wind.js'
 import { amber, bolt, flax, ink, iron, layer, plank, tar, zinc } from './harbour.js'
+import { timber } from './architecture.js'
 
 const teal='#356967',copper='#c87a3b',cream='#fff0b0'
 const sheer=x=>-8.5-3.75*(x/26)**2
+
+// Keep the ribs visible above the first strakes. The last two planks
+// follow the same curve as the gunwale of the finished boat.
+const frame=layer(-28,-16,18,({fine:p},stage)=>{
+  const {line,rect}=p
+  for(const d of [-1,1]) {
+    timber(p,16*d,-1,24*d,-12,1.75)
+    timber(p,18*d,-2,13*d,-5,1.25)
+  }
+  timber(p,-17,-1,17,-1,1.5)
+  for(let x=-18;x<=18;x+=6) {
+    const top=sheer(x)-1
+    timber(p,x*.82,-1,x,top,1.25)
+    rect(flax,x-.5,top,1,.5)
+    bolt(p,x*.82,-1)
+  }
+  for(let i=0;i<2*(stage-2);i++) {
+    const end=18+i*1.5
+    for(let x=-end;x<end;x++) {
+      const y=(sheer(x)+8.5)*(.4+i*.2)-2.5-i*2
+      rect(ink,x,y,1,2.5)
+      rect(i%2?'#b4572b':'#8c412b',x,y+.5,1,1.5)
+      rect(i===3?flax:amber,x,y+.5,1,.5)
+      if(x%3===0) line(tar,x,y+1.5,x+1,y+1.5,.25)
+    }
+    for(let x=-18;x<=18;x+=6) {
+      const a=x*(.84+i*.05)
+      bolt(p,a,(sheer(a)+8.5)*(.4+i*.2)-1.25-i*2)
+    }
+  }
+})
+
+export function hullFrame(p,x,y,stage) {
+  frame(p,x,y,56,stage)
+}
 
 // The waterline is y=0. Keep the two sides separate so the keeper and
 // anything hauled over the bow sit between them, even during a stroke.

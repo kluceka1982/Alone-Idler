@@ -1,7 +1,7 @@
 import { random } from './pixels.js'
 import { amber, bolt, flax, ink, iron, layer, plank, rust, shutter, strap, tar, zinc } from './harbour.js'
 import { drift4, snowTint } from './winter.js'
-import { arch, fascia, rivet } from './architecture.js'
+import { arch, fascia, rivet, timber } from './architecture.js'
 import { harbourLamp } from './pathLanterns.js'
 import { fender, ladder, postBand, postCap } from './pierFittings.js'
 import { surveySite } from './construction.js'
@@ -309,6 +309,14 @@ const facade=layer(-53,-76,94,(p,n,snow,print,warmth)=>{
   }
   if(n===2) {
     for(const d of [-1,1]) {
+      if(p.fine) {
+        timber(p.fine,0,-66,d*44,-37,3)
+        timber(p.fine,d*38,-3,d*20,-34,1.75)
+        timber(p.fine,d*18,-53,d*18,-39,1.5)
+        for(const a of [6,18,30]) rivet(p.fine,d*a,-66+a*.66)
+        for(const a of [20,38]) strap(p,a*d-2,-7,4.5)
+        continue
+      }
       line(ink,0,-66,d*44,-37,4)
       line(amber,0,-66,d*44,-37,2)
       line(rust,d*38,-3,d*20,-34,2)

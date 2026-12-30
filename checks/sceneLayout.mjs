@@ -123,7 +123,7 @@ async function checkStatusBars(browser,url,scale,working) {
   if(working) Object.assign(state,{wood:139724,manualLeisure:null,task:'wood',progress:3550})
   await page.addInitScript(({state,scale})=>{
     Date.now=()=>0
-    localStorage.setItem('licht-ueber-der-see:v1',JSON.stringify(state))
+    localStorage.setItem('licht-ueber-der-see:v1',JSON.stringify({...state,closeWarning:'15'}))
     history.replaceState({artPreview:scale,resumeWatch:true},'')
   },{state,scale})
   page.setDefaultTimeout(10000)
@@ -164,7 +164,7 @@ async function checkTrialLabels(browser,url,scale) {
   const state=furnished()
   await page.addInitScript(({state,scale})=>{
     Date.now=()=>0
-    localStorage.setItem('licht-ueber-der-see:v1:trial',JSON.stringify(state))
+    localStorage.setItem('licht-ueber-der-see:v1:trial',JSON.stringify({...state,closeWarning:'15'}))
     history.replaceState({artPreview:scale},'')
   },{state,scale})
   page.setDefaultTimeout(10000)

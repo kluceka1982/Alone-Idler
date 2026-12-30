@@ -2,7 +2,8 @@ import './style.css'
 import './interface4.css'
 import messages from 'virtual:alone-html'
 import { saveWithLanguage, setupLanguage, translatePage } from './language.js'
-import { startScreen } from './start.js'
+import { resumeSavedWatch, startScreen } from './start.js'
+import { setupCloseWarning } from './closeWarning.js'
 import { setupView } from './view.js'
 import { setupDiorama } from './diorama.js'
 import { load, save as persist, replacement } from './game/state.js'
@@ -38,7 +39,9 @@ if (query.has('update')) {
 }
 translatePage(messages)
 setupSharedDialogs()
-const { state, fresh } = direct ? { state:load(Date.now(),trial,restart) } : await startScreen(audio)
+const { state, fresh } = direct
+  ? { state:(restart ? null : await resumeSavedWatch(trial)) ?? load(Date.now(),trial,restart) }
+  : await startScreen(audio)
 document.querySelector('#start-screen').remove()
 document.querySelector('main').classList.remove('starting')
 const now = Date.now()
@@ -151,10 +154,11 @@ function tick(returning=false) {
   if (gains.light || gains.fish || gains.wood) audio.effect('collect')
 }
 
+const navigate = setupCloseWarning(state, () => save(state))
 setupLanguage(() => {
   tick()
   return save(state) && { resumeWatch:true }
-})
+}, navigate)
 
 const view=setupView(state.journal?.inside===true,state.bedroom,open=>{
   state.bedroom=open
@@ -180,12 +184,13 @@ const ui = createUI(state, {
   },
   storage,
   trial,
+  navigate,
   returnToStart() {
     tick()
     if (!save(state)) return false
     replacing = true
     if (trial) history.replaceState(null, '', location.pathname)
-    location.reload()
+    navigate()
     return true
   },
   replace(imported) {
@@ -193,7 +198,7 @@ const ui = createUI(state, {
     if (!saveWithLanguage(language, () => save(next))) return false
     replacing = true
     history.replaceState({ resumeWatch:true }, '')
-    location.reload()
+    navigate()
     return true
   },
   bell: ()=>audio.effect('bell'),

@@ -51,6 +51,13 @@ const scenes=[
 // Append extra transitions without changing the animation times of the
 // original 52 reference images or updating the historical baseline.
 const transitions=[['storm',3400000],['drips',220000],['frost',20590000],['drizzle',11220000]]
+// The original drift clock always ran forward. Wind now moves clouds both
+// ways across the westward view. All rooms share the same displacement.
+const windDrift={
+  summer:1.915430519710336, snow:3.067150143193407, lightning:2.25025575856267,
+  autumn:2.25025575856267, dark:2.8264552613760743, foundation:2.5845088384014323,
+  garden:2.3425624154267903, construction:2.1006159924521484, finished:1.8586695694775064,
+}
 const seed={...newGame(0),autoSleep:false,motion:true,light:100,task:'fish',progress:3400,
   levels:{axe:1,pier:1,lens:2}}
 const server=await createServer({
@@ -92,8 +99,12 @@ const server=await createServer({
 await server.listen()
 let browser
 
-async function setup(page,scale) {
+async function setup(page,scale,compareCliffs=false) {
+  // Use the same rasterisation for the live foreground and reference canvases
+  // from the first frame, before repeated pixel reads begin.
+  const raster=compareCliffs && await page.addInitScript(()=>{window.comparingCliffs=true})
   await page.goto(server.resolvedUrls.local[0])
+  if(raster) await raster.dispose()
   await page.waitForFunction(()=>window.stageApp?.stage?.children.length && window.sample)
   assert.equal(await page.inputValue('#art-preview'),'4')
   if(scale!==4) {
@@ -101,6 +112,7 @@ async function setup(page,scale) {
     await page.selectOption('#art-preview',String(scale))
     await page.keyboard.press('Escape')
   }
+  assert.equal(await page.evaluate(()=>sample.state.artScale??4),scale)
   await page.evaluate(async()=>{
     await document.fonts.ready
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
@@ -108,6 +120,12 @@ async function setup(page,scale) {
     ticker.maxFPS=0
     ticker.speed=0
     ticker.update(performance.now())
+    // The chosen resolution is now saved. Everything else must match across scales.
+    window.gameSnapshot=()=>{
+      const {artScale=4,...game}=sample.state
+      if(artScale!==stageApp.renderer.resolution) throw Error('Wrong saved resolution')
+      return JSON.stringify(game)
+    }
     window.visit=room=>{
       if(sample.view.bedroom && room!=='bedroom') document.querySelector('#to-study').click()
       if(sample.view.inside!==(room!=='coast')) document.querySelector('#enter').click()
@@ -139,7 +157,7 @@ async function capture(page,scene,room) {
     if(pane && pane.scale.x!==(stageApp.renderer.resolution===4 ? .25 : 1)) throw Error('Wrong glass scale')
     const glass=pane?.texture.source.resource.toDataURL()
     return {meta,png:canvas.toDataURL().split(',')[1],glass,controls,width:canvas.width,height:canvas.height,
-      state:JSON.stringify(state),frame:JSON.stringify(frame),pose:JSON.stringify(window.pose),cat:JSON.stringify(window.petPose)}
+      state:gameSnapshot(),frame:JSON.stringify(frame),pose:JSON.stringify(window.pose),cat:JSON.stringify(window.petPose)}
   },{scene,room,finalCheck})
 }
 
@@ -175,7 +193,8 @@ async function figures(page) {
     function shot(task,progress,x,y) {
       Object.assign(state,{task,progress})
       ticker.update(ticker.lastTime+100)
-      const cutters=stage.children.find(g=>g.label==='woodcutter').children.filter(s=>s.visible)
+      // The shelter also uses this plane, behind the 40 × 36 axe animation.
+      const cutters=stage.children.find(g=>g.label==='woodcutter').children.filter(s=>s.visible && s.width===40 && s.height===36)
       if(cutters.length!==(task==='wood'?1:0) || cutters.some(s=>s.scale.x!==1/scale ||
         s.x!==frame.x+pose.x-12 || s.y!==frame.y+pose.y-32)) throw Error('Wrong clearing pose')
       const i=poses.length
@@ -183,7 +202,7 @@ async function figures(page) {
       const u=Math.min(canvas.width/scale-sw,Math.max(0,sw>w?archX(canvas.width/scale)-39:frame.x+pose.x-x))
       const v=Math.min(canvas.height/scale-sh,Math.max(0,sw>w?frame.y:frame.y+pose.y-y))
       ctx.drawImage(canvas,scale*u,scale*v,sw*scale,sh*scale,i%3*w*scale,Math.floor(i/3)*h*scale,w*scale,h*scale)
-      poses.push({pose,cat:window.petPose,frame,state:JSON.stringify(state)})
+      poses.push({pose,cat:window.petPose,frame,state:gameSnapshot()})
     }
     shot('fish',560,55,50)
     shot('fish',3900,60,37)
@@ -425,8 +444,8 @@ async function verifySwitch(page) {
         choice.value=String(scale)
         tick()
         const details=group.children.filter(sprite=>sprite.scale.x<=.5 && sprite.visible)
-        // Each room includes animated stove light. The bedroom has a separate evening wash.
-        const expected=scale===1?0:{coast:2,study:5,bedroom:6}[room]
+        // The house has two independently lit panes. Upstairs also has candlelight.
+        const expected=scale===1?0:{coast:4,study:5,bedroom:7}[room]
         if(scale===4) {
           for(const plane of stage.children.filter(g=>g.visible)) {
             for(const sprite of plane.children.filter(s=>s.visible)) {
@@ -1741,10 +1760,7 @@ try {
       localStorage.setItem('licht-ueber-der-see:v1',JSON.stringify(data))
     },seed)
     if(stairCheck || homeCheck || weatherCheck) {
-      // Use the same rasterisation for the live foreground and the reference
-      // canvases from the first frame, before repeated pixel reads begin.
-      if(stairCheck) await page.addInitScript(()=>{window.comparingCliffs=true})
-      await setup(page,4)
+      await setup(page,4,stairCheck)
       if(weatherCheck) {
         await verifyWeather(page)
         await verifyWonders(page)
@@ -1808,9 +1824,11 @@ try {
       const path=dir+samplePrefix+name+'-bedroom-sleep.png'
       await checkImage(path,sleeping,roomSamples)
       await verifyBuildings(page)
+      await setup(page,4,true)
       await verifyShore(page)
       await verifyBayAndCliffs(page)
       await verifyTerrain(page)
+      await setup(page,4)
       await verifyRooms(page,name)
     }
     const stats=results.performance[name]=[]
@@ -1838,7 +1856,12 @@ try {
   else if(finalCheck) console.log('OK',browser.version(),'final profiles')
   else if(record) await writeFile(dir+'/baseline.json',JSON.stringify(results,null,2)+'\n')
   else {
-    assert.deepEqual(results.frames,JSON.parse(await readFile(dir+'/baseline.json')).frames)
+    const {frames}=JSON.parse(await readFile(dir+'/baseline.json'))
+    for(const [file,expected] of Object.entries(frames)) {
+      const scene=file.split('-')[2].replace('.png','')
+      if(scene in windDrift) expected.driftTime=windDrift[scene]
+    }
+    assert.deepEqual(results.frames,frames)
     const path=dir+'/figures-4x-hashes.json'
     const expected=JSON.parse(await readFile(path))
     for(const file of Object.keys(hashes)) {

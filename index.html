@@ -28,10 +28,21 @@
         <div class="start-actions">
           <p id="watch-summary" role="status"></p>
           <button id="continue-game" aria-describedby="watch-summary" disabled hidden>Weiterspielen</button>
-          <button id="new-game" disabled>Neues Spiel</button>
+          <button id="new-game" aria-haspopup="dialog" disabled>Neues Spiel</button>
           <button id="start-options" aria-haspopup="dialog" disabled>Optionen</button>
         </div>
         <button id="start-version" aria-haspopup="dialog" aria-controls="logbook" title="Insellogbuch öffnen"></button>
+        <dialog id="storage-question" class="frame" aria-labelledby="storage-title" aria-describedby="storage-prompt storage-hint">
+          <h2 id="storage-title">Deine Wache bewahren</h2>
+          <p id="storage-prompt">Löscht dein Browser beim Schließen automatisch Cookies und Websitedaten?</p>
+          <p id="storage-hint">Dann geht deine Wache ohne Export verloren. Bei „Ja“ und „Weiß ich nicht“ erinnern wir dich vor dem Schließen ans Exportieren. Bei „Nein“ bleibt die Warnung aus.</p>
+          <form method="dialog" class="backup-actions">
+            <button value="yes">Ja</button>
+            <button value="no">Nein</button>
+            <button value="unsure">Weiß ich nicht</button>
+          </form>
+          <p>Die Warnstufe kannst du jederzeit unter „Spielstand“ ändern.</p>
+        </dialog>
       </section>
       <div id="view">
         <div id="world">
@@ -333,6 +344,17 @@
             </div>
             <input id="save-file" type="file" accept=".json,application/json" hidden>
             <p id="save-error" role="alert"></p>
+            <p id="last-export"></p>
+            <label class="art-choice" id="warning-choice">Vor dem Schließen warnen
+              <select id="close-warning" aria-describedby="warning-note" autocomplete="off">
+                <option value="off">Aus</option>
+                <option value="always">Immer</option>
+                <option value="15" selected>Nach 15 Minuten</option>
+                <option value="30">Nach 30 Minuten</option>
+                <option value="60">Nach 60 Minuten</option>
+              </select>
+            </label>
+            <p id="warning-note">Löscht dein Browser beim Schließen die Websitedaten, geht deine Wache verloren. Die Frist zählt ab dem letzten Export. Auch bei „Immer“ hast du danach fünf Minuten Zeit zum Schließen.</p>
             <button type="button" id="reset-save" class="danger">Spielstand zurücksetzen</button>
           </section>
           <section id="help" role="tabpanel" aria-labelledby="help-tab" hidden>
@@ -426,6 +448,16 @@
             <button class="done" id="close-guide">Zurück zur Insel</button>
             <button type="button" class="done" id="return-start" hidden>Zurück zum Startbildschirm</button>
           </div>
+        </form>
+      </dialog>
+
+      <dialog id="export-reminder" class="frame" aria-labelledby="reminder-title" aria-describedby="reminder-text reminder-age">
+        <h2 id="reminder-title">Deine Wache bewahren</h2>
+        <p id="reminder-text">Wenn dein Browser beim Schließen die Websitedaten löscht, geht deine Wache verloren. Sichere sie vorher als Datei auf deinem Gerät.</p>
+        <p id="reminder-age"></p>
+        <form method="dialog" class="backup-actions">
+          <button id="remind-export" autofocus>Jetzt exportieren</button>
+          <button>Weiterspielen</button>
         </form>
       </dialog>
 

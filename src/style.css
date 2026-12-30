@@ -603,7 +603,7 @@ dialog {
   overflow-wrap: anywhere;
 }
 #logbook { width: min(94vw,clamp(740px,56vw,880px)) }
-#confirm-save { width: min(94vw,550px) }
+#confirm-save, #export-reminder { width: min(94vw,550px) }
 #calendar { width: min(94vw,660px) }
 .calendar-year, .calendar-summary {
   display: flex;
@@ -1404,6 +1404,11 @@ main:not(.watching):has(#trial:not([hidden])) #view:has(#lantern-controls:not([h
 .danger:hover { border-color: #ffb6a8 }
 #confirm-save .danger { margin-top: 10px }
 #save-error, #confirm-error { color: #ffb6a8 }
+#last-export, #warning-note, #reminder-age { font-size: var(--caption); color: var(--muted) }
+#warning-choice { margin-top: 16px; color: #ffe6b4 }
+#export-reminder .backup-actions { margin-top: 18px; flex-wrap: wrap }
+#export-reminder button { flex-basis: 145px }
+#remind-export { background: #345366; color: var(--gold); border-color: var(--brass) }
 
 #toast strong, #toast small { flex-basis: 100%; margin: 0 }
 #toast small { font-size: 14px }

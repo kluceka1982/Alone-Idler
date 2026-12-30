@@ -1,7 +1,7 @@
 import { boards, surveySite } from './construction.js'
 import { surfaceLight } from './lighting.js'
 import { snowTint, winterDepth } from './winter.js'
-import { fascia, rivet } from './architecture.js'
+import { fascia, rivet, timber } from './architecture.js'
 
 const ink='#191b28', dark='#4b2929', oak='#9b5031', honey='#df8e48', gold='#ffcf79'
 
@@ -28,6 +28,7 @@ function frame({rect,line,fine},stage) {
     rect('#343341',x-2,-3,4,3)
     rect('#98928a',x-1,-3,2)
     if(fine) {
+      if(stage<5) timber(fine,x,-h+.5,x,-2,2.25)
       fine.rect('#773c2a',x-.25,2-h,.5,h-6)
       fine.rect(gold,x-1,-11,.25,6)
       fine.rect('#d79a5a',x-.5,-2,1,.75)
@@ -48,6 +49,10 @@ function frame({rect,line,fine},stage) {
   rect(oak,-19,-26,40,2)
   rect(honey,-19,-26,40)
   for(const x of [-17,18]) rect(gold,x,-25)
+  if(fine && stage<5) {
+    timber(fine,-19,-25,20,-25,2.5)
+    for(const x of [-17,18]) rivet(fine,x,-25)
+  }
 }
 
 function roof({rect,poly,fine},cover) {

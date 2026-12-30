@@ -665,7 +665,7 @@ export function createUI(state, actions) {
       }
       const url = new URL(location.href)
       url.searchParams.set('update', Date.now())
-      location.replace(url)
+      actions.navigate(url)
     }
   }
 

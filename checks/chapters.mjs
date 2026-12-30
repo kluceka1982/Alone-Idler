@@ -12,7 +12,7 @@ import { readEntry } from './readEntry.mjs'
 
 // The separate trial keeps the compact tide and moon sequence. Begin just after the cup, with the construction projects already complete.
 const save = trialWatch(newGame(150000))
-Object.assign(save,{plot:2,store:5,task:'fish',motion:false,oil:29})
+Object.assign(save,{plot:2,store:5,task:'fish',motion:false,oil:29,closeWarning:'15'})
 save.levels.pier=1
 Object.assign(save.journal,{glass:150000,shore:150000,cat:150000,return:150000,cup:150000})
 const server=await createServer({server:{host:'127.0.0.1',port:0,watch:null,hmr:false}})

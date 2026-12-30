@@ -6,13 +6,15 @@
 
 Bei der Prüfung für „Sicher im Hafen“ wichen im Regenbild der Küste 47 Pixel am Desktop und 53 im Hochformat ab. Die Blütenblätter auf den nassen Bohlen und die Ringe im Wasser erklären die damalige Abweichung vollständig. `npm run check:graphics -- --quick` zeichnet beide Bilder zusätzlich ohne diese Schicht und prüft sie unter den Schlüsseln mit `bare-`.
 
-Für Ansichten, die sich seit der Grafikabnahme verändert haben, enthält [diorama-hashes.json](diorama-hashes.json) die Prüfsummen aus dem Stand 0.27.1, aufgenommen mit Chrome 159.0.8154.108. Die Küstenansichten und Figurenproben zeigen seit 0.29.8 auch beim Angeln das durchgehende Tau vor dem Wärter. Der Vergleich prüft weiterhin beide Auflösungen und die ursprünglichen Zeit- und Wetterwerte. Die historischen Bilder bleiben erhalten. Schlüssel mit `4x-` beziehen sich auf die Reihe aus [figures-4x-hashes.json](figures-4x-hashes.json).
+Für Ansichten, die sich seit der Grafikabnahme verändert haben, enthält [diorama-hashes.json](diorama-hashes.json) die Prüfsummen aus 0.40.150, aufgenommen mit Chrome 159.0.8154.113. Das frühere Regenbild der Küste ließ sich mit 0.29.8 exakt reproduzieren. Seither haben sich unter anderem Felsbogen, Wasser, Laternen und Zimmerlicht verändert. Die historischen Bilder bleiben erhalten. Schlüssel mit `4x-` beziehen sich auf die Reihe aus [figures-4x-hashes.json](figures-4x-hashes.json).
+
+Die Probe vergleicht weiterhin alle 52 Aufnahmen mit den Zeit- und Wetterwerten aus [baseline.json](baseline.json). Seit der Wind aus verschiedenen Richtungen weht, kann sich die Wolkendecke auch zurückbewegen. Ab dem Sommerbild prüft `windDrift` deshalb die seitliche Verschiebung für jede Szene getrennt. Beim Regenbild stimmen sämtliche ursprünglichen Werte weiterhin überein.
 
 Seit 0.20.19 hat das Schlafzimmer einen eigenen kleinen Ofen. Für die früher direkt mit PNGs verglichenen Schlafzimmerbilder in 1× und 4× prüft der Test nun die SHA-256-Werte der PNGs in [bedroom-hashes.json](bedroom-hashes.json). So bleiben die historischen Bilder erhalten. `--quick --rooms` erneuert die Werte für Desktop und Hochformat, `--quick --rooms --final` die für Querformat.
 
 Vor der ersten Grafikänderung war der Arbeitsbaum sauber. Der vollständige Stand von 0.20.5 ist unter Git-Commit `0517bc267096bbb3816abfe5e2261a0593f35f90` erhalten. Mit `git archive --format=zip --output=Alone-0.20.5.zip 0517bc2` lässt sich der Quellstand separat ausgeben. Die alten Vergleichsbilder und Prüfsummen bleiben erhalten.
 
-Seit Version 0.20.18 startet das Spiel bei jedem Laden in 4×. Unter **Spielmenü → Einstellungen → Grafikauflösung** lässt sich für die geöffnete Seite auf 1× (Original) wechseln. Die Wahl wird weder im Spielstand noch im Export gespeichert.
+Der Testspielstand startet in 4×. Unter **Spielmenü → Einstellungen → Grafikauflösung** wechselt die Probe auf 1× (Original). Sie prüft die gespeicherte Auflösung gegen die tatsächliche Darstellung und vergleicht den übrigen Spielstand zwischen beiden Auflösungen auf Gleichheit.
 
 ## Etappe 1 · Wiederholbare Aufnahmen
 

@@ -3,7 +3,7 @@ import { setupLanguage } from './language.js'
 import { glyph } from './art/icons.js'
 import { startCoast } from './art/startCoast.js'
 import { clock, seasons } from './game/calendar.js'
-import { newGame, readSlot, replacement, save } from './game/state.js'
+import { hasWarningChoice, newGame, readSlot, replacement, save } from './game/state.js'
 import { confirmReplacement, setupPreferences } from './menu.js'
 import { createSceneFrame } from './sceneFrame.js'
 
@@ -55,6 +55,29 @@ function coastPreview() {
   }
 }
 
+function askStorageQuestion() {
+  const question = $('#storage-question')
+  question.returnValue = ''
+  return new Promise(resolve => {
+    question.onclose = () => {
+      const answer = question.returnValue
+      resolve(!answer ? null : answer === 'no' ? 'off' : '15')
+    }
+    question.showModal()
+  })
+}
+
+export async function resumeSavedWatch(trial = false) {
+  const { state } = readSlot(trial)
+  if (!state || hasWarningChoice(state)) return state
+  const level = await askStorageQuestion()
+  if (!level) return null
+  // Keep progress and any explicit choice made in another tab during the prompt.
+  const latest = readSlot(trial).state
+  if (latest && !hasWarningChoice(latest)) latest.closeWarning = level
+  return latest
+}
+
 export function startScreen(audio) {
   const start = $('#new-game'), resume = $('#continue-game'), options = $('#start-options')
   const guide = $('#guide'), tabs = $('#guide [role=tablist]')
@@ -97,6 +120,8 @@ export function startScreen(audio) {
   const coast = coastPreview()
   function showSlot({ state, occupied }) {
     resume.hidden = resume.disabled = !state
+    if (state && !hasWarningChoice(state)) resume.setAttribute('aria-haspopup','dialog')
+    else resume.removeAttribute('aria-haspopup')
     start.classList.toggle('primary', !state)
     resume.classList.toggle('primary', !!state)
     if (state) {
@@ -125,14 +150,18 @@ export function startScreen(audio) {
       $('#replace-save').onclick = null
       resolve({ state, fresh })
     }
-    resume.onclick = () => {
-      const slot = readSlot()
-      if (!slot.state) return showSlot(slot)
-      enter(Object.assign(slot.state, changes))
+    resume.onclick = async () => {
+      const state = await resumeSavedWatch()
+      if (!state) return refresh()
+      enter(Object.assign(state, changes))
     }
-    start.onclick = () => {
+    start.onclick = async () => {
       const { state, occupied } = readSlot()
-      if (!occupied) return enter(Object.assign(newGame(Date.now()), changes), true)
+      if (!occupied) {
+        const closeWarning = await askStorageQuestion()
+        if (!closeWarning || readSlot().occupied) return refresh()
+        return enter({ ...newGame(Date.now()), ...changes, closeWarning }, true)
+      }
       confirmReplacement(false, () => {
         const next = replacement({ sound:false, ...state, ...changes }, Date.now(), false)
         if (!save(next)) return false

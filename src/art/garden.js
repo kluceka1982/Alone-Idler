@@ -181,6 +181,11 @@ function ribs(p,glass) {
     rect(ink,x,y,w,6)
     rect(metal,x+1,y+1,w-2,2)
     if(glass) rect('#ffe4a0',x+4,y+1,w*.62)
+    else for(let a=x+4;a<x+w-5;a+=14) {
+      rect('#dfad7a',a,y+1,7,1)
+      rect('#523431',a+3,y+3,6,1)
+      rect('#ffce80',a+1,y+2,2,2)
+    }
   }
   if(glass) {
     const q=quarterGrid(p)
@@ -197,6 +202,14 @@ function ribs(p,glass) {
       rivet(q,(106+t*roofEdge(38))/4,9.5)
     }
     fascia(q,26.5,31.25,25,5.75)
+  } else {
+    const q=quarterGrid(p)
+    for(const t of [-1,-.77,-.44,0,.44,.77,1]) {
+      const x=106+t*98
+      rect('#d59c62',x-1,70,1,46)
+      for(const y of [65,119]) rivet(q,x/4,y/4)
+      rivet(q,(106+t*roofEdge(38))/4,9.5)
+    }
   }
   for(const x of [61,84,107,130,153]) {
     rect(ink,x,1,3,10)
@@ -271,9 +284,13 @@ export function garden4(p,stage,building) {
   if(!stage) {
     line('#614336',17,97,197,97,3)
     line('#ffdd99',17,96,197,96)
+    for(let x=22;x<195;x+=5) line('#bc8247',x,96,x+2,98)
     for(let a=32;a<194;a+=31) {
+      rect(ink,a-1,110,7,18)
       rect('#975438',a,111,5,17)
       rect('#eebd83',a,111,5,2)
+      rect('#d98943',a+1,113,1,12)
+      rect('#f1d38f',a,115,5,2)
     }
   }
   gardenFront4(p,glass || (stage===1 && building),glass)

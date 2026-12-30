@@ -121,7 +121,7 @@ function collar({rect},x,y,r) {
 }
 
 // The shaft occludes the receding half whenever the vane turns end-on.
-export function brassVane(p,x,angle,drawSpindle) {
+export function brassVane(p,x,angle,drawSpindle,stage=5) {
   const {rect,poly,oval,line}=p
   const dx=12*Math.sin(angle),dy=-5*Math.cos(angle)
   const u=3*Math.cos(angle),v=3.5*Math.sin(angle)
@@ -132,6 +132,7 @@ export function brassVane(p,x,angle,drawSpindle) {
     line(ink,x,y,...pt(1),1.25)
     line(gold,x,y+.25,...pt(1),.75)
     line(light,x,y+.25,...pt(.88))
+    if(stage<5) return
     if(d>0) {
       poly(ink,...point,...pt(.45,1.15),...pt(.54),...pt(.45,-1.15))
       for(const s of [-1,1]) {
@@ -152,14 +153,17 @@ export function brassVane(p,x,angle,drawSpindle) {
     rivet(p,...pt(.48))
   }
   const near=dy<0?-1:1
-  blade(-near)
-  drawSpindle()
+  if(stage>=4) blade(-near)
+  if(stage>=2) drawSpindle()
   // Turned finial, compass cross and a patinated copper foot.
-  for(const [b,r] of [[-69,2],[-61.5,2],[-56,1.75],[-52,2.25]]) collar(p,x,b,r)
+  for(const [b,r] of [[-69,2],[-61.5,2],[-56,1.75],[-52,2.25]]) {
+    if(b>=[0,0,-52,-62,-62,-69][stage]) collar(p,x,b,r)
+  }
   poly(ink,x-5,-46,x-2,-52,x+2,-52,x+5,-46)
   poly(teal,x-4,-47,x-1.5,-51,x+1.5,-51,x+4,-47)
   line('#a2c8a9',x-3,-47,x-1.5,-50.5,.5)
   collar(p,x,-48,4.75)
+  if(stage<3) return
   for(const d of [-1,1]) {
     const a=x+d*6
     line(ink,x,-54,a,-54,1.5)
@@ -167,6 +171,8 @@ export function brassVane(p,x,angle,drawSpindle) {
     poly(ink,a,-55,a+1.5,-53.25,a,-51.5,a-1.5,-53.25)
     poly(gold,a,-54.25,a+.75,-53.25,a,-52.25,a-.75,-53.25)
   }
+  if(stage===3) return
+  if(stage===4) return blade(near)
   oval(ink,x,-71,2.75)
   oval(bronze,x,-71,2.25)
   oval(gold,x-.5,-71.5,1.5)
@@ -180,7 +186,7 @@ export function brassVane(p,x,angle,drawSpindle) {
   rect(light,x-.5,y+.25,.5,.5)
 }
 
-const cask=sprite(18,46,9,23,p=>{
+const cask=sprite(18,46,9,23,(p,stage)=>{
   const {rect,oval,line}=p,rand=random(572)
   for(const y of [-20,-10,2]) {
     collar(p,-3,y,2)
@@ -189,6 +195,7 @@ const cask=sprite(18,46,9,23,p=>{
   line(ink,-3.75,4.5,-.5,7,2)
   line(bronze,-3.5,4.5,-.25,7,1.25)
   line(light,-3,4.5,.25,7,.5)
+  if(stage===2) return
   oval('#13162999',0,20.5,7.5,1.25)
   const oak=['#62302a','#aa542b','#d88842','#bd6e33','#9d4829','#763727','#4d2527']
   for(let i=0;i<48;i++) {
@@ -202,6 +209,7 @@ const cask=sprite(18,46,9,23,p=>{
     }
   }
   for(const [y,r] of [[11.75,6.5],[17.5,6.75],[20,6]]) {
+    if(stage===3 && y<20) continue
     rect(ink,-r-.5,y,r*2+1,1.75)
     rect('#526071',-r,y+.25,r*2,1)
     rect('#c2c6af',-r+.25,y+.25,r+.75,.5)
@@ -211,6 +219,7 @@ const cask=sprite(18,46,9,23,p=>{
   oval('#c58241',0,9,6,1.75)
   oval('#ffe196',-.75,8.75,5,1.5)
   oval('#371f26',0,9,5,1.25)
+  if(stage<5) return
   // Small brass tap and its cross-handle.
   oval(ink,2.75,15,1.5)
   oval(bronze,2.75,15,1)
@@ -221,8 +230,8 @@ const cask=sprite(18,46,9,23,p=>{
   rect('#ffcd64',3.25,13,2.25,.75)
 })
 
-export function rainCask(p,x,fill) {
-  p.ctx.drawImage(cask(),x-9,-23,18,46)
+export function rainCask(p,x,fill,stage=5) {
+  p.ctx.drawImage(cask(stage),x-9,-23,18,46)
   if(fill) {
     p.oval('#2a7487',x,9,4.75,1)
     p.rect('#83d4db',x-3.5,8.75,7*fill,.75)

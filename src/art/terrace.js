@@ -1,7 +1,8 @@
 import { boards, outbuilding, phase, post, storeCrates } from './construction.js'
 import { arbor } from './arbor.js'
 import { coastShed } from './coastSheds.js'
-import { rivet, sprite } from './architecture.js'
+import { rivet, sprite, stoneCourses } from './architecture.js'
+import { upright } from './buildSite.js'
 import { ashlar } from './shoreStone.js'
 import { DAY } from '../game/calendar.js'
 import { cliffsOpen } from '../game/cliffs.js'
@@ -78,7 +79,7 @@ function plants(p,x,y,n,season,sway=0,watered=true,{cover=0,rime=0}={}) {
     p.line('#324630',x+i,y-4,tip,b)
     const blooming=n===5 && (watered || i%8===0)
     const colour=season===3?'#e6f4ff':i<0?'#cdacf8':'#fff3b7'
-    if(p.fine && n===5) {
+    if(p.fine) {
       sprig(p.fine,x+i,y-4,tip,b,blooming && colour,rime || cover,2+i/4)
       continue
     }
@@ -100,12 +101,15 @@ function plants(p,x,y,n,season,sway=0,watered=true,{cover=0,rime=0}={}) {
     p.rect('#edfaff',x-10,y-5-Math.round(cover),20,1+Math.round(cover))
     p.ctx.globalAlpha=1
   }
-  if(n>=3) for(const a of [x-10,x+10]) post(p,a,y,6)
+  if(n>=3) for(const a of [x-10,x+10]) {
+    if(n<5 && p.fine) upright(p.fine,a,y,6)
+    else post(p,a,y,6)
+  }
 }
 
-const gardenWall=sprite(52,15,0,10,(p,width,season)=>{
-  const {rect,line,oval}=p
-  for(let row=0;row<2;row++) for(let i=0;i<width;i+=8) {
+function wallCourses(p,width,rows) {
+  const {rect}=p
+  for(let row=0;row<rows;row++) for(let i=0;i<width;i+=8) {
     const a=i+row*3,b=-4*row
     ashlar(p,a,b,8,4.75,231+i+row)
     if(!row) rect('#19213766',a,b,8,4)
@@ -114,6 +118,12 @@ const gardenWall=sprite(52,15,0,10,(p,width,season)=>{
       rect('#fff0bc',a+1,b,3,.25)
     }
   }
+}
+
+const unfinishedWall=sprite(52,15,0,10,wallCourses)
+const gardenWall=sprite(52,15,0,10,(p,width,season)=>{
+  const {rect,line,oval}=p
+  wallCourses(p,width,2)
   // Trailing stems grow from the joints, leaving the herb box visible.
   for(const [x,lean,length] of [[6,-1,6],[20,1,4],[36,-1,5]]) {
     for(const d of [-1,1]) {
@@ -134,14 +144,17 @@ const gardenWall=sprite(52,15,0,10,(p,width,season)=>{
 
 function wall(p,x,y,n,season,width,{cover=0,rime=0}={}) {
   const count=Math.ceil(width*n/5)
-  if(n===5 && p.fine && p.ctx.drawImage) {
-    p.ctx.drawImage(gardenWall(width,season),x,y-10,52,15)
+  if(p.fine && p.ctx.drawImage) {
+    const upper=n>=3
+    const stones=n===5?gardenWall(width,season):unfinishedWall(count,upper?2:1)
+    p.ctx.drawImage(stones,x,y-10,52,15)
     if(cover || rime) {
       p.ctx.save()
       p.ctx.globalAlpha=Math.max(cover,rime*.7)
-      for(let i=0;i<width;i+=8) {
-        p.fine.rect('#abc6d9',x+i+3,y-4.25,8,1)
-        p.fine.rect('#f3fcff',x+i+3.5,y-4.75,6.75,.75)
+      for(let i=0;i<count;i+=8) {
+        const a=x+i+(upper?3:0),b=y-(upper?4:0)
+        p.fine.rect('#abc6d9',a,b-.25,8,1)
+        p.fine.rect('#f3fcff',a+.5,b-.75,6.75,.75)
       }
       p.ctx.restore()
     }
@@ -196,6 +209,7 @@ export function smokehouse(p,x,y,n,c,burning) {
   if(n>=3) {
     p.rect(ink,x-10,y-29,6,15)
     for(let i=0;i<5;i++) p.rect(i%2?'#755047':'#88553c',x-9,y-28+3*i,4,2)
+    if(n<5 && p.fine) stoneCourses(p.fine,x-9.5,y-28,5,7,true)
     p.rect(ink,x-11,y-30,8,3)
     p.rect('#cea57b',x-10,y-30,6,1)
   }

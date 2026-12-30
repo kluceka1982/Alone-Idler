@@ -8,6 +8,7 @@ import { bell, bellStand, cliffCottage, dome, lantern, observatoryBody, rackTimb
 import { snowTint, winterDepth } from './winter.js'
 import { cliffMeadow, LAMP_Y, moonFraction, moonTravel, nearMoon, slingDrop } from './anchors.js'
 import { boards, dryingRack, outbuilding, phase, post, storageHut } from './construction.js'
+import { survey, upright } from './buildSite.js'
 import { chimneySmoke, smokehouse } from './terrace.js'
 import { patterns } from '../game/chapters.js'
 import { drawHammock, drawKeeper } from './keeper.js'
@@ -39,6 +40,7 @@ export const cliffIcons={
 }
 
 function site(p,x,y,r) {
+  if(p.fine) return survey(p.fine,x,y,r)
   boards(p,x-r+4,y,2*r-9)
   for(const a of [x-r,x+r]) post(p,a,y,12)
   p.line(sun,x-r,y-10,x,y-6)
@@ -59,7 +61,10 @@ function observatory(p,x,y,n,open,snow,optics) {
   if(n===1) return site(p,x,y,34)
   observatoryBody(p,x,y,n,open,snow,optics)
   if(n<5) {
-    for(const a of [-37,37]) post(p,x+a,y,49)
+    for(const a of [-37,37]) {
+      if(p.fine) upright(p.fine,x+a,y,49)
+      else post(p,x+a,y,49)
+    }
     site(p,x-5,y+4,25)
   }
 }
@@ -70,7 +75,7 @@ function drawHut(p,{key,stage,x,y,base,scale},c,snow,ridge,burning) {
     p.ctx.save()
     p.ctx.translate(x,y)
     dryingRack(p,stage,c)
-    if(stage>=3) rackTimber(p,stage,snow)
+    if(stage===5 || !p.fine && stage>=3) rackTimber(p,stage,snow)
     p.ctx.restore()
     return
   }

@@ -131,8 +131,13 @@ function valid(data) {
       typeof data.task === 'string' && Object.hasOwn(tasks, data.task) && data.progress < tasks[data.task].seconds * 1000)
 }
 
+export function hasWarningChoice(state) {
+  return ['off','always','15','30','60'].includes(state.closeWarning)
+}
+
 function preferences(data) {
   const result = {}
+  if (hasWarningChoice(data)) result.closeWarning = data.closeWarning
   for (const key of ['sound','motion','parallax','lightning','nightMode','autoLeisure']) {
     if (typeof data[key] === 'boolean') result[key] = data[key]
   }
@@ -155,7 +160,7 @@ function preferences(data) {
 }
 
 export function exportProgress(state, trial) {
-  const { manualLeisure, frozenScene, trial:preview, ...progress } = state
+  const { manualLeisure, frozenScene, lastExportAt, trial:preview, ...progress } = state
   return JSON.stringify({ format: 'alone-v1', trial, progress })
 }
 

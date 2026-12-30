@@ -64,7 +64,7 @@ export function saveWithLanguage(choice, saveWatch) {
   return false
 }
 
-export function setupLanguage(beforeReload) {
+export function setupLanguage(beforeReload, navigate = () => location.reload()) {
   const select = document.getElementById('language')
   const error = document.getElementById('language-error')
   select.value = preference()
@@ -79,7 +79,7 @@ export function setupLanguage(beforeReload) {
       storePreference(select.value)
       if (reload) {
         history.replaceState(resume, '')
-        location.reload()
+        navigate()
       }
     } catch {
       select.value = preference()
