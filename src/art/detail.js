@@ -53,6 +53,25 @@ function masonry(p) {
           if(y<17*unit) p.rect(y<5*scale?'#15162799':'#1c203543',x,y)
         }
       }
+      // Pockets in the mortar, streaks of lime and patches of worn paint.
+      const pits=random(427+row*821+start)
+      for(let i=0;i<12;i++) {
+        const a=pits(start+3,end-7),dy=pits(2,16)
+        const b=row*20+dy-Math.round(12*(a/98)**2)
+        if(b<0 || b>451 || Math.abs(a)>73+b*.092) continue
+        const n=pits(1,5)
+        p.rect('#2c1e3059',a,b,n)
+        p.rect('#ffe5ae69',a+1,b+1,n-1||1)
+        if(i===0) {
+          p.rect('#35263754',a,b,2,4)
+          p.rect('#ffe4b660',a+1,b,1,5)
+        }
+        if(row>=5 && row<10 && i%5===0) {
+          p.rect('#39172894',a,b,n+1,2)
+          p.rect('#e1ad75a3',a,b+1,n)
+          p.rect('#efd7a7a4',a+1,b+2,2)
+        }
+      }
       start=end
     }
   }
@@ -100,6 +119,13 @@ export function towerWall4(p) {
       p.line('#2b1624c7',x+a*dir,y+b,x+c*dir,y+d,2)
       p.line('#efb5779a',x+a*dir+2,y+b,x+c*dir+2,y+d)
     }
+  }
+  for(const row of [5,10]) for(let x=-90;x<=90;x++) {
+    const y=row*20-Math.round(12*(x/98)**2)
+    if(Math.abs(x)>78+y*.092) continue
+    p.rect('#371f2e93',x,y-2,1,3)
+    p.rect('#ffdea478',x,y-3)
+    if(x%27===0) p.rect('#33212b91',x,y-3,2,4)
   }
   lanternWindow(p,-38,52)
   lanternWindow(p,38,172)

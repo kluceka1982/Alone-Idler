@@ -58,6 +58,26 @@ export function lanternWindow(p,x,y) {
   }
   rect('#421b1a',-1,-12,3,47)
   rect('#ffeb92',-2,-7,1,40)
+  for(const s of [-1,1]) {
+    rect('#512e2c',s*13,1,1,34)
+    for(const y of [2,13,24]) {
+      const u=s<0?-9:2
+      rect('#c36320',u,y,8)
+      rect('#ffe998',u,y+1,8)
+      rect('#f5952a',u+7,y+1,1,7)
+      rect('#763c27',u-1,y+8,9)
+      if(s<0 && y<20) line('#fff7d5',u+1,y+6,u+5,y+2)
+      rect('#fff7d5',u+2,y+2,1,2)
+    }
+    for(const y of [5,18,31]) {
+      rect('#472f2d8e',s*22-2,y,4)
+      rect('#ffe8b7',s*22-1,y+1,3)
+      rect('#604642',s*22,y+2)
+    }
+    line('#793c25',0,0,s*7,-7,2)
+    line('#ffdb80',0,-2,s*6,-8)
+  }
+  rect('#6b391d',-1,1,2,33)
   rect(ink,-29,37,59,9)
   rect('#966448',-28,38,57,5)
   rect('#deb581',-27,38,48,3)
@@ -65,6 +85,11 @@ export function lanternWindow(p,x,y) {
   for(const i of [-20,15]) {
     poly('#523638',i,46,i+7,46,i+4,52,i+1,52)
     rect('#af7350',i,46,5,2)
+  }
+  rect('#502f2c',-24,42,49)
+  for(let j=-24;j<24;j+=8) {
+    rect('#654735',j,39,2,2)
+    rect('#ffe6ae',j+1,41,3)
   }
   glow(0,9,47,'#ffa53149')
   ctx.restore()

@@ -844,7 +844,31 @@ async function verifyRooms(page,name) {
 }
 
 async function verifyBuildings(page) {
-  await page.evaluate(()=>{
+  await page.evaluate(async()=>{
+    const {facadeLight}=await import('/src/art/buildings.js')
+    const {quarterGrid,surface}=await import('/src/art/pixels.js')
+    const {cottageWindows}=await import('/src/art/anchors.js')
+    // Sample the panes alone, without the rain in front of the camera.
+    // With no lamps or beam, only drops should move across dark glass.
+    for(const compact of [false,true]) {
+      const pixels=quarterGrid(surface(560,96))
+      pixels.ctx.translate(560,48)
+      const panes=(time,rain)=>{
+        const {ctx}=pixels
+        ctx.clearRect(-560,-48,560,96)
+        const levels={sun:0,moon:0,lamp:0,film:1,flash:0}
+        facadeLight(pixels,{compact},{sky:{shadowX:0},light:{power:0},rain,time},levels)
+        return cottageWindows.map(([x])=>{
+          const scale=compact?.78:1
+          return ctx.getImageData(560+x*4*scale,16,44*scale,56).data
+        })
+      }
+      const still=panes(0,0), first=panes(0,1), next=panes(1,1)
+      for(let i=0;i<first.length;i++) {
+        if(still[i].some(v=>v) || !first[i].some((v,j)=>v!==next[i][j]))
+          throw Error('Rain on cottage pane '+[i,compact])
+      }
+    }
     const {ticker,stage}=stageApp
     const plane=name=>stage.children.find(p=>p.label===name)
     const {state}=sample
@@ -906,6 +930,10 @@ async function verifyBuildings(page) {
       if(!light && railLit()) throw Error('Residual light on gallery')
     }
     Object.assign(state,{light:50,elapsed:630000})
+    // Sample halfway between octants. At exactly half a turn sin(π)
+    // is positive but too small to light even one pixel of the rail.
+    ticker.speed=10*(1.75+3.5-frame.time%3.5)
+    tick()
     ticker.speed=35
     // Eight 3.5-second steps make one full turn.
     for(let lens=0;lens<=5;lens++) {

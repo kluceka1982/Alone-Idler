@@ -1,5 +1,6 @@
-import { chimney, door, LAMP_Y } from './anchors.js'
-import { clearBehind, random, surface } from './pixels.js'
+import { chimney, cottageWindows, door, LAMP_Y } from './anchors.js'
+import { cottage4, gallery4, galleryRail4, tower4 } from './buildings4.js'
+import { clearBehind, random, surface, weatherSurface } from './pixels.js'
 import { pool } from './lighting.js'
 import { snowyGallery, snowyRoof } from './winter.js'
 
@@ -8,14 +9,40 @@ const brass = '#e39b53'
 const stone = ['#e3c9a5','#c1af9b','#ac9d8b','#90857d','#6d7077','#4c5362']
 const paint = ['#9e4c3b','#873931','#723233','#592b30','#482531','#34202a']
 const towerWindows=[[-12,-82],[7,-52],[14,-23]]
-// The bedroom faces the garden. The two study windows overlook the bench.
-export const cottageWindows=[[-120,'bedroom'],[-91,'study'],[-62,'study']]
 export const darkWindows={study:false,bedroom:false}
 
 // The bay and the cliffs see the same roofs from opposite sides.
 // Keep the chimney cut-outs on a separate sheet, clear of the masonry.
-let roofSnow
+const farViews=new Map()
+let roofSnow,farSnow
+
 export function distantLighthouse(p,lit,cover) {
+  if(p.fine) {
+    if(!farViews.has(lit)) {
+      const wall=surface(180*4,180*4)
+      wall.ctx.translate(150*4,152*4)
+      cottage4(wall,darkWindows)
+      tower4(wall)
+      gallery4(wall,lit)
+      wall.ctx.translate(0,LAMP_Y*4)
+      galleryRail4(wall,lit)
+      farViews.set(lit,wall.canvas)
+    }
+    p.ctx.drawImage(farViews.get(lit),-150,-152,180,180)
+    if(cover) {
+      if(!farSnow) {
+        farSnow=weatherSurface(180,180)
+        farSnow.ctx.translate(150,152)
+        snowyRoof(farSnow,false,false)
+        snowyGallery(farSnow)
+      }
+      p.ctx.save()
+      p.ctx.globalAlpha*=cover
+      p.ctx.drawImage(farSnow.canvas,-150,-152,180,180)
+      p.ctx.restore()
+    }
+    return
+  }
   const {ctx}=p
   cottage(p,darkWindows)
   tower(p)
@@ -37,7 +64,7 @@ export function distantLighthouse(p,lit,cover) {
   ctx.restore()
 }
 
-export function facadeLight(p,{compact},{sky,light,wicks},{sun,moon,lamp,film,flash},garden) {
+export function facadeLight(p,{compact},{sky,light,wicks,time=0,rain=0},{sun,moon,lamp,film,flash},garden) {
   const {ctx,rect,glow}=p
   // Follow the taper and bowed courses of the tower. The bright side
   // changes at noon, while the moon always shines from the left.
@@ -57,11 +84,18 @@ export function facadeLight(p,{compact},{sky,light,wicks},{sun,moon,lamp,film,fl
     }
   }
   ctx.globalAlpha=lamp
-  for(const [x,y] of [[-9.5,-82],[9.5,-52],[16.5,-23]]) {
+  for(const [left,y] of towerWindows) {
+    const x=left+2.5
     glow(x,y+3,15,'#ff912a63')
     pool(p,x,y+10,9,2.25,'#ffb445cb')
     rect('#fff2a1',x-5,y+9.5,10,.5)
     for(const s of [-1,1]) rect('#ffbf56',x+s*3.5,y,.5,8.5)
+    if(film) {
+      ctx.globalAlpha=.6*film
+      rect('#ddf5f6',x-5.5,y+9.5,8,.25)
+      rect('#a6c1df',x+4,y+9.5,1.75,.25)
+      ctx.globalAlpha=lamp
+    }
   }
   glow(9,1,24,'#ff932963')
   pool(p,7,17,18,4,'#ffad427e')
@@ -75,6 +109,23 @@ export function facadeLight(p,{compact},{sky,light,wicks},{sun,moon,lamp,film,fl
     rect('#ffe797',x-1,7.75,13,.75)
     for(const a of [x-2.5,x+13.25]) rect('#ffb050b3',a,-8,.5,15)
     for(const y of [12,16]) rect('#f79b4877',x-1,y,12,.5)
+  }
+  // The light layer already uses quarter pixels. Drops remain visible
+  // on dark glass, independently of the room's candle.
+  if(film) {
+    for(const [x] of cottageWindows) {
+      ctx.globalAlpha=film*.75
+      rect('#d4e5e9',x-2,7.75,9,.25)
+      rect('#b7e0ef',x+9.5,7.75,3,.25)
+      if(!rain) continue
+      for(let j=0;j<6;j++) {
+        const u=(time*(.21+j*.04)+j*.377-x*.05)%1
+        ctx.globalAlpha=rain*Math.sin(Math.PI*u)*.85
+        const a=x+.75+j*1.75,b=-8+u*14
+        rect('#7fb7d2',a,b,.25,1.25)
+        rect('#fcfffe',a,b+1,.5,.5)
+      }
+    }
   }
   ctx.restore()
   if(garden) clearBehind(p,garden,4)

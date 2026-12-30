@@ -1,6 +1,8 @@
 export const LAMP_X = 0
 export const LAMP_Y = -112
 export const door = { x: -8, y: 7 }
+// The bedroom faces the garden. The two study windows overlook the bench.
+export const cottageWindows=[[-120,'bedroom'],[-91,'study'],[-62,'study']]
 export const stairway = [[door.x,door.y+14],[14,38],[42,50],[-19,84]]
 export const stairLamp = [15,45]
 export const pierLamp = [-19,83]

@@ -1,5 +1,5 @@
 import { clearBehind, quarterGrid, random, surface } from './pixels.js'
-import { chimney, door, hasPierRope, LAMP_Y } from './anchors.js'
+import { chimney, cottageWindows, door, hasPierRope, LAMP_Y } from './anchors.js'
 
 export function winterDepth({snowCover=0,frost=0,sky}) {
   if(!snowCover && !frost) return {cover:0,rime:0}
@@ -122,6 +122,10 @@ export function snowyRoof(p,compact,greenhouse) {
   snowCap(p,-143,-22,114,3)
   snowCap(p,-123,-47,96)
   if(p.fine) {
+    for(const [x] of cottageWindows) {
+      drift4(p.fine,x-2.5,7.75,16,1.25)
+      drift4(p.fine,x-1.75,-12,14,.875)
+    }
     const flecks=random(388)
     for(let i=0;i<180;i++) {
       const b=flecks(-177,-102)/4,a=flecks(-121,-34)
@@ -159,6 +163,13 @@ export function snowyGallery(p) {
   snowCap(p,-21,y-13,43)
   snowCap(p,-27,y+6,55)
   snowCap(p,-27,y+15,54,1)
+  if(p.fine) {
+    for(let i=-16;i<=16;i++) {
+      const a=i*1.14,b=y-23+Math.abs(i)*.56
+      p.fine.line(i%3?'#fbffffb0':'#658baa80',a,b,a*.85,b+2+Math.cos(i),.25)
+    }
+    drift4(p.fine,-26,y+5.75,53,1.25)
+  }
   if(p.fine) for(const side of [-1,1]) {
     p.fine.line('#8EADC7',side*4,y-25,side*16,y-15,.5)
     p.fine.line('#f9fdff',side*5,y-25,side*17,y-15,.5)

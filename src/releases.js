@@ -1,6 +1,11 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.40.157',
+    title: 'Ein Tropfen am Fenster',
+    story: 'Auf dem Weg zur Turmtür blieb ich heute am Stubenfenster stehen. Ein Tropfen lief an der Scheibe hinab und trug das Licht der Lampe bis auf die Fensterbank.',
+  },
+  {
     version: '0.40.156',
     title: 'Eine helle Ader',
     story: 'Auf dem Rückweg vom Steg entdeckte ich eine helle Ader im dunklen Fels. Ich folgte ihr mit dem Finger, bis sie unter der untersten Stufe verschwand.',

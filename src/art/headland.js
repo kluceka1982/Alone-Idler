@@ -1,5 +1,6 @@
-import { LAMP_Y, towerDepth } from './anchors.js'
-import { cottageWindows, glazing } from './buildings.js'
+import { cottageWindows, LAMP_Y, towerDepth } from './anchors.js'
+import { glazing4 } from './buildings4.js'
+import { glazing } from './buildings.js'
 import { distantBeam, lensFlare, precipitationContrast, prismBands } from './lighting.js'
 import { depthScale, reflectedLight } from './perspective.js'
 import { waterLight } from './sea.js'
@@ -149,7 +150,13 @@ export function drawHeadland(p,world,c,sea,{x,y,scale,depth,mirrored},drawLand) 
   ctx.scale(mirrored?-scale:scale,scale)
   for(const [a,room] of cottageWindows) {
     ctx.globalAlpha=c.wicks[room].brightness
-    if(ctx.globalAlpha) glazing(p,a)
+    if(!ctx.globalAlpha) continue
+    if(p.fine) {
+      ctx.save()
+      ctx.scale(.25,.25)
+      glazing4(p,a*4)
+      ctx.restore()
+    } else glazing(p,a)
   }
   ctx.restore()
   ctx.globalCompositeOperation='destination-over'
