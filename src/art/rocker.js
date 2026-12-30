@@ -1,18 +1,20 @@
 import { ink } from './roomKeeper.js'
+import { roomGrid } from './roomArt.js'
+import { surface } from './pixels.js'
 
 const shade='#4b2327', oak='#8c4026', amber='#bc6030', gold='#ef9a48', glint='#ffdb87'
 
 // Each side has its own runner. Depth increases towards the bed, so the
 // front feet and both upturned toes are to the left of the rear feet.
 const sides=[-29,32]
-const contact=swing=>4*swing-6
-const railY=(x,swing)=>5-.021*(x-contact(swing))**2
+const lowPoint=-6, curvature=.021, floor=12
+const railY=x=>floor-7-curvature*(x-lowPoint)**2
 
-function runner(p,centre,swing) {
+function runner(p,centre) {
   const {rect,oval}=p
   const step=p.density===4?.25:1
   for(let i=-23;i<=24;i+=step) {
-    const x=centre+i,y=railY(i,swing)
+    const x=centre+i,y=railY(i)
     const round=Math.max(0,Math.abs(i-.5)-20)
     rect(ink,x,y-1+round*.6,step,8-round*2)
     if(round>=3) continue
@@ -27,7 +29,7 @@ function runner(p,centre,swing) {
     }
   }
   for(const i of [-10,10]) {
-    const y=railY(i,swing)+3
+    const y=railY(i)+3
     oval(shade,centre+i,y,1)
     if(p.density===4) {
       oval(amber,centre+i,y,.75)
@@ -69,20 +71,20 @@ function post(p,x,top,bottom,r) {
   }
 }
 
-function base(p,swing) {
-  const {rect,line}=p
+function stretcher({rect}) {
   rect(ink,-38,-14,61,5)
   rect(oak,-38,-13,61,3)
   rect(amber,-38,-13,61,1)
-  for(const x of sides) {
-    const back=railY(10,swing),front=railY(-10,swing)
-    post(p,x+10,-37,back,3)
-    line(ink,x-10,front-17,x+9,back-18,5)
-    line(oak,x-9,front-16,x+9,back-17,3)
-    line(amber,x-9,front-16,x+9,back-17)
-    post(p,x-10,-30,front,3)
-  }
-  runner(p,sides[0],swing)
+}
+
+function legs(p,x) {
+  const {line}=p
+  const back=railY(10),front=railY(-10)
+  post(p,x+10,-37,back,3)
+  line(ink,x-10,front-17,x+9,back-18,5)
+  line(oak,x-9,front-16,x+9,back-17,3)
+  line(amber,x-9,front-16,x+9,back-17)
+  post(p,x-10,-30,front,3)
 }
 
 function backrest(p) {
@@ -197,22 +199,92 @@ function armrest(p,x) {
   }
 }
 
-export function rocker(p,swing=0,occupant) {
-  base(p,swing)
-  // Project the pitch along the runners. The two sides stay level and
-  // the top travels further than the seat as the keeper leans back.
-  p.ctx.save()
-  p.ctx.transform(1,0,-.065*swing,1+.03*swing,0,0)
-  backrest(p)
-  seat(p)
-  armrest(p,sides[0])
-  if(occupant) occupant()
-  armrest(p,sides[1])
-  p.ctx.restore()
-  runner(p,sides[1],swing)
+// In the bedroom a unit of depth projects to the right and up. Rotate only
+// depth and height, leaving the transverse axis (the width of the seat) fixed.
+const run=.72, rise=.36
+const arc=t=>(t*Math.hypot(1,t)+Math.asinh(t))/2
+
+export function rockerRoll(swing) {
+  const angle=.105*swing, cos=Math.cos(angle), sin=Math.sin(angle)
+  // Convert the side profile from the drawing to depth and height, pitch
+  // it as a rigid body, then project it back into the same view.
+  const a=cos-rise*sin, b=(1+rise*rise)*sin/run, c=-run*sin, d=cos+rise*sin
+
+  // On each fixed runner y = floor - curvature * x². Its lowest point
+  // after projection is where b - 2*d*curvature*x vanishes. Roll by the
+  // corresponding arc length and put that point on the same floor line.
+  const offset=b/(2*d*curvature), drop=curvature*offset**2
+  const k=2*run*curvature
+  const travel=(arc(k*offset-rise)+arc(rise))/(k*Math.hypot(1,rise))
+  const dx=travel-a*offset+c*drop-c*floor
+  const dy=floor-b*offset-d*(floor-drop)
+  const contacts=sides.map(x=>[x+lowPoint+travel,floor])
+
+  // A side has varying depth along x. Across the chair, points at a given
+  // height share one depth, so neither the seat nor the shoulders bank.
+  function side(x) {
+    const origin=x+lowPoint
+    return [a,b,c,d,dx+(1-a)*origin,dy-b*origin]
+  }
+  function across(depth,slope=0) {
+    return [1,0,c+(a-1)*slope,d+b*slope,dx+(a-1)*depth,dy+b*depth]
+  }
+  return {contacts,side,across}
 }
 
-export function rockerShadow(p,swing) {
-  p.oval('#110d2099',-3,8,51,7)
-  for(const x of sides) p.oval('#0a0c1acc',x+contact(swing),11,13,2)
+// Keep the same paint order for the workshop icon and the animated chair.
+// Depth is measured along a runner in drawing pixels from its resting contact.
+const [far,near]=sides
+const parts=[
+  {paint:stretcher, bounds:[-40,-16,66,9], plane:r=>r.across(-4)},
+  {paint:p=>{ legs(p,far); runner(p,far) }, bounds:[-55,-39,52,54], plane:r=>r.side(far)},
+  {paint:p=>legs(p,near), bounds:[16,-39,34,48], plane:r=>r.side(near)},
+  {paint:backrest, bounds:[-28,-111,75,74], plane:r=>r.across(14)},
+  // The cushion recedes from the front rail at y=-30 to the back at y=-48.
+  {paint:seat, bounds:[-45,-50,94,30], plane:r=>r.across(-34,-1)},
+  {paint:p=>armrest(p,far), bounds:[-50,-64,38,38], plane:r=>r.side(far)},
+  // The keeper's shoulders are against the back, his feet past the front rail.
+  {bounds:[-48,-118,90,138], plane:r=>r.across(-16,-.26)},
+  {paint:p=>armrest(p,near), bounds:[11,-64,38,38], plane:r=>r.side(near)},
+  {paint:p=>runner(p,near), bounds:[6,-18,53,33], plane:r=>r.side(near)},
+]
+
+export function rocker(p,occupant) {
+  for(const {paint} of parts) {
+    if(paint) paint(p)
+    else if(occupant) occupant(p)
+  }
+}
+
+export function createRocker() {
+  const buffers=[]
+  return (p,swing,occupant)=>{
+    const roll=rockerRoll(swing)
+    p.oval('#110d2099',-3,8,51,7)
+    for(const [x,y] of roll.contacts) p.oval('#0a0c1acc',x,y-1,13,2)
+    if(!swing) return rocker(p,occupant)
+
+    const n=p.density??1
+    // Cache the wooden parts at native resolution. Only the keeper changes.
+    const layers=buffers[n]??=parts.map(({bounds:[x,y,w,h],paint})=>{
+      const q=n===4?roomGrid(w,h):surface(w,h)
+      q.ctx.translate(-x*n,-y*n)
+      paint?.(q)
+      return q
+    })
+    for(const [i,part] of parts.entries()) {
+      const q=layers[i], [x,y]=part.bounds
+      const plane=part.plane(roll)
+      if(!part.paint) {
+        if(!occupant) continue
+        q.ctx.clearRect(x*n,y*n,q.canvas.width,q.canvas.height)
+        occupant(q,plane)
+      }
+      const [a,b,c,d,dx,dy]=plane
+      p.ctx.save()
+      p.ctx.transform(a,b,c,d,dx*n,dy*n)
+      p.ctx.drawImage(q.canvas,x*n,y*n)
+      p.ctx.restore()
+    }
+  }
 }

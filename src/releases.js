@@ -1,6 +1,26 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.40.144',
+    title: 'Ein kleines Nicken',
+    story: 'Beim Zurückschaukeln spüre ich die glatten Stäbe der Lehne an meinen Schultern. Schwinge ich wieder nach vorn, senkt sich der Schirm meiner Mütze ein wenig.',
+  },
+  {
+    version: '0.40.143',
+    title: 'Ein kleiner Schubs',
+    story: 'Ich hebe die Fersen und stoße mich mit den Stiefelspitzen von den Dielen ab. Beim Zurückschaukeln hebt sich die Decke ein wenig über meinen Knien.',
+  },
+  {
+    version: '0.40.142',
+    title: 'Beide Kufen',
+    story: 'Im Schaukelstuhl wiege ich mich sanft zum Ofen hin und wieder zurück. Unter mir laufen beide Kufen gleichmäßig über die Dielen.',
+  },
+  {
+    version: '0.40.141',
+    title: 'Hin und her',
+    story: 'Ich habe die Hände in den Schoß gelegt und mich im Schaukelstuhl zurückgelehnt. Mit jedem Schwung rollten die Kufen ein kürzeres Stück über die Dielen.',
+  },
+  {
     version: '0.40.140',
     title: 'Der dunkle Saum',
     story: 'Bei Ebbe sah ich an den beiden kleinen Felsen vor dem Bogen einen dunklen Saum aus Tang. Als ich am Abend das Boot festmachte, war der Saum schon wieder unter Wasser.',

@@ -1,4 +1,5 @@
 import { at, arm, boot, hand, ink, linen, portrait } from './roomKeeper.js'
+import { roomMask } from './roomArt.js'
 import { drawCat } from './cat.js'
 
 // The keeper lies on his side with his cheek turned towards the stove.
@@ -96,42 +97,86 @@ function blanket(p,kick) {
   }
 }
 
-// Seen from the side of the rocker, the heel sits higher than the toe.
-// The sole, welt and laces run towards the upturned ends of the runners.
-function rockingBoot(p,x,y,near) {
-  const {poly,line,rect}=p
-  at(p,x,y,()=>{
-    poly(ink,-6,-28,10,-28,7,-9,7,-2,1,1,-2,1,-11,5,-17,5,-20,3,-20,0,-18,-4,-9,-9)
-    poly('#43272b',-5,-24,8,-24,5,-10,5,-4,-12,2,-18,1,-17,-3,-8,-8)
-    poly(near?'#804731':'#64362c',-4,-23,5,-23,2,-11,4,-6,-11,0,-18,0,-16,-3,-7,-9)
-    poly('#9d5834',-17,-2,-9,-7,-4,-7,-10,-3)
-    poly('#532d2a',-3,-8,2,-11,5,-10,5,-5,-1,-3)
-    line('#d68d4d',-16,-3,-10,-6)
-    line('#ae633a',-17,1,-12,2)
-    line('#ad6840',-12,2,5,-4)
-    for(let i=0;i<3;i++) {
-      const x=-6+i,y=-11-2*i
-      line('#bb7543',x,y,x+5,y+1,p.density===4?.75:1)
-      if(p.density===4) {
-        line('#cd8750',x,y+1,x+4,y-.75,.5)
-        rect('#422631',x+5,y+.5,1,1)
-      }
-    }
-    if(p.density===4) {
-      line('#f1b571',-15,-3,-12,-4.5,.5)
-      line('#bd7345',2,-19,1,-12,.5)
-      line('#341f26',-8,-7,-6,-3,.75)
-      for(let i=0;i<9;i++) rect('#efad64',-11+1.75*i,1.5-.625*i,.75,.5)
-    }
-  })
+const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
+
+// Each return towards the stove loads the toes for the next, smaller push.
+// The near boot follows a fraction later. The first push starts from rest.
+export function rockingMotion(age) {
+  const duration=8, period=duration/3
+  const strength=Math.max(0,1-age/duration)**1.4
+  const sway=t=>Math.sin(2*Math.PI*t/period)*strength*smooth(t/.32)
+  const swing=sway(age)
+  function foot(x,y,lag) {
+    const cycle=Math.min(2,Math.floor((age-lag+.5)/period))
+    const t=age-lag-cycle*period
+    const push=strength*smooth((age-lag)/.24)*smooth((t+.43)/.6)*smooth((.88-t)/.62)
+    const lift=strength*smooth((t-.24)/.54)*smooth((1.62-t)/.84)
+    return {x:x-5*lift,y:y-6*lift,ground:y,angle:-.34*push+.1*lift,push,lift}
+  }
+  const far=foot(-36,13,0),near=foot(-16,17,.06)
+  const reach=(far.lift+near.lift)/2, bend=(far.push+near.push)/2
+  // Lean into the push, then settle against the backrest. The neck follows
+  // a little later. All three motions share the same decay and stop time.
+  const lean=sway(age-.12)-.48*bend
+  const tilt=.07*(sway(age-.26)-.3*bend)
+  return {swing,far,near,kneeX:-2*reach-bend,kneeY:-1.5*reach-bend,lean,tilt}
 }
 
-function rockingLap(p,kick,swing) {
+// Rotate the sole around the front of the welt. The shaft hinges separately
+// at the ankle, pointing up at the knee underneath the blanket.
+function rockingBoot(p,foot,kneeX,kneeY,near) {
+  const {line,rect}=p
+  // The quarter grid snaps polygon vertices itself. At 1x snap before
+  // rasterising so a fractional scanline cannot slip below the floor.
+  const poly=p.density===4?p.poly:(colour,...points)=>p.poly(colour,...points.map(Math.round))
+  const {x,y,angle,lift}=foot, c=Math.cos(angle),s=Math.sin(angle)
+  const sole=(u,v)=>[x+c*(u+17)-s*(v-5),y+s*(u+17)+c*(v-5)]
+  const [ax,ay]=sole(0,-9)
+  const slope=(kneeX-ax)/(ay-kneeY)
+  const shin=(u,v)=>[ax+u+v*slope,ay-v]
+  const leather=near?'#804731':'#64362c'
+  p.ctx.save()
+  p.ctx.globalAlpha*=1-.8*lift
+  p.oval('#0b0b1988',x+5,foot.ground,9,1)
+  p.ctx.restore()
+  poly(ink,...shin(-8,18),...shin(8,18),...shin(7,-4),...shin(-9,-2))
+  poly('#43272b',...shin(-6,17),...shin(6,17),...shin(5,-3),...shin(-7,-1))
+  poly(leather,...shin(-5,15),...shin(3,15),...shin(2,-2),...shin(-7,-1))
+  for(let i=0;i<3;i++) {
+    const v=2+2*i
+    line('#bb7543',...shin(-6,v),...shin(-1,v-1),p.density===4?.75:1)
+    if(p.density===4) {
+      line('#cd8750',...shin(-6,v-1),...shin(-2,v+.75),.5)
+      rect('#422631',...shin(-1,v-.5),1,1)
+    }
+  }
+  poly(ink,...sole(-9,-9),...sole(7,-9),...sole(7,-2),...sole(1,1),...sole(-2,1),
+    ...sole(-11,5),...sole(-17,5),...sole(-20,3),...sole(-20,0),...sole(-18,-4))
+  poly('#43272b',...sole(-7,-10),...sole(5,-10),...sole(5,-4),...sole(-12,2),...sole(-18,1),...sole(-17,-3))
+  poly(leather,...sole(-6,-11),...sole(2,-11),...sole(4,-6),...sole(-11,0),...sole(-18,0),...sole(-16,-3))
+  poly('#9d5834',...sole(-17,-2),...sole(-9,-7),...sole(-4,-7),...sole(-10,-3))
+  poly('#532d2a',...sole(-3,-8),...sole(2,-11),...sole(5,-10),...sole(5,-5),...sole(-1,-3))
+  line('#d68d4d',...sole(-16,-3),...sole(-10,-6))
+  line('#ae633a',...sole(-17,1),...sole(-12,2))
+  line('#ad6840',...sole(-12,2),...sole(5,-4))
+  if(p.density===4) {
+    line('#f1b571',...sole(-15,-3),...sole(-12,-4.5),.5)
+    line('#bd7345',...shin(2,10),...shin(1,3),.5)
+    line('#341f26',...sole(-8,-7),...sole(-6,-3),.75)
+    for(let i=0;i<9;i++) rect('#efad64',...sole(-11+1.75*i,1.5-.625*i),.75,.5)
+  }
+}
+
+export function drawRockingBoots(p,motion,plane=[1,0,0,1,0,0]) {
+  const [a,b,c,d,dx,dy]=plane
+  for(const near of [false,true]) {
+    const x=(near?-6:-23)+motion.kneeX,y=(near?-34:-38)+motion.kneeY
+    rockingBoot(p,near?motion.near:motion.far,a*x+c*y+dx,b*x+d*y+dy,near)
+  }
+}
+
+function rockingLap(p) {
   const {poly,line,rect}=p
-  // The toes lift off the boards as the backrest reclines.
-  const lift=3*Math.max(0,swing)
-  rockingBoot(p,-20-3*kick,6+2*kick-lift,false)
-  rockingBoot(p,-1,11-lift,true)
   // Two knees, then the retreating edge of the blanket over the near thigh.
   poly(ink,-33,-37,-27,-46,-13,-48,-5,-44,8,-47,22,-42,18,-23,4,-12,-10,-8,-18,-13,-30,-12)
   poly('#173449',-31,-36,-26,-44,-14,-46,-5,-42,8,-45,20,-41,16,-24,3,-14,-10,-10,-18,-15,-28,-14)
@@ -156,26 +201,45 @@ function rockingLap(p,kick,swing) {
   }
 }
 
-function rockingKeeper(p,pose,kick,swing) {
+// Rotate the finished portrait about the base of the neck to keep the fine
+// lines of the beard and cap on the pixel grid. The later glance is independent.
+const rockingHeads=[]
+function rockingHead(p,pose,x,y) {
+  const {head,rock:{tilt}}=pose
+  at(p,5+x-head*2,-88+y-head*3,()=>{
+    if(!tilt) return portrait(p,pose)
+    const n=p.density??1
+    const sprite=rockingHeads[n]??=roomMask(n,-24,-24,48,52,q=>{
+      portrait(q,{action:'rock',head:0,brim:0})
+    })
+    p.ctx.translate(0,17*n)
+    p.ctx.rotate(-tilt)
+    p.ctx.drawImage(sprite.canvas,sprite.x*n,(sprite.y-17)*n)
+  },true)
+}
+
+function rockingKeeper(p,pose) {
   const {poly,line,oval}=p
-  const {head,breath}=pose,y=-73+breath
-  // The shoulders rest against the offset back rail. The shirt front and
-  // clasped hands follow the knees towards the left end of the seat.
-  arm(p,linen,-15,y+10,-29,-55,-24,-44)
-  poly(ink,-20,-39,-18,y+11,-7,y+1,7,y-2,24,y+10,23,-37,6,-32)
-  poly(linen[1],-18,-40,-16,y+11,-6,y+2,7,y,22,y+10,21,-39,6,-34)
-  poly(linen[2],-17,-42,-15,y+11,-5,y+2,9,y+3,17,y+14,9,-45)
-  poly('#8a422e',-11,y+4,10,y+2,-6,y+17)
-  poly(linen[3],-15,y+9,-10,y+2,-7,y+16)
-  poly(linen[0],-5,y+18,10,y+1,17,y+9,4,y+12)
-  poly(linen[3],-5,y+16,10,y,16,y+8,4,y+10)
-  line(linen[1],-7,y+16,-10,-42,2)
-  for(let i=0;i<3;i++) oval('#775041',-6-i,y+18+5*i,1)
-  if(p.density===4) line('#fff5cc',-4,y+16,-7,-44,.5)
-  rockingLap(p,kick,swing)
-  at(p,5-head*2,-88-head*3,()=>portrait(p,pose),true)
+  const {lean,kneeX,kneeY}=pose.rock
+  const breath=p.density===4?.8*Math.sin(pose.t*1.65):pose.breath
+  const x=2.5*lean, y=-73+(p.density===4?breath-lean:Math.round(breath-lean))
+  // Pivot at the waist. The sleeves flex between moving shoulders and
+  // elbows resting on the arms of the chair.
+  arm(p,linen,-15+x,y+10,-29,-55,-24,-44)
+  poly(ink,-20,-39,-18+x,y+11,-7+x,y+1,7+x,y-2,24+x,y+10,23,-37,6,-32)
+  poly(linen[1],-18,-40,-16+x,y+11,-6+x,y+2,7+x,y,22+x,y+10,21,-39,6,-34)
+  poly(linen[2],-17,-42,-15+x,y+11,-5+x,y+2,9+x,y+3,17+x,y+14,9,-45)
+  poly('#8a422e',-11+x,y+4,10+x,y+2,-6+x*.6,y+17)
+  poly(linen[3],-15+x,y+9,-10+x,y+2,-7+x*.6,y+16)
+  poly(linen[0],-5+x*.6,y+18,10+x,y+1,17+x,y+9,4+x,y+12)
+  poly(linen[3],-5+x*.6,y+16,10+x,y,16+x,y+8,4+x,y+10)
+  line(linen[1],-7+x*.6,y+16,-10,-42,2)
+  for(let i=0;i<3;i++) oval('#775041',-6-i+x*(.5-.2*i),y+18+5*i,1)
+  if(p.density===4) line('#fff5cc',-4+x*.6,y+16,-7,-44,.5)
+  at(p,kneeX,kneeY,()=>rockingLap(p))
+  rockingHead(p,pose,1.25*x,.45*breath-1.25*lean)
   hand(p,-19,-44)
-  arm(p,linen,20,y+11,24,-54,0,-40)
+  arm(p,linen,20+x,y+11,24,-54,0,-40)
   hand(p,-7,-40,true)
 }
 
@@ -321,7 +385,7 @@ function kneeCat(p,pet,time) {
   drawCat(p,{x:-38,y:6,dir:1,action:nuzzle?'gaze':'sit',focus:nuzzle*.5},time)
 }
 
-export function drawBedroomKeeper(p,pose,frame,kick,swing=0) {
+export function drawBedroomKeeper(p,pose,frame,kick) {
   const {action,breath,bedside}=pose
   if(!bedside && frame.snow) {
     p.ctx.save()
@@ -332,7 +396,7 @@ export function drawBedroomKeeper(p,pose,frame,kick,swing=0) {
     }
     p.ctx.restore()
   }
-  if(action==='rock') return rockingKeeper(p,pose,kick,swing)
+  if(action==='rock') return rockingKeeper(p,pose)
   const sky=action==='watch'
   shirt(p,breath,sky?(bedside?-6:6):0)
   blanket(p,kick)

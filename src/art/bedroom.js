@@ -11,9 +11,9 @@ import { bedDetail, boots, frameDetails, mattress, pillow, restingHand } from '.
 import { inset, roomActor, roomArt, roomGrid, roomMask } from './roomArt.js'
 import { indoorLight, roomPose } from './roomKeeper.js'
 import { mothAt, drawMoth } from './seasons.js'
-import { drawBedroomKeeper, openBook, sleepingPortrait } from './bedroomKeeper.js'
+import { drawBedroomKeeper, drawRockingBoots, openBook, rockingMotion, sleepingPortrait } from './bedroomKeeper.js'
 import { basket } from './home.js'
-import { rocker, rockerShadow } from './rocker.js'
+import { createRocker } from './rocker.js'
 import { looseThread } from './traces.js'
 import { rug4 } from './roomMaterials4.js'
 import { dozingCat, drawCat } from './cat.js'
@@ -330,6 +330,7 @@ export function createBedroom({w,h},layer,lightLayer) {
   const moth=roomActor(layer,'bedroom',24,24,12,12)
   const keeper=roomActor(layer,'bedroom',120,146,65,123)
   const chair=roomActor(layer,'bedroom',124,149,62,126)
+  const drawRocker=createRocker()
   const cushion=roomActor(layer,'bedroom',76,62,38,50)
   const marks=roomActor(layer,'bedroom',72,42,36,28)
   const thread=roomActor(layer,'bedroom',38,15,0,1)
@@ -476,12 +477,13 @@ export function createBedroom({w,h},layer,lightLayer) {
       thread(frame.traces?.runner,art.fine,layout.runnerX-5*scale,floor+31*scale,scale,p=>looseThread(p,frame.traces.runner))
       chair(pieces?.rocker?.shown,art.fine,layout.rockX,layout.seat+19*scale,.88*scale,p=>{
         const pose=rocking && roomPose(scene,frame.elapsed,frame.motion)
-        const u=pose?Math.min(1,pose.age/8):0
-        const swing=Math.sin(6*Math.PI*u)*(1-u)**1.4
-        rockerShadow(p,swing)
-        const kick=frame.motion?Math.max(0,1-u*6):0
-        const occupant=()=>drawBedroomKeeper(p,pose,frame,kick,swing)
-        rocker(p,swing,rocking && occupant)
+        if(pose) pose.rock=rockingMotion(pose.age)
+        const occupant=(q,plane)=>{
+          // The toes plant on the floor, while the knees follow the seat.
+          drawRockingBoots(p,pose.rock,plane)
+          drawBedroomKeeper(q,pose,frame)
+        }
+        drawRocker(p,pose?pose.rock.swing:0,rocking && occupant)
         indoorLight(p,frame,true)
       },3)
       const nested=pieces?.basket?.shown && cat?.inBasket

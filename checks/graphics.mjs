@@ -479,6 +479,9 @@ async function verifySwitch(page) {
 async function verifyMechanisms(page) {
   await page.evaluate(async()=>{
     const {surface,weatherSurface}=await import('/src/art/pixels.js')
+    const {roomGrid}=await import('/src/art/roomArt.js')
+    const {createRocker,rockerRoll}=await import('/src/art/rocker.js')
+    const {drawRockingBoots,rockingMotion}=await import('/src/art/bedroomKeeper.js')
     const {post,weatherVane}=await import('/src/art/construction.js')
     const {clockwork,cog,fresnel,radius}=await import('/src/art/fresnel.js')
     const {projectBeacon}=await import('/src/art/perspective.js')
@@ -489,6 +492,40 @@ async function verifyMechanisms(page) {
       const pixels=(p,x,y,w,h)=>p.ctx.getImageData(x*scale,y*scale,w*scale,h*scale).data
       function separate(a,b,label) {
         for(let i=3;i<a.length;i+=4) if(a[i]>190 && b[i]>190) throw Error(label+' at '+scale+'x')
+      }
+
+      // Omit the keeper so the far boot cannot hide a floating runner.
+      // Ignore the translucent floor shadows when checking the bottom row.
+      const drawRocker=createRocker()
+      const chair=scale===1?surface(124,149):roomGrid(124,149)
+      chair.ctx.translate(62*scale,126*scale)
+      for(let i=-100;i<=100;i++) {
+        chair.ctx.clearRect(-62*scale,-126*scale,124*scale,149*scale)
+        drawRocker(chair,i/100)
+        for(const x of [27,88]) {
+          const strip=pixels(chair,x-9,136,18,4)
+          const last=strip.findLastIndex((v,j)=>j%4===3 && v===255)
+          if(Math.floor(last/(18*scale*4))!==2*scale-1) {
+            throw Error('Rocker lost floor contact at '+scale+'x, side '+x+', swing '+i)
+          }
+        }
+      }
+
+      // Check the toe pixels separately from the opaque wood behind them.
+      for(let i=0;i<=200;i++) {
+        chair.ctx.clearRect(-62*scale,-126*scale,124*scale,149*scale)
+        const motion=rockingMotion(i*.04)
+        drawRockingBoots(chair,motion,rockerRoll(motion.swing).across(-16,-.26))
+        for(const [foot,x] of [[motion.far,26],[motion.near,46]]) {
+          const strip=pixels(chair,x-6,126+foot.ground-12,13,15)
+          const last=strip.findLastIndex((v,j)=>j%4===3 && v===255)
+          const bottom=Math.floor(last/(13*scale*4))+1-12*scale
+          // Either end of the six-pixel toe pad can be lowest in flight.
+          const low=foot.y-foot.ground+6*Math.max(0,Math.sin(foot.angle))
+          if(bottom>0 || bottom!==Math.round(low*scale)) {
+            throw Error('Boot missed toe position at '+scale+'x, side '+x+', frame '+i)
+          }
+        }
       }
 
       // The pole hides the far end of the arrow in both end-on views.

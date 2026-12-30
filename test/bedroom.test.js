@@ -9,11 +9,90 @@ import { DAY } from '../src/game/calendar.js'
 import { createSceneFrame, viewport } from '../src/sceneFrame.js'
 import { keeperPose } from '../src/art/keeper.js'
 import { bedroomLayout, sleepBreath } from '../src/art/bedroom.js'
+import { rockingMotion } from '../src/art/bedroomKeeper.js'
+import { rockerRoll } from '../src/art/rocker.js'
 import { createCat } from '../src/art/cat.js'
 import { roomLayout } from '../src/art/study.js'
 import { playPhrase, songFor } from '../src/music.js'
 
 const restore = s => importProgress(exportProgress(s,false),false)
+
+test('the shoulders follow the rocker and the head settles a little later',()=>{
+  const keys=['swing','lean','tilt']
+  const peaks=keys.map(()=>0)
+  let lastTilt=0
+  for(let i=0;i<=200;i++) {
+    const motion=rockingMotion(i/25)
+    if(i<=30) keys.forEach((key,j)=>{
+      if(motion[key]>rockingMotion(peaks[j])[key]) peaks[j]=i/25
+    })
+    assert.ok(Math.abs(motion.tilt)<4*Math.PI/180)
+    assert.ok(Math.abs(motion.tilt-lastTilt)<.015)
+    lastTilt=motion.tilt
+  }
+  assert.ok(peaks[0]<peaks[1] && peaks[1]<peaks[2])
+  for(const key of keys) {
+    assert.ok(rockingMotion(0)[key]===0 && rockingMotion(8)[key]===0)
+    assert.ok(rockingMotion(.9)[key]>rockingMotion(.9+8/3)[key])
+    assert.ok(rockingMotion(2.2)[key]<0)
+  }
+})
+
+test('the keeper pushes through planted toes, then lifts and settles both boots',()=>{
+  const rest=rockingMotion(0)
+  assert.equal(rest.far.angle,0)
+  assert.equal(rest.near.angle,0)
+  assert.ok(rockingMotion(.15).far.push>rockingMotion(.15).near.push)
+  for(const side of ['far','near']) {
+    let previous=Infinity
+    for(let i=0;i<3;i++) {
+      const start=i*8/3
+      const push=rockingMotion(start+.22)
+      assert.ok(push[side].angle<0 && push[side].push<previous)
+      previous=push[side].push
+      assert.equal(push[side].x,rest[side].x)
+      assert.equal(push[side].y,rest[side].ground)
+      const lifted=rockingMotion(start+.8)
+      assert.ok(lifted.swing>0 && lifted.kneeY<0)
+      assert.ok(lifted[side].y<rest[side].ground && lifted[side].x<rest[side].x)
+      assert.deepEqual(rockingMotion(start+1.9)[side],rest[side])
+    }
+    assert.deepEqual(rockingMotion(8)[side],rest[side])
+  }
+})
+
+test('the rocker pitches along the runners with a level seat and two floor contacts',()=>{
+  const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-8, a+' != '+b)
+  const project=([a,b,c,d,dx,dy],x,y)=>[a*x+c*y+dx,b*x+d*y+dy]
+  let last=-Infinity
+  for(let i=-20;i<=20;i++) {
+    const {side,across,contacts}=rockerRoll(i/20)
+    const [left, right]=contacts
+    close(right[0]-left[0],61)
+    close(left[1],12)
+    close(right[1],12)
+    assert.ok(contacts[0][0]>last)
+    last=contacts[0][0]
+    const [headX,headY]=project(across(-16,-.26),0,-88)
+    assert.equal(Math.sign(headX),Math.sign(i))
+    assert.equal(Math.sign(-88-headY),Math.sign(i))
+    for(const [j,x] of [-29,32].entries()) {
+      const profile=side(x)
+      const [a,b,c,d]=profile
+      close(a*d-b*c,1)
+      // The tangent of the actual runner, not just its shadow, meets the floor.
+      const u=b/(.042*d)
+      const [px,py]=project(profile,x-6+u,12-.021*u*u)
+      close(px,contacts[j][0])
+      close(py,12)
+      // Both front posts stay joined to the same horizontal seat rail.
+      const foot=project(profile,x-10,-30)
+      const seat=project(across(-34,-1),x-10,-30)
+      close(foot[0],seat[0])
+      close(foot[1],seat[1])
+    }
+  }
+})
 
 test('a sleeping breath follows real time, holds still without motion and resets on waking',()=>{
   const state={...newGame(0),motion:true}
