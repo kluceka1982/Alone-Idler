@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { resolve } from 'node:path'
 import { normalizePath } from 'vite'
 import { resolveLanguage } from '../src/language.js'
-import { htmlMessages } from '../translation/messages.js'
+import { htmlMessages, strings } from '../translation/messages.js'
 import { translationPlugin } from '../translation/plugin.js'
 
 test('browser language and explicit choice are independent of the save slot', () => {
@@ -20,6 +20,15 @@ test('static HTML includes accessible text but excludes code and language names'
     <script>const text = "Kein Spieltext"</script>
     <option translate="no">Deutsch</option>`),
   ['Fischen', 'Fisch fangen', 'Los geht’s'])
+})
+
+test('font loading keeps CSS out of translation without excluding other load calls', () => {
+  const code = `
+    document.fonts.load('400 40px "Jersey 10"')
+    document.fonts.check('700 16px "Nunito Variable"')
+    journal.load('Die erste Wache')
+  `
+  assert.deepEqual(strings(code).map(node => node.value), ['Die erste Wache'])
 })
 
 test('new prose is translated offline, preserving template expressions, HTML and internal keys', async () => {

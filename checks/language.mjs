@@ -32,6 +32,7 @@ try {
     }
     await page.goto(server.resolvedUrls.local[0])
     await page.waitForSelector('#loading-start:enabled')
+    assert.ok(await page.isHidden('#loading-error'), 'Loading failed for ' + locale)
     assert.equal(await page.textContent('#loading-start'), locale === 'de-AT' ? 'Starten' : 'Start')
     assert.equal(await page.textContent('#loading-status span'), locale === 'de-AT' ? 'Spiel wird geladen …' : 'Loading game…')
     await page.click('#loading-start')

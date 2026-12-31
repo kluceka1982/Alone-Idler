@@ -1,6 +1,11 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.43.6',
+    title: 'Die Aufschrift',
+    story: 'Auf dem Steg habe ich mit dem Ärmel das Salz vom Deckel der letzten Kiste gewischt. Nun konnte ich meinen Namen lesen. Es war alles da.',
+  },
+  {
     version: '0.43.5',
     title: 'Mit einem Mal',
     story: 'Heute Abend habe ich alle Kerzen im Schlafzimmer auf einmal angezündet. Als ich sie vor dem Schlafengehen zusammen löschte, sah ich im Fenster wieder die Sterne.',

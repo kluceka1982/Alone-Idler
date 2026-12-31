@@ -26,6 +26,9 @@ export function strings(code) {
     // A standalone matches(...) can be the journal's search predicate, not Element.matches().
     if (node.type === 'CallExpression' && (node.callee.name === '$' || node.callee.name === 'matchMedia' ||
         selectorMethods.has(node.callee.property?.name))) return
+    // FontFaceSet takes CSS. Translating the quotes can invalidate a font family name.
+    if (node.type === 'CallExpression' && node.callee.object?.property?.name === 'fonts' &&
+        ['load', 'check'].includes(node.callee.property?.name)) return
     if (node.type === 'Literal' && typeof node.value === 'string') {
       if (parent.key !== node && parent.source !== node) result.push(node)
     } else if (node.type === 'TemplateElement') {
