@@ -75,10 +75,10 @@ function leafLight(frame,layout,x,y) {
   let local=0
   if(layout && day<1) {
     const distance=Math.min(
-      lightOn(frame.nightLights,'dock')?Math.hypot(x-layout.lampPost+13,y-54):Infinity,
-      lightOn(frame.nightLights,'foot')?Math.hypot(x+19,y-60):Infinity,
-      lightOn(frame.nightLights,'stairs')?Math.hypot(x-15,y-22):Infinity,
-      lightOn(frame.nightLights,'porch')?Math.hypot(x-9,y+2):Infinity)
+      lightOn(frame.fixtureLights,'dock')?Math.hypot(x-layout.lampPost+13,y-54):Infinity,
+      lightOn(frame.fixtureLights,'foot')?Math.hypot(x+19,y-60):Infinity,
+      lightOn(frame.fixtureLights,'stairs')?Math.hypot(x-15,y-22):Infinity,
+      lightOn(frame.fixtureLights,'porch')?Math.hypot(x-9,y+2):Infinity)
     local=Math.max(0,1-distance/36)*(1-day)
   }
   return Math.min(1,.17+.83*day+.35*moon+.58*local+.6*flash)*(1-fog*(layout ? .56 : .87))

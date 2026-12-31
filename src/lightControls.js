@@ -1,8 +1,7 @@
 import { glyph } from './art/icons.js'
 import { bedroomLights } from './art/bedroomLayout.js'
 import { cliffsOpen } from './game/cliffs.js'
-import { indoorLights } from './game/rest.js'
-import { nightLights, pathKeys, towerKeys } from './game/lights.js'
+import { activeLights, lightPeriod, pathKeys, towerKeys } from './game/lights.js'
 import { recipes } from './game/recipes.js'
 
 const names={
@@ -51,45 +50,70 @@ function label(key,counts) {
 export function setupLightControls(state,getRoom) {
   const button=document.getElementById('room-light')
   const panel=document.getElementById('light-switches')
-  const list=panel.querySelector('div')
-  let previous,bedroom
+  const options=document.getElementById('light-options')
+  const list=document.getElementById('light-list')
+  const allOn=document.getElementById('lights-all-on')
+  const allOff=document.getElementById('lights-all-off')
+  allOn.insertAdjacentHTML('afterbegin',glyph('candle'))
+  allOff.insertAdjacentHTML('afterbegin',glyph('wick'))
+  const tabs=[...panel.querySelectorAll('[role=tab]')]
+  let previous,bedroom,selected
+  // Follow the clock until a player explicitly chooses which period to edit.
+  panel.addEventListener('beforetoggle',event=>{
+    selected=null
+    if(event.newState==='open') refresh()
+  })
+  tabs.forEach((tab,index)=>{
+    tab.insertAdjacentHTML('afterbegin',glyph(tab.dataset.period==='day'?'sun':'moon'))
+    tab.onclick=()=>{
+      selected=tab.dataset.period
+      refresh()
+    }
+    tab.onkeydown=event=>{
+      const target={ArrowRight:index+1,ArrowLeft:index-1,Home:0,End:tabs.length-1}[event.key]
+      if(target===undefined) return
+      event.preventDefault()
+      const next=tabs.at(target%tabs.length)
+      next.click()
+      next.focus()
+    }
+  })
   function refresh(layout) {
     if(layout) bedroom=layout
-    const room=getRoom(), bed=room==='bedroom'
-    const night=nightLights(state)
-    const keys=night?switches(state,room,bedroom):bed || room==='study'?[room]:[]
-    const menu=night && room!=='study' && room!=='chartroom'
-    const lights=night??indoorLights(state)
-    const signature=[room,!!night,...keys.map(k=>k+!!lights[k])].join()
+    const room=getRoom()
+    const keys=switches(state,room,bedroom)
+    if((button.dataset.room!==room || !keys.length) && panel.matches(':popover-open')) panel.hidePopover()
+    const lights=activeLights(state)
+    const period=selected??lightPeriod(state)
+    const settings=state.lighting[period]
+    const signature=[room,period,...keys.map(k=>k+!!lights[k]+!!settings[k])].join()
     if(previous===signature) return
     previous=signature
-    if((button.dataset.room!==room || !menu || !keys.length) && panel.matches(':popover-open')) panel.hidePopover()
     button.dataset.room=room
     button.hidden=!keys.length
     if(button.hidden) return
     const lit=keys.some(k=>lights[k])
     button.dataset.lit=lit
-    button.dataset.key=menu?'':room
-    const title=menu?'Lichter':room==='chartroom'?(lit?'Öllampe löschen':'Öllampe anzünden'):
-      bed?(lit?'Kerzen löschen':'Kerzen anzünden'):(lit?'Schreibtischlampe löschen':'Schreibtischlampe anzünden')
-    button.title=title
-    button.setAttribute('aria-label',title)
-    button.innerHTML=glyph(lit?'candle':'wick')+(menu?'Lichter':lit?'Licht aus':'Licht an')
+    button.innerHTML=glyph(lit?'candle':'wick')+'Lichter'
     function hint(id,label) {
       const spot=document.getElementById(id)
       spot.dataset.tooltip=label
       spot.setAttribute('aria-label',label)
     }
-    if(room==='study') hint('desk-lamp',title)
-    if(bed) {
-      hint('candles',night?(lights.books?'Kerze auf den Büchern löschen':'Kerze auf den Büchern anzünden'):title)
-      hint('sill-candle',night?(lights.sill?'Kerze auf der Fensterbank löschen':'Kerze auf der Fensterbank anzünden'):title)
+    if(room==='study') hint('desk-lamp',lights.study?'Schreibtischlampe löschen':'Schreibtischlampe anzünden')
+    if(room==='bedroom') {
+      hint('candles',lights.books?'Kerze auf den Büchern löschen':'Kerze auf den Büchern anzünden')
+      hint('sill-candle',lights.sill?'Kerze auf der Fensterbank löschen':'Kerze auf der Fensterbank anzünden')
     }
-    if(!menu) {
-      button.removeAttribute('popovertarget')
-      return
+    options.dataset.period=period
+    allOn.disabled=keys.every(key=>settings[key])
+    allOff.disabled=!keys.some(key=>settings[key])
+    for(const tab of tabs) {
+      const current=tab.dataset.period===period
+      tab.setAttribute('aria-selected',current)
+      tab.tabIndex=current?0:-1
+      if(current) options.setAttribute('aria-labelledby',tab.id)
     }
-    button.setAttribute('popovertarget',panel.id)
     if(list.dataset.keys!==keys.join()) {
       list.dataset.keys=keys.join()
       const counts={}
@@ -101,7 +125,7 @@ export function setupLightControls(state,getRoom) {
       }))
     }
     for(const item of list.children) {
-      const on=!!lights[item.dataset.light]
+      const on=!!settings[item.dataset.light]
       item.setAttribute('aria-pressed',on)
       item.lastChild.innerHTML=glyph(on?'candle':'wick')+(on?'An':'Aus')
     }

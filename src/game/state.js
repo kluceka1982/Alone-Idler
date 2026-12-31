@@ -11,7 +11,7 @@ import { pieces } from './recipes.js'
 import { validWorkshop } from './workshop.js'
 import { hasSheet, validSurveys } from './surveys.js'
 import { readingState } from './reading.js'
-import { validNightLights } from './lights.js'
+import { validLighting } from './lights.js'
 import { restDefaults, validRest } from './rest.js'
 import { newer } from '../updates.js'
 import { releases } from '../releases.js'
@@ -67,7 +67,12 @@ export function migrate(data) {
   if (data.surveys === undefined) data = { ...data, surveys: [] }
   if (data.campfire === undefined) data = { ...data, campfire: 0 }
   // Older watches used a single deadline for the garden or greenhouse.
-  const { readyAt, ...save } = data
+  const { readyAt, nightLights, roomLights, sleepLights, ...save } = data
+  // Only the old night list records individual choices. The room switches
+  // defaulted to on, so they don't tell us which daytime lamps were wanted.
+  if (save.lighting === undefined && nightLights != null) {
+    save.lighting = {day:{},night:nightLights.on}
+  }
   if(!retireCabinets(save)) return null
   // Only observations already in an older backup may use the former pacing.
   // Keep the cutoff when this watch is exported again on the current version.
@@ -86,7 +91,7 @@ export function migrate(data) {
 }
 
 const constructionDefaults = () => ({ jobs:{}, built:{}, queued:null, alternateWork:false, rainWater:0, watered:0, smoked:0, smokeUntil:0,
-  nightLights:null, roomLights:{study:true,bedroom:true}, sleepLights:{study:false,bedroom:false},
+  lighting:{day:{},night:{}},
   depot:{wood:0,fish:0}, chartroom:false, wall:[], lantern:false, horizon:newHorizon(), boatFishing:false, bay:false, cliffs:false })
 
 export function newGame(now) {
@@ -126,8 +131,7 @@ function valid(data) {
     && integer(data.watered) && (!data.watered || (data.watered>data.built.herbs &&
       data.watered<=data.elapsed && calendar(data.watered).hours===7))
     && typeof data.sound === 'boolean' && typeof data.alternateWork === 'boolean'
-    && validNightLights(data.nightLights)
-    && [data.roomLights,data.sleepLights].every(lights=>typeof lights?.study==='boolean' && typeof lights.bedroom==='boolean')
+    && validLighting(data.lighting)
     && typeof data.bedroom === 'boolean' && validRest(data)
     && (data.task === null ? data.progress === 0 :
       typeof data.task === 'string' && Object.hasOwn(tasks, data.task) && data.progress < tasks[data.task].seconds * 1000)

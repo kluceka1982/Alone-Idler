@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { nightLights, toggleNightLight } from '../src/game/lights.js'
+import { activeLights, setLights, toggleLight } from '../src/game/lights.js'
 import { DAY } from '../src/game/calendar.js'
 import { newGame, exportProgress, importProgress } from '../src/game/state.js'
 import { createSceneFrame, viewport } from '../src/sceneFrame.js'
@@ -20,36 +20,84 @@ import { MAX_LEVEL } from '../src/game/rules.js'
 const view=viewport(1440,900)
 const scene=(elapsed,motion=true)=>createSceneFrame().step(500,view,{elapsed,motion,light:100,levels:{lens:2}})
 
-test('night lights start dark, persist across midnight and sleep, and expire at dawn',()=>{
-  const state={...newGame(0),elapsed:89999,autoSleep:false,motion:false}
-  delete state.nightLights
+test('all on and all off change just the listed lights in the chosen period',()=>{
+  const state=newGame(0)
+  const pier=['dock','end']
+  for(const period of ['day','night']) {
+    toggleLight(state,'books',period)
+    toggleLight(state,'dock',period)
+  }
+  for(const period of ['day','night']) {
+    const other=period==='day'?'night':'day'
+    const before={...state.lighting[other]}
+    setLights(state,pier,true,period)
+    assert.deepEqual(state.lighting[period],{books:true,dock:true,end:true})
+    assert.deepEqual(state.lighting[other],before)
+    toggleLight(state,'end',period)
+    setLights(state,pier,false,period)
+    assert.deepEqual(state.lighting[period],{books:true})
+    assert.deepEqual(state.lighting[other],before)
+    assert.deepEqual(importProgress(exportProgress(state,false),false).lighting,state.lighting)
+  }
+  assert.equal(state.light,80)
+})
+
+test('planning ahead changes only the selected period, never the active clock or beacon',()=>{
+  let state={...newGame(0),motion:false}
+  toggleLight(state,'dock','night')
+  toggleLight(state,'end','night')
+  assert.deepEqual(activeLights(state),{})
+  assert.equal(state.elapsed,0)
+  state=importProgress(exportProgress(state,false),false)
+  state.elapsed=90000
+  assert.deepEqual(activeLights(state),{dock:true,end:true})
+  toggleLight(state,'study','day')
+  toggleLight(state,'dock','day')
+  toggleLight(state,'dock','day')
+  assert.deepEqual(activeLights(state),{dock:true,end:true})
+  state.elapsed=570000
+  assert.deepEqual(activeLights(state),{study:true})
+  assert.equal(state.light,80)
+})
+
+test('day and night each remember individual lights across sleep, reload and later days',()=>{
+  let state={...newGame(0),elapsed:89999,autoSleep:false,motion:false}
   const scene=createSceneFrame()
   const draw=()=>scene.step(0,view,state)
-  assert.equal(draw().wicks.study.brightness,1)
-  state.elapsed++
-  const dark=draw()
-  assert.ok(Object.values(dark.wicks).every(w=>!w.brightness && w.smoke===null))
-  toggleNightLight(state,'books')
-  toggleNightLight(state,'dock')
+  for(const time of [89999,90000]) {
+    state.elapsed=time
+    assert.deepEqual(draw().fixtureLights,{})
+    assert.ok(Object.values(draw().wicks).every(w=>!w.brightness && w.smoke===null))
+  }
+  for(const key of ['books','dock','end']) toggleLight(state,key)
   assert.equal(draw().wicks.books.brightness,1)
   assert.equal(draw().wicks.bedroom.brightness,1)
   assert.equal(draw().wicks.garland.brightness,0)
   assert.equal(draw().wicks.study.brightness,0)
   state.elapsed=270000
   state.sleepSince=state.elapsed
-  const loaded=importProgress(exportProgress(state,false),false)
-  assert.deepEqual(nightLights(loaded),{books:true,dock:true})
+  state=importProgress(exportProgress(state,false),false)
+  assert.deepEqual(activeLights(state),{books:true,dock:true,end:true})
   assert.equal(draw().wicks.books.brightness,1)
-  toggleNightLight(state,'books')
+  toggleLight(state,'books')
   assert.equal(draw().wicks.bedroom.brightness,0)
-  assert.deepEqual(nightLights(state),{dock:true})
   state.sleepSince=null
   state.elapsed=570000
-  assert.equal(nightLights(state),null)
+  assert.deepEqual(activeLights(state),{})
+  for(const key of ['study','dock','garland']) toggleLight(state,key)
+  toggleLight(state,'dock')
   assert.equal(draw().wicks.study.brightness,1)
+  assert.equal(draw().wicks.garland.brightness,1)
+  assert.equal(draw().wicks.books.brightness,0)
+  state=importProgress(exportProgress(state,false),false)
   state.elapsed=DAY*4+90000
-  assert.deepEqual(nightLights(state),{})
+  assert.deepEqual(draw().fixtureLights,{dock:true,end:true})
   assert.equal(draw().wicks.study.brightness,0)
+  toggleLight(state,'dock')
+  state.elapsed=DAY*4+570000
+  assert.deepEqual(draw().fixtureLights,{study:true,garland:true})
+  state.elapsed=DAY*5+90000
+  assert.deepEqual(draw().fixtureLights,{end:true})
   assert.equal(state.light,80)
 })
 
@@ -67,13 +115,13 @@ test('only an extinguished wick smokes, never a loaded, relit or still one',()=>
   assert.deepEqual(wick(false,.1,true),{brightness:0,smoke:null})
 })
 
-test('bedtime dims both rooms in real time, then the smoke lifts clear and disperses',()=>{
+test('switching to an unlit night dims both rooms in real time, then the smoke lifts clear and disperses',()=>{
   const state={elapsed:60000,motion:true,light:80,levels:{lens:0},
-    roomLights:{study:true,bedroom:true},sleepLights:{study:false,bedroom:false}}
+    lighting:{day:{study:true,books:true},night:{}}}
   for(const step of [40,100]) {
     const frame=createSceneFrame()
     frame.step(0,view,state)
-    const sleep={...state,sleepSince:state.elapsed}
+    const sleep={...state,elapsed:90000,sleepSince:90000}
     function after(ms) {
       let f
       for(let t=0;t<ms;t+=step) f=frame.step(step,view,sleep)
@@ -119,20 +167,21 @@ test('each afternoon shadow falls away from the visible western disc',()=>{
   }
 })
 
-test('path lamps switch individually at night and follow winter daylight from dawn',()=>{
+test('path lamps only glow when selected, even in winter twilight',()=>{
   function lamps(elapsed,selection) {
     const f=skyView(scene(elapsed),view),marks=[]
-    if(selection) f.nightLights=selection
+    if(selection) f.fixtureLights=selection
     const ctx={save(){},restore(){},translate(){}}
     drawFixtures({ctx,rect(){},oval(){},line(){},glow(x){marks.push({x,alpha:ctx.globalAlpha})}},
       {built:{lamps:0},jobs:{}},view.layout,f)
     return selection?marks.map(m=>m.x):marks[0]?.alpha??0
   }
   assert.equal(scene(23610000).date.night,false)
-  assert.equal(lamps(23610000),1)
+  assert.equal(lamps(23610000),0)
   assert.equal(lamps(23609999),0)
   assert.deepEqual(lamps(23609999,{stepMiddle:true}),[35,35])
-  assert.ok(lamps(23760000)>0 && lamps(23760000)<1)
+  assert.equal(lamps(23760000),0)
+  assert.deepEqual(lamps(23850000,{stepMiddle:true}),[35,35])
   assert.equal(lamps(23850000),0)
 })
 

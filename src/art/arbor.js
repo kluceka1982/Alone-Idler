@@ -208,5 +208,5 @@ export function arbor(p,stage,c) {
   if(stage===4) return
   seat(p)
   vine(p,c?.date.season??1,cover)
-  lantern(p,c?surfaceLight(c).lamp:.5,lightOn(c?.nightLights,'arbor'))
+  lantern(p,c?surfaceLight(c).lamp:.5,lightOn(c?.fixtureLights,'arbor'))
 }

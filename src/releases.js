@@ -1,6 +1,26 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.43.5',
+    title: 'Mit einem Mal',
+    story: 'Heute Abend habe ich alle Kerzen im Schlafzimmer auf einmal angezündet. Als ich sie vor dem Schlafengehen zusammen löschte, sah ich im Fenster wieder die Sterne.',
+  },
+  {
+    version: '0.43.4',
+    title: 'Noch bei Tageslicht',
+    story: 'Schon beim Frühstück habe ich mir ausgesucht, welche Laternen heute Nacht brennen sollen. Die am Waldweg lasse ich aus. Am Steg sollen beide leuchten.',
+  },
+  {
+    version: '0.43.3',
+    title: 'Das warme Holz',
+    story: 'Ich habe die Hand auf die Fensterbank gelegt und den Möwen nachgesehen. Unter meinen Fingern war das Holz noch warm von der Sonne.',
+  },
+  {
+    version: '0.43.2',
+    title: 'Zwei Laternen am Steg',
+    story: 'Gestern Abend habe ich beide Laternen am Steg angezündet. Als ich heute früh die Leinen nachsah, waren sie aus. Jetzt ist es wieder Nacht, und auf dem Wasser zittern dieselben zwei goldenen Streifen.',
+  },
+  {
     version: '0.43.1',
     title: 'Die klemmende Schublade',
     story: 'Die Schublade mit den Bauplänen klemmte. Ich habe sie vorsichtig aufgezogen und die umgeknickte Ecke am Plan fürs Küstenlager glattgestrichen.',

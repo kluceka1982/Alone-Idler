@@ -479,7 +479,7 @@ function hillside(q,w,h,x,y,bx,by,ground,snow,light,sites) {
 let terrain,cape,slope,turf,stamp,capeStamp,slopeStamp,turfStamp
 export function prepareRidge(p,{w,h},c,x,y,bx,by,lit,snow,light,sites) {
   const bend=Math.round(3*plantWind(c)), season=c.date.season
-  const pattern=lightPattern(c.nightLights,towerKeys)
+  const pattern=lightPattern(c.fixtureLights,towerKeys)
   const shoreKey=[!!p.fine,snow,lit,bend,season,pattern].join()
   if(shoreKey!==capeStamp) {
     cape=landscapeBuffer(cape,224,168,p.fine)

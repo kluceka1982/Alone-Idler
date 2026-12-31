@@ -221,7 +221,7 @@ export function wetShore(p,layout,frame,water=moisture(frame)) {
   const {drips=0,sky,time,flash}=frame
   const {film:wet,damp,ice}=water
   const light=surfaceLight(frame,water)
-  const lantern=lightOn(frame.nightLights,'dock')?light.lamp:0
+  const lantern=lightOn(frame.fixtureLights,'dock')?light.lamp:0
   const drift=sideWind(frame)
   const {ctx,rect,line}=p
   const rand=random(460)
@@ -294,7 +294,7 @@ export function drawPuddles(p,layout,frame,damp,ice,light=surfaceLight(frame)) {
   const wind=frame.wind*(1-ice),drift=sideWind(frame)
   for(const {x,y,radius,fill} of puddles(layout,frame,damp)) {
     const key=x===layout.lampPost-13?'dock':x===-20?'foot':'stairs'
-    const local=lightOn(frame.nightLights,key)?lamp*(x===layout.lampPost-13?1:x===-20?.65:x===23?.4:0):0
+    const local=lightOn(frame.fixtureLights,key)?lamp*(x===layout.lampPost-13?1:x===-20?.65:x===23?.4:0):0
     const gold=local>.3 || sun>.55
     const wave=(1-wind)*Math.sin(time*1.2+x)+wind*Math.sin(time*4.2+x)
     const brightness=Math.min(1,.17+.63*local+.54*sun+.48*moon+.65*flash)

@@ -478,7 +478,7 @@ function windowLight(p,{pane,x:desk,y:floor},frame,levels,h) {
 export function drawChartroom(front,world,c,state,page) {
   const {w,h,skyInset=0}=world, {ctx}=front
   const total=state.workshop?.bound.length??0
-  const lit=lightOn(c.nightLights,'chartroom')
+  const lit=lightOn(c.fixtureLights,'chartroom')
   const key=[w,h,!!front.fine,total,skyInset,lit].join()
   if(cache?.key!==key) {
     const make=front.fine?weatherSurface:surface,layout=chartLayout(world)

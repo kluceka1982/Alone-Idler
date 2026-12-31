@@ -87,9 +87,13 @@ test('snow covers real boot and paw prints, leaving no backlog after an absence'
 test('the pier lamp catches a nearby flake even with the beacon out',()=>{
   const frame=createSceneFrame().step(0,view,{...newGame(0),light:0,elapsed:26550000})
   const flake={x:frame.x+view.layout.lampPost-13,end:2*(frame.y+54),phase:.5,speed:150}
-  const colors=[]
-  drawSnow({ctx:{},rect:c=>colors.push(c)},{...view,flakes:[[],[],[flake]]},frame,2)
-  assert.ok(colors.includes('#ffdfa3'))
+  function colors(f) {
+    const marks=[]
+    drawSnow({ctx:{},rect:c=>marks.push(c)},{...view,flakes:[[],[],[flake]]},f,2)
+    return marks
+  }
+  assert.ok(!colors(frame).includes('#ffdfa3'))
+  assert.ok(colors({...frame,fixtureLights:{dock:true}}).includes('#ffdfa3'))
 })
 
 test('a pre-front whale sketch survives a save round trip even in the new snowfall',()=>{

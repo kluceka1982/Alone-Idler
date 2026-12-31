@@ -181,6 +181,42 @@ function byStove(p,pose,frame) {
   p.ctx.restore()
 }
 
+// The far shoulder is hidden by the keeper's back. His elbow moves out
+// as he slides his palm along the sill towards the cat.
+function windowArm(p,x,y) {
+  const {poly,line}=p
+  const elbow=23+(x-40)*.55
+  poly(ink,12,-26,elbow-3,-20,x-9,y-5,x-3,y-5,x+1,y+3,elbow+8,-9,elbow+2,-6,14,-7)
+  poly(jersey[0],14,-24,elbow-3,-18,x-8,y-4,x-4,y-4,x,y+2,elbow+7,-10,elbow+1,-8,15,-9)
+  poly(jersey[1],16,-22,elbow-2,-18,x-9,y-3,x-3,y+1,elbow+6,-13,elbow,-10,16,-12)
+  poly(jersey[2],elbow-2,-18,x-9,y-3,x-6,y-1,elbow+3,-15,elbow,-14)
+  line(jersey[0],elbow-1,-19,elbow+3,-18)
+  if(p.density===4) {
+    for(let i=0;i<5;i++) line('#add4ce50',elbow+i,-17+i,x-9+i,y-2+i,.5)
+    line(jersey[3],elbow+1,-20,x-10,y-2,.5)
+    line(jersey[0],elbow+2,-14,elbow+6,-15,.75)
+  }
+  at(p,x,y,()=>{
+    poly(ink,-11,-3,-7,-6,-2,-5,1,3,-4,7,-9,3)
+    poly(jersey[1],-10,-3,-7,-5,-3,-4,0,2,-4,5,-8,2)
+    for(let i=0;i<3;i++) line(jersey[0],-10+i,-2-i,-5+i,4-i)
+    if(p.density===4) for(let i=0;i<3;i++) line(jersey[2],-9+i,-2-i,-5+i,3-i,.5)
+    poly('#592c2b',-6,-3,-2,-6,3,-6,9,-3,10,0,9,1,6,1,5,2,3,2,2,4,-3,3)
+    poly('#b85d40',-5,-3,-2,-5,3,-5,8,-3,9,0,5,0,4,1,2,1,2,3,-2,2)
+    poly('#df8959',-5,-3,-1,-5,3,-5,8,-3,9,0,3,-1,0,1,-3,1)
+    line('#ffc082',-3,-4,2,-5)
+    line('#ffbf7b',3,-5,7,-3)
+    line('#92422f',2,-2,6,-1)
+    line('#f4a368',0,0,3,1)
+    if(p.density===4) {
+      line('#ffe0a1',-1,-5,2,-5,.5)
+      line('#a84f33',4,-3,8,-1,.5)
+      line('#ffcd8b',5,-2,6,-1,.5)
+      line('#ffcd8b',2,.5,3,1,.5)
+    }
+  })
+}
+
 export function backrest(p) {
   if(!p.back) {
     p.back=p.density===4?roomGrid(62,78):surface(62,78)
@@ -199,15 +235,25 @@ export function drawStudyKeeper(p,l,pose,frame,cat) {
   if(pause!=null) pose.smile=Math.min(1,pause/1.5)
   const head=pose.head
   const reach=glance?glance.near*(.2+.8*glance.hand):0
-  const sill=glance?36+reach*(Math.min(54,cat.x-l.chair-17)-36):36
   const tea=action==='tea', letter=action==='letters', watch=action==='watch'
   const hx=tea?34-sip*8:book-4
   const hy=tea?-3-19*sip:letter?-18-3*trace:-8
+  if(watch) {
+    const target=glance?Math.min(54,cat.x-l.chair-17):40
+    windowArm(p,40+reach*(target-40),l.pane.bottom-l.desk)
+  }
   seated(p,breath)
-  if(watch) arm(p,jersey,14,-20+breath,23+5*reach,-22,sill-4,-27)
-  else arm(p,jersey,14,-20+breath,30,-13,tea?hx+8:letter?hx+13:book-17,tea?hy-5:hy)
+  if(!watch) arm(p,jersey,14,-20+breath,30,-13,tea?hx+8:letter?hx+13:book-17,tea?hy-5:hy)
   const placing=action==='record' && frame.motion && t<2.4
   if(watch) {
+    // The turn exposes the far edge of the collar and the shoulder below it.
+    p.poly(ink,14,-28,20,-27,24,-23,27,-16,26,-11,19,-18)
+    p.poly(jersey[0],15,-25,20,-25,23,-22,25,-15,22,-9,16,-18)
+    p.poly(jersey[1],15,-24,20,-24,22,-21,23,-16,21,-10,14,-14)
+    line(jersey[0],10,-17,18,-18)
+    line(jersey[2],16,-23,17,-19)
+    line(jersey[2],18,-23,19,-20)
+    if(p.density===4) line('#90aebb',19,-25,22,-22,.5)
     const glanceX=2*(glance?.gaze??0)
     const glanceY=2*(glance?.light??0)
     at(p,4+glanceX,-48+breath-glanceY,()=>horizonProfile(p))
@@ -248,7 +294,6 @@ export function drawStudyKeeper(p,l,pose,frame,cat) {
     x=hx-15
     y=hy-5
   } else if (watch) {
-    hand(p,sill,-27)
     x=book-24
     y=-4
   } else if (letter) {

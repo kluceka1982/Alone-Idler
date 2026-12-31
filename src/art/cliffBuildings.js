@@ -417,7 +417,7 @@ const cottages=Object.fromEntries(['hut','smokehouse','chartroom'].map(key=>
   [key,sprite(40,46,20,36,(p,stage,snow,lit)=>cottage(p,key,stage,snow,lit))]))
 
 export function cliffCottage(p,key,stage,snow,burning,c) {
-  p.ctx.drawImage(cottages[key](stage,snow,lightOn(c?.nightLights,key)),-20,-36,40,46)
+  p.ctx.drawImage(cottages[key](stage,snow,lightOn(c?.fixtureLights,key)),-20,-36,40,46)
   if(key!=='smokehouse' || stage!==5) return
   const {rect,poly}=p.fine??p
   if(burning) {

@@ -259,7 +259,7 @@ export function moorings4(p,layout) {
   for(let x=end;x<-34;x+=28) mooring(p,x,73,101,x+3===layout.endLamp)
 }
 
-function pierGear(p,{lampPost:x,coilX,nightLights}) {
+function pierGear(p,{lampPost:x,coilX,fixtureLights}) {
   const {rect,line,oval}=p
   rect(ink,x,40,4,45)
   rect('#80482c',x+.5,41,2.75,43)
@@ -283,7 +283,7 @@ function pierGear(p,{lampPost:x,coilX,nightLights}) {
     rivet(p,x+2,h+.75)
   }
   drift4(p.snow,x-15,39,20,2)
-  lantern4(p,x-13,54,true,lightOn(nightLights,'dock'))
+  lantern4(p,x-13,54,true,lightOn(fixtureLights,'dock'))
   for(const x of [-55,-42]) barrel(p,x,82)
   for(const [x,y] of [[-86,78],[-93,83],[-80,84]]) trap(p,x,y)
   // Spare coils lie against the barrels, well clear of the casting arm.
@@ -315,5 +315,5 @@ export function paintPierGear(p,layout,scale,paint) {
 export function jetty4(p,layout,pier) {
   planks(p,layout)
   paintPierGear(p,layout,4,pierGear)
-  p.moorings.paint(p,pier && ((q,x,y)=>endLamp(q,x,y,lightOn(layout.nightLights,'end'))))
+  p.moorings.paint(p,pier && ((q,x,y)=>endLamp(q,x,y,lightOn(layout.fixtureLights,'end'))))
 }

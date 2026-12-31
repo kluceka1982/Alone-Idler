@@ -4,25 +4,27 @@ import { load, save, newGame, replacement, exportProgress, importProgress } from
 import { selectTask, advance, OFFLINE_LIMIT } from '../src/game/rules.js'
 import { prepareTime } from '../src/game/time.js'
 import { readingState } from '../src/game/reading.js'
-import { indoorLights, toggleSleep } from '../src/game/rest.js'
 
-test('older watches go dark at bedtime and remember both rooms separately after import',()=>{
+test('old watches retain individual night choices without turning on default room lights by day',()=>{
   const old=newGame(0)
-  delete old.roomLights
-  delete old.sleepLights
-  const state=importProgress(exportProgress(old,false),false)
-  assert.deepEqual(indoorLights(state),{study:true,bedroom:true})
-  indoorLights(state).study=false
-  advance(state,90000)
-  assert.equal(state.sleepSince,90000)
-  assert.deepEqual(indoorLights(state),{study:false,bedroom:false})
-  indoorLights(state).study=true
-  const loaded=importProgress(exportProgress(state,false),false)
-  assert.deepEqual(indoorLights(loaded),{study:true,bedroom:false})
-  toggleSleep(loaded)
-  assert.deepEqual(indoorLights(loaded),{study:false,bedroom:true})
-  assert.equal(loaded.light,state.light)
-  assert.deepEqual(newGame(0).roomLights,{study:true,bedroom:true})
+  delete old.lighting
+  const restore=()=>importProgress(exportProgress(old,false),false)
+  const dark={day:{},night:{}}
+  assert.deepEqual(restore().lighting,dark)
+  old.roomLights={study:true,bedroom:true}
+  old.sleepLights={study:false,bedroom:false}
+  old.nightLights=null
+  assert.deepEqual(restore().lighting,dark)
+  old.nightLights={until:570000,on:{dock:true,end:true}}
+  old.elapsed=700000
+  const loaded=restore()
+  assert.deepEqual(loaded.lighting,{day:{},night:{dock:true,end:true}})
+  assert.ok(!('nightLights' in loaded) && !('roomLights' in loaded) && !('sleepLights' in loaded))
+  assert.deepEqual(newGame(0).lighting,dark)
+  old.lighting={day:{study:true},night:{dock:false}}
+  assert.equal(restore(),null)
+  old.lighting={day:[],night:{}}
+  assert.equal(restore(),null)
 })
 
 test('reset and import retain preferences, but only reset starts a new clock', () => {

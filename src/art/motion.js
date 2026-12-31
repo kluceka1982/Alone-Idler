@@ -159,7 +159,7 @@ function waves(p, world, frame, sea, shore) {
   const {time:t, light, sky, shift, particleStep:step=1, flash, boltX}=frame
   const {wind,gale,foam,energy}=sea
   const blow=sprayDrift(frame,.75,sea.drift)
-  const lamp=shore && !frame.openSea && lightOn(frame.nightLights,'end') ? world.layout.endLamp : null
+  const lamp=shore && !frame.openSea && lightOn(frame.fixtureLights,'end') ? world.layout.endLamp : null
   const { w, h, x, horizon, windowBounds } = world
   const depth = h-horizon
   const reflection = w * sky.sunX
@@ -488,10 +488,10 @@ function breakers(p,inlet,waterline,frame,{surf,drift,foam,energy}) {
 // Foam breaks at the posts, then separates into smaller receding streaks.
 // Broken highlights stay on their own board or course of stone. Rain,
 // spray and the animated puddles still pass over them in the foreground.
-export function landingLight(p,{end,lampPost},{sky,time,nightLights},{lamp,twilight,moon,sun,film,flash},pier,front) {
+export function landingLight(p,{end,lampPost},{sky,time,fixtureLights},{lamp,twilight,moon,sun,film,flash},pier,front) {
   const {rect,ctx,line}=p
   const post=lampPost-13
-  const lit=key=>lightOn(nightLights,key)?lamp:0
+  const lit=key=>lightOn(fixtureLights,key)?lamp:0
   const skyLight=.16+.55*(moon+sun)+.28*flash
   const ambient=sun>moon?'#fff5ce':'#a0dcff'
   // One soft footprint per post. Repeated translucent line pixels would
@@ -663,7 +663,7 @@ export function shoreline(p,world,frame,front) {
   const lamp=world.layout.lampPost-13
   const glow=waterLight(frame,sea)
   for(let i=0;i<18;i++) {
-    ctx.globalAlpha=lightOn(frame.nightLights,'dock')?.6*glow.reflection*(1-i/18):0
+    ctx.globalAlpha=lightOn(frame.fixtureLights,'dock')?.6*glow.reflection*(1-i/18):0
     const x=lamp+Math.sin(i+time*2)*4*glow.ripple+i*.4*sea.drift-rand(1,6), width=rand(2,10)
     if(p.fine) {
       p.fine.rect('#ff993b',x,waterline+i,width,.5)
@@ -732,7 +732,7 @@ export function shoreLights(p,world,frame,ground=false) {
   const warmth=(1-sky.daylight*0.78)*(0.85+0.15*Math.sin(time*3))
   ctx.globalAlpha=warmth
   for(const [x,y,key] of [[lamp,54,'dock'],[15,22,'stairs'],[-19,60,'foot'],[9,-2,'porch'],[61,-10,'path']]) {
-    if(!lightOn(frame.nightLights,key)) continue
+    if(!lightOn(frame.fixtureLights,key)) continue
     if(ground) {
       ctx.save()
       ctx.translate(x,y+(x===lamp?30:22))

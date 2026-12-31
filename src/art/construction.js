@@ -433,7 +433,7 @@ export function drawFixtures(p,s,layout,c) {
     dryingRack(p,stage,c)
     p.ctx.restore()
   }
-  lamps(p,phase(s,'lamps'),1-c.sky.daylight,c.nightLights)
+  lamps(p,phase(s,'lamps'),1-c.sky.daylight,c.fixtureLights)
   p.ctx.restore()
 }
 
@@ -442,14 +442,14 @@ export function drawSites(p,s,layout,c) {
   p.ctx.save()
   p.ctx.translate(c.x,c.y)
   const hut=phase(s,'hut'),{cover:snow}=winterDepth(c)
-  if(hut && !cliffsOpen(s)) storageHut(p,43,11,hut,snow,lightOn(c.nightLights,'hut'))
+  if(hut && !cliffsOpen(s)) storageHut(p,43,11,hut,snow,lightOn(c.fixtureLights,'hut'))
   const addition=phase(s,'chartroom')
   if(addition && !cliffsOpen(s)) {
     p.ctx.save()
     const {x,y,scale}=layout.chartroom
     p.ctx.translate(x,y)
     p.ctx.scale(scale,scale)
-    const lit=lightOn(c.nightLights,'chartroom')
+    const lit=lightOn(c.fixtureLights,'chartroom')
     outbuilding(p,0,0,16,addition,snow,undefined,lit)
     if(addition===5) {
       p.rect(ink,-7,-12,15,9)

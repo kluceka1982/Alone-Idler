@@ -89,7 +89,7 @@ test('the autumn branch turns at the actual low and high water within each obser
 test('the outer lamp warms only ripples in front of the extended pier',()=>{
   function colour(pier,shore,row,on=true) {
     const f=frameAt(150000)
-    if(on) f.nightLights={end:true}
+    if(on) f.fixtureLights={end:true}
     const world={...viewport(1440,900,pier),x:f.x,y:f.y}
     const paints=[]
     const p=canvas(colour=>paints.push(colour))

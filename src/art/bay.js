@@ -139,7 +139,7 @@ export function drawLanding(p,s,l,c,scene) {
     }
     if(n===5) {
       const house=phase(s,'boathouse')
-      if(house===5 && p.ctx.drawImage) coastShed(p,'boathouse',13,100,winterDepth(c).cover,0,lightOn(c.nightLights,'boathouse'))
+      if(house===5 && p.ctx.drawImage) coastShed(p,'boathouse',13,100,winterDepth(c).cover,0,lightOn(c.fixtureLights,'boathouse'))
       else if(house) outbuilding(p,13,100,14,house,winterDepth(c).cover)
       if(s.built.rowboat!==undefined && !s.boatFishing && scene?.action!=='rowboat') {
         p.ctx.translate(-9,111+c.date.drop+Math.sin(c.time*1.6)*(s.built.breakwater===undefined?1:.3))
@@ -439,7 +439,7 @@ export function drawBay(p,world,c,s,scene,cat) {
   ctx.save()
   ctx.translate(storeX,storeY)
   ctx.scale(scale,scale)
-  const on=key=>lightOn(c.nightLights,key)
+  const on=key=>lightOn(c.fixtureLights,key)
   depot(p,store,snow,s.depot,on('depot'))
   ctx.restore()
   boats(p,c,s,x-105,y-9)

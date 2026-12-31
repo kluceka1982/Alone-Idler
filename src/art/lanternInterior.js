@@ -102,7 +102,7 @@ export function trim(c,{w,top},f,shown) {
 export function fitRoom(c,{w},f,shown,queue,scene) {
   // The furniture and everything resting on it scale about the same foot.
   const draw=key=>{if(shown(key)) drawDetail(c,key)}
-  const lamp=key=>{if(shown(key)) drawDetail(c,key,lightOn(f.nightLights,key))}
+  const lamp=key=>{if(shown(key)) drawDetail(c,key,lightOn(f.fixtureLights,key))}
   const layer=(depth,x,y,paint)=>queue.push({depth,draw:()=>group(c,w,x,y,paint)})
   if(shown('chartDesk') || shown('chartCase')) layer(.02,92,317,()=>{
     draw('chartDesk')
@@ -157,7 +157,7 @@ export function localLights(c,{w},f,shown){
   c.save()
   c.globalCompositeOperation='screen'
   function glow(key,ax,ay,x,y,r) {
-    if(!shown(key) || !lightOn(f.nightLights,key)) return
+    if(!shown(key) || !lightOn(f.fixtureLights,key)) return
     group(c,w,ax,ay,()=>{
       c.globalAlpha=.22+night*.67
       halo(c,x,y,r,'#ff7b206b')

@@ -71,13 +71,14 @@ test('loose leaves keep travelling through the day 13 wind reversal',()=>{
   }
 })
 
-test('fog dims distant leaves and moonlight and the jetty lamps catch nearby leaves',()=>{
+test('fog dims distant leaves and moonlight and the stair lamps catch nearby leaves',()=>{
   const f=at(44120000)
   const night={...f,fog:0,sky:{daylight:0,moonlight:0,direct:1}}
   const opacity=(frame,near=false)=>Math.max(...paint(false,p=>driftLeaves(p,world(frame),frame,near)).map(m=>m.alpha))
   assert.ok(opacity(f)<opacity({...f,fog:0})*.3)
   assert.ok(opacity(night)<opacity({...night,sky:{...night.sky,moonlight:1}}))
-  assert.ok(opacity(night,true)>opacity(night))
+  assert.equal(opacity(night,true),opacity(night))
+  assert.ok(opacity({...night,fixtureLights:{foot:true}},true)>opacity(night,true))
 })
 
 test('floating petals and leaves follow the tide, wind and swell seaward of the pier',()=>{

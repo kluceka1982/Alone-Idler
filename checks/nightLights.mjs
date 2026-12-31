@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
 import { afterMist } from './yearsFixture.mjs'
-import { nextNight, yearOf } from '../src/game/calendar.js'
+import { nextDawn, nextNight, yearOf } from '../src/game/calendar.js'
 import { importProgress, exportProgress } from '../src/game/state.js'
 
 const state=afterMist()
@@ -30,7 +30,8 @@ try {
     await page.addInitScript(seed=>{
       const slot='licht-ueber-der-see:v1'
       if(!localStorage.getItem(slot)) localStorage.setItem(slot,JSON.stringify(seed))
-      Date.now=()=>seed.savedAt
+      window.now=JSON.parse(localStorage.getItem(slot)).savedAt
+      Date.now=()=>window.now
       history.replaceState({resumeWatch:true},'')
     },{...state,artScale})
     const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('licht-ueber-der-see:v1')))
@@ -60,7 +61,7 @@ try {
         const selector='[data-light='+key+']'
         await click(selector)
         assert.equal(await page.getAttribute(selector,'aria-pressed'),'true')
-        assert.equal((await saved()).nightLights.on[key],true)
+        assert.equal((await saved()).lighting.night[key],true)
       }
       assert.equal(await page.locator('[data-light][aria-pressed=true]').count(),keys.length)
       await escape()
@@ -69,8 +70,118 @@ try {
       await shot(room+'-on')
     }
     await page.goto(server.resolvedUrls.local[0])
-    await panel('coast',['dock','stepMiddle','porch'])
+    const switches=async (period,keys)=>{
+      await page.waitForSelector('#light-'+period+'[aria-selected=true]')
+      assert.equal(await page.getAttribute('#light-options','aria-labelledby'),'light-'+period)
+      assert.equal(await page.locator('#light-switches [aria-selected=true]').count(),1)
+      assert.ok(await page.isVisible('#light-switches'))
+      const lit=await page.locator('[data-light][aria-pressed=true]').evaluateAll(nodes=>nodes.map(el=>el.dataset.light))
+      assert.deepEqual(lit.sort(),keys.sort())
+      assert.deepEqual(errors,[])
+    }
+    const allLights=async period=>{
+      const before=(await saved()).lighting
+      const keys=await page.locator('[data-light]').evaluateAll(items=>items.map(item=>item.dataset.light))
+      assert.ok(keys.length>1)
+      assert.ok(await page.isDisabled('#lights-all-off'))
+      await click('#lights-all-on')
+      await switches(period,[...keys])
+      const expected=structuredClone(before)
+      for(const key of keys) expected[period][key]=true
+      assert.deepEqual((await saved()).lighting,expected)
+      assert.ok(await page.isDisabled('#lights-all-on'))
+      await shot(period+'-all-on')
+      await click('[data-light='+keys.at(-1)+']')
+      assert.ok(await page.isEnabled('#lights-all-on'))
+      assert.ok(await page.isEnabled('#lights-all-off'))
+      await switches(period,keys.slice(0,-1))
+      await click('#lights-all-off')
+      await switches(period,[])
+      assert.deepEqual((await saved()).lighting,before)
+      assert.ok(await page.isDisabled('#lights-all-off'))
+    }
+    const advanceTo=async (boundary,offset=0)=>{
+      const s=await saved()
+      const elapsed=boundary(s.elapsed)+offset
+      await page.evaluate(now=>window.now=now,s.savedAt+elapsed-s.elapsed)
+      await page.waitForFunction(time=>JSON.parse(localStorage.getItem('licht-ueber-der-see:v1')).elapsed===time,elapsed)
+    }
+    const tabs=async (name,values)=>{
+      for(const value of values) {
+        const tab='[data-'+name+'='+value+']'
+        await click(tab)
+        assert.equal(await page.getAttribute(tab,'aria-pressed'),'true',tab)
+        assert.deepEqual(errors,[])
+      }
+    }
+    const night=['dock','end','stepMiddle','porch']
+    await panel('coast',['stepMiddle','porch'])
+    await click('#room-light')
+    await advanceTo(nextDawn)
+    await switches('day',[])
+    await allLights('day')
+    await click('#light-night')
+    await switches('night',['stepMiddle','porch'])
+    for(const key of ['dock','end']) await click('[data-light='+key+']')
+    await switches('night',night)
+    assert.deepEqual((await saved()).lighting.day,{})
+    assert.equal(await page.getAttribute('#room-light','data-lit'),'false')
+    await page.focus('#light-night')
+    await page.keyboard.press('ArrowLeft')
+    await switches('day',[])
+    await page.keyboard.press('End')
+    await switches('night',night)
+    await click('#light-day')
+    await click('[data-light=path]')
+    await click('[data-light=foot]')
+    await click('[data-light=foot]')
+    await switches('day',['path'])
+    // Skip to 20:59 before opening other menus. A long absence deliberately
+    // closes them for the report. Cross 21:00 with a normal game tick.
+    await advanceTo(nextNight,-1000)
+    // The toolbar must remain usable while the light list is open.
+    await click('#upgrades')
+    assert.ok(await page.isHidden('#light-switches'))
+    await tabs('section',['supplies','projects','coast','workshop'])
+    await tabs('shop',['bedroom','lantern','years','plans','room'])
+    await tabs('section',['gear','projects'])
+    await page.evaluate(()=>window.now+=1000)
+    await page.waitForFunction(()=>document.querySelector('#light-night').getAttribute('aria-selected')==='true')
+    await tabs('section',['coast','gear'])
+    await click('#tasks')
+    await tabs('duty',['leisure','tasks'])
+    await escape()
+    await click('#room-light')
+    await switches('night',night)
+    await click('#light-day')
+    await switches('day',['path'])
+    await click('[data-light=stairs]')
+    await click('#light-night')
+    await advanceTo(nextDawn)
+    await switches('night',night)
+    await escape()
+    await click('#room-light')
+    await switches('day',['path','stairs'])
+    await page.reload()
+    await ready('coast')
+    await click('#room-light')
+    await switches('day',['path','stairs'])
+    await advanceTo(nextNight)
+    await switches('night',night)
+    await escape()
+    await click('#journal')
+    await tabs('page',['archive','log','book','album','diary'])
+    await click('#logbook .done')
     await click('#to-bay')
+    await ready('bay')
+    await click('#room-light')
+    await allLights('night')
+    await click('#light-day')
+    await click('#lights-all-on')
+    assert.equal(await page.getAttribute('#room-light','data-lit'),'false')
+    await click('#light-night')
+    await switches('night',[])
+    await escape()
     await panel('bay',['bayRight','boathouse'])
     await click('#from-bay')
     await click('#to-cliffs')
@@ -82,28 +193,24 @@ try {
     await click('#enter')
     await ready('study')
     await click('#desk-lamp')
-    assert.ok((await saved()).nightLights.on.study)
+    assert.ok((await saved()).lighting.night.study)
     await click('#to-chartroom')
-    await ready('chartroom')
-    await shot('chartroom-dark')
-    await click('#room-light')
-    assert.ok((await saved()).nightLights.on.chartroom)
-    await shot('chartroom-on')
+    await panel('chartroom',['chartroom'])
     await click('#from-chartroom')
     await click('#to-bedroom')
     await panel('bedroom',['books','bedside'])
     await click('#candles')
     if(await page.isVisible('#sill-candle')) {
       await click('#sill-candle')
-      const on=(await saved()).nightLights.on
+      const on=(await saved()).lighting.night
       assert.ok(on.sill && !on.books && on.bedside)
       await click('#sill-candle')
     }
-    const before=(await saved()).nightLights
-    assert.ok(!before.on.books && before.on.bedside)
+    const before=(await saved()).lighting
+    assert.ok(!before.night.books && before.night.bedside)
     await page.reload()
     await ready('bedroom')
-    assert.deepEqual((await saved()).nightLights,before)
+    assert.deepEqual((await saved()).lighting,before)
     if(width===1280) for(const lang of ['en','de']) {
       const en=lang==='en'
       await click('#settings')
@@ -111,8 +218,16 @@ try {
       await page.waitForSelector('html[lang='+lang+'] #room-light[data-room=bedroom]')
       await page.reload()
       await ready('bedroom')
-      assert.deepEqual((await saved()).nightLights,before)
+      assert.deepEqual((await saved()).lighting,before)
       await click('#room-light')
+      assert.equal(await page.innerText('#lights-all-on'),en?'All on':'Alle an')
+      assert.equal(await page.innerText('#lights-all-off'),en?'All off':'Alle aus')
+      assert.equal(await page.innerText('#light-day'),en?'Day':'Tag')
+      assert.equal(await page.innerText('#light-night'),en?'Night':'Nacht')
+      await click('#light-day')
+      await switches('day',[])
+      await click('#light-night')
+      await switches('night',['bedside'])
       assert.equal(await page.innerText('[data-light=books] span'),en?'Off':'Aus')
       assert.equal(await page.innerText('[data-light=bedside] span'),en?'On':'An')
       await shot(lang)

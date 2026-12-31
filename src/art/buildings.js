@@ -66,7 +66,7 @@ export function distantLighthouse(p,lit,cover,pattern='1111') {
   ctx.restore()
 }
 
-export function facadeLight(p,{compact},{sky,light,wicks,time=0,rain=0,nightLights},{sun,moon,lamp,film,flash},garden) {
+export function facadeLight(p,{compact},{sky,light,wicks,time=0,rain=0,fixtureLights},{sun,moon,lamp,film,flash},garden) {
   const {ctx,rect,glow}=p
   // Follow the taper and bowed courses of the tower. The bright side
   // changes at noon, while the moon always shines from the left.
@@ -87,7 +87,7 @@ export function facadeLight(p,{compact},{sky,light,wicks,time=0,rain=0,nightLigh
   }
   ctx.globalAlpha=lamp
   for(const [i,[left,y]] of towerWindows.entries()) {
-    if(!lightOn(nightLights,towerKeys[i])) continue
+    if(!lightOn(fixtureLights,towerKeys[i])) continue
     const x=left+2.5
     glow(x,y+3,15,'#ff912a63')
     pool(p,x,y+10,9,2.25,'#ffb445cb')
@@ -100,7 +100,7 @@ export function facadeLight(p,{compact},{sky,light,wicks,time=0,rain=0,nightLigh
       ctx.globalAlpha=lamp
     }
   }
-  if(!lightOn(nightLights,'porch')) ctx.globalAlpha=0
+  if(!lightOn(fixtureLights,'porch')) ctx.globalAlpha=0
   glow(9,1,24,'#ff932963')
   pool(p,7,17,18,4,'#ffad427e')
   ctx.save()
@@ -165,12 +165,12 @@ export function houseShade(house,layout,plot,scale=1,roomLights) {
     glow(x,y,radius,'#ffffffff')
     glow(x,y,radius*0.65,'#ffffffff')
   }
-  for(const [i,[x,y]] of towerWindows.entries()) if(lightOn(layout.nightLights,towerKeys[i])) pool(x+2,y+4,18)
-  if(lightOn(layout.nightLights,'porch')) pool(9,-2,32)
-  if(lightOn(layout.nightLights,'middleWindow')) pool(-12,-34,29)
+  for(const [i,[x,y]] of towerWindows.entries()) if(lightOn(layout.fixtureLights,towerKeys[i])) pool(x+2,y+4,18)
+  if(lightOn(layout.fixtureLights,'porch')) pool(9,-2,32)
+  if(lightOn(layout.fixtureLights,'middleWindow')) pool(-12,-34,29)
   if(compact) ctx.scale(0.78,1)
   for(const [x,room] of cottageWindows) if(roomLights?.[room]!==false) pool(x+5,-1,25)
-  if(plot===2 && lightOn(layout.nightLights,'greenhouse')) pool(-128,3,44)
+  if(plot===2 && lightOn(layout.fixtureLights,'greenhouse')) pool(-128,3,44)
   return shade
 }
 

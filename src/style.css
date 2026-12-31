@@ -320,19 +320,33 @@ nav { gap: 5px }
   max-height: calc(100dvh - var(--bar) - 24px);
   padding: 12px;
   color: inherit;
-  overflow: auto;
+  overflow: hidden;
 }
-#light-switches h2 { font: 400 26px/1 var(--display); margin-bottom: 8px; color: var(--gold) }
-#light-switches button {
+#light-switches:popover-open { display: flex; flex-direction: column }
+#light-switches [role=tablist] { margin-bottom: 8px }
+#light-switches [role=tab] { min-height: 42px; gap: 7px; font-size: 23px }
+#light-switches [role=tab] svg { width: 17px; height: 17px }
+#light-options { display: flex; flex-direction: column; min-height: 0 }
+.light-actions { display: flex; gap: 4px; margin-bottom: 8px }
+.light-actions button {
+  flex: 1; min-height: 38px; gap: 6px; border-radius: 4px;
+  background: #304c60; box-shadow: inset 0 -2px #436076; font-size: 15px;
+}
+.light-actions button:disabled { opacity: .55 }
+.light-actions button:enabled:hover { background: #36576c; color: var(--gold) }
+#lights-all-on svg { color: var(--gold) }
+#lights-all-off svg { color: #aac7e6 }
+#light-list { overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #ae895e #101c29 }
+#light-list button {
   width: 100%; min-height: 42px; padding: 6px 9px; gap: 8px;
   text-align: left; justify-content: space-between; font-size: 15px;
   border-radius: 4px; background: #24394b;
 }
-#light-switches button + button { margin-top: 4px }
+#light-list button + button { margin-top: 4px }
 #light-switches span { display: flex; align-items: center; gap: 5px; color: var(--muted) }
 #light-switches [aria-pressed=true] { background: #503a29; color: var(--gold) }
 #light-switches [aria-pressed=true] span { color: inherit }
-#light-switches button:hover { box-shadow: inset 0 0 0 1px var(--brass) }
+#light-list button:hover { box-shadow: inset 0 0 0 1px var(--brass) }
 @media (max-width: 1150px) {
   .options #room-light[data-room=coast] { width: 34px; font-size: 0; gap: 0 }
 }

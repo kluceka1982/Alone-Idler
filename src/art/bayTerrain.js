@@ -204,7 +204,7 @@ const promontory=layer(-134,-144,180,(q,end,season,snow,lit,pattern)=>{
 let headland,stamp
 export function cape(p,{w,h},x,y,c,lit,snow) {
   const bend=Math.round(3*plantWind(c))
-  const pattern=lightPattern(c.nightLights,towerKeys)
+  const pattern=lightPattern(c.fixtureLights,towerKeys)
   const key=[w,h,x,y,!!p.fine,snow,c.date.season,lit,bend,pattern].join()
   if(stamp!==key) {
     headland=landscapeBuffer(headland,w,h,p.fine)
