@@ -1,6 +1,11 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.43.1',
+    title: 'Die klemmende Schublade',
+    story: 'Die Schublade mit den Bauplänen klemmte. Ich habe sie vorsichtig aufgezogen und die umgeknickte Ecke am Plan fürs Küstenlager glattgestrichen.',
+  },
+  {
     version: '0.43.0',
     title: 'Eine Kerze am Fenster',
     story: 'Als es Nacht wurde, habe ich nur die Kerze auf dem Bücherstapel angezündet. Unten am Steg blieben die Laternen dunkel, und zwischen den Pfählen sah ich den Mond im Wasser.',
