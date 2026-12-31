@@ -166,6 +166,14 @@ export function telescope(c,point=iconPoint,tilt=0,stowed=false) {
     path(edge,.8,along(d),-h,along(d)-1,0,along(d),h)
   }
   for(let i=0;i<6;i++) box('#642f28',along(14+i*1.6),-1,.55,i%2?1.4:2.6)
+
+  for(const [d,h] of [[-36,7.8],[-32,7.7],[-27,6.8],[-12,6.8],[-5,7.3],[-1,7.3],[6,5.6],[10,5.6],[15,4],[22,4]]){
+    const u=along(d)
+    for(const [dx,col] of [[0,'#512729'],[.7,'#ffd978']])path(col,.6,u+dx,-h,u+dx-1.6,-2,u+dx-1.6,2,u+dx,h)
+  }
+  path('#fff6b8',.6,along(-31),-4,along(-13),-4)
+  for(let i=0;i<13;i++)box('#713321',along(-27+i),1,.47,i%3?1.2:2.6)
+  for(let i=0;i<8;i++)oval('#e7c669',along(-4),i*1.6-5,.38)
   const pivot=along(0)
   box(iron,pivot-3,0,6,10)
   oval(iron,pivot,6,5.4)

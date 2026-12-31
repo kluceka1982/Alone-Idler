@@ -1,6 +1,7 @@
 import { lookoutSpot, plan, railTop } from './lanternCamera.js'
 import { at, arm, boot, hand, jersey, portrait, roomPose } from './roomKeeper.js'
-import { drawCat } from './cat.js'
+import { drawCat, dozingCat } from './cat.js'
+import { chairSpot, furnitureScale } from './lanternInterior.js'
 import { towerPiece, brushes, edge, iron } from './lanternProps.js'
 import { lectern, telescope } from './lanternInstruments.js'
 import { radius } from './fresnel.js'
@@ -134,6 +135,28 @@ function lookout(p,{breath},rail) {
   })
 }
 
+// The far thumb hooks over the page edges. The near hand is painted last
+// against the outside cover. Only the turning leaf rises above the binding.
+function readingBook(p,page) {
+  const {path,oval,box}=brushes(p.ctx)
+  hand(p,39,-44)
+  const turn=Math.sin(Math.PI*page)
+  if(turn>0) path('#fff3c9',0,26,-49,14+page*24,-51-8*turn,22+page*12,-42,27,-37)
+  path(iron,0,9,-55,19,-56,27,-52,36,-57,44,-56,40,-36,25,-31,10,-35)
+  path('#d99e58',0,10,-54,19,-55,27,-51,36,-56,43,-55,39,-39,26,-34,11,-38)
+  path('#fff0b0',1.2,11,-54,18,-54,27,-50,36,-55,43,-55)
+  path(iron,0,8,-53,27,-49,45,-54,41,-35,25,-30,10,-34)
+  path('#88372c',0,9,-52,26,-48,24,-32,11,-35)
+  path('#592632',0,28,-48,44,-53,40,-36,27,-32)
+  path('#e8ac55',.8,11,-50,24,-47,23,-34,13,-36,11,-50)
+  path('#c98844',.8,30,-47,42,-51,39,-37,29,-34,30,-47)
+  path('#361829',3,27,-49,25,-31)
+  for(const y of [-47,-44,-35,-33]) box(edge,25+(y<-40?1:0),y,2.5,.8)
+  oval(edge,35,-43,1.2)
+  path(edge,.8,35,-42,34,-39,32,-41,34,-39,37,-42)
+  path('#ba4236',1.2,25,-31,24,-27)
+}
+
 function keeper(p,pose,service,pat,tilt) {
   const {ctx:c,rect,oval,line,poly}=p
   const {action,t,sip,page,breath}=pose
@@ -204,12 +227,16 @@ function keeper(p,pose,service,pat,tilt) {
   }
   if(action==='storm') {hx=29-4*pose.lower;hy=-64+12*pose.lower}
   if(action==='gears') {hx=26;hy=-39}
-  if(action==='read' || action==='write') {
+  if(action==='read') {
+    readingBook(p,page)
+    hx=15
+    hy=-41
+  }
+  if(action==='write') {
     towerPiece(c,'book',28,-37)
-    hx=action==='write'?26+6*Math.sin(t*2):15
+    hx=26+6*Math.sin(t*2)
     hy=-42
-    if(action==='write') line('#ffb34e',hx-4,hy-14,hx+1,hy+2,2)
-    else poly('#fff8d2',27,-40,29,-51,38-page*19,-52-5*page,38-page*19,-41)
+    line('#ffb34e',hx-4,hy-14,hx+1,hy+2,2)
   }
   if(action==='tea') {
     hx=25-10*sip
@@ -230,6 +257,7 @@ function keeper(p,pose,service,pat,tilt) {
 // Both jumps start on the near side of the furniture. The boards beside
 // the pad also mark the turn around the right side of the lens pedestal.
 const besidePad=[.51,.45],besideSeat=[.60,-.43]
+const basketSpot=[.71,.68]
 const beside=spot=>spot===plan.seat?besideSeat:besidePad
 
 // Walk in room coordinates. Panning never sends the cat running after its bed.
@@ -291,15 +319,16 @@ export function towerFigures(p,world,f,s,scene,cat,view,place,service,birds) {
   const lower=item?.badWeather==null?0:f.motion?Math.min(1,(s.elapsed-item.badWeather)/1600):1
   const storm=action==='storm' && lower<1 || action==='tea' && Math.max(f.storm,f.thunderstorm)>.35
   const seated=['tea','read','write'].includes(action)
-  const occupied=cat && action==='read'
+  const chair=shown('towerChair'),basket=shown('towerBasket')
+  const occupied=cat && action==='read' && !chair && !basket
   const {seat,scope,desk,stairs}=spots
-  if(shown('paddedSeat') || s.levels.lens>=3 || seated) place(seat,()=>{
+  if(!chair && (shown('paddedSeat') || s.levels.lens>=3 || seated)) place(seat,()=>{
     oval('#160f24ad',-4,0,24,4)
     towerPiece(c,shown('paddedSeat')?'paddedSeat':'seat',0,0)
     if(!shown('lectern') && s.levels.lens>=3 && !seated && !cat)
       towerPiece(c,'book',0,shown('paddedSeat')?-27:-22)
   },size)
-  if(shown('lectern')) place(desk,()=>{
+  if(shown('lectern') && !shown('chartDesk')) place(desk,()=>{
     lectern(c,view.local(desk,size),action!=='read' && action!=='write')
   },size)
   const tilt=action==='aim'?.05*Math.sin(t*.5):0
@@ -320,9 +349,9 @@ export function towerFigures(p,world,f,s,scene,cat,view,place,service,birds) {
     standing.depth=(standing.y-82)/43
     standing.zoom=.92
   }
-  const spot=occupied?stairs:seated?seat:standing
+  const spot=occupied?stairs:seated?(chair?chairSpot(w):seat):standing
   const pet=cat && storm?(1-lower)*Math.max(0,Math.sin(t*.72)):0
-  const keeperSize=seated || action==='aim'?size:1
+  const keeperSize=seated && chair?furnitureScale(w)*1.19/.67:seated || action==='aim'?size:1
   // Both shadows lie on the boards beneath the mounting and furniture.
   if(item) place({...spot,depth:-Infinity},()=>{
     if(light.power) {
@@ -354,19 +383,28 @@ export function towerFigures(p,world,f,s,scene,cat,view,place,service,birds) {
   const chase=light.power && !storm && !seated && (firstLight || light.dz>.05 && !birds)
   const atStairs=!shown('catPad') && t%70<35
   const chasing=[light.dx*.38,.44+.1*light.dz]
-  const target=occupied?plan.seat:storm?[-.23,.31]:chase?chasing:birds?[.66,.58]:atStairs?plan.landing:plan.pad
-  const height=occupied?(shown('paddedSeat')?28:23)*size:target===plan.pad?(shown('catPad')?8:12)*size:0
+  const curled=basket && action==='read'
+  const target=occupied?plan.seat:curled?basketSpot:storm?[-.23,.31]:chase?chasing:
+    birds?[.66,.58]:atStairs?plan.landing:basket?basketSpot:plan.pad
+  const height=occupied?(shown('paddedSeat')?28:23)*size:
+    target===basketSpot?15*furnitureScale(w):target===plan.pad?(shown('catPad')?8:12)*size:0
   const pose=approach(world,f,target,height)
   const location=project(pose.x,pose.z)
   const facing=chase?-Math.sign(light.dz):Math.sign(lamp-location.x)
   const dir=(pose.action?Math.sign(pose.dx):facing)||1
   if(chase) place(project(chasing[0]-light.dz*.08,chasing[1]),()=>oval(edge,0,2,5,1.8))
-  let resting=birds?'gaze':'sleep'
+  let resting=birds && !curled?'gaze':'sleep'
   if(storm) resting=pet?'startle':'sleep'
   if(chase) resting=f.motion?'walk':'gaze'
   const catAction=pose.action??(cat.action==='startle'?'startle':resting)
   place(location,()=>{
     c.translate(0,-pose.height)
+    if(target===basketSpot && catAction==='sleep') {
+      const scale=1.65*furnitureScale(w)/location.zoom
+      c.scale(scale,scale)
+      dozingCat({...p,density:p.fine?4:1},t)
+      return
+    }
     if(pose.action!=='jump') oval('#160e208f',0,0,14,2.4)
     c.scale(.81*size,.81*size)
     drawCat(p,{x:0,y:0,dir,action:catAction,flight:pose.flight,focus:cat.focus??0},t)

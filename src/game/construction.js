@@ -1,4 +1,4 @@
-import { recipes, bedroomPieces, lanternPieces, pieces } from './recipes.js'
+import { recipes, bedroomPieces, lanternPieces, pieces, placePiece } from './recipes.js'
 import { record } from './watch.js'
 
 export const HOUR = 3600000
@@ -85,6 +85,8 @@ export function buildTime(s,key) {
 function requirement(s,key) {
   if(key==='bench') return s.workshop ? 'Fertig' : s.plot<2 && 'Erst Gewächshaus bauen'
   if(lanternPieces.includes(key) && s.journal?.light===undefined) return 'Erst die Lampe warten'
+  const support=recipes[key]?.support
+  if(support && !s.workshop?.pieces[support]) return 'Zuerst herstellen · '+recipes[support].name
   if(pieces.includes(key)) return !s.workshop?.pieces ? 'Erst Werkbank bauen' :
     Object.hasOwn(s.workshop.pieces,key) && 'Fertig'
   if (Object.hasOwn(projects,key)) return s.built[key] !== undefined ? 'Fertig' : projects[key].needs(s)
@@ -140,7 +142,10 @@ export function reserveBuild(s,key) {
 
 function complete(s,key) {
   if(key==='bench') s.workshop={built:s.elapsed, pieces:{}, years:{}, bound:[], plans:[], active:null}
-  else if(pieces.includes(key)) s.workshop.pieces[key]={at:s.elapsed,shown:!bedroomPieces.includes(key)}
+  else if(pieces.includes(key)) {
+    s.workshop.pieces[key]={at:s.elapsed,shown:false}
+    if(!bedroomPieces.includes(key)) placePiece(s.workshop.pieces,key,true)
+  }
   else if (Object.hasOwn(projects,key)) s.built[key] = s.elapsed
   else if (key === 'store') s.store++
   else {

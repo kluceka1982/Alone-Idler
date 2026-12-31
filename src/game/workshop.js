@@ -1,6 +1,6 @@
 import { yearEnd, yearOf } from './calendar.js'
 import { HOUR, MAX_STORE } from './supplies.js'
-import { recipes, pieces } from './recipes.js'
+import { recipes, pieces, placePiece } from './recipes.js'
 import { buildQuote, startBuild } from './construction.js'
 export { recipes, furniture, outdoor, bedroomPieces } from './recipes.js'
 export const placed = (state,key) => !!state.workshop?.pieces[key]?.shown
@@ -60,7 +60,7 @@ export function craft(state, key, year) {
 export function furnish(state,key) {
   const pieces = state.workshop?.pieces
   if (!pieces || !Object.hasOwn(pieces,key)) return false
-  pieces[key].shown = !pieces[key].shown
+  placePiece(pieces,key,!pieces[key].shown)
   return true
 }
 
@@ -128,8 +128,11 @@ export function validWorkshop(state) {
   const date = v => count(v) && v >= w.built && v <= state.elapsed
   if (!object(w) || state.plot !== 2 || !date(w.built) || state.journal?.greenhouse > w.built ||
       !object(w.pieces) || !object(w.years) || !Array.isArray(w.bound) || !Array.isArray(w.plans)) return false
-  if (!Object.entries(w.pieces).every(([k,v]) => pieces.includes(k) && object(v) &&
-      date(v.at) && typeof v.shown === 'boolean')) return false
+  if (!Object.entries(w.pieces).every(([k,v]) => {
+    if(!pieces.includes(k) || !object(v) || !date(v.at) || typeof v.shown !== 'boolean') return false
+    const support=recipes[k].support
+    return !support || (w.pieces[support]?.at<=v.at && (!v.shown || w.pieces[support].shown))
+  })) return false
   const earned = { wood:0, fish:0, lit:0, ships:0 }
   for (const [key,totals] of Object.entries(w.years)) {
     const year = Number(key)

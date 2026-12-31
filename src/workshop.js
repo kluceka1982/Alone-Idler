@@ -90,9 +90,12 @@ export function createWorkshop(state,actions,prices,readVolume,timerText,closeMe
       (state.plot < 2 ? '<p>Stelle zuerst unter „Insel &amp; Vorräte“ das Gewächshaus fertig.</p>' : '') +
       purchase('bench','Werkbank bauen')
     return (tower?'<p>Die schlichte Einrichtung bleibt im Turm. Die neuen Stücke kannst du jederzeit kostenlos aufstellen und wegräumen.</p>':'<p>Sobald der Weg zu den oberen Klippen offen ist, hängt die Hängematte dort zwischen zwei Kiefern. Im Frühling und Sommer kannst du in der Hängematte von 10 bis 18 Uhr dösen, wenn der Boden trocken ist und weder Regen noch Nebel aufziehen. Das Vogelhäuschen kommt vors Stubenfenster. Im Winter kommen die Vögel bei Tageslicht und ruhigem Wetter von selbst. Du kannst der Katze das Häuschen im Winter auch zeigen, wenn es leer ist. Alle Stücke kannst du kostenlos wegräumen und wieder aufstellen.</p>') +
+      (tower?'<p>Wenn du ein Möbelstück wegräumst, lege ich auch das Zubehör beiseite. Stellst du das Zubehör wieder auf, hole ich das passende Möbelstück dazu.</p>':'') +
       (tower?lanternPieces:[...furniture,...outdoor]).map(key => {
         const shown = w.pieces[key]?.shown
-        return '<article>' + furnishingIcon(key) + '<h3>' + recipes[key].name + '</h3>' +
+        const support=recipes[key].support
+        const needs=support && !w.pieces[support] ? '<small>'+buildQuote(state,key).blocked+'</small>' : ''
+        return '<article>' + furnishingIcon(key) + '<h3>' + recipes[key].name + '</h3>' + needs +
           (shown === undefined ? purchase(key,'Herstellen') :
             '<button data-piece="' + key + '" aria-label="' + actionLabel(recipes[key].name, shown ? 'wegräumen' : 'aufstellen') +
             '">' + (shown ? 'Wegräumen' : 'Aufstellen') + '</button>') + '</article>'

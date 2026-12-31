@@ -1,5 +1,6 @@
 import { brushes, iron, brass, edge } from './lanternProps.js'
 import { lensFlare } from './lighting.js'
+import { random } from '../random.js'
 
 const tau=Math.PI*2
 export function halo(c,x,y,r,colour) {
@@ -249,7 +250,126 @@ export function fresnel(c,f,level,service,fine) {
     c.restore()
   }
   const flap=service==null?0:Math.min(1,service,6-service)
+  if(level===5) optics(c,f)
   const right=-r+17-29*flap
   path(brass,1,-r,18,right,18+flap*3,right,32+flap*3,-r,32,-r,18)
   box(edge,right-1,23+flap*3,2,5)
+}
+
+function optics(c,f){
+  const {path:L,oval:E,box:B,metal:M}=brushes(c)
+  const ink='#201321',mah='#602c24',gold='#ffd274',milk='#fff8c7',T=Math.PI*2
+  const {sin,cos}=Math
+  function arc(x,y,r,b,colour,width,start=0,end=Math.PI){
+    c.strokeStyle=colour;c.lineWidth=width
+    c.beginPath();c.ellipse(x,y,r,b,0,start,end);c.stroke()
+  }
+  function rivet(x,y,r=1){
+    E(ink,x,y,r+.38);E('#cc7731',x,y,r);E(milk,x-.32*r,y-.32*r,r*.5)
+  }
+  const rand=random(991)
+  for(const d of [-1,1]){
+    B('#ffdf877d',d*5,-103,.5,26)
+    B('#4a192888',d*4,-103,.6,28)
+    for(let i=0;i<5;i++)L(i%2?mah:gold,.5,d*(1+i*1.25),-72,d*(1+i*3.4),-65)
+    for(const y of [-44,-25,0,26]){
+      B(ink,d*44-3,y-2,6,6)
+      B(M(d*44-3,6),d*44-3,y-1.6,6,5)
+      B(gold,d*44-3,y-1.5,6,.45);rivet(d*44,y+1)
+    }
+    for(const y of [-48,36])for(let i=0;i<6;i++){
+      const x=d*(3+7*i)
+      L('#ffe99590',.42,x,y+3,x+d*2,y+7)
+    }
+    for(let j=0;j<4;j++){
+      const x=d*(29+j*1.8)
+      L(j%2?'#f7ffc045':'#8ae5ef52',.8,x,-35,x-5,28)
+    }
+    L('#feffedf0',.55,41*d,-32,41*d,21)
+    for(let i=0;i<9;i++){
+      const x=d*rand(14,39),y=rand(-31,20)
+      B('#f0ffeb6d',x,y,rand(1,4)*.43,.35)
+    }
+  }
+  for(const y of [-103,-96,-82,-76,-65]){
+    const r=y===-65?16:9
+    B(ink,-r,y,r*2,2.4);B(M(-r,r*2),-r,y,2*r,1.8)
+    B(gold,-r,y,2*r,.45)
+    for(let x=-r+2;x<r;x+=4)rivet(x,y+1,.49)
+  }
+  for(const y of [-49,36]){
+    for(const [dy,col] of [[3,'#56202a'],[4,'#ffe792'],[7,'#6d2921'],[8,'#ffc156']])arc(0,y,47,dy,col,.58)
+    for(let i=0;i<33;i++){
+      const a=i/32*Math.PI,x=46*cos(a)
+      if(i%3===0)rivet(x,y+5.5*sin(a),.83)
+      else B('#ffe394',x,y+5.2*sin(a),.58,.85)
+    }
+  }
+  for(let i=-6;i<=6;i++){
+    const x=i*6.6
+    L('#e5ae5d',.5,x,-48-3*(i/6)**2,x*.55,-54)
+    rivet(x,-48-3*(i/6)**2,.66)
+  }
+  for(let j=-10;j<=10;j+=4){
+    B(gold,j+.3,-60,.5,5)
+    B(mah,j+1.5,-60,.55,5)
+  }
+  arc(0,-54,21,4.4,gold,.75)
+  for(let y=-39;y<34;y+=4){
+    if(Math.abs(y)<22)continue
+    for(const [offset,col] of [[1,'#193d4cb8'],[1.6,'#a6fcf3af'],[2.2,'#ffffefa8']])arc(0,y+offset,41,3+y*.057,col,.43)
+  }
+  c.save();c.beginPath();c.rect(-41,-38,82,73);c.clip()
+  const a=Math.atan2(f.light.dz,f.light.dx)
+  for(let j=0;j<5;j++){
+    const t=a+j*T/5,z=sin(t)
+    if(z<.13)continue
+    c.save();c.translate(42*cos(t),z*2);c.scale(z,1)
+    for(let r=3;r<=21;r+=3){
+      arc(0,0,r+.52,r+.52,'#233c3dad',.49,0,T)
+      arc(0,0,r-.45,r-.45,'#ffffd8',.72,3.54,5.12)
+      arc(0,0,r-.45,r-.45,'#fff8bc',.48,.41,1.47)
+      arc(0,0,r+.78,r+.78,'#8de6edc4',.51,2.1,3.25)
+      arc(0,0,r-1.4,r-1.4,'#ffb772ce',.48,4.98,6)
+    }
+    if(f.light.power) {
+      halo(c,0,0,18,'#ffdb5c85')
+      E('#ffffdb',0,0,1.5)
+    }
+    c.restore()
+  }
+  c.restore()
+  for(const d of [-1,1]){
+    for(const [j,col] of ['#ff887978','#ffcf748a','#ecff9684','#6ae4b09a','#65cdf575'].entries()){
+      L(col,.59,d*(27+j*.6),-34,d*(20+j*.68),24)
+    }
+    const x=d*30
+    B(M(x-2,4),x-2,56,4,18)
+    for(const h of [56,59,71,74]){
+      E(ink,x,h,3,1.1);E(M(x-3,6),x,h-.4,3,.75)
+    }
+    rivet(x,75,1.6)
+  }
+  for(const [x,y,r] of [[-9,65,10.6],[12,65,7.8]]){
+    arc(x,y,r,r,'#ffd472',.6,0,T)
+    arc(x,y,r-1,r-1,'#702e21',.65,0,T)
+    for(let i=0;i<12;i++){
+      const t=T*i/12+a*(x<0?3:-4)
+      E('#fff2a1',x+(r-.5)*cos(t),y+(r-.5)*sin(t),.4)
+    }
+    rivet(x,y,1.85)
+  }
+  for(const h of [78,81,83])arc(0,h,42,6,h===81?mah:gold,.52)
+  for(let i=0;i<30;i++){
+    const t=i*T/60
+    if(i%3===0)rivet(40*cos(t),78+6*sin(t),1)
+    B('#8cc19d7f',44*cos(t),80+10*sin(t),1.3,.52)
+  }
+  B(ink,-14,79,28,8);B('#be6931',-13.5,79.7,27,6.6);B('#fad479',-12.5,80.4,25,5.1)
+  for(const x of [-11,11])rivet(x,83,.65)
+  const date=['010110010010111','111101111101111','111101111001111','111001010010010']
+  for(let i=0;i<4;i++)for(let j=0;j<15;j++)if(date[i][j]==='1')B(mah,-6.8+i*3.6+j%3*.87,80.8+Math.floor(j/3)*.85,.91,.92)
+  for(const [x,y] of [[-38,-45],[32,41],[18,-35],[-13,69],[7,-79]]){
+    L(milk,.38,x-2.5,y,x+2.5,y);L(milk,.44,x,y-3,x,y+3);E(milk,x,y,.75)
+  }
 }

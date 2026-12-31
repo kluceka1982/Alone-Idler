@@ -4,7 +4,7 @@ import { plan } from './lanternCamera.js'
 
 // Project every corner of the floor artwork onto the same receding plane.
 // The planks keep their grain, joints and nail holes throughout a turn.
-export function floorboards(c,{w,bottom,project},rug,fine) {
+export function floorboards(c,{w,bottom,project},fine) {
   const {path,oval,box}=brushes(c)
   const rand=random(1182)
   function line(col,width,...corners) {
@@ -57,35 +57,7 @@ export function floorboards(c,{w,bottom,project},rug,fine) {
   const wash=c.createLinearGradient(0,46,0,bottom)
   for(const [t,col] of [[0,'#1c1020cf'],[.18,'#37172a43'],[.47,'#ffa14d18'],[1,'#180f23ac']]) wash.addColorStop(t,col)
   box(wash,0,44,w,bottom-44)
-  if(rug) wovenRunner(line)
   c.restore()
-}
-
-function wovenRunner(line) {
-  // Leave bare boards beyond the pedestal shadow (y=100) and clear the stairs.
-  const side=.278, back=.46, front=1.11, depth=front-back, mid=(back+front)/2
-  const border=['#221829','#ba7542','#f4bd79','#17404e','#8fc2a1','#1c545b']
-  for(let i=0;i<border.length;i++) {
-    const a=side-i*.009,b=back+i*.023*depth,d=front-i*.023*depth
-    line(border[i],0,-a,b,a,b,a,d,-a,d)
-  }
-  for(const d of [-1,1]) for(let i=0;i<36;i++) {
-    const z=back+(i+.5)*depth/36
-    line(i%2?'#efc485':'#b77845',1,side*d,z,(side+.014)*d,z)
-  }
-  function diamond(x,z,a,b,light,dark) {
-    line(dark,0,x-a,z,x,z-b,x+a,z,x,z+b)
-    line(light,0,x-a,z,x,z-b,x,z,x+a,z,x,z+b,x,z)
-    line('#194751',0,x-a*.31,z,x,z-b*.31,x+a*.31,z,x,z+b*.31)
-  }
-  for(const d of [-1,1]) {
-    for(let i=-2;i<=2;i++)
-      diamond(i*.088,mid+d*.27*depth,.039,.09*depth,'#a8c9a2','#538d85')
-    diamond(d*.161,mid,.061,.143*depth,'#fcd991','#da8b50')
-  }
-  diamond(0,mid,.099,.236*depth,'#fcd991','#da8b50')
-  diamond(0,mid,.059,.141*depth,'#306e70','#194751')
-  diamond(0,mid,.032,.078*depth,'#fcd991','#da8b50')
 }
 
 export function staircase(c,view,rail,fine) {
@@ -134,14 +106,24 @@ export function staircase(c,view,rail,fine) {
     if(i%3) continue
     box(iron,p.x-2,p.y-h,4,h)
     box(rail?metal(p.x-1.6,3.2):'#495354',p.x-1.6,p.y-h,3.2,h)
-    for(const dy of [-h,-4,0]) {
+    if(rail) {
+      oval(iron,p.x,p.y-h*.5,2.4,4.2)
+      oval(metal(p.x-2,4),p.x,p.y-h*.5,2,3.8)
+    }
+    for(const dy of rail?[-h,-h+6,-6,-3,0]:[-h,-4,0]) {
       oval(iron,p.x,p.y+dy,3,1.5)
       oval(brass,p.x,p.y+dy-.6,3,1)
     }
     oval(rail?edge:brass,p.x,p.y-h-1,2.6)
   }
   path(iron,5,...points)
-  path(rail?brass:'#865139',3,...points)
+  path(rail?'#994930':'#865139',3,...points)
+  if(rail) for(const [x,y] of [points.slice(0,2),points.slice(-2)]) {
+    box(metal(x-2,4),x-2,y-6,4,7)
+    oval(iron,x,y-5,4)
+    oval(metal(x-3,6),x,y-5,3.5)
+    oval(edge,x-1,y-6,1)
+  }
   c.save()
   c.translate(0,-1)
   path(rail?edge:'#e29553',1.2,...points)

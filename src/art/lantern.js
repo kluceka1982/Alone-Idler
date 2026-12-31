@@ -3,6 +3,7 @@ import { fresnel, halo } from './fresnel.js'
 import { prismBands } from './lighting.js'
 import { towerFigures } from './lanternKeeper.js'
 import { floorboards, staircase } from './lanternFloor.js'
+import { grain, trim, fitRoom, localLights } from './lanternInterior.js'
 import { random } from '../random.js'
 import { posts, railTop, windows as panes } from './lanternCamera.js'
 import { gullFlight, sunBearing } from './panorama.js'
@@ -147,7 +148,8 @@ function structure(c,view,f,s,lamp,levels,fine) {
   const ceiling=roof.map(v=>-top*v)
   const floor=[62,52,47,47,52,62]
   const roofX=x=>lamp+(x-lamp)*.82
-  floorboards(c,view,s.workshop?.pieces.wovenMat?.shown,fine)
+  floorboards(c,view,fine)
+  grain(c,view,key=>s.workshop?.pieces[key]?.shown)
   if(moon || f.flash) {
     c.save()
     c.globalAlpha=Math.min(1,moon*.8+f.flash)
@@ -339,6 +341,7 @@ export function drawLantern(p,world,f,s,scene,cat,view) {
   const birds=lanternWindows(c,f,view,p.fine)
   const levels=lanternLight(f,w)
   structure(c,view,f,s,lamp,levels,p.fine)
+  trim(c,view,f,shown)
   // Sort at the point where each sprite meets the floor. A near object
   // passes in front of the glass, a far one disappears behind the pedestal.
   const queue=[]
@@ -361,12 +364,13 @@ export function drawLantern(p,world,f,s,scene,cat,view) {
   queue.push({depth:spots.stairs.depth,draw:()=>staircase(c,view,shown('brassRail'),p.fine)})
   const size=Math.min(1.09,w/445)
   place(spots.oil,()=>oilCan(c),size)
-  place(spots.pad,()=>{
+  if(!shown('towerBasket')) place(spots.pad,()=>{
     if(shown('catPad')) {
       oval('#1d0e20b0',0,1,28,6)
       towerPiece(c,'catPad',0,0)
     } else sailcloth(c)
   },size)
+  fitRoom(c,view,f,shown,queue,scene)
   const catAction=towerFigures(p,world,f,s,scene,cat,view,place,service,birds)
   for(const item of queue.sort((a,b)=>a.depth-b.depth)) item.draw()
   const shade=c.createRadialGradient(lamp,0,12,lamp,0,w*.87)
@@ -386,6 +390,7 @@ export function drawLantern(p,world,f,s,scene,cat,view) {
     }
     c.globalAlpha=1
   }
+  localLights(c,view,f,shown)
   if(f.flash) {
     c.globalCompositeOperation='screen'
     c.globalAlpha=f.flash*.17

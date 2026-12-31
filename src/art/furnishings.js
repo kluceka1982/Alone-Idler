@@ -4,6 +4,7 @@ import { sideWind } from './wind.js'
 import { at } from './roomKeeper.js'
 import { easel, gramophone, homeIcon } from './home.js'
 import { lanternPieces } from '../game/recipes.js'
+import { detailIcon } from './lanternDecor.js'
 import { towerPiece } from './lanternProps.js'
 import { lectern, telescope } from './lanternInstruments.js'
 import { roomGrid } from './roomArt.js'
@@ -539,7 +540,8 @@ export function furnishingSource(key) {
   if (!icons[key]) {
     const p=fine?roomGrid(36,32):surface(36,32)
     if(lanternPieces.includes(key)) {
-      const k=(fine?4:1)*(key==='scopeMount'?.31:key==='wovenMat'?.53:key==='lectern'?.54:.7)
+      if(detailIcon(p.ctx,key,fine?4:1)) return icons[key]=p.canvas.toDataURL()
+      const k=(fine?4:1)*(key==='scopeMount'?.31:key==='lectern'?.54:.7)
       p.ctx.translate(18*(fine?4:1),27*(fine?4:1))
       p.ctx.scale(k,k)
       if(key==='lectern') lectern(p.ctx)

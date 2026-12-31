@@ -136,7 +136,7 @@ export function createCatLife(state,roll) {
     }
     if(visit.place==='tower' && now-visit.since>=12000 && state.journal?.light!==undefined) {
       const together=scene?.room==='lantern' && now-scene.since>=12000
-      if(together && scene.action==='read') record(state,'takenSeat')
+      if(together && scene.action==='read' && !placed(state,'towerChair') && !placed(state,'towerBasket')) record(state,'takenSeat')
       else if(together && (scene.action==='storm' || scene.action==='tea') && Math.max(weather.storm,weather.thunderstorm)>.35)
         record(state,'stormPaws')
       else if(state.light && now-visit.since>=28000 && !['read','tea','write','storm'].includes(scene?.action))

@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
 import { afterMist, follow } from './yearsFixture.mjs'
 import { nextStep } from '../src/game/chapters.js'
-import { lanternPieces } from '../src/game/recipes.js'
+import { lanternPieces, recipes } from '../src/game/recipes.js'
+
+const translations=JSON.parse(await readFile('translation/en.json','utf8'))
 
 const server=await preview({preview:{host:'127.0.0.1',port:0}})
 let browser
@@ -98,10 +101,24 @@ try {
   await click('[data-break=towerTea]')
   await click('#tower-bench')
   assert.equal(await page.locator('#crafts article').count(),lanternPieces.length)
+  assert.ok(await page.isDisabled('[data-buy=towerChair]'))
+  const icons=await page.locator('#crafts img.piece').evaluateAll(async images=>{
+    const canvas=document.createElement('canvas'), ctx=canvas.getContext('2d',{willReadFrequently:true})
+    for(const image of images) {
+      await image.decode()
+      canvas.width=image.naturalWidth
+      canvas.height=image.naturalHeight
+      ctx.drawImage(image,0,0)
+      if(!ctx.getImageData(0,0,canvas.width,canvas.height).data.some(value=>value)) return image.dataset.pieceIcon
+    }
+    return null
+  })
+  assert.equal(icons,null)
   await click('[data-buy=paddedSeat]')
   await advance(1200000)
   await click('[data-piece=paddedSeat]')
   await click('[data-piece=paddedSeat]')
+  assert.ok(await page.isEnabled('[data-buy=towerChair]'))
   await close()
   const stairs=await page.getAttribute('#tower-stairs','style')
   for(const dir of ['north','east','south','west']) {
@@ -160,7 +177,12 @@ try {
       await click('[data-action=reset-filters]')
       await close()
       await click('#tower-bench')
-      assert.equal(await page.textContent('#crafts article:first-of-type h3'),english?'Padded stool':'Gepolsterter Hocker')
+      assert.deepEqual(await page.locator('#crafts article h3').allTextContents(),lanternPieces.map(key=>{
+        const name=recipes[key].name
+        return english?translations[name]:name
+      }))
+      const needs=page.locator('#crafts article:has([data-buy=towerThrow]) small').first()
+      assert.equal(await needs.textContent(),english?'Make first · Green reading chair':'Zuerst herstellen · Grüner Lesesessel')
       await click('[data-shop=plans]')
       assert.deepEqual(await page.locator('#crafts article h3').allTextContents(),[english?'Gather wood':'Holz sammeln','Am Steg'])
       await close()

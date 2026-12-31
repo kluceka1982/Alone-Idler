@@ -1,6 +1,11 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.42.0',
+    title: 'Eine Seite noch',
+    story: 'Oben im Turm habe ich die Wolldecke über die Lehne meines neuen Sessels gelegt. Als ich die Seite umblätterte, zuckte im Körbchen neben mir ein schwarzes Ohr.',
+  },
+  {
     version: '0.41.9',
     title: 'Die ersten Umrisse',
     story: 'Ich schloss die Augen und lauschte, bis die Melodie verklungen war. Als ich sie wieder öffnete, erkannte ich zuerst den Turm, dann die einzelnen Pfähle des Stegs.',

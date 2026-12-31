@@ -1,5 +1,5 @@
 export const plan={
-  stairs:[-.52,.69], landing:[-.12,.69], seat:[.60,-.65], scope:[-.81,-.43],
+  stairs:[-.52,.69], landing:[-.12,.69], seat:[.60,-.65], scope:[-.475,-.30],
   desk:[-.96,-.14],
   pad:[.72,.39], oil:[.31,-.50],
 }

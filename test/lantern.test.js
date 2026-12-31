@@ -450,7 +450,7 @@ test('former lantern cabinets refund paid work once and release the bench',()=>{
 
 test('all tower orders share the bench, cost the listed totals and can be put away for free',()=>{
   const s=lateWatch()
-  Object.assign(s,{wood:38000,fish:5000,coins:90000,light:0,oil:0})
+  Object.assign(s,{wood:70200,fish:17150,coins:175000,light:0,oil:0})
   const start=s.elapsed
   for(const key of lanternPieces) {
     assert.ok(craft(s,key),key)
@@ -460,7 +460,24 @@ test('all tower orders share the bench, cost the listed totals and can be put aw
     assert.ok(furnish(s,key))
     assert.ok(!s.workshop.pieces[key].shown)
   }
-  assert.equal(s.elapsed-start,425*60000)
+  assert.equal(s.elapsed-start,960*60000)
   assert.deepEqual([s.wood,s.fish,s.coins],[0,0,0])
   assert.deepEqual(restore(s).workshop.pieces,s.workshop.pieces)
+})
+
+test('accessories need a support and follow it into storage without losing their dates',()=>{
+  const s=lateWatch()
+  assert.equal(craft(s,'towerThrow'),false)
+  for(const key of ['paddedSeat','towerChair','towerThrow']) {
+    assert.ok(craft(s,key))
+    advance(s,s.savedAt+recipes[key].duration)
+  }
+  const before=structuredClone(s.workshop.pieces)
+  assert.ok(furnish(s,'paddedSeat'))
+  const saved=restore(s)
+  for(const key of ['paddedSeat','towerChair','towerThrow']) assert.equal(saved.workshop.pieces[key].shown,false)
+  assert.ok(furnish(saved,'towerThrow'))
+  assert.deepEqual(saved.workshop.pieces,before)
+  assert.ok(furnish(saved,'towerThrow'))
+  assert.ok(saved.workshop.pieces.towerChair.shown)
 })
