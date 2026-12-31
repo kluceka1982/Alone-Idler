@@ -8,6 +8,7 @@ import { createGlassRain, createWinterGlass, fogGlass } from './glass.js'
 import { surfaceLight, windowReach, windowSlant } from './lighting.js'
 import { binding, oak as joinery, stud } from './roomMaterials4.js'
 import { compassRose } from './compass.js'
+import { lightOn } from '../game/lights.js'
 import { wickFlame } from './candlelight.js'
 
 const ink='#201a25', dark='#42232a', oak='#8c492f', honey='#dc9050', gold='#efb457', light='#ffe7a9'
@@ -119,7 +120,7 @@ function bookcase(p,x,y,total) {
   }
 }
 
-function drawingTable(p,x,y) {
+function drawingTable(p,x,y,lit) {
   const {rect,line,poly,oval}=p
   const grain=p.fine??p,rand=random(593)
   oval('#21142196',x,y+45,102,13)
@@ -230,8 +231,8 @@ function drawingTable(p,x,y) {
   // Oil lamp
   oval(ink,x+58,y-34,10,3)
   rect(gold,x+52,y-41,13,7)
-  oval('#ae6933',x+58,y-50,7,10)
-  oval(light,x+58,y-50,5,9)
+  oval(lit?'#ae6933':'#34465a',x+58,y-50,7,10)
+  oval(lit?light:'#59768a',x+58,y-50,5,9)
   rect(dark,x+52,y-60,13,3)
   rect(gold,x+55,y-63,7,3)
   grain.line('#fff8d5',x+54,y-54,x+54,y-47,.75)
@@ -262,8 +263,8 @@ function drawingTable(p,x,y) {
       rect(light,x+52,y+b,8,.5)
       for(const a of [52,63]) stud(grain,x+a,y+b+.5,.625)
     }
-    oval('#ffb435',x+58,y-46,2.5,4)
-    oval('#ffffdf',x+58,y-47,1.25,3.5)
+    if(lit) oval('#ffb435',x+58,y-46,2.5,4)
+    if(lit) oval('#ffffdf',x+58,y-47,1.25,3.5)
     rect('#fffcdf',x+53.5,y-55,.75,7)
     for(let i=0;i<5;i++) rect(dark,x+55+i*1.5,y-62,.75,2)
     rect(light,x+54,y-63,9,.5)
@@ -396,7 +397,7 @@ function room(p,w,h,total,{x,y,pane,wallTop,wallScale,shelfX,shelfScale}) {
   p.ctx.restore()
 }
 
-function furniture(p,x,y,a) {
+function furniture(p,x,y,a,lit) {
   const {rect,oval,line}=p,rand=random(58)
   oval('#130e2180',a+29,y+45,23,4)
   for(let i=0;i<6;i++) {
@@ -433,7 +434,7 @@ function furniture(p,x,y,a) {
       for(let x=15;x<46;x+=7) stud(p.fine,a+x,y+b+1.5,1)
     }
   }
-  drawingTable(p,x,y+12)
+  drawingTable(p,x,y+12,lit)
 }
 
 function windowLight(p,{pane,x:desk,y:floor},frame,levels,h) {
@@ -477,13 +478,14 @@ function windowLight(p,{pane,x:desk,y:floor},frame,levels,h) {
 export function drawChartroom(front,world,c,state,page) {
   const {w,h,skyInset=0}=world, {ctx}=front
   const total=state.workshop?.bound.length??0
-  const key=[w,h,!!front.fine,total,skyInset].join()
+  const lit=lightOn(c.nightLights,'chartroom')
+  const key=[w,h,!!front.fine,total,skyInset,lit].join()
   if(cache?.key!==key) {
     const make=front.fine?weatherSurface:surface,layout=chartLayout(world)
     const {x,pane,rollsX}=layout
     const base=make(w,h), desk=make(x+110,128), shade=make(x+110,128)
     room(base,w,h,total,layout)
-    furniture(desk,x,56,rollsX)
+    furniture(desk,x,56,rollsX,lit)
     // Shade the furniture without dimming the window and floor a second time.
     shade.ctx.drawImage(desk.canvas,0,0,x+110,128)
     shade.ctx.globalCompositeOperation='source-in'
@@ -518,14 +520,15 @@ export function drawChartroom(front,world,c,state,page) {
   ctx.globalAlpha=Math.min(1,.6*levels.moon+levels.flash)
   front.glow(x-38,y-4,73,'#b1daff78')
   front.rect('#dcf4ff99',x-72,y+7,81,1)
-  ctx.globalAlpha=.36+.64*levels.lamp
+  if(!lit) levels.lamp=0
+  ctx.globalAlpha=lit?.36+.64*levels.lamp:0
   front.glow(x+58,y-38,56+Math.sin(c.time*3)*2,'#ffa32e9c')
   ctx.translate(x+33,y-6)
   ctx.scale(1,.38)
   front.glow(0,0,57,'#ffb434a1')
   ctx.restore()
-  if(front.fine) wickFlame(front.fine,x+58,y-33,11,c.time)
-  else front.oval('#fffad5',x+58,y-38,2,5)
+  if(lit && front.fine) wickFlame(front.fine,x+58,y-33,11,c.time)
+  else if(lit) front.oval('#fffad5',x+58,y-38,2,5)
   // Four light levels on brass. Keep paper, handwriting and frames clear.
   ctx.save()
   ctx.globalAlpha=Math.round(3*Math.min(1,levels.lamp+.48*levels.moon+levels.flash))/3

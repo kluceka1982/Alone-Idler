@@ -1,3 +1,4 @@
+import { lightOn } from '../game/lights.js'
 import { strata } from './ground.js'
 import { fallenLeaf, flowerHead, leafBlade } from './foliage.js'
 import { clearBehind, quarterGrid, random, surface } from './pixels.js'
@@ -73,8 +74,11 @@ function leafLight(frame,layout,x,y) {
   const moon=(sky.moonlight??0)*(sky.direct??1)
   let local=0
   if(layout && day<1) {
-    const distance=Math.min(Math.hypot(x-layout.lampPost+13,y-54),
-      Math.hypot(x+19,y-60),Math.hypot(x-15,y-22),Math.hypot(x-9,y+2))
+    const distance=Math.min(
+      lightOn(frame.nightLights,'dock')?Math.hypot(x-layout.lampPost+13,y-54):Infinity,
+      lightOn(frame.nightLights,'foot')?Math.hypot(x+19,y-60):Infinity,
+      lightOn(frame.nightLights,'stairs')?Math.hypot(x-15,y-22):Infinity,
+      lightOn(frame.nightLights,'porch')?Math.hypot(x-9,y+2):Infinity)
     local=Math.max(0,1-distance/36)*(1-day)
   }
   return Math.min(1,.17+.83*day+.35*moon+.58*local+.6*flash)*(1-fog*(layout ? .56 : .87))

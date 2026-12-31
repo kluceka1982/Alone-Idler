@@ -1,3 +1,4 @@
+import { shelfRows } from './bedroomLayout.js'
 import { plank } from './study.js'
 import { random } from './pixels.js'
 import { binding, ivyLeaf, stud } from './roomMaterials4.js'
@@ -58,8 +59,9 @@ function garland({rect,oval,glow,density,line},x,end,y,sag,sleeping) {
   }
 }
 
-export function candle({rect,oval,glow,density,wicks},x,y,h,sleeping) {
-  wicks.push({x,y:y-h-2})
+export function candle({rect,oval,glow,density,wicks,flames},x,y,h,sleeping,key) {
+  wicks.push({x,y:y-h-2,key})
+  if(!flames[key].brightness) glow=null
   oval('#7d3b2b',x,y-1,7,2)
   rect(gold,x-6,y-2,12)
   rect('#c5733c',x-3,y-h,7,h-2)
@@ -85,7 +87,7 @@ export function candle({rect,oval,glow,density,wicks},x,y,h,sleeping) {
 }
 
 // A shelf of logbooks, with a little trailing ivy over the brackets.
-function shelf(p,x,end,y,rand,row,sleeping) {
+function shelf(p,x,end,y,rand,row,sleeping,keys) {
   const {rect,oval,line,glow}=p
   for(const a of [x+6,end-9]) {
     rect(ink,a,y,5,16)
@@ -126,8 +128,8 @@ function shelf(p,x,end,y,rand,row,sleeping) {
     }
     return
   }
-  candle(p,end-37,y,rand(10,17),sleeping)
-  if(end-x>86) candle(p,end-24,y,8,sleeping)
+  candle(p,end-37,y,rand(10,17),sleeping,keys[0])
+  if(keys[1]) candle(p,end-24,y,8,sleeping,keys[1])
   const pot=end-9
   rect(ink,pot-9,y-14,18,14)
   rect('#924333',pot-7,y-11,14,10)
@@ -140,7 +142,7 @@ function shelf(p,x,end,y,rand,row,sleeping) {
     rect('#bbbc55',a-2,b-3,3)
   }
   ivy(p,end,y-17,rand(29,48),rand)
-  glow?.(end-33,y-16,sleeping?25:56,'#ff9b2729')
+  if(keys.some(key=>p.flames[key].brightness)) glow?.(end-33,y-16,sleeping?25:56,'#ff9b2729')
 }
 
 function painting(p,x,y,rand) {
@@ -201,22 +203,19 @@ function compass(p,x,y) {
   }
 }
 
-export function bedroomWall(p,{w,bed,pane,stove,floor,scale},picture,sleeping) {
+export function bedroomWall(p,layout,picture,sleeping) {
+  const {w,bed,pane,stove,floor,scale}=layout
   const rand=random(456)
   const end=pane.x+pane.width, foot=bed+Math.round(153*scale)
   const centre=Math.round((end+foot)/2), y=floor-Math.round(111*scale)
-  const left=stove-Math.round(30*scale)
-  if(left>51) {
-    for(let b=floor-28,i=1;b>65;b-=46,i++) shelf(p,-6,left-7,b,rand,i,sleeping)
-  }
-  if(w-foot>55) {
-    for(let b=floor-80,i=2;b>55;b-=50,i++) shelf(p,foot+10,w-8,b,rand,i,sleeping)
-  }
+  const rows=shelfRows(layout)
+  const draw=({x,end,y,row,keys})=>shelf(p,x,end,y,rand,row,sleeping,keys)
+  for(const row of rows) if(row.section!=='above') draw(row)
   if(picture) painting(p,centre,y,rand)
   else compass(p,centre,y)
-  for(let b=y-50,i=0;b>=60;b-=55,i++) {
-    if(i===2 && picture) compass(p,centre,b-10)
-    else shelf(p,end+14,foot-6,b,rand,i,sleeping)
+  for(const row of rows) if(row.section==='above') {
+    if(row.row===2 && picture) compass(p,centre,row.y-10)
+    else draw(row)
   }
   if(picture && pane.x-stove>=30 && floor-90*scale>78) compass(p,stove,54)
   if(w-foot>18 && w-foot<=55) {
@@ -230,6 +229,7 @@ export function bedroomWall(p,{w,bed,pane,stove,floor,scale},picture,sleeping) {
     for(let i=-1;i<=1;i++) ivy(p,a+i*8,y-17,rand(24,44),rand)
   }
   if(pane.y>100) shelf(p,pane.x-3,end-3,pane.y-27,rand,2,sleeping)
+  if(!p.flames.garland.brightness) p={...p,glow:null}
   garland(p,0,pane.x,10,21,sleeping)
   garland(p,pane.x,end,pane.y-14,15,sleeping)
   garland(p,end,w,12,Math.min(32,Math.round((w-end)*0.13)),sleeping)

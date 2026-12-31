@@ -1,5 +1,7 @@
 import { beaconExposure, createCamera, projectBeacon } from './art/perspective.js'
 import { calendar } from './game/calendar.js'
+import { nightLights, lightOn } from './game/lights.js'
+import { bedroomLayout, bedroomLights } from './art/bedroomLayout.js'
 import { indoorLights } from './game/rest.js'
 import { createWick } from './art/candlelight.js'
 import { wonderAt } from './game/wonders.js'
@@ -26,18 +28,31 @@ export function createSceneFrame(initialTime = 0) {
   const camera = createCamera()
   const drift=createWindDrift()
   const trail=createWindTrail()
-  const study=createWick(), bedroom=createWick()
+  const study=createWick(), bedroom=createWick(), candles=new Map()
+  let previousView, bedside, sources
   let time = initialTime, sleepTime = 0
 
   function step(deltaMS, view, state) {
     // Movement pauses independently of the clock driving daylight and showers.
     const date = calendar(state.elapsed)
     const sleeping = state.sleepSince != null
-    const roomLights=indoorLights(state)
+    const lights=nightLights(state)
+    const pieces=state.workshop?.pieces
+    if(previousView!==view || bedside!==pieces?.lamp?.shown) {
+      previousView=view
+      bedside=pieces?.lamp?.shown
+      sources=bedroomLights(view.bedLayout??bedroomLayout(view.w,view.h),pieces)
+      for(const key of candles.keys()) if(!sources.includes(key)) candles.delete(key)
+    }
+    const roomLights=lights ? {study:!!lights.study,bedroom:sources.some(key=>lights[key])} : indoorLights(state)
     const seconds=deltaMS/1000
     const wicks={
       study:study(roomLights?.study!==false,seconds,state.motion),
       bedroom:bedroom(roomLights?.bedroom!==false,seconds,state.motion),
+    }
+    for(const key of sources) {
+      if(!candles.has(key)) candles.set(key,createWick())
+      wicks[key]=candles.get(key)(lights ? lightOn(lights,key) : roomLights?.bedroom!==false,seconds,state.motion)
     }
     const motion = state.motion && !sleeping
     const weather = coastalWeather(state.elapsed,motion,state.lightning,date)
@@ -74,7 +89,7 @@ export function createSceneFrame(initialTime = 0) {
     light.exposure=beaconExposure(sky,1-sky.direct)
     sky.shadowAlpha *= sky.direct
     return {
-      roomLights,wicks,
+      roomLights,wicks,nightLights:lights,
       fogBell:state.built?.fogBell===undefined?null:state.journal?.mistShip===undefined?'fogBell':'answer',
       seasonal, wildlife:wildlifeAt(date,sky,weather,time,motion),
       elapsed:state.elapsed, wonder:wonderAt(state.elapsed,state.wonderReplay), lightning:!sleeping && state.lightning!==false,

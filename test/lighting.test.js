@@ -1,5 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { nightLights, toggleNightLight } from '../src/game/lights.js'
+import { DAY } from '../src/game/calendar.js'
+import { newGame, exportProgress, importProgress } from '../src/game/state.js'
 import { createSceneFrame, viewport } from '../src/sceneFrame.js'
 import { beaconHalo, distantBeam, shadowAt, surfaceLight, windowSlant } from '../src/art/lighting.js'
 import { distantReflection, headlandVisibility, tidalShelf } from '../src/art/headland.js'
@@ -17,6 +20,39 @@ import { MAX_LEVEL } from '../src/game/rules.js'
 const view=viewport(1440,900)
 const scene=(elapsed,motion=true)=>createSceneFrame().step(500,view,{elapsed,motion,light:100,levels:{lens:2}})
 
+test('night lights start dark, persist across midnight and sleep, and expire at dawn',()=>{
+  const state={...newGame(0),elapsed:89999,autoSleep:false,motion:false}
+  delete state.nightLights
+  const scene=createSceneFrame()
+  const draw=()=>scene.step(0,view,state)
+  assert.equal(draw().wicks.study.brightness,1)
+  state.elapsed++
+  const dark=draw()
+  assert.ok(Object.values(dark.wicks).every(w=>!w.brightness && w.smoke===null))
+  toggleNightLight(state,'books')
+  toggleNightLight(state,'dock')
+  assert.equal(draw().wicks.books.brightness,1)
+  assert.equal(draw().wicks.bedroom.brightness,1)
+  assert.equal(draw().wicks.garland.brightness,0)
+  assert.equal(draw().wicks.study.brightness,0)
+  state.elapsed=270000
+  state.sleepSince=state.elapsed
+  const loaded=importProgress(exportProgress(state,false),false)
+  assert.deepEqual(nightLights(loaded),{books:true,dock:true})
+  assert.equal(draw().wicks.books.brightness,1)
+  toggleNightLight(state,'books')
+  assert.equal(draw().wicks.bedroom.brightness,0)
+  assert.deepEqual(nightLights(state),{dock:true})
+  state.sleepSince=null
+  state.elapsed=570000
+  assert.equal(nightLights(state),null)
+  assert.equal(draw().wicks.study.brightness,1)
+  state.elapsed=DAY*4+90000
+  assert.deepEqual(nightLights(state),{})
+  assert.equal(draw().wicks.study.brightness,0)
+  assert.equal(state.light,80)
+})
+
 test('only an extinguished wick smokes, never a loaded, relit or still one',()=>{
   const wick=createWick()
   assert.deepEqual(wick(false,0,true),{brightness:0,smoke:null})
@@ -32,7 +68,7 @@ test('only an extinguished wick smokes, never a loaded, relit or still one',()=>
 })
 
 test('bedtime dims both rooms in real time, then the smoke lifts clear and disperses',()=>{
-  const state={elapsed:270000,motion:true,light:80,levels:{lens:0},
+  const state={elapsed:60000,motion:true,light:80,levels:{lens:0},
     roomLights:{study:true,bedroom:true},sleepLights:{study:false,bedroom:false}}
   for(const step of [40,100]) {
     const frame=createSceneFrame()
@@ -83,17 +119,19 @@ test('each afternoon shadow falls away from the visible western disc',()=>{
   }
 })
 
-test('path lamps stay on beyond the winter night watch and fade at dawn',()=>{
-  function lamps(elapsed) {
+test('path lamps switch individually at night and follow winter daylight from dawn',()=>{
+  function lamps(elapsed,selection) {
     const f=skyView(scene(elapsed),view),marks=[]
+    if(selection) f.nightLights=selection
     const ctx={save(){},restore(){},translate(){}}
-    drawFixtures({ctx,rect(){},oval(){},line(){},glow(){marks.push(ctx.globalAlpha)}},
+    drawFixtures({ctx,rect(){},oval(){},line(){},glow(x){marks.push({x,alpha:ctx.globalAlpha})}},
       {built:{lamps:0},jobs:{}},view.layout,f)
-    return marks[0]??0
+    return selection?marks.map(m=>m.x):marks[0]?.alpha??0
   }
   assert.equal(scene(23610000).date.night,false)
   assert.equal(lamps(23610000),1)
-  assert.equal(lamps(23609999),lamps(23610000))
+  assert.equal(lamps(23609999),0)
+  assert.deepEqual(lamps(23609999,{stepMiddle:true}),[35,35])
   assert.ok(lamps(23760000)>0 && lamps(23760000)<1)
   assert.equal(lamps(23850000),0)
 })

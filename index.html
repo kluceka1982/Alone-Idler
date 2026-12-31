@@ -132,6 +132,7 @@
           <button id="wool" class="spot" title="Am Wollfaden ziehen" aria-label="Katze mit dem Wollknäuel einladen"></button>
           <button id="desk-lamp" class="spot"></button>
           <button id="candles" class="spot"></button>
+          <button id="sill-candle" class="spot" hidden></button>
           <button id="map" hidden class="spot clue" title="Alte Seekarte" aria-label="Alte Seekarte untersuchen"></button>
           <button id="glass" class="spot clue" title="Fensterglas" aria-label="Lichter im Fensterglas untersuchen" hidden></button>
           <button id="cat-clue" class="spot clue" title="Katze" aria-label="Der Katze folgen" hidden></button>
@@ -216,6 +217,10 @@
             <button id="settings" title="Spielmenü" aria-label="Spielmenü"></button>
           </div>
         </div>
+        <section id="light-switches" popover class="frame" aria-label="Lichter">
+          <h2>Lichter</h2>
+          <div></div>
+        </section>
         <div id="cards" class="frame" hidden></div>
         <div id="toast" class="frame" role="status" hidden></div>
       </section>
@@ -436,7 +441,7 @@
             <details><summary>Schlafzimmer und Energie</summary>
               <p>Über „Aufgaben“ oder die Wärterstube kommst du ins Schlafzimmer. Stelle an der Werkbank unter „Schlafzimmer“ Möbel her. Unter „Einrichten“ kannst du sie kostenlos aufstellen oder wegräumen. Sie verändern keine Erträge.</p>
               <p>Arbeit kostet Energie. Eine Pause am Feuer oder am Turm erholt dich, im Schlaf geht es viermal so schnell. Du kannst auch mit leerer Energie weiterarbeiten.</p>
-              <p>Tippe in der Stube auf die Schreibtischlampe oder im Schlafzimmer auf die Kerzen am Fenster. Auch das Kerzensymbol unten schaltet das Licht im jeweiligen Raum ein und aus. Beim Einschlafen gehen beide Lichter von selbst aus. Das Spiel merkt sich für jeden Raum getrennt, wie hell du es im Schlaf und im Wachzustand haben möchtest.</p>
+              <p>Um 21 Uhr gehen die Lampen, Kerzen und Außenlaternen aus. Mit dem Kerzensymbol unten wählst du die Lichter an deinem Standort einzeln aus. Sie bleiben bis 5 Uhr so eingestellt, auch wenn du schläfst. Tagsüber schaltest du das Licht in der Wärterstube und im Schlafzimmer wie gewohnt für den ganzen Raum.</p>
               <p>Im Schlaf kannst du im Schlafzimmer oder unter „Aufgaben“ den Nachtmodus einschalten. Er dunkelt das Bild ab und dämpft die Farben. Beim Aufwachen wird es wieder heller. Für den nächsten Schlaf bleibt deine Wahl gespeichert.</p>
               <p>Zum Schlafen muss die Lampe brennen. Ohne Ölreserve brauchst du mehr als 10 % Leuchtkraft. Legst du dich während der Arbeit schlafen, beendest du die Aufgabe und verlierst den Fortschritt der angefangenen Runde.</p>
               <p>Auch beim automatischen Schlaf muss die Lampe ausreichend versorgt sein. Von 21 bis 5 Uhr schläfst du dann ein, sobald keine Aufgabe läuft und kein Holz mehr am Feuer liegt. Wenn du nachts „Aufwachen“ wählst oder im Schlaf eine Aufgabe beginnst, schläfst du in dieser Nacht nicht mehr automatisch ein.</p>

@@ -66,15 +66,15 @@ function housing(p,x,y,lit,hanging=false) {
   }
 }
 
-export function lantern4(p,x,y,hanging=false) {
-  p.glow(x,y,21,'#ff912a5c')
-  housing(p,x,y,true,hanging)
-  p.glow(x,y,8,'#ffb32850')
+export function lantern4(p,x,y,hanging=false,lit=true) {
+  if(lit) p.glow(x,y,21,'#ff912a5c')
+  housing(p,x,y,lit,hanging)
+  if(lit) p.glow(x,y,8,'#ffb32850')
   // Snow sits on the cap, above the panes and the moving flame.
   lanternSnow(p.snow,x,y)
 }
 
-export function pathLamp4(p,x,y) {
+export function pathLamp4(p,x,y,lit=true) {
   const {rect,oval,line}=p
   oval('#131624b3',x,y,3.75,.75)
   rect(ink,x-1.75,y-19,3.5,20)
@@ -94,7 +94,7 @@ export function pathLamp4(p,x,y) {
     rect('#98aa9e',x-1.75,y+h+.25,3,.25)
     rivet(p,x,y+h+1)
   }
-  lantern4(p,x,y-23)
+  lantern4(p,x,y-23,false,lit)
 }
 
 // Cross-fade two small cached images instead of redrawing the metal at dusk.
@@ -102,9 +102,11 @@ const dark=sprite(12,16,6,10,p=>housing(p,0,0,false))
 const bright=sprite(12,16,6,10,p=>housing(p,0,0,true))
 const hanging=sprite(12,20,6,12,p=>housing(p,0,0,true,true))
 
-export function harbourLamp(p,x,y,suspended=false) {
-  if(suspended) p.ctx.drawImage(hanging(),x-3.75,y-7.5,7.5,12.5)
-  else p.ctx.drawImage(bright(),x-4.5,y-7.5,9,12)
+const hangingDark=sprite(12,20,6,12,p=>housing(p,0,0,false,true))
+
+export function harbourLamp(p,x,y,suspended=false,lit=true) {
+  if(suspended) p.ctx.drawImage(lit?hanging():hangingDark(),x-3.75,y-7.5,7.5,12.5)
+  else p.ctx.drawImage(lit?bright():dark(),x-4.5,y-7.5,9,12)
 }
 
 export function stepLantern(p,x,y,on) {

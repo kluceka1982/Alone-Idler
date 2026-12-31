@@ -1,3 +1,4 @@
+import { lightOn } from '../game/lights.js'
 import { random } from './pixels.js'
 import { beamLight } from './perspective.js'
 import { precipitationContrast } from './lighting.js'
@@ -203,7 +204,7 @@ export function drawSnow(p,world,frame,index) {
     const sway=Math.sin(phase+time*0.86)*(2+index)+Math.sin(time*1.7+phase)*1.5
     const x=wrap(flake.x+driftTime*flake.speed*0.09+sway,world.w)
     if(bounds && x>bounds.right+3) continue
-    const lamp=near && !bounds && !frame.openSea ? Math.max(0,1-Math.hypot(x-frame.x-world.layout.lampPost+13,y-frame.y-54)/19) : 0
+    const lamp=near && !bounds && !frame.openSea && lightOn(frame.nightLights,'dock') ? Math.max(0,1-Math.hypot(x-frame.x-world.layout.lampPost+13,y-frame.y-54)/19) : 0
     const shaft=contrast*beam(x,y)
     const lit=Math.max(shaft,lamp*(1-frame.sky.daylight*.8))
     // Thin out a light flurry while retaining a few bright flakes.

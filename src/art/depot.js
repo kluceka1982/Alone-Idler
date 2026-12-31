@@ -170,7 +170,7 @@ export function depotLight(p,x,y,scale,warmth) {
   p.ctx.restore()
 }
 
-const storehouse=layer(-43,-40,47,(p,stage,snow,wood,fish)=>{
+const storehouse=layer(-43,-40,47,(p,stage,snow,wood,fish,lit)=>{
   const {rect,poly,oval,line}=p,r=random(867)
   oval('#15121b88',0,1,24,3)
   if(stage<3) {
@@ -196,7 +196,8 @@ const storehouse=layer(-43,-40,47,(p,stage,snow,wood,fish)=>{
   oval(ink,-4,-25,4.5)
   oval(amber,-4,-25,3.75)
   oval(tar,-4,-25,3.25)
-  loftGlass(p)
+  if(lit) loftGlass(p)
+  else oval('#44627a',-4,-25,2.75)
   fascia(p.fine??p,-4,-20,17,5)
   for(const x of [-18.5,10.5]) {
     strap(p,x-2,-18,4)
@@ -204,9 +205,9 @@ const storehouse=layer(-43,-40,47,(p,stage,snow,wood,fish)=>{
   }
   for(const x of [13,19]) {
     rect(ink,x,-18,2,5)
-    rect('#eea556',x+.5,-17.5,1,3.5)
+    rect(lit?'#eea556':'#44627a',x+.5,-17.5,1,3.5)
   }
-  p.glow(-4,-25,8,'#ff912a55')
+  if(lit) p.glow(-4,-25,8,'#ff912a55')
   // A shaded shelf of cut ends remains visible above the loose cargo.
   for(let i=0;i<5;i++) {
     const x=-12+i*4
@@ -225,6 +226,6 @@ const storehouse=layer(-43,-40,47,(p,stage,snow,wood,fish)=>{
   barrel(p,6,3,10)
 })
 
-export function depot(p,stage,snow,stock) {
-  if(stage) storehouse(p,0,0,70,stage,snow,!!stock.wood,!!stock.fish)
+export function depot(p,stage,snow,stock,lit=true) {
+  if(stage) storehouse(p,0,0,70,stage,snow,!!stock.wood,!!stock.fish,lit)
 }

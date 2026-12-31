@@ -123,18 +123,20 @@ try {
         window.notes.push(this.frequency.value)
         return start.apply(this,args)
       }
+      // Resume directly so the start screen does not open its own audio context.
+      history.replaceState({resumeWatch:true},'')
       window.contexts=0
       window.AudioContext=class extends AudioContext {
         constructor() {super(); window.contexts++}
       }
-    },{...newGame(0),sound:true,plot:2,store:5,oil:29,wood:90000,fish:45000,coins:140000,motion:false})
+    },{...newGame(0),closeWarning:'off',sound:true,plot:2,store:5,oil:29,wood:90000,fish:45000,coins:140000,motion:false})
     const click=selector=>mobile?page.tap(selector):page.click(selector)
     const saved=()=>page.evaluate(()=>readSave())
     const shot=async label=>{
       if (process.argv.includes('--screenshots')) await page.screenshot({path:'dist/bed-'+width+'-'+label+'.png'})
     }
     const waitFrame=()=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))))
-    await page.goto(server.resolvedUrls.local[0])
+    await page.goto(server.resolvedUrls.local[0],{timeout:30000})
     await page.waitForFunction(()=>document.querySelector('#door').style.left)
     assert.equal(await page.evaluate(()=>contexts),0)
     await click('#tasks')
@@ -214,7 +216,16 @@ try {
     assert.equal(state.energy,960000)
     assert.equal(state.bedroom,true)
     assert.deepEqual(state.roomLights,{study:false,bedroom:true})
-    assert.equal(await page.textContent('#room-light'),'Licht an')
+    assert.equal(await page.textContent('#room-light'),'Lichter')
+    await click('#room-light')
+    assert.equal(await page.locator('[data-light][aria-pressed=true]').count(),0)
+    await click('[data-light=books]')
+    await click('[data-light=bedside]')
+    await click('[data-light=books]')
+    assert.deepEqual((await saved()).nightLights.on,{bedside:true})
+    await page.keyboard.press('Escape')
+    await page.waitForSelector('#light-switches',{state:'hidden'})
+    assert.ok(await page.isVisible('#bedroom'))
     assert.ok(bedroomPieces.every(k=>state.workshop.pieces[k].shown))
     assert.ok(state.volumes.musicMuted && state.volumes.environmentMuted)
     assert.match(await page.textContent('#toast'),/Geschlafen/)

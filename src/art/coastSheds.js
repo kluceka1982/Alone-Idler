@@ -17,7 +17,7 @@ function logPile({oval,line},count) {
   }
 }
 
-function boatDoors(p,snow) {
+function boatDoors(p,snow,lit) {
   const {rect,ctx,line}=p
   rect(ink,-10,-12,12,12)
   for(let x=-9.5;x<1;x+=1.75) {
@@ -38,11 +38,11 @@ function boatDoors(p,snow) {
   ctx.translate(6,5)
   ctx.scale(.62,.56)
   arch(p,0,-23,4.75,1.75,-13)
-  windowArch(p,0,snow)
+  windowArch(p,0,snow,lit)
   ctx.restore()
 }
 
-function shed(p,key,roof,snow,logs) {
+function shed(p,key,roof,snow,logs,lit) {
   const {rect,line,oval}=p,rand=random(199)
   const landing=key==='boathouse'
   oval('#13152888',0,.5,14,1.5)
@@ -66,7 +66,7 @@ function shed(p,key,roof,snow,logs) {
   }
   rect('#15142488',-11,roof,22,4)
   timber(p,-11,-.5,11,-.5,1.25)
-  if(landing) boatDoors(p,snow)
+  if(landing) boatDoors(p,snow,lit)
   if(logs) logPile(p,logs)
   gable(p,roof,snow)
   if(landing) {
@@ -74,7 +74,7 @@ function shed(p,key,roof,snow,logs) {
     oval(ink,0,roof-4,2.75)
     oval(brass,0,roof-4,2.25)
     oval('#344955',0,roof-4,1.75)
-    oval(flax,0,roof-4,1.25)
+    oval(lit?flax:'#486479',0,roof-4,1.25)
     rect(oak,-.25,roof-5.5,.5,3)
     rect(oak,-1.5,roof-4.25,3,.5)
   } else if(key==='nets') {
@@ -101,8 +101,8 @@ function shed(p,key,roof,snow,logs) {
 
 // Keep the moving net and boat off the cached timberwork.
 const sheds=Object.fromEntries([['shelter',-17],['nets',-15],['boathouse',-14]].map(([key,roof])=>
-  [key,sprite(34,34,17,31,(p,logs,snow)=>shed(p,key,roof,snow,logs))]))
+  [key,sprite(34,34,17,31,(p,logs,snow,lit)=>shed(p,key,roof,snow,logs,lit))]))
 
-export function coastShed(p,key,x,y,snow,logs=0) {
-  p.ctx.drawImage(sheds[key](logs,snow),x-17,y-31,34,34)
+export function coastShed(p,key,x,y,snow,logs=0,lit=true) {
+  p.ctx.drawImage(sheds[key](logs,snow,lit),x-17,y-31,34,34)
 }

@@ -87,8 +87,9 @@ test('the autumn branch turns at the actual low and high water within each obser
 })
 
 test('the outer lamp warms only ripples in front of the extended pier',()=>{
-  function colour(pier,shore,row) {
+  function colour(pier,shore,row,on=true) {
     const f=frameAt(150000)
+    if(on) f.nightLights={end:true}
     const world={...viewport(1440,900,pier),x:f.x,y:f.y}
     const paints=[]
     const p=canvas(colour=>paints.push(colour))
@@ -100,6 +101,7 @@ test('the outer lamp warms only ripples in front of the extended pier',()=>{
   }
   const mirror={width:500}
   assert.equal(colour(0,mirror,100),'#98bfd6')
+  assert.equal(colour(1,mirror,100,false),'#98bfd6')
   assert.equal(colour(1,mirror,100),'#ffb765')
   assert.equal(colour(1,mirror,65),'#98bfd6')
   assert.equal(colour(1,null,100),'#98bfd6')

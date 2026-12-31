@@ -1,3 +1,4 @@
+import { lightOn } from '../game/lights.js'
 import { brushes } from './lanternProps.js'
 import { drawDetail } from './lanternDecor.js'
 import { halo } from './fresnel.js'
@@ -101,12 +102,13 @@ export function trim(c,{w,top},f,shown) {
 export function fitRoom(c,{w},f,shown,queue,scene) {
   // The furniture and everything resting on it scale about the same foot.
   const draw=key=>{if(shown(key)) drawDetail(c,key)}
+  const lamp=key=>{if(shown(key)) drawDetail(c,key,lightOn(f.nightLights,key))}
   const layer=(depth,x,y,paint)=>queue.push({depth,draw:()=>group(c,w,x,y,paint)})
   if(shown('chartDesk') || shown('chartCase')) layer(.02,92,317,()=>{
     draw('chartDesk')
     draw('deskChart')
     if(scene?.room!=='lantern' || scene.action!=='write') draw('deskJournal')
-    draw('deskLamp')
+    lamp('deskLamp')
     draw('deskCompass')
     draw('deskQuill')
     draw('chartCase')
@@ -125,7 +127,7 @@ export function fitRoom(c,{w},f,shown,queue,scene) {
   if(shown('teaTable')) layer(.13,680,319,()=>{
     draw('teaTable')
     draw('towerBooks')
-    draw('teaLight')
+    lamp('teaLight')
     if(!shown('towerCup') || scene?.room==='lantern' && scene.action==='tea') return
     draw('towerCup')
     const t=f.motion?f.time:0
@@ -147,7 +149,7 @@ export function fitRoom(c,{w},f,shown,queue,scene) {
     draw('towerTools')
     draw('coil')
   })
-  if(shown('stairLight')) layer(.7,166,370,()=>draw('stairLight'))
+  if(shown('stairLight')) layer(.7,166,370,()=>lamp('stairLight'))
 }
 
 export function localLights(c,{w},f,shown){
@@ -155,7 +157,7 @@ export function localLights(c,{w},f,shown){
   c.save()
   c.globalCompositeOperation='screen'
   function glow(key,ax,ay,x,y,r) {
-    if(!shown(key)) return
+    if(!shown(key) || !lightOn(f.nightLights,key)) return
     group(c,w,ax,ay,()=>{
       c.globalAlpha=.22+night*.67
       halo(c,x,y,r,'#ff7b206b')

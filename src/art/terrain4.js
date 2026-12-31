@@ -1,3 +1,4 @@
+import { lightOn } from '../game/lights.js'
 import { chip, flagstone, grit, strata } from './ground.js'
 import { herbs, leafBlade, needles, shrub, snowCap } from './foliage.js'
 import { clearBehind, detailSurface, quarterGrid, random, surface } from './pixels.js'
@@ -242,11 +243,17 @@ function lampMask(scale,winter,paint) {
   return lamp
 }
 
-export function stairMasks(front,posts,scale,paintRail,paintLamp) {
+export function paintPathLamps(front,lights,paint) {
+  paint(front,61,13,lightOn(lights,'path'))
+  paint(front,...stairLamp,lightOn(lights,'stairs'))
+  paint(front,...pierLamp,lightOn(lights,'foot'))
+}
+
+export function stairMasks(front,posts,scale,paintRail,paintLamp,lights) {
   const winter=!!front.snow
   const turn=stairway[2]
   front.rail=railMask(front,posts,scale,paintRail,turn)
-  front.lamp=lampMask(scale,winter,paintLamp)
+  front.lamp=lampMask(scale,winter,(p,x,y)=>paintLamp(p,x,y,lightOn(lights,'stairs')))
 
   // Keep wall snow and frosted grass behind the lamps before adding their own caps.
   // Keep the halo transparent so it still lights the snow around the posts.
@@ -608,9 +615,9 @@ export function terrain4(layout,pier,season,pines) {
   land.rail=railMask(land,posts,4,handrail,bend)
   for(const wall of walls4) retainingWall(front,...wall)
   const stairPosts=steps(front,lowerSteps,24)
-  stairMasks(front,stairPosts,4,handrail,pathLamp4)
+  stairMasks(front,stairPosts,4,handrail,pathLamp4,layout.nightLights)
   front.moorings=mooringMask(layout,4,winter,moorings4)
-  for(const [x,y] of [[61,13],stairLamp,pierLamp]) pathLamp4(front,x,y)
+  paintPathLamps(front,layout.nightLights,pathLamp4)
   jetty4(front,layout,pier)
   foreground(front,layout,right,bottom,coats)
   const flowers=seasonalVerge(front,season,4,layout)

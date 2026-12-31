@@ -22,8 +22,9 @@ const bounds={
 }
 
 const sprites=new Map()
-function sprite(key) {
-  if(!sprites.has(key)) {
+function sprite(key,lit=true) {
+  const id=lit?key:key+'Dark'
+  if(!sprites.has(id)) {
     const [x,y,w,h]=bounds[key]
     const canvas=document.createElement('canvas')
     canvas.width=w*2
@@ -31,14 +32,14 @@ function sprite(key) {
     const ctx=canvas.getContext('2d')
     ctx.scale(2,2)
     ctx.translate(-x,-y)
-    paint(ctx,key)
-    sprites.set(key,canvas)
+    paint(ctx,key,lit)
+    sprites.set(id,canvas)
   }
-  return sprites.get(key)
+  return sprites.get(id)
 }
 
-export function drawDetail(ctx,key) {
-  ctx.drawImage(sprite(key),...bounds[key])
+export function drawDetail(ctx,key,lit=true) {
+  ctx.drawImage(sprite(key,lit),...bounds[key])
 }
 
 export function detailIcon(ctx,key,density) {
@@ -49,7 +50,7 @@ export function detailIcon(ctx,key,density) {
   return true
 }
 
-function paint(c,key) {
+function paint(c,key,lit) {
   const {path:L,oval:E,box:B,metal:M}=brushes(c)
   const P=(col,...v)=>L(col,0,...v)
   const rand=random(847), pick=a=>a[rand(0,a.length-1)]
@@ -356,13 +357,13 @@ function paint(c,key) {
         E(grad(0,-41,0,11,'#31926e','#266251','#10453d','#142629'),0,-34,17,7)
         B('#144138',-17,-34,34,4)
         L('#96e1a3',.9,-14,-36,-10,-39,0,-40,6,-39)
-        B(honey,-18,-31,36,1.2);E('#fff9b4',0,-29,14,1.8)
-        E('#fff29b',0,-28,5,2)
+        B(honey,-18,-31,36,1.2);E(lit?'#fff9b4':'#364849',0,-29,14,1.8)
+        if(lit) E('#fff29b',0,-28,5,2)
         for(const a of [-17,17])stud(a,-33)
       }else{
         ring(ink,0,-30,8,11,2);ring(honey,0,-30,8,11,.8)
-        E(ink,0,-15,10,14);E('#fda43d',0,-15,8.6,13);E('#fff785',0,-14,6,9)
-        P('#fffdea',-3,-10,-4,-14,1,-23,1,-17,4,-13,2,-9)
+        E(ink,0,-15,10,14);E(lit?'#fda43d':'#395161',0,-15,8.6,13);E(lit?'#fff785':'#69818a',0,-14,6,9)
+        if(lit) P('#fffdea',-3,-10,-4,-14,1,-23,1,-17,4,-13,2,-9)
         for(const d of [-1,1]){
           L(ink,2.6,d*7,-26,d*10,-17,d*8,-4)
           L(gold,.9,d*7,-26,d*10,-17,d*8,-4)
@@ -720,14 +721,14 @@ function paint(c,key) {
     L(honey,1,155,353,166,355,166,362)
     stud(155,353,1.9)
     E(ink,166,367,7,10)
-    E('#fa9c33',166,367,6,9)
-    E('#fff599',166,367,4.5,7)
+    E(lit?'#fa9c33':'#395161',166,367,6,9)
+    E(lit?'#fff599':'#69818a',166,367,4.5,7)
     for(const y of [358,373]){
       B(ink,158,y,16,5)
       B(M(159,14),159,y+1,14,3)
       B(gold,160,y+1,12,.7)
     }
     for(const d of [-1,1]) L(mah,1,166+d*4,362,166+d*5,368,166+d*4,373)
-    halo(c,166,367,18,'#ffb1489a')
+    if(lit) halo(c,166,367,18,'#ffb1489a')
   }
 }

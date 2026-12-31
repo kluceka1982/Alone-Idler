@@ -1,3 +1,4 @@
+import { lightOn } from '../game/lights.js'
 import { strata } from './ground.js'
 import { flowerHead, leafBlade, seedHead } from './foliage.js'
 import { chimney, moonFraction, pierLedge } from './anchors.js'
@@ -158,7 +159,7 @@ function waves(p, world, frame, sea, shore) {
   const {time:t, light, sky, shift, particleStep:step=1, flash, boltX}=frame
   const {wind,gale,foam,energy}=sea
   const blow=sprayDrift(frame,.75,sea.drift)
-  const lamp=shore && !frame.openSea ? world.layout.endLamp : null
+  const lamp=shore && !frame.openSea && lightOn(frame.nightLights,'end') ? world.layout.endLamp : null
   const { w, h, x, horizon, windowBounds } = world
   const depth = h-horizon
   const reflection = w * sky.sunX
@@ -487,9 +488,10 @@ function breakers(p,inlet,waterline,frame,{surf,drift,foam,energy}) {
 // Foam breaks at the posts, then separates into smaller receding streaks.
 // Broken highlights stay on their own board or course of stone. Rain,
 // spray and the animated puddles still pass over them in the foreground.
-export function landingLight(p,{end,lampPost},{sky,time},{lamp,twilight,moon,sun,film,flash},pier,front) {
+export function landingLight(p,{end,lampPost},{sky,time,nightLights},{lamp,twilight,moon,sun,film,flash},pier,front) {
   const {rect,ctx,line}=p
   const post=lampPost-13
+  const lit=key=>lightOn(nightLights,key)?lamp:0
   const skyLight=.16+.55*(moon+sun)+.28*flash
   const ambient=sun>moon?'#fff5ce':'#a0dcff'
   // One soft footprint per post. Repeated translucent line pixels would
@@ -519,7 +521,7 @@ export function landingLight(p,{end,lampPost},{sky,time},{lamp,twilight,moon,sun
   for(const [x,y,length] of walls4) {
     for(let i=0;i<length;i+=8) {
       const a=x+i,b=y-(x>0?Math.round(i/4):0)
-      const local=lamp*Math.max(0,1-Math.hypot(a+4-(x>0?61:-19),b-(x>0?13:72))/38)
+      const local=lit(x>0?'path':'foot')*Math.max(0,1-Math.hypot(a+4-(x>0?61:-19),b-(x>0?13:72))/38)
       ctx.globalAlpha=twilight*.35
       rect('#101b38',a,b+1,8,2.75)
       ctx.globalAlpha=local
@@ -530,7 +532,7 @@ export function landingLight(p,{end,lampPost},{sky,time},{lamp,twilight,moon,sun
   for(const {b,left,right,dy,postX} of lowerSteps) {
     const mid=(left+right)/2
     const source=b<32?9:b<61?15:-19
-    const local=lamp*Math.max(0,1-Math.hypot(mid-source,b-(b<32?17:b<61?42:81))/34)
+    const local=lit(b<32?'porch':b<61?'stairs':'foot')*Math.max(0,1-Math.hypot(mid-source,b-(b<32?17:b<61?42:81))/34)
     ctx.globalAlpha=.16+.48*twilight
     rect('#141a35',left,b+1.5,right-left,dy-1.5)
     const center=Math.min(right-6,Math.max(left+6,source))
@@ -542,7 +544,8 @@ export function landingLight(p,{end,lampPost},{sky,time},{lamp,twilight,moon,sun
   }
   for(let x=end;x<-24;x+=5) {
     const mid=x+4
-    const distance=Math.min(Math.abs(mid-post),Math.abs(mid+19),pier?Math.abs(mid-end-3):Infinity)
+    const distance=Math.min(lit('dock')?Math.abs(mid-post):Infinity,lit('foot')?Math.abs(mid+19):Infinity,
+      pier && lit('end')?Math.abs(mid-end-3):Infinity)
     const local=lamp*Math.max(0,1-distance/27)
     ctx.globalAlpha=twilight*(.42-local*.3)
     rect('#0c1832',x,88,5,4.5)
@@ -557,7 +560,7 @@ export function landingLight(p,{end,lampPost},{sky,time},{lamp,twilight,moon,sun
   for(let x=end;x<-34;x+=28) postShadow(x,83,5.5,11,end,81,-17,87)
   for(const mask of [front.stairs,front.gear,front.moorings]) clearBehind(p,mask,4)
   for(let x=end;x<-34;x+=28) {
-    glint(x+.5,72.5,3.25,lamp*Math.max(0,1-Math.abs(x-post)/26))
+    glint(x+.5,72.5,3.25,lit('dock')*Math.max(0,1-Math.abs(x-post)/26))
   }
 }
 
@@ -660,7 +663,7 @@ export function shoreline(p,world,frame,front) {
   const lamp=world.layout.lampPost-13
   const glow=waterLight(frame,sea)
   for(let i=0;i<18;i++) {
-    ctx.globalAlpha=.6*glow.reflection*(1-i/18)
+    ctx.globalAlpha=lightOn(frame.nightLights,'dock')?.6*glow.reflection*(1-i/18):0
     const x=lamp+Math.sin(i+time*2)*4*glow.ripple+i*.4*sea.drift-rand(1,6), width=rand(2,10)
     if(p.fine) {
       p.fine.rect('#ff993b',x,waterline+i,width,.5)
@@ -728,7 +731,8 @@ export function shoreLights(p,world,frame,ground=false) {
   ctx.translate(world.x,world.y)
   const warmth=(1-sky.daylight*0.78)*(0.85+0.15*Math.sin(time*3))
   ctx.globalAlpha=warmth
-  for(const [x,y] of [[lamp,54],[15,22],[-19,60],[9,-2],[61,-10]]) {
+  for(const [x,y,key] of [[lamp,54,'dock'],[15,22,'stairs'],[-19,60,'foot'],[9,-2,'porch'],[61,-10,'path']]) {
+    if(!lightOn(frame.nightLights,key)) continue
     if(ground) {
       ctx.save()
       ctx.translate(x,y+(x===lamp?30:22))

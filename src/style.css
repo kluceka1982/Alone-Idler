@@ -313,6 +313,29 @@ nav { gap: 5px }
 .options { justify-self: end; gap: 4px }
 .options button { width: 44px; background: #22394d; box-shadow: inset 0 -2px #39546a }
 .options #room-light { width:104px; font:400 20px/1 var(--display); padding:0 4px }
+#light-switches {
+  inset: auto 10px calc(var(--bar) + 10px) auto;
+  margin: 0;
+  width: min(320px, 100vw - 20px);
+  max-height: calc(100dvh - var(--bar) - 24px);
+  padding: 12px;
+  color: inherit;
+  overflow: auto;
+}
+#light-switches h2 { font: 400 26px/1 var(--display); margin-bottom: 8px; color: var(--gold) }
+#light-switches button {
+  width: 100%; min-height: 42px; padding: 6px 9px; gap: 8px;
+  text-align: left; justify-content: space-between; font-size: 15px;
+  border-radius: 4px; background: #24394b;
+}
+#light-switches button + button { margin-top: 4px }
+#light-switches span { display: flex; align-items: center; gap: 5px; color: var(--muted) }
+#light-switches [aria-pressed=true] { background: #503a29; color: var(--gold) }
+#light-switches [aria-pressed=true] span { color: inherit }
+#light-switches button:hover { box-shadow: inset 0 0 0 1px var(--brass) }
+@media (max-width: 1150px) {
+  .options #room-light[data-room=coast] { width: 34px; font-size: 0; gap: 0 }
+}
 #room-light[data-lit=false] svg { color:#aac7e6 }
 .options :is(#minus,#zoom,#plus) { background: #0e1e2d; box-shadow: inset 0 1px #091321, 0 1px #405569 }
 .options #plus, .options #minus { font: 400 32px/1 var(--display) }
@@ -328,7 +351,7 @@ nav { gap: 5px }
 #current[aria-expanded=true] { color: var(--gold) }
 
 /* The action tray stays above the bar without resizing the scene. */
-#cards, dialog.frame {
+#cards, dialog.frame, #light-switches {
   background: linear-gradient(120deg, #1a3040, transparent 56%), var(--panel);
   border: 2px solid var(--brass);
   border-radius: 6px;
@@ -1504,8 +1527,8 @@ header, .toolbar, #bed-tools { transition: filter 1.4s ease }
 .channels { display: flex; flex-wrap: wrap; gap: 5px 22px; margin-bottom: 12px }
 .volumes .channels label { display: flex; min-height: 32px; gap: 8px; margin: 0 }
 .volumes .channels input { width: 20px; height: 20px }
-#entry:has(#bedroom:not([hidden])) > button:not(#sessel,#wool,#schaukelstuhl,#lichtkreis,#katzenkorb,#candles),
-#entry:has(#bedroom[hidden]) > :is(#sessel,#wool,#schaukelstuhl,#lichtkreis,#katzenkorb,#candles) { display: none }
+#entry:has(#bedroom:not([hidden])) > button:not(#sessel,#wool,#schaukelstuhl,#lichtkreis,#katzenkorb,#candles,#sill-candle),
+#entry:has(#bedroom[hidden]) > :is(#sessel,#wool,#schaukelstuhl,#lichtkreis,#katzenkorb,#candles,#sill-candle) { display: none }
 #entry:has(#chartroom:not([hidden])) > button { display: none }
 .room-links { display:contents }
 .room-links span:last-child, #entry:has(:is(#chartroom,#bedroom):not([hidden])) .room-links { display:none }

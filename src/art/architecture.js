@@ -8,15 +8,15 @@ const gold='#e59b49', pale='#ffe6a1', teal='#44736d'
 // Each moving part keeps just its current frame, independent of its position.
 export function sprite(width,height,x,y,paint) {
   let sheet,last
-  return (stage=0,snow=0)=>{
-    const key=stage+','+snow
+  return (stage=0,snow=0,lit=true)=>{
+    const key=[stage,snow,lit].join()
     if(last!==key) {
       sheet??=weatherSurface(width,height)
       const {ctx}=sheet
       ctx.clearRect(0,0,width,height)
       ctx.save()
       ctx.translate(x,y)
-      paint(sheet.fine,stage,snow)
+      paint(sheet.fine,stage,snow,lit)
       ctx.restore()
       last=key
     }
@@ -140,18 +140,18 @@ export function arch(p,x,y,r,width,bottom) {
   }
 }
 
-export function windowArch(p,x,snow) {
+export function windowArch(p,x,snow,lit=true) {
   const {rect,oval,line}=p
-  oval('#bf5822',x,-23,4)
-  rect('#df7020',x-4,-23,8,9)
-  oval('#ffb537',x,-23,3.5)
-  rect('#ffbd4e',x-3.5,-23,7,8)
-  rect('#ffec9d',x-3,-23,5.5,6)
+  oval(lit?'#bf5822':'#273048',x,-23,4)
+  rect(lit?'#df7020':'#29354c',x-4,-23,8,9)
+  oval(lit?'#ffb537':'#475872',x,-23,3.5)
+  rect(lit?'#ffbd4e':'#465f7b',x-3.5,-23,7,8)
+  rect(lit?'#ffec9d':'#607e95',x-3,-23,5.5,6)
   for(const d of [-1,1]) line(dark,x,-23,x+d*2.75,-25.5,.5)
   rect(dark,x-.5,-27,1,13)
   for(const v of [-23.25,-19,-15]) {
     rect(dark,x-4,v,8,.75)
-    rect('#ffd57b',x-3,v+.75,6,.25)
+    rect(lit?'#ffd57b':'#7799aa',x-3,v+.75,6,.25)
   }
   rect(ink,x-7,-14,14,2.5)
   rect('#a16b4b',x-6.5,-13.75,13,1.5)

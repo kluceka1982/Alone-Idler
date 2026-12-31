@@ -1,3 +1,4 @@
+import { towerKeys, lightPattern } from '../game/lights.js'
 import { chip, flagstone, grit, strata } from './ground.js'
 import { flowerHead, seedHead, shrub } from './foliage.js'
 import { landscapeBuffer, random } from './pixels.js'
@@ -140,7 +141,7 @@ function stone(p,x,y,r,snow,light,fine=false) {
   }
 }
 
-function headland(p,snow,lit,bend,season) {
+function headland(p,snow,lit,bend,season,pattern) {
   const {ctx,rect,line}=p,rand=random(322)
   ctx.save()
   ctx.translate(88,84)
@@ -160,7 +161,7 @@ function headland(p,snow,lit,bend,season) {
   }
   ctx.save()
   ctx.scale(-.47,.47)
-  distantLighthouse(p,lit,snow)
+  distantLighthouse(p,lit,snow,pattern)
   ctx.restore()
   for(let j=0;j<13;j++) {
     const a=3+j*3,b=11+2*j
@@ -478,10 +479,11 @@ function hillside(q,w,h,x,y,bx,by,ground,snow,light,sites) {
 let terrain,cape,slope,turf,stamp,capeStamp,slopeStamp,turfStamp
 export function prepareRidge(p,{w,h},c,x,y,bx,by,lit,snow,light,sites) {
   const bend=Math.round(3*plantWind(c)), season=c.date.season
-  const shoreKey=[!!p.fine,snow,lit,bend,season].join()
+  const pattern=lightPattern(c.nightLights,towerKeys)
+  const shoreKey=[!!p.fine,snow,lit,bend,season,pattern].join()
   if(shoreKey!==capeStamp) {
     cape=landscapeBuffer(cape,224,168,p.fine)
-    headland(cape,snow,lit,bend,season)
+    headland(cape,snow,lit,bend,season,pattern)
     capeStamp=shoreKey
   }
   const grassKey=[w,h,!!p.fine,season,snow].join()

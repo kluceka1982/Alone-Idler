@@ -1,3 +1,4 @@
+import { lightOn } from '../game/lights.js'
 import { leafBlade } from './foliage.js'
 import { random } from './pixels.js'
 import { cape } from './bayTerrain.js'
@@ -138,7 +139,7 @@ export function drawLanding(p,s,l,c,scene) {
     }
     if(n===5) {
       const house=phase(s,'boathouse')
-      if(house===5 && p.ctx.drawImage) coastShed(p,'boathouse',13,100,winterDepth(c).cover)
+      if(house===5 && p.ctx.drawImage) coastShed(p,'boathouse',13,100,winterDepth(c).cover,0,lightOn(c.nightLights,'boathouse'))
       else if(house) outbuilding(p,13,100,14,house,winterDepth(c).cover)
       if(s.built.rowboat!==undefined && !s.boatFishing && scene?.action!=='rowboat') {
         p.ctx.translate(-9,111+c.date.drop+Math.sin(c.time*1.6)*(s.built.breakwater===undefined?1:.3))
@@ -150,12 +151,13 @@ export function drawLanding(p,s,l,c,scene) {
   p.ctx.restore()
 }
 
-function lamp(p,x,y,t,strength) {
+function lamp(p,x,y,t,strength,lit) {
+  if(!lit) strength=0
   p.ctx.globalAlpha=strength
   p.glow(x,y,21+Math.sin(t*3),'#ff93168c')
   p.ctx.globalAlpha=1
   if(p.fine) {
-    harbourLamp(p,x+.5,y)
+    harbourLamp(p,x+.5,y,false,lit)
     p.ctx.globalAlpha=strength
     lensFlare(p.fine,x+.5,y+.25*Math.sin(t*4+x),5)
     p.ctx.globalAlpha=1
@@ -164,8 +166,8 @@ function lamp(p,x,y,t,strength) {
     p.rect(ink,x-3,y-5,7,10)
     p.rect('#bf6032',x-2,y-6,5,2)
     p.rect('#41675e',x-3,y-4,7)
-    p.rect('#ffaf3d',x-2,y-3,5,6)
-    p.rect('#fff1af',x-1,y-2,3,4)
+    p.rect(lit?'#ffaf3d':'#395161',x-2,y-3,5,6)
+    p.rect(lit?'#fff1af':'#69818a',x-1,y-2,3,4)
     p.rect(gold,x-3,y+4,7)
   }
 }
@@ -437,19 +439,20 @@ export function drawBay(p,world,c,s,scene,cat) {
   ctx.save()
   ctx.translate(storeX,storeY)
   ctx.scale(scale,scale)
-  depot(p,store,snow,s.depot)
+  const on=key=>lightOn(c.nightLights,key)
+  depot(p,store,snow,s.depot,on('depot'))
   ctx.restore()
   boats(p,c,s,x-105,y-9)
   boathouse(p,x,y-5,house,snow,s.journal?.homecoming!==undefined,
-    {light,stone,melt:roofMelt(c),time:t,motion:c.motion})
+    {light,stone,melt:roofMelt(c),time:t,motion:c.motion,lit:on('boathouse')})
   pierFront(p,x,y,w,house,drop,snow)
   if(house) {
     wetBoards(p,c,x-83,y-4,63)
     wetBoards(p,c,x+20,y-4,w-x-20)
   } else wetBoards(p,c,x-83,y-4,w-x+83)
   if(cat) drawCoastCat(p,origin,cat,t)
-  const lamps=[x-81,x+46]
-  for(const a of lamps) pierRailing(p,a,y,drop)
+  const lamps=[[x-81,on('bayLeft')],[x+46,on('bayRight')]]
+  for(const [a] of lamps) pierRailing(p,a,y,drop)
   const seated={breath:Math.round(Math.sin(t*2.35)*.65),task:null}
   if(house===5 && scene?.key==='boatshed') drawKeeper(p,origin,c,{...seated,x:x+11,y:y-3,scale:.88,sheltered:true})
   if(scene?.key==='quay') {
@@ -499,7 +502,7 @@ export function drawBay(p,world,c,s,scene,cat) {
     rect('#b9daff',0,0,w,h)
   }
   ctx.restore()
-  if(scene?.key==='boatshed') {
+  if(scene?.key==='boatshed' && on('boathouse')) {
     ctx.save()
     ctx.translate(x+11,y-3)
     ctx.scale(.88,.88)
@@ -521,11 +524,12 @@ export function drawBay(p,world,c,s,scene,cat) {
   ctx.save()
   ctx.globalCompositeOperation='destination-over'
   ctx.globalAlpha=glow.reflection
-  if(shelter===5) for(let i=0;i<6;i++) {
+  if(shelter===5 && on('breakwater')) for(let i=0;i<6;i++) {
     const dx=Math.cos(t*2+i)*2*glow.ripple+i*.6*glow.drift
     rect(i%2?'#ffcd79a1':'#df7a3988',tip-5+dx,base+9+drop*.6+i*2,9-i,.75)
   }
-  for(const a of lamps) {
+  for(const [a,lit] of lamps) {
+    if(!lit) continue
     const pier=pierReflection(c,sea,a,tip,shelter===5)
     ctx.globalAlpha=pier.reflection
     for(let i=0;i<8;i++) {
@@ -538,10 +542,10 @@ export function drawBay(p,world,c,s,scene,cat) {
     }
   }
   ctx.restore()
-  for(const a of lamps) lamp(p,a,y-18,t,glow.lamp)
-  if(shelter===5) lamp(p,tip,base-23,t,glow.lamp)
-  if(store===5) depotLight(p,storeX,storeY,scale,warmth)
-  if(house===5) {
+  for(const [a,lit] of lamps) lamp(p,a,y-18,t,glow.lamp,lit)
+  if(shelter===5) lamp(p,tip,base-23,t,glow.lamp,on('breakwater'))
+  if(store===5 && on('depot')) depotLight(p,storeX,storeY,scale,warmth)
+  if(house===5 && on('boathouse')) {
     ctx.save()
     ctx.globalAlpha=warmth
     p.glow(x,y-55,19,'#ff983e98')

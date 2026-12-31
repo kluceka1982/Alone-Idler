@@ -149,7 +149,7 @@ function corkLine(p) {
   }
 }
 
-function interior(p,print,warmth) {
+function interior(p,print,warmth,lit) {
   const {rect,line,poly}=p,r=random(537)
   rect(ink,-23,-36,46,37)
   rect('#42262b',-16,-30,32,22)
@@ -195,14 +195,14 @@ function interior(p,print,warmth) {
   }
   rect(ink,-2,-36,1,6)
   for(let i=-35;i<-30;i+=2) rect(amber,-2,i,1,.75)
-  if(p.fine) harbourLamp(p,-1.5,-28,true)
+  if(p.fine) harbourLamp(p,-1.5,-28,true,lit)
   else {
     rect(ink,-4,-31,5,6)
-    rect('#f09836',-3,-30,3,4)
-    rect(flax,-2.5,-29.5,2,3)
+    rect(lit?'#f09836':'#395161',-3,-30,3,4)
+    rect(lit?flax:'#69818a',-2.5,-29.5,2,3)
   }
   p.ctx.save()
-  p.ctx.globalAlpha=.22+.78*warmth
+  p.ctx.globalAlpha=lit?.22+.78*warmth:0
   p.glow(-1.5,-28,12,'#ff912a88')
   p.ctx.restore()
   // The keeper sits on the low crate beside the slip.
@@ -304,7 +304,7 @@ function anchorPlate(p) {
   }
 }
 
-const facade=layer(-53,-76,94,(p,n,snow,print,warmth)=>{
+const facade=layer(-53,-76,94,(p,n,snow,print,warmth,lit)=>{
   const {rect,line,poly}=p,r=random(568)
   for(const x of [-39,-21,18,37]) plank(p,r,x,-39,3,42,'#75412d',true)
   rect(ink,-40,0,81,3)
@@ -350,14 +350,14 @@ const facade=layer(-53,-76,94,(p,n,snow,print,warmth)=>{
       const top=-65+Math.round(.68*Math.abs(i+2))
       plank(p,r,i,top,3.75,-top,['#964829','#a8532d','#813827','#b35d33'][r(0,3)],true)
     }
-    interior(p,print && n===5,warmth)
+    interior(p,print && n===5,warmth,lit)
     for(const x of [-24,21]) plank(p,r,x,-36,3,36,'#a95930',true)
   }
   if(n===5) {
     door(p,r,-41)
     door(p,r,24)
     tackle(p)
-    windowFrame(p,warmth)
+    windowFrame(p,lit?warmth:0)
   }
   rect(ink,-43,-41,86,5)
   plank(p,r,-42,-40,84,3.5,'#8e462c')
@@ -370,7 +370,7 @@ const facade=layer(-53,-76,94,(p,n,snow,print,warmth)=>{
 })
 
 // Keep moving drops and glints off the cached boards and out of the doorway.
-function weathering(p,n,{stone,light,melt,time,motion}) {
+function weathering(p,n,{stone,light,melt,time,motion,lit=true}) {
   const {ctx,poly,rect,line}=p.fine??p
   const {film,rime}=stone
   if(film) {
@@ -408,7 +408,7 @@ function weathering(p,n,{stone,light,melt,time,motion}) {
   if(n===5) {
     ctx.globalAlpha=light.sun*.47+light.moon*.28
     for(const a of [-5,0,5]) line('#f1fbff',a-1,-50,a+1,-52,.75)
-    ctx.globalAlpha=light.twilight*.36
+    ctx.globalAlpha=lit?light.twilight*.36:0
     p.glow(-1.5,-21,16,'#ffb655b0')
   }
 }
@@ -417,7 +417,7 @@ export function boathouse(p,x,y,n,snow,print,weather) {
   if(n===1) surveySite(p,x,y,27)
   if(n<2) return
   const warmth=Math.round(16*weather.light.twilight)/16
-  facade(p,x,y,118,n,snow,print,warmth)
+  facade(p,x,y,118,n,snow,print,warmth,weather.lit!==false)
   if(n<4) return
   p.ctx.save()
   p.ctx.translate(x,y)

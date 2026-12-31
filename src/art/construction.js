@@ -1,3 +1,4 @@
+import { lightOn } from '../game/lights.js'
 import { strata } from './ground.js'
 import { barrelFull, buildTime } from '../game/construction.js'
 import { capacity } from '../game/supplies.js'
@@ -57,7 +58,7 @@ export function surveySite(p,x,y,w) {
   p.line('#adb5ba',x+3,y-13,x+9,y-10)
 }
 
-export function outbuilding(p,x,y,h,stage,snow,logs) {
+export function outbuilding(p,x,y,h,stage,snow,logs,lit=true) {
   if (!stage) return
   if(stage<5 && p.fine && p.ctx?.drawImage) return shedSite(p,x,y,h,logs!==undefined,stage,snow)
   const {rect,poly,line,oval}=p
@@ -84,7 +85,7 @@ export function outbuilding(p,x,y,h,stage,snow,logs) {
       line(edge,x-7,y-3,x,y-11)
       rect(gleam,x,y-8,1,1)
       rect(ink,x+3,y-13,6,7)
-      for (const a of [x+4,x+7]) rect('#ffc15b',a,y-12,1,5)
+      for (const a of [x+4,x+7]) rect(lit?'#ffc15b':'#47637b',a,y-12,1,5)
       rect(edge,x+3,y-6,6,1)
     }
   } else if (stage===5) {
@@ -142,7 +143,7 @@ export function outbuilding(p,x,y,h,stage,snow,logs) {
       f.rect('#f2b862',x+2.5,y-6,7,.5)
       f.rect(ink,x-9,y,13,.75)
       f.rect('#cea275',x-8,y-.5,11,.5)
-      f.glow(x+6,y-10,6,'#ffb32f55')
+      if(lit) f.glow(x+6,y-10,6,'#ffb32f55')
     }
   }
   if (stage===3) {
@@ -338,9 +339,9 @@ export function dryingRack(p,stage,c) {
   }
 }
 
-function lamps(p,stage,darkness) {
+function lamps(p,stage,darkness,lights) {
   if (!stage) return
-  for (const [x,y] of [[-5,28],[35,54],[9,70]]) {
+  for (const [x,y,key] of [[-5,28,'stepTop'],[35,54,'stepMiddle'],[9,70,'stepBottom']]) {
     if(p.fine && stage<5) {
       upright(p.fine,x+.5,y,stage===1?4:stage===2?6:9)
       if(stage>=3) {
@@ -349,7 +350,7 @@ function lamps(p,stage,darkness) {
       }
     } else post(p,x,y,stage<3?4:9)
     if (stage<4) continue
-    const on=stage===5 ? darkness : 0
+    const on=stage===5 && lightOn(lights,key) ? (lights ? 1 : darkness) : 0
     if (on) {
       p.ctx.globalAlpha=on
       p.glow(x,y-9,15,'#ff912dbb')
@@ -404,9 +405,9 @@ function stoneFooting(p,x,y,width,snow) {
   }
 }
 
-export function storageHut(p,x,y,stage,snow) {
+export function storageHut(p,x,y,stage,snow,lit=true) {
   stoneFooting(p,x-13,y,26,snow)
-  outbuilding(p,x,y,19,stage,snow)
+  outbuilding(p,x,y,19,stage,snow,undefined,lit)
   if(stage>=3) for(let i=0;i<2;i++) {
     const a=x-9-i,b=y+3*i
     if(stage<5 && p.fine) {
@@ -432,7 +433,7 @@ export function drawFixtures(p,s,layout,c) {
     dryingRack(p,stage,c)
     p.ctx.restore()
   }
-  lamps(p,phase(s,'lamps'),1-c.sky.daylight)
+  lamps(p,phase(s,'lamps'),1-c.sky.daylight,c.nightLights)
   p.ctx.restore()
 }
 
@@ -441,17 +442,18 @@ export function drawSites(p,s,layout,c) {
   p.ctx.save()
   p.ctx.translate(c.x,c.y)
   const hut=phase(s,'hut'),{cover:snow}=winterDepth(c)
-  if(hut && !cliffsOpen(s)) storageHut(p,43,11,hut,snow)
+  if(hut && !cliffsOpen(s)) storageHut(p,43,11,hut,snow,lightOn(c.nightLights,'hut'))
   const addition=phase(s,'chartroom')
   if(addition && !cliffsOpen(s)) {
     p.ctx.save()
     const {x,y,scale}=layout.chartroom
     p.ctx.translate(x,y)
     p.ctx.scale(scale,scale)
-    outbuilding(p,0,0,16,addition,snow)
+    const lit=lightOn(c.nightLights,'chartroom')
+    outbuilding(p,0,0,16,addition,snow,undefined,lit)
     if(addition===5) {
       p.rect(ink,-7,-12,15,9)
-      for(const a of [-6,-2,2]) p.rect(gleam,a,-11,3,6)
+      for(const a of [-6,-2,2]) p.rect(lit?gleam:'#47637b',a,-11,3,6)
     }
     p.ctx.restore()
   }

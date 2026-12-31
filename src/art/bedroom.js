@@ -3,6 +3,7 @@ import { weatherBuffer, weatherLayer } from './weatherLayer.js'
 import { masonry, plank, windowFrame } from './study.js'
 import { bedsideLamp, createCurtains, nightstand } from './furnishings.js'
 import { createWindowGlass } from './interior.js'
+import { bedroomLayout } from './bedroomLayout.js'
 import { bedroomWall, candle } from './bedroomWall.js'
 import { wickFlame, wickSmoke } from './candlelight.js'
 import { armchair, hearth, firelight, yarnBall } from './hearth.js'
@@ -22,24 +23,7 @@ import { contact, surfaceLight } from './lighting.js'
 
 const ink='#141323', honey='#ffcb74', wood='#86412c', cream='#ffe3ac'
 
-export function bedroomLayout(w,h) {
-  const scale=Math.min(1.1,w/380)
-  const extra=w-380*scale
-  const anchor=Math.round(42*scale+extra*0.32)
-  const stove=anchor+Math.round(9*scale)
-  const chair=anchor+Math.round(89*scale)
-  const bed=Math.round(222*scale+extra*0.58)
-  const floor=Math.round(h*0.72)-Math.round(Math.max(0,325-h)*0.14)
-  const seat=floor+Math.round(18*scale)
-  const left=anchor+Math.round((h>355?17:39)*scale)
-  const width=bed-left+Math.round(12*scale)
-  const bottom=floor-Math.round(69*scale), y=Math.max(36,Math.min(76,Math.round(h*0.15)),bottom-206)
-  const pane={x:left,y,width,height:bottom-y,bottom,cols:width<145?3:5,rows:Math.max(2,Math.round((bottom-y)/49))}
-  const woolX=(Math.min(Math.round(stove/scale),Math.round(stove/scale/2)+23)+29)*scale
-  const woolY=seat+19*scale
-  return {w,h,bed,floor,pane,stove,chair,seat,scale,woolX,woolY,
-    rockX:bed+107*scale,basketX:bed+24*scale,basketY:seat+21*scale,runnerX:chair+53*scale}
-}
+export { bedroomLayout }
 
 function cot(p,sleeping) {
   const {rect,poly,oval,line}=p
@@ -161,12 +145,12 @@ function seaChest(p,x,y) {
   }
 }
 
-function paint(p,l,shown,sleeping,glow) {
+function paint(p,l,shown,sleeping,glow,flames) {
   const {bed:x,floor:y,pane,w,h,scale,chair}=l
   const {rect,oval}=p
   const rand=random(711)
   const lights=[[l.stove,y-35*scale,80*scale]]
-  if(p.density!==4 && shown.lamp && glow) lights.unshift([x-24*scale,y-(shown.nightstand?49:19)*scale,(sleeping?65:95)*scale])
+  if(p.density!==4 && shown.lamp && glow && flames.bedside.brightness) lights.unshift([x-24*scale,y-(shown.nightstand?49:19)*scale,(sleeping?65:95)*scale])
   masonry(p,l,rand,lights)
   for(let a=0;a<w;a+=13) {
     rect(ink,a,y-45,13,35)
@@ -197,7 +181,7 @@ function paint(p,l,shown,sleeping,glow) {
     }
   }
   p.wicks=[]
-  const lit={...p,glow}
+  const lit={...p,glow,flames}
   bedroomWall(lit,l,shown.picture,sleeping)
   const ledge=left+width-30
   for(const [i,c] of ['#9d573a','#346483','#944234'].entries()) {
@@ -211,8 +195,8 @@ function paint(p,l,shown,sleeping,glow) {
       rect('#f1b457',a+22,b,.5,4)
     }
   }
-  candle(lit,ledge,bottom-15,12,sleeping)
-  if(width>135) candle(lit,ledge-20,bottom,14,sleeping)
+  candle(lit,ledge,bottom-15,12,sleeping,'books')
+  if(width>135) candle(lit,ledge-20,bottom,14,sleeping,'sill')
   if(shown.runner) runner(p,Math.round((chair+foot)/2)-7,y+7,Math.round((foot-chair)/2)-8)
 }
 
@@ -343,7 +327,8 @@ export function createBedroom({w,h},layer,lightLayer) {
     showDetail:art.showDetail,
     draw(frame,pieces,scene,cat) {
       const {time,sleeping}=frame
-      const {brightness,smoke}=frame.wicks.bedroom
+      const {brightness}=frame.wicks.bedroom
+      const bedside=frame.wicks.bedside?.brightness??0
       const present=scene?.room==='bedroom' && !sleeping
       const visitor=mothAt(frame)
       if(visitor) {
@@ -369,36 +354,38 @@ export function createBedroom({w,h},layer,lightLayer) {
         evening.texture.source.update()
       }
       const levels=surfaceLight(frame)
-      levels.lamp*=brightness
+      levels.lamp*=bedside
       const shadeLevel=.05+.32*levels.twilight+.36*(1-brightness)*(1-frame.sky.daylight)
       evening.alpha=Math.max(0,shadeLevel-.12*levels.moon)*(1-.65*levels.flash)
       const bulbs=candles(art.fine)
       bulbs.sprite.alpha=brightness*(.32+.68*levels.twilight)*(1-.72*levels.flash)
       reflections(art.fine,p=>bedroomLight(p,local,frame,levels,pieces??{}))
-      const key=[sleeping,...bedroomPieces.map(k=>!!pieces?.[k]?.shown)].join()
+      const glowing=Object.keys(frame.wicks).filter(k=>k!=='study' && frame.wicks[k].brightness>0)
+      const key=[sleeping,...glowing,...bedroomPieces.map(k=>!!pieces?.[k]?.shown)].join()
       const wall=art.paint(key,brightness**2,(room,lit)=>{
         const shown=Object.fromEntries(bedroomPieces.map(k=>[k,pieces?.[k]?.shown]))
         // Cache the candle and garland halos separately from the wall.
         if(lit) bulbs.pixels.ctx.clearRect(0,0,w,floor)
-        paint(room,layout,shown,sleeping,lit?bulbs.pixels.glow:null)
+        paint(room,layout,shown,sleeping,lit?bulbs.pixels.glow:null,frame.wicks)
         if(lit) bulbs.sprite.texture.source.update()
         if(art.fine) {
           room.ctx.save()
           room.ctx.scale(sx,sy)
-          furniture(room,local,shown,sleeping,lit)
+          furniture(room,local,shown,sleeping,lit && bedside>0)
           room.ctx.restore()
           if(!sleeping) inset(room,bedDetail(layout,false))
         } else {
           front.ctx.clearRect(0,0,front.canvas.width,front.canvas.height)
-          furniture(front,local,shown,sleeping,lit)
+          furniture(front,local,shown,sleeping,lit && bedside>0)
           room.ctx.drawImage(front.canvas,0,0,w,h)
         }
         lastTime=undefined
       })
       // Reuse the smoke sprites for the moving flames. The wall and the
       // soft pools of light around them can stay on their cached sheets.
-      const activeWicks=smoke!==null || (art.fine && brightness>0)
-      if(activeWicks) wall.wicks.forEach(({x,y},i)=>{
+      wall.wicks.forEach(({x,y,key},i)=>{
+        const {brightness,smoke}=frame.wicks[key]
+        if(smoke===null && !(art.fine && brightness)) return wisps[i]?.(false)
         wisps[i]??=roomActor(layer,'bedroom',24,44,12,42)
         wisps[i](true,art.fine,x,y,1,p=>{
           if(art.fine && brightness) {
@@ -409,7 +396,7 @@ export function createBedroom({w,h},layer,lightLayer) {
           wickSmoke(p,0,0,smoke,x+y)
         })
       })
-      for(let i=activeWicks?wall.wicks.length:0;i<wisps.length;i++) wisps[i](false)
+      for(let i=wall.wicks.length;i<wisps.length;i++) wisps[i](false)
       const n=art.fine?4:1
       const draped=pieces?.drapes?.shown
       if(draped) {
@@ -480,7 +467,7 @@ export function createBedroom({w,h},layer,lightLayer) {
         drawBedroomKeeper(p,pose,frame,cat?.kick??0)
         indoorLight(p,frame,true)
         if(lamp) {
-          p.ctx.globalAlpha=brightness
+          p.ctx.globalAlpha=bedside
           p.glow(-20,-49,55,'#ffb13c68')
         }
       },2)

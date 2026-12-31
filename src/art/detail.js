@@ -99,7 +99,7 @@ function leaves(p,x,y,dx,length) {
   }
 }
 
-export function towerWall4(p) {
+export function towerWall4(p,pattern='1111') {
   p.ctx.save()
   p.ctx.translate(0,-95*4)
   for(let y=0;y<460;y++) {
@@ -127,9 +127,9 @@ export function towerWall4(p) {
     p.rect('#ffdea478',x,y-3)
     if(x%27===0) p.rect('#33212b91',x,y-3,2,4)
   }
-  lanternWindow(p,-38,52)
-  lanternWindow(p,38,172)
-  lanternWindow(p,66,288)
+  lanternWindow(p,-38,52,pattern[0]==='1')
+  lanternWindow(p,38,172,pattern[1]==='1')
+  lanternWindow(p,66,288,pattern[2]==='1')
   for(const branch of [[-54,282,13,51],[-49,270,34,32],[-50,277,-13,28],[-39,241,16,16],[-26,250,6,20]]) {
     leaves(p,...branch)
   }

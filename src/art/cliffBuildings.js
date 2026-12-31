@@ -1,3 +1,4 @@
+import { lightOn } from '../game/lights.js'
 import { random } from './pixels.js'
 import { sprite, rivet, timber, snowOn, bellRoof, gable, arch, windowArch, stoneCourses } from './architecture.js'
 import { drift4 } from './winter.js'
@@ -140,15 +141,15 @@ export function bellStand(p,x,y,n,angle,snow,grip,c) {
   oval('#ffd482',end,bottom-.5,.75,1)
 }
 
-export function lantern(p,x,y,strength) {
+export function lantern(p,x,y,strength,lit=true) {
   const {rect,poly,line,oval}=p.fine??p
   p.ctx.save()
-  p.ctx.globalAlpha=strength
+  p.ctx.globalAlpha=lit?strength:0
   p.glow(x,y,16,'#ff9b397f')
   p.ctx.globalAlpha=1
   poly(ink,x-4.25,y-3,x-2,y-5,x+2,y-5,x+4.25,y-3,x+3.25,y+4,x-3.25,y+4)
-  rect('#84452b',x-3,y-3,6,6.75)
-  p.ctx.globalAlpha=.22+.78*strength
+  rect(lit?'#84452b':'#47637b',x-3,y-3,6,6.75)
+  p.ctx.globalAlpha=lit?.22+.78*strength:0
   rect('#ff9c31',x-3,y-3,6,6.75)
   rect(pale,x-2.25,y-2.75,4.5,6)
   oval('#ffffde',x,y+.5,1.5,2.5)
@@ -178,7 +179,7 @@ export function lantern(p,x,y,strength) {
     rect('#fff8d3',x-1.75,y-2,.5,2)
     rivet(p.fine,x,y+4.25)
   }
-  p.ctx.globalAlpha=strength
+  p.ctx.globalAlpha=lit?strength:0
   p.glow(x,y,7,'#ffc5545e')
   p.ctx.restore()
 }
@@ -337,7 +338,7 @@ function compassRose(p) {
 
 // Each gable uses the bell tower's slate courses and pegged verge boards.
 // The chart room has copper tiles to match the neighbouring dome.
-function cottage(p,key,stage,snow) {
+function cottage(p,key,stage,snow,lit) {
   const {rect,line,ctx}=p
   const charts=key==='chartroom',smoke=key==='smokehouse'
   const roof=smoke?-16:charts?-17:-19
@@ -406,17 +407,17 @@ function cottage(p,key,stage,snow) {
     ctx.translate(5.5,charts?5:4)
     ctx.scale(charts?.95:.64,.62)
     arch(p,0,-23,4.75,1.75,-13)
-    windowArch(p,0,snow)
+    windowArch(p,0,snow,lit)
     ctx.restore()
   }
 }
 
 // Keep the smoke, embers and light independent of the cached facade.
 const cottages=Object.fromEntries(['hut','smokehouse','chartroom'].map(key=>
-  [key,sprite(40,46,20,36,(p,stage,snow)=>cottage(p,key,stage,snow))]))
+  [key,sprite(40,46,20,36,(p,stage,snow,lit)=>cottage(p,key,stage,snow,lit))]))
 
 export function cliffCottage(p,key,stage,snow,burning,c) {
-  p.ctx.drawImage(cottages[key](stage,snow),-20,-36,40,46)
+  p.ctx.drawImage(cottages[key](stage,snow,lightOn(c.nightLights,key)),-20,-36,40,46)
   if(key!=='smokehouse' || stage!==5) return
   const {rect,poly}=p.fine??p
   if(burning) {
@@ -456,7 +457,7 @@ export function rackTimber(p,stage,snow) {
   p.ctx.drawImage(rackFrame(stage,snow),-16,-29,32,32)
 }
 
-const masonry=sprite(88,84,44,76,(p,n,snow)=>{
+const masonry=sprite(88,84,44,76,(p,n,snow,lit)=>{
   const {rect,oval}=p,rand=random(981)
   oval('#11132472',2,1,42,5)
   if(n===2) {
@@ -489,7 +490,7 @@ const masonry=sprite(88,84,44,76,(p,n,snow)=>{
   rect('#17132d75',-34,-35,68,4)
   for(const x of [-20,20]) {
     arch(p,x,-23,4.75,1.75,-13)
-    if(n===5) windowArch(p,x,snow)
+    if(n===5) windowArch(p,x,snow,lit)
   }
   arch(p,0,-17,8.75,2.75,0)
   if(n===5) door(p)
@@ -602,7 +603,7 @@ function telescope(p,open,optics) {
 }
 
 export function observatoryBody(p,x,y,n,open,snow,optics) {
-  p.ctx.drawImage(masonry(n,snow),x-44,y-76,88,84)
+  p.ctx.drawImage(masonry(n,snow,optics?.lit),x-44,y-76,88,84)
   if(n<4) return
   p.ctx.save()
   if(n===5 && optics) {

@@ -1,3 +1,4 @@
+import { lightOn } from '../game/lights.js'
 import { flowerHead, leafBlade } from './foliage.js'
 import { boards, surveySite } from './construction.js'
 import { surfaceLight } from './lighting.js'
@@ -175,11 +176,11 @@ function vine({rect,line,poly,fine},season,cover) {
   }
 }
 
-function lantern({rect,glow,ctx,fine},light) {
+function lantern({rect,glow,ctx,fine},light,lit) {
   rect(ink,-14,-24,1,3)
   rect(ink,-16,-22,5,6)
   rect('#b16530',-15,-20,3,4)
-  rect('#ffc764',-15,-20,2,3)
+  rect(lit?'#ffc764':'#47637b',-15,-20,2,3)
   rect(honey,-16,-21,5)
   rect(honey,-15,-17,3)
   if(fine) {
@@ -188,6 +189,7 @@ function lantern({rect,glow,ctx,fine},light) {
     fine.rect(gold,-16,-21,5,.5)
     fine.rect('#ffecad',-14.75,-19.75,.5,2.25)
   }
+  if(!lit) return
   ctx.globalAlpha=light
   glow(-13.5,-18.5,13,'#ff852a99')
   glow(-13.5,-18.5,5,'#ffde72cc')
@@ -206,5 +208,5 @@ export function arbor(p,stage,c) {
   if(stage===4) return
   seat(p)
   vine(p,c?.date.season??1,cover)
-  lantern(p,c?surfaceLight(c).lamp:.5)
+  lantern(p,c?surfaceLight(c).lamp:.5,lightOn(c?.nightLights,'arbor'))
 }

@@ -150,6 +150,8 @@ test('at the same screen position only flakes beside the pier catch its lamp',()
     drawSnow({ctx:{},rect:colour=>paints.push(colour)},world,frame,2)
     return paints
   }
+  assert.ok(!colours(f).includes('#ffdfa3'))
+  f.nightLights={dock:true}
   assert.ok(colours(f).includes('#ffdfa3'))
   for(const {direction} of windows) assert.equal(colours(panoramaSky(f,direction))[0],'#f4fcff')
 })

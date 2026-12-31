@@ -19,6 +19,7 @@ import { capacity, oilCapacity, quote, supplies, services, MAX_STORE, HOUR, SERV
 import { DAY, isNight } from './game/calendar.js'
 import { depotLimits } from './game/bay.js'
 import { cliffsOpen, cliffNotes } from './game/cliffs.js'
+import { nightLights, toggleNightLight } from './game/lights.js'
 import { activity, energyPercent, indoorLights, needsLight } from './game/rest.js'
 import { setupLantern } from './horizon.js'
 import { bedroomPieces, furnish, placed, planTitle, recipes } from './game/workshop.js'
@@ -120,13 +121,21 @@ export function createUI(state, actions) {
     update()
   }
   $('#sleep').onclick = changeSleep
-  $('#room-light').onclick = $('#desk-lamp').onclick = $('#candles').onclick = () => {
-    const room=actions.view.room
-    const lights=indoorLights(state)
-    lights[room]=!lights[room]
+  function switchLight(key) {
+    if(!key) return
+    if(nightLights(state)) toggleNightLight(state,key)
+    else {
+      const lights=indoorLights(state)
+      lights[key]=!lights[key]
+    }
     actions.view.refreshRoomLight()
     actions.save()
   }
+  $('#room-light').onclick=e=>switchLight(e.currentTarget.dataset.key)
+  $('#desk-lamp').onclick=()=>switchLight('study')
+  $('#candles').onclick=()=>switchLight(nightLights(state)?'books':'bedroom')
+  $('#sill-candle').onclick=()=>switchLight(nightLights(state)?'sill':'bedroom')
+  $('#light-switches').onclick=e=>switchLight(e.target.closest('[data-light]')?.dataset.light)
   const nightMode = $('#night-mode')
   nightMode.insertAdjacentHTML('afterbegin',glyph('moon'))
   nightMode.onclick = () => {

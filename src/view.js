@@ -8,7 +8,7 @@ import { feedingAt } from './art/gulls.js'
 import { lanternOpen } from './game/lantern.js'
 import { cliffsOpen } from './game/cliffs.js'
 import { placed } from './game/workshop.js'
-import { indoorLights } from './game/rest.js'
+import { setupLightControls } from './lightControls.js'
 
 export function clampPan(value,size,zoom) {
   const limit = size*(zoom-1)/2
@@ -46,6 +46,7 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
     $('lantern-controls').hidden=!lantern
     $('bay-controls').hidden=!bay
     $('cliff-controls').hidden=!cliffs
+    refreshRoomLight()
     if(!cliffs) $('cliff-chartroom').hidden=true
     pines.hidden=true
     world.inert=lantern || bay || cliffs || !$('entry').hidden
@@ -215,23 +216,10 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
     $('exit').click()
   }
   let wallPage=Math.max(0,Math.floor(((state?.wall?.length??0)-1)/4))
-  const lightButton=$('room-light')
-  function refreshRoomLight() {
-    lightButton.hidden=$('entry').hidden || !$('chartroom').hidden
-    if(lightButton.hidden) return
-    const bed=!$('bedroom').hidden
-    const room=bed?'bedroom':'study'
-    const lit=indoorLights(state)[room]
-    if(lightButton.dataset.room===room && lightButton.dataset.lit===String(lit)) return
-    lightButton.dataset.room=room
-    lightButton.dataset.lit=lit
-    lightButton.innerHTML=glyph(lit?'candle':'wick')+(lit?'Licht aus':'Licht an')
-    const label=bed ? (lit?'Kerzen löschen':'Kerzen anzünden') : (lit?'Schreibtischlampe löschen':'Schreibtischlampe anzünden')
-    const spot=bed?$('candles'):$('desk-lamp')
-    lightButton.title=spot.dataset.tooltip=label
-    lightButton.setAttribute('aria-label',label)
-    spot.setAttribute('aria-label',label)
-  }
+  const currentRoom=()=>!$('lantern-controls').hidden?'lantern':!$('chartroom').hidden?'chartroom':
+    !$('bedroom').hidden?'bedroom':!$('entry').hidden?'study':!$('bay-controls').hidden?'bay':
+    !$('cliff-controls').hidden?'cliffs':'coast'
+  const refreshRoomLight=setupLightControls(state,currentRoom)
   function updateWall(page=wallPage) {
     const pages=Math.max(1,Math.ceil(state.wall.length/4))
     wallPage=page%pages
@@ -306,6 +294,7 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
     $($('entry').hidden?'enter':'exit').focus({preventScroll:true})
   }
   document.addEventListener('keydown',e=>{
+    if(e.key==='Escape' && $('light-switches').matches(':popover-open')) return
     if(e.key==='Escape' && !$('lantern-controls').hidden && $('cards').hidden && !document.querySelector('dialog[open]') &&
         !document.querySelector('.watching')) return $($('from-panorama').hidden?'from-lantern':'from-panorama').click()
     if(e.key==='Escape' && !$('cliff-controls').hidden && $('cards').hidden && !document.querySelector('dialog[open]') &&
@@ -419,7 +408,11 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
     }
     if (table) return place('chart-table',table.x,table.y,table.width,table.height)
     if (seat!=null) {
-      place('candles',pane.x+pane.width-(pane.width>135?40:30),pane.bottom-25,pane.width>135?40:22,32)
+      refreshRoomLight(layout)
+      const ledge=pane.x+pane.width-30
+      place('candles',ledge,pane.bottom-27,19,26)
+      $('sill-candle').hidden=pane.width<=135
+      if(pane.width>135) place('sill-candle',ledge-20,pane.bottom-13,19,26)
       place('wool',woolX,woolY,26*scale,25*scale)
       place('schaukelstuhl',rockX,seat-13*scale,69*scale,89*scale)
       place('katzenkorb',layout.basketX,layout.basketY-8*scale,55*scale,28*scale)
@@ -487,7 +480,7 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
     get bay(){return !$('bay-controls').hidden},
     get cliffs(){return !$('cliff-controls').hidden},
     get lantern(){return !$('lantern-controls').hidden},
-    get room(){ return this.lantern?'lantern':this.chartroom ? 'chartroom' : this.bedroom ? 'bedroom' : this.inside ? 'study' : this.bay?'bay':this.cliffs?'cliffs':'coast' },
+    get room(){ return currentRoom() },
     get detailScale(){ return preview.value==='1'?1:4 },
   }
 }

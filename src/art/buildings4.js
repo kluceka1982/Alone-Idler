@@ -211,7 +211,7 @@ function creeper({rect,line,poly},x,y,dx,height,seed) {
   }
 }
 
-function entrance(p) {
+function entrance(p,lit) {
   const {ctx,rect,line,oval,glow}=p
   const rand=random(221)
   ctx.save()
@@ -321,7 +321,7 @@ function entrance(p) {
   }
   ctx.restore()
   // The door lantern has its own flame, independent of the beacon.
-  glow(36,-8,95,'#ff972c87')
+  if(lit) glow(36,-8,95,'#ff972c87')
   // A forged wall bracket reaches out from the edge of the porch.
   rect(ink,12,-60,9,23)
   rect('#3b4954',14,-59,5,20)
@@ -333,24 +333,25 @@ function entrance(p) {
   const fine=quarterGrid(p)
   for(const y of [-14,-10.5]) rivet(fine,4,y)
   rivet(fine,10.5,-14)
-  lantern4(fine,9,-2,true)
+  lantern4(fine,9,-2,true,lit)
 }
 
 // The masonry is independent of lens, season, garden and viewport. Keep a
 // single dry copy so a change of state never repaints each stone.
-let dryTower
-export function tower4(p) {
-  if(!dryTower) {
+let dryTower,lastPattern
+export function tower4(p,pattern='1111') {
+  if(lastPattern!==pattern) {
     const wall=surface(288,480)
     wall.ctx.translate(148,380)
-    towerWall4(wall)
+    towerWall4(wall,pattern)
     wall.rect(ink,-121,68,246,15)
     wall.rect('#605357',-118,68,241,7)
     wall.rect('#bb966d',-115,68,181,2)
     for(let i=0;i<4;i++) creeper(wall,-106+i*7,77,13+i*5,104+i*32,55+i)
     creeper(wall,-77,-38,51,63,234)
     creeper(wall,-75,-64,-16,48,31)
-    entrance(wall)
+    entrance(wall,pattern[3]==='1')
+    lastPattern=pattern
     dryTower=wall.canvas
   }
   p.ctx.drawImage(dryTower,-148,-380)

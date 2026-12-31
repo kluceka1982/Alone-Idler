@@ -1,3 +1,4 @@
+import { lightOn } from '../game/lights.js'
 import { random } from './pixels.js'
 import { starlight } from './celestial.js'
 import { plantWind, wrap } from './wind.js'
@@ -329,7 +330,7 @@ export function drawCliffs(p,world,c,s,scene,shipSince,beat=Infinity,betweenTick
   if(bellStage>=2) ridgeShadow(p,bx,by,20,bellStage>=4?62:36,ridge)
   if(domeStage>=2) ridgeShadow(p,x,y,33,domeStage>=4?66:34,ridge)
   belfry(p,bx,by,bellStage,swing,snow,grip,c)
-  observatory(p,x,y,domeStage,open,snow,{...optics,light,slant:ridge.dx(x),rime:ridge.rime})
+  observatory(p,x,y,domeStage,open,snow,{...optics,light,lit:lightOn(c.nightLights,'observatory'),slant:ridge.dx(x),rime:ridge.rime})
   for(const site of sites) drawHut(p,site,c,snow,ridge,s.smokeUntil)
   let pineLamp
   if(s.workshop?.pieces?.hammock?.shown) {
@@ -384,15 +385,15 @@ export function drawCliffs(p,world,c,s,scene,shipSince,beat=Infinity,betweenTick
     p.glow(lx,lamp,9,'#ffdc82b0')
     ctx.globalAlpha=1
   }
-  if(domeStage===5) {
+  if(domeStage===5 && lightOn(c.nightLights,'observatory')) {
     ctx.globalAlpha=warmth
     for(const a of [-20,20]) p.glow(x+a,y-20,14,'#ffac447d')
     ctx.globalAlpha=1
   }
-  if(bellStage===5) lantern(p,bx-21,by-20,warmth)
-  if(pineLamp) lantern(p,pineLamp.x,pineLamp.y,warmth)
+  if(bellStage===5) lantern(p,bx-21,by-20,warmth,lightOn(c.nightLights,'fogBell'))
+  if(pineLamp) lantern(p,pineLamp.x,pineLamp.y,warmth,lightOn(c.nightLights,'hammock'))
   for(const {key,stage,x,y,scale} of sites) {
-    if(stage!==5) continue
+    if(stage!==5 || (key!=='smokehouse' && !lightOn(c.nightLights,key))) continue
     if(key==='hut') {
       ctx.globalAlpha=warmth
       p.glow(x+6*scale,y-10*scale,11*scale,'#ffb64282')

@@ -34,6 +34,7 @@ import { Application, UPDATE_PRIORITY } from 'pixi.js'
 import { clearBehind, detailSurface, landscapeBuffer, surface, weatherSurface } from './art/pixels.js'
 import { landscape, disc } from './art/coast.js'
 import { fineBuildings, fineTerrain, island, islandShadows } from './art/island.js'
+import { lightOn, nightLights, lightPattern, towerKeys, pathKeys } from './game/lights.js'
 import { darkWindows, glazing, houseShade, facadeLight } from './art/buildings.js'
 import { glazing4 } from './art/buildings4.js'
 import { beaconHalo, houseShadeAlpha, lensFlare, surfaceLight, windowSky } from './art/lighting.js'
@@ -160,7 +161,8 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
     const { layout } = view
     const lit=state.light>0, building=buildingPlot(state), {plot}=state, {pier}=state.levels
     layout.landingSteps=phase(state,'landing')>=3
-    const terrainKey=[w,h,layout.end,layout.landingSteps,date.season].join()
+    layout.nightLights=nightLights(state)
+    const terrainKey=[w,h,layout.end,layout.landingSteps,date.season,lightPattern(layout.nightLights,pathKeys)].join()
     if(terrainCache?.key!==terrainKey) terrainCache=null
     shelter=woodShelter(layer,layout)
     cutting=weatherBuffer(layer,'woodcutter',40,36)
@@ -340,8 +342,13 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
     lastAppearance = appearance()
   }
 
-  const appearance = () => [state.light>0,state.levels.pier>0,state.plot,buildingPlot(state),
-    calendar(state.elapsed).season,state.journal?.coast,phase(state,'landing')>=3].join()
+  const appearance = () => {
+    const lights=nightLights(state)
+    return [state.light>0,state.levels.pier>0,state.plot,buildingPlot(state),
+      calendar(state.elapsed).season,state.journal?.coast,phase(state,'landing')>=3,
+      lightPattern(lights,towerKeys),lightPattern(lights,pathKeys),
+      state.plot===2 && lightOn(lights,'greenhouse')].join()
+  }
   const resize = new ResizeObserver(()=>{
     const next=viewport(canvas.clientWidth,canvas.clientHeight,state.levels.pier)
     if(next && (next.w!==world?.w || next.h!==world?.h)) {

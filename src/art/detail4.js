@@ -4,7 +4,7 @@ const ink='#100f1a', gold='#ffc963', ivory='#fff4c2'
 
 // The keystone, reveal and sill are drawn on the quarter-pixel grid.
 // Coordinates are relative to the spring line of the arch.
-export function lanternWindow(p,x,y) {
+export function lanternWindow(p,x,y,lit=true) {
   const {ctx,rect,oval,line,poly,glow}=p
   const rand=random(413+x)
   ctx.save()
@@ -91,7 +91,15 @@ export function lanternWindow(p,x,y) {
     rect('#654735',j,39,2,2)
     rect('#ffe6ae',j+1,41,3)
   }
-  glow(0,9,47,'#ffa53149')
+  if(lit) glow(0,9,47,'#ffa53149')
+  else {
+    oval('#25354d',0,0,11,12)
+    rect('#25354d',-11,0,23,35)
+    for(const a of [-9,2]) for(const b of [3,14,25]) {
+      rect('#405770',a,b,8,8)
+      line('#7794a7',a+1,b+4,a+4,b+1)
+    }
+  }
   ctx.restore()
 }
 

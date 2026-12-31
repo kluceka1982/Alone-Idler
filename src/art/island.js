@@ -1,14 +1,15 @@
+import { lightOn, towerKeys, lightPattern } from '../game/lights.js'
 import { garden, garden4 } from './garden.js'
 import { seasonalVerge } from './seasons.js'
 import { detailSurface, quarterGrid, random, surface, weatherGrid } from './pixels.js'
 import { paintPierGear, winch4 } from './jetty4.js'
 import { tower, gallery, galleryRail, cottage, lantern, houseShade } from './buildings.js'
 import { tower4, gallery4, galleryRail4, cottage4 } from './buildings4.js'
-import { hasPierRope, LAMP_Y, pierLamp, pierLedge, stairLamp, stairway } from './anchors.js'
+import { hasPierRope, LAMP_Y, pierLedge, stairway } from './anchors.js'
 import { wrap } from './wind.js'
 import { shadowAt } from './lighting.js'
 import { paintOverSnow, winterDepth, winterPlane, snowCap, snowyRoof, snowyGallery, snowyJetty } from './winter.js'
-import { inletBank, mooringMask, railMask, stairMasks, terrain4 } from './terrain4.js'
+import { inletBank, mooringMask, paintPathLamps, railMask, stairMasks, terrain4 } from './terrain4.js'
 
 const ink = '#0c1624'
 const pines = [[41,9,64],[68,-4,108],[91,-9,82],[115,-22,106],[149,-33,94],[166,-35,105]]
@@ -192,7 +193,7 @@ function handrail(p,rail) {
   }
 }
 
-function pathLamp(p,x,y) {
+function pathLamp(p,x,y,lit) {
   p.rect(ink,x-1,y-22,3,23)
   p.rect('#a17043',x,y-22,1,20)
   for(const h of [-14,-5,-2]) {
@@ -200,7 +201,7 @@ function pathLamp(p,x,y) {
     p.rect('#9ab0a0',x-1,y+h,3)
     p.rect('#fac670',x,y+h+1)
   }
-  lantern(p,x,y-23)
+  lantern(p,x,y-23,false,lit)
 }
 
 function barrel(p,x,y) {
@@ -282,7 +283,7 @@ function jetty(p,layout,pier) {
   }
   if(p.snow) snowyJetty(p.snow,layout,p.moorings.snow)
   paintPierGear(p,layout,1,pierGear)
-  p.moorings.paint(p,pier && lantern)
+  p.moorings.paint(p,pier && ((q,x,y)=>lantern(q,x,y,false,lightOn(layout.nightLights,'end'))))
 }
 
 function moorings({rect},layout) {
@@ -299,7 +300,7 @@ function moorings({rect},layout) {
   }
 }
 
-function pierGear(p,{lampPost:lamp,coilX}) {
+function pierGear(p,{lampPost:lamp,coilX,nightLights}) {
   const {rect,line,poly,oval}=p
   rect(ink,lamp,40,4,45)
   rect('#9c683f',lamp+1,40,1,43)
@@ -309,7 +310,7 @@ function pierGear(p,{lampPost:lamp,coilX}) {
   rect('#e8ac63',lamp-14,40,18)
   rect(ink,lamp-14,39,3,4)
   rect('#efb85c',lamp-13,40)
-  lantern(p,lamp-13,54,true)
+  lantern(p,lamp-13,54,true,lightOn(nightLights,'dock'))
   for(const x of [-55,-42]) barrel(p,x,82)
   for(const [x,y] of [[-86,78],[-93,83],[-80,84]]) {
     poly(ink,x-1,y,x-1,y-6,x+2,y-11,x+12,y-11,x+16,y-6,x+16,y)
@@ -364,15 +365,16 @@ function woodlot(p,{x,y}) {
 
 // Reuse the garden's silhouette for the window lights. During construction
 // the open spaces between the ribs still let the bedroom light through.
-function plantGarden(house,{compact},plot,building,scale) {
+function plantGarden(house,{compact,nightLights},plot,building,scale) {
+  const lit=lightOn(nightLights,'greenhouse')
   if(!plot && !building) return
   const width=compact?.78:1
   const left=-154*width
   const bed=detailSurface(Math.floor(left),-19,54,46,scale)
   bed.ctx.translate((left-bed.x)*scale,(-16-bed.y)*scale)
   bed.ctx.scale(width,1)
-  if(scale===4) garden4(bed,plot,building)
-  else garden(bed,plot,building,null)
+  if(scale===4) garden4(bed,plot,building,lit)
+  else garden(bed,plot,building,null,lit)
   house.ctx.drawImage(bed.canvas,bed.x*scale,bed.y*scale)
   house.garden=bed
 }
@@ -413,7 +415,7 @@ export function island(layout,lit,pier,plot,building,season,roomLights) {
   if(!layout.compact) winch(house)
   house.ctx.restore()
   plantGarden(house,layout,plot,building,1)
-  tower(house)
+  tower(house,lightPattern(layout.nightLights,towerKeys))
   drawGallery(glass,lit,1)
   if(winter) {
     snowyRoof(house.snow,layout.compact,plot===2 || (plot===1 && building))
@@ -436,9 +438,9 @@ export function island(layout,lit,pier,plot,building,season,roomLights) {
     }
   }
   const stairPosts=path(front,stairway,24)
-  stairMasks(front,stairPosts,1,handrail,pathLamp)
+  stairMasks(front,stairPosts,1,handrail,pathLamp,layout.nightLights)
   front.moorings=mooringMask(layout,1,winter,moorings)
-  for(const [x,y] of [[61,13],stairLamp,pierLamp]) pathLamp(front,x,y)
+  paintPathLamps(front,layout.nightLights,pathLamp)
   jetty(front,layout,pier)
   cliff(front,-109,right,pierLedge,bottom,rand)
   // An inlet between two outcrops below the path.
@@ -528,9 +530,9 @@ export function fineBuildings(layout,lit,plot,building,season,roomLights) {
   if(!layout.compact) winch4(quarterGrid(walls))
   walls.ctx.restore()
   plantGarden(walls,layout,plot,building,4)
-  tower4(walls)
+  tower4(walls,lightPattern(layout.nightLights,towerKeys))
   drawGallery(chamber,lit,4)
-  const shade=houseShade(walls,{originX:-walls.x,originY:-walls.y,compact:layout.compact},plot,4,roomLights)
+  const shade=houseShade(walls,{originX:-walls.x,originY:-walls.y,compact:layout.compact,nightLights:layout.nightLights},plot,4,roomLights)
   if(winter) {
     snowyRoof(walls.snow,layout.compact,plot===2 || (plot===1 && building))
     snowyGallery(chamber.snow)

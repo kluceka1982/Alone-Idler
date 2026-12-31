@@ -11,6 +11,7 @@ import { pieces } from './recipes.js'
 import { validWorkshop } from './workshop.js'
 import { hasSheet, validSurveys } from './surveys.js'
 import { readingState } from './reading.js'
+import { validNightLights } from './lights.js'
 import { restDefaults, validRest } from './rest.js'
 import { newer } from '../updates.js'
 import { releases } from '../releases.js'
@@ -85,7 +86,7 @@ export function migrate(data) {
 }
 
 const constructionDefaults = () => ({ jobs:{}, built:{}, queued:null, alternateWork:false, rainWater:0, watered:0, smoked:0, smokeUntil:0,
-  roomLights:{study:true,bedroom:true}, sleepLights:{study:false,bedroom:false},
+  nightLights:null, roomLights:{study:true,bedroom:true}, sleepLights:{study:false,bedroom:false},
   depot:{wood:0,fish:0}, chartroom:false, wall:[], lantern:false, horizon:newHorizon(), boatFishing:false, bay:false, cliffs:false })
 
 export function newGame(now) {
@@ -125,6 +126,7 @@ function valid(data) {
     && integer(data.watered) && (!data.watered || (data.watered>data.built.herbs &&
       data.watered<=data.elapsed && calendar(data.watered).hours===7))
     && typeof data.sound === 'boolean' && typeof data.alternateWork === 'boolean'
+    && validNightLights(data.nightLights)
     && [data.roomLights,data.sleepLights].every(lights=>typeof lights?.study==='boolean' && typeof lights.bedroom==='boolean')
     && typeof data.bedroom === 'boolean' && validRest(data)
     && (data.task === null ? data.progress === 0 :

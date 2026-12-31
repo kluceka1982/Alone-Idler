@@ -1,3 +1,4 @@
+import { lightOn } from '../game/lights.js'
 import { knot } from './ground.js'
 import { clearBehind, detailSurface, quarterGrid, random } from './pixels.js'
 import { drift4 } from './winter.js'
@@ -115,12 +116,12 @@ export function winch4(p) {
   drift4(p.snow?.fine,-172,-5.25,12,.75,2.5/14.5)
 }
 
-function endLamp(p,x,y) {
+function endLamp(p,x,y,lit) {
   // A short socket seats the lantern on the rope-bound mooring post.
   p.rect(ink,x-3.25,y+4.5,6.5,2)
   p.rect(iron,x-2.75,y+5,5.5,1.25)
   p.rect(brass,x-2.5,y+5.75,4.75,.25)
-  lantern4(p,x,y)
+  lantern4(p,x,y,false,lit)
 }
 
 function mooring(p,x,y,bottom,hasLamp) {
@@ -258,7 +259,7 @@ export function moorings4(p,layout) {
   for(let x=end;x<-34;x+=28) mooring(p,x,73,101,x+3===layout.endLamp)
 }
 
-function pierGear(p,{lampPost:x,coilX}) {
+function pierGear(p,{lampPost:x,coilX,nightLights}) {
   const {rect,line,oval}=p
   rect(ink,x,40,4,45)
   rect('#80482c',x+.5,41,2.75,43)
@@ -282,7 +283,7 @@ function pierGear(p,{lampPost:x,coilX}) {
     rivet(p,x+2,h+.75)
   }
   drift4(p.snow,x-15,39,20,2)
-  lantern4(p,x-13,54,true)
+  lantern4(p,x-13,54,true,lightOn(nightLights,'dock'))
   for(const x of [-55,-42]) barrel(p,x,82)
   for(const [x,y] of [[-86,78],[-93,83],[-80,84]]) trap(p,x,y)
   // Spare coils lie against the barrels, well clear of the casting arm.
@@ -314,5 +315,5 @@ export function paintPierGear(p,layout,scale,paint) {
 export function jetty4(p,layout,pier) {
   planks(p,layout)
   paintPierGear(p,layout,4,pierGear)
-  p.moorings.paint(p,pier && endLamp)
+  p.moorings.paint(p,pier && ((q,x,y)=>endLamp(q,x,y,lightOn(layout.nightLights,'end'))))
 }

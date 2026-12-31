@@ -137,6 +137,7 @@ export function startCoast(canvas, resolution, state, scene) {
   // Only the animation clock moves. No ticking, offline gains or discoveries.
   const watch = { ...state, motion:true, lightning:false, autoLeisure:false }
   const first = coastalLight(skyView(scene.step(0,world,watch),world,resolution),world)
+  layout.nightLights=first.nightLights
   if (first.rain) world.rain = createRain(world)
   if (first.snow) world.flakes = createSnow(world)
   const fine = resolution === 4

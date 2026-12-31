@@ -1,3 +1,4 @@
+import { lightOn, towerKeys } from '../game/lights.js'
 import { chimney, cottageWindows, door, LAMP_Y } from './anchors.js'
 import { cottage4, gallery4, galleryRail4, tower4 } from './buildings4.js'
 import { clearBehind, random, surface, weatherSurface } from './pixels.js'
@@ -16,19 +17,20 @@ export const darkWindows={study:false,bedroom:false}
 const farViews=new Map()
 let roofSnow,farSnow
 
-export function distantLighthouse(p,lit,cover) {
+export function distantLighthouse(p,lit,cover,pattern='1111') {
   if(p.fine) {
-    if(!farViews.has(lit)) {
+    const key=lit+pattern
+    if(!farViews.has(key)) {
       const wall=surface(180*4,180*4)
       wall.ctx.translate(150*4,152*4)
       cottage4(wall,darkWindows)
-      tower4(wall)
+      tower4(wall,pattern)
       gallery4(wall,lit)
       wall.ctx.translate(0,LAMP_Y*4)
       galleryRail4(wall,lit)
-      farViews.set(lit,wall.canvas)
+      farViews.set(key,wall.canvas)
     }
-    p.ctx.drawImage(farViews.get(lit),-150,-152,180,180)
+    p.ctx.drawImage(farViews.get(key),-150,-152,180,180)
     if(cover) {
       if(!farSnow) {
         farSnow=weatherSurface(180,180)
@@ -45,7 +47,7 @@ export function distantLighthouse(p,lit,cover) {
   }
   const {ctx}=p
   cottage(p,darkWindows)
-  tower(p)
+  tower(p,pattern)
   gallery(p,lit)
   ctx.save()
   ctx.translate(0,LAMP_Y)
@@ -64,7 +66,7 @@ export function distantLighthouse(p,lit,cover) {
   ctx.restore()
 }
 
-export function facadeLight(p,{compact},{sky,light,wicks,time=0,rain=0},{sun,moon,lamp,film,flash},garden) {
+export function facadeLight(p,{compact},{sky,light,wicks,time=0,rain=0,nightLights},{sun,moon,lamp,film,flash},garden) {
   const {ctx,rect,glow}=p
   // Follow the taper and bowed courses of the tower. The bright side
   // changes at noon, while the moon always shines from the left.
@@ -84,7 +86,8 @@ export function facadeLight(p,{compact},{sky,light,wicks,time=0,rain=0},{sun,moo
     }
   }
   ctx.globalAlpha=lamp
-  for(const [left,y] of towerWindows) {
+  for(const [i,[left,y]] of towerWindows.entries()) {
+    if(!lightOn(nightLights,towerKeys[i])) continue
     const x=left+2.5
     glow(x,y+3,15,'#ff912a63')
     pool(p,x,y+10,9,2.25,'#ffb445cb')
@@ -97,6 +100,7 @@ export function facadeLight(p,{compact},{sky,light,wicks,time=0,rain=0},{sun,moo
       ctx.globalAlpha=lamp
     }
   }
+  if(!lightOn(nightLights,'porch')) ctx.globalAlpha=0
   glow(9,1,24,'#ff932963')
   pool(p,7,17,18,4,'#ffad427e')
   ctx.save()
@@ -161,12 +165,12 @@ export function houseShade(house,layout,plot,scale=1,roomLights) {
     glow(x,y,radius,'#ffffffff')
     glow(x,y,radius*0.65,'#ffffffff')
   }
-  for(const [x,y] of towerWindows) pool(x+2,y+4,18)
-  pool(9,-2,32)
-  pool(-12,-34,29)
+  for(const [i,[x,y]] of towerWindows.entries()) if(lightOn(layout.nightLights,towerKeys[i])) pool(x+2,y+4,18)
+  if(lightOn(layout.nightLights,'porch')) pool(9,-2,32)
+  if(lightOn(layout.nightLights,'middleWindow')) pool(-12,-34,29)
   if(compact) ctx.scale(0.78,1)
   for(const [x,room] of cottageWindows) if(roomLights?.[room]!==false) pool(x+5,-1,25)
-  if(plot===2) pool(-128,3,44)
+  if(plot===2 && lightOn(layout.nightLights,'greenhouse')) pool(-128,3,44)
   return shade
 }
 
@@ -199,9 +203,9 @@ export function glazing({rect,glow},x,y=-8,w=11,h=15,lit=true) {
   if(lit) glow(x+w/2,y+h/2,h+6,'#ffb03d35')
 }
 
-export function lantern(p,x,y,hanging=false) {
+export function lantern(p,x,y,hanging=false,lit=true) {
   const {rect,glow,poly} = p
-  glow(x,y,23,'#ff93274c')
+  if(lit) glow(x,y,23,'#ff93274c')
   rect(ink,x-4,y-4,9,10)
   poly(ink,x-6,y-4,x,y-9,x+7,y-4)
   rect(ink,x-1,y-10,3,3)
@@ -216,15 +220,15 @@ export function lantern(p,x,y,hanging=false) {
   rect('#da8447',x-3,y-6,7)
   rect(brass,x-3,y-5,7)
   rect('#497870',x-4,y-4,9)
-  rect('#ff932f',x-3,y-3,7,7)
-  rect('#fff4ab',x-2,y-2,5,6)
-  rect('#fffde3',x,y-1,1,3)
+  rect(lit?'#ff932f':'#324965',x-3,y-3,7,7)
+  rect(lit?'#fff4ab':'#486479',x-2,y-2,5,6)
+  rect(lit?'#fffde3':'#90afa8',x,y-1,1,3)
   for(const i of [-2,2]) rect('#884427',x+i,y-3,1,7)
   rect('#efb85c',x-3,y+4,7)
-  glow(x,y,8,'#ffb53660')
+  if(lit) glow(x,y,8,'#ffb53660')
 }
 
-export function tower(p) {
+export function tower(p,pattern='1111') {
   const {rect,line,poly,glow} = p
   const rand = random(864)
   for (let y=-95;y<20;y++) {
@@ -248,7 +252,7 @@ export function tower(p) {
     line('#231d2e83',x,y,x-1,y+rand(1,3))
     rect('#fdd6a477',x-2,y+2)
   }
-  for (const [x,y] of towerWindows) windowLight(p,x,y,5,9)
+  for (const [i,[x,y]] of towerWindows.entries()) windowLight(p,x,y,5,9,pattern[i]==='1')
   rect(ink,-29,16,60,5)
   rect('#796967',-29,16,60)
   const x = door.x
@@ -281,8 +285,8 @@ export function tower(p) {
   rect(ink,4,-15,8,2)
   rect(brass,5,-15,6)
   line(ink,5,-10,8,-13)
-  lantern(p,9,-2,true)
-  glow(8,3,26,'#ff9b3044')
+  lantern(p,9,-2,true,pattern[3]==='1')
+  if(pattern[3]==='1') glow(8,3,26,'#ff9b3044')
 }
 
 export function gallery(p,lit) {

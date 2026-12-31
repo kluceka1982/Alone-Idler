@@ -42,19 +42,19 @@ export function flowerPose(frame,glass=false) {
 }
 
 // The same timber bed remains visible under the glass in the second stage.
-export function garden(p, stage, building = false, season = 0) {
+export function garden(p, stage, building = false, season = 0,lit=true) {
   const { rect, oval, line, glow } = p
   const glass = stage === 2
   if (glass) {
     oval(ink,26,19,25,17)
     oval('#47707b',26,19,23,15)
     oval('#94b2a1',26,20,22,14)
-    oval('#e3ab61',26,21,21,12)
+    oval(lit?'#e3ab61':'#324965',26,21,21,12)
     rect(ink,1,18,51,15)
     rect('#537677',3,18,47,13)
-    rect('#ac8050',5,18,43,12)
-    rect('#ffd57c',9,18,35,12)
-    glow(26,21,23,'#fff59caa')
+    rect(lit?'#ac8050':'#263a52',5,18,43,12)
+    rect(lit?'#ffd57c':'#486479',9,18,35,12)
+    if(lit) glow(26,21,23,'#fff59caa')
     for (const x of [7,15,34,41]) line('#d6fff5bb',x,14,x+4,10,2)
     line('#fff0bc',17,6,25,4)
     rect('#baf6ff',5,20,1,5)
@@ -139,8 +139,8 @@ function roofEdge(y) {
   return Math.round(47+51*Math.sqrt(1-((64-y)/54)**2))
 }
 
-function panes({rect,line,gradient,glow}) {
-  const warmth=gradient(10,125,[[0,'#80583f'],[.35,'#f4af53'],[.65,'#ffd57b'],[1,'#975035']])
+function panes({rect,line,gradient,glow},lit) {
+  const warmth=lit?gradient(10,125,[[0,'#80583f'],[.35,'#f4af53'],[.65,'#ffd57b'],[1,'#975035']]):gradient(10,125,[[0,'#1c2a43'],[.6,'#49647b'],[1,'#24374d']])
   for(let y=10;y<125;y++) {
     const r=roofEdge(Math.min(64,y))
     rect(warmth,106-r,y,r*2)
@@ -150,7 +150,7 @@ function panes({rect,line,gradient,glow}) {
       rect('#83b1b680',side===1?x-8:x,y,8)
     }
   }
-  glow(111,77,64,'#fff6aca6')
+  if(lit) glow(111,77,64,'#fff6aca6')
   for(const x of [30,56,89,116,150,178]) {
     const y=x<50 || x>165?54:39
     line('#fff5bca8',x-6,y+5,x+7,y-9,3)
@@ -267,11 +267,11 @@ function gardenFront4(p,framed,glass) {
   }
 }
 
-export function garden4(p,stage,building) {
+export function garden4(p,stage,building,lit=true) {
   const {rect,line,oval}=p
   const glass=stage===2
   const rand=random(563)
-  if(glass) panes(p)
+  if(glass) panes(p,lit)
   rect(ink,4,119,205,33)
   rect('#432632',7,121,199,24)
   for(let i=0;i<100;i++) rect(rand()?'#975b3c':'#2c2029',rand(9,199),rand(119,132),rand(1,6),2)

@@ -1,3 +1,4 @@
+import { towerKeys, lightPattern } from '../game/lights.js'
 import { strata } from './ground.js'
 import { needles, snowCap } from './foliage.js'
 import { landscapeBuffer, random } from './pixels.js'
@@ -174,7 +175,7 @@ function shelf(p,x,y,w,h,r,snow,wet,fine) {
 }
 
 // Keep the rock, turf and tower independent of the moving crowns.
-const promontory=layer(-134,-144,180,(q,end,season,snow,lit)=>{
+const promontory=layer(-134,-144,180,(q,end,season,snow,lit,pattern)=>{
   const p=q.fine??q,r=random(951),fine=!!q.fine
   p.poly('#222f41',-119,16,-108,-2,-102,-12,-95,-15,-84,-21,-77,16)
   bluff(q.fine?{...p,season}:p,-94,Math.max(140,end+20),crest,16,513)
@@ -183,7 +184,7 @@ const promontory=layer(-134,-144,180,(q,end,season,snow,lit)=>{
   q.ctx.save()
   q.ctx.translate(0,-44)
   q.ctx.scale(.62,.62)
-  distantLighthouse(q,lit,snow)
+  distantLighthouse(q,lit,snow,pattern)
   q.ctx.restore()
   const rim=random(951)
   for(let x=23;x<end+8;x+=rim(8,16))
@@ -203,13 +204,14 @@ const promontory=layer(-134,-144,180,(q,end,season,snow,lit)=>{
 let headland,stamp
 export function cape(p,{w,h},x,y,c,lit,snow) {
   const bend=Math.round(3*plantWind(c))
-  const key=[w,h,x,y,!!p.fine,snow,c.date.season,lit,bend].join()
+  const pattern=lightPattern(c.nightLights,towerKeys)
+  const key=[w,h,x,y,!!p.fine,snow,c.date.season,lit,bend,pattern].join()
   if(stamp!==key) {
     headland=landscapeBuffer(headland,w,h,p.fine)
     headland.ctx.save()
     headland.ctx.translate(x,y)
     forest(headland,w-x,bend,snow)
-    promontory(headland,0,0,w-x+134,w-x,c.date.season,snow,lit)
+    promontory(headland,0,0,w-x+134,w-x,c.date.season,snow,lit,pattern)
     headland.ctx.restore()
     stamp=key
   }

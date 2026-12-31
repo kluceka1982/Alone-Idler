@@ -1,6 +1,21 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.43.0',
+    title: 'Eine Kerze am Fenster',
+    story: 'Als es Nacht wurde, habe ich nur die Kerze auf dem Bücherstapel angezündet. Unten am Steg blieben die Laternen dunkel, und zwischen den Pfählen sah ich den Mond im Wasser.',
+  },
+  {
+    version: '0.42.2',
+    title: 'Die zweite Spitze',
+    story: 'Auf der Seekarte habe ich eine Spitze meines Zirkels auf den Felsbogen gesetzt. Die andere hat weit draußen auf dem Meer einen winzigen Einstich hinterlassen.',
+  },
+  {
+    version: '0.42.1',
+    title: 'Am Rand der Zeichnung',
+    story: 'Auf meiner Zeichnung der Laternenkammer war am Ostfenster noch der Hocker zu sehen. Ich habe den grünen Sessel eingezeichnet. Für den Katzenkorb blieb gerade noch Platz am Rand.',
+  },
+  {
     version: '0.42.0',
     title: 'Eine Seite noch',
     story: 'Oben im Turm habe ich die Wolldecke über die Lehne meines neuen Sessels gelegt. Als ich die Seite umblätterte, zuckte im Körbchen neben mir ein schwarzes Ohr.',

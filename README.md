@@ -97,7 +97,7 @@ Verwende für technische Schlüssel englische Bezeichner in Kleinbuchstaben oder
 
 | Versionen | Meilensteine |
 | --- | --- |
-| 0.40–0.42 | Prolog zur Ankunft des Wärters, Laternenkammer mit bewegter Fresnel-Linse, 38 Werkstattstücken und zwölf Horizontbeobachtungen im Sammelbuch |
+| 0.40–0.43 | Einzeln schaltbare Nachtbeleuchtung, Prolog zur Ankunft des Wärters, Laternenkammer mit bewegter Fresnel-Linse, 38 Werkstattstücken und zwölf Horizontbeobachtungen im Sammelbuch |
 | 0.30–0.39 | Deutsch und Englisch mit automatischer Sprachwahl, Startbildschirm, zwanzig Bauprojekte, parallele Fertigung, Aufgabenwechsel, Naturwunder, Bucht und Klippen, Kartenstube, Jahrgangsvergleich und zehn Kapitel |
 | 0.21–0.29 | Freizeitorte, Möbel, gemeinsame Geschichten von Wärter und Katze, Nebelbänke und Winterfronten, Diorama mit Kamerawahl, gemeinsame Zeit und manuelle Pause |
 | 0.12–0.20 | Küstenstürme, Schnee, Jahreszeiten, Inselwunder, Lagerfeuer, Schlafzimmer mit Nachtmodus und Inselkalender |
