@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
+import { atCliffs } from './cliffFixture.mjs'
 
 const server = await preview({ preview:{host:'127.0.0.1', port:0} })
 let browser
@@ -17,11 +18,11 @@ try {
     prompts.push(dialog.type())
     await dialog.dismiss()
   })
-  await page.addInitScript(() => {
-    let now = 1800000000000
+  const start = 1800000000000
+  await page.addInitScript(now => {
     Date.now = () => now
     window.advanceMinutes = n => { now += n * 60000 }
-  })
+  }, start)
   const savePanel = async () => {
     await page.click('#settings')
     await page.click('#save-tab')
@@ -134,9 +135,60 @@ try {
   await page.click('#continue-game')
   await savePanel()
   assert.equal(await page.inputValue('#close-warning'), '15')
+  await page.selectOption('#close-warning','off')
   assert.deepEqual(prompts, [])
   assert.deepEqual(errors, [])
   console.log('OK native prompts, export reminder, intervals, language, reset, import, update and return to start')
+
+  // Firefox can abort a canvas draw while closing a tab. Pixi then still
+  // reports a running ticker, but never schedules the next frame.
+  const seed = atCliffs()
+  seed.savedAt = start
+  seed.journal.light = 6000
+  seed.closeWarning = 'always'
+  seed.motion = true
+  await page.addInitScript(state => {
+    localStorage.setItem('licht-ueber-der-see:v1', JSON.stringify(state))
+    window.draws = 0
+    const canvas = CanvasRenderingContext2D.prototype
+    const draw = canvas.drawImage
+    canvas.drawImage = function (...args) {
+      if (this.canvas.id === 'scene') {
+        if (window.interruptDraw) {
+          window.interruptDraw = false
+          throw new Error('Interrupted canvas draw')
+        }
+        window.draws++
+      }
+      return draw.apply(this, args)
+    }
+  }, seed)
+  await page.goto(server.resolvedUrls.local[0] + '?update=1')
+  const expectRendering = async () => {
+    const draws = await page.evaluate(() => window.draws)
+    await page.waitForFunction(count => window.draws > count, draws)
+  }
+  for (const room of ['lantern', 'cliffs']) {
+    await page.click('#to-' + room)
+    await expectRendering()
+    const interruption = page.waitForEvent('pageerror')
+    await page.evaluate(() => { window.interruptDraw = true })
+    assert.equal((await interruption).message, 'Interrupted canvas draw')
+    assert.deepEqual(errors.splice(0), ['Interrupted canvas draw'])
+    await stay()
+    await page.click('#export-reminder button:last-child')
+    await expectRendering()
+    await page.click('#from-' + room)
+  }
+  await page.click('#pause')
+  await stay()
+  await page.click('#export-reminder button:last-child')
+  assert.ok(await page.isVisible('#pause-dialog[open]'))
+  assert.equal((await saved()).paused, true)
+  await page.click('#continue-watch')
+  await expectRendering()
+  assert.deepEqual(errors, [])
+  console.log('OK rendering resumes after staying in the lantern room and on the cliffs')
 } finally {
   await browser?.close()
   await server.close()

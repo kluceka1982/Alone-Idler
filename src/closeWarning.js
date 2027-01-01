@@ -34,10 +34,14 @@ export function exportStatus(state, now = Date.now()) {
   return 'Letzter Export gestartet' + ' · ' + when
 }
 
-export function setupCloseWarning(state, save) {
+export function setupCloseWarning(state, save, suspendScene) {
   const choice = document.getElementById('close-warning')
   const reminder = document.getElementById('export-reminder')
-  let pending
+  let pending, resumeScene
+  function restoreScene() {
+    resumeScene?.()
+    resumeScene = undefined
+  }
   function cancelReminder() {
     clearTimeout(pending)
     document.removeEventListener('visibilitychange', showReminder)
@@ -47,6 +51,7 @@ export function setupCloseWarning(state, save) {
       document.addEventListener('visibilitychange', showReminder, { once:true })
       return
     }
+    restoreScene()
     if (!warningDue(state, Date.now())) return
     document.getElementById('reminder-age').textContent = exportStatus(state)
     if (!reminder.open) reminder.showModal()
@@ -55,6 +60,7 @@ export function setupCloseWarning(state, save) {
     if (!warningDue(state, Date.now()) || navigator.userActivation?.hasBeenActive === false) return
     event.preventDefault()
     event.returnValue = true
+    resumeScene ??= suspendScene()
     // There is no "stayed on page" event. Let the native prompt finish first.
     // A real departure cancels the pending reminder, including on bfcache restores.
     cancelReminder()
@@ -72,6 +78,7 @@ export function setupCloseWarning(state, save) {
   }
   listen()
   window.addEventListener('pagehide', cancelReminder)
+  window.addEventListener('pageshow', restoreScene)
   window.addEventListener('pageshow', listen)
 
   // Only called after a successful save for a deliberate in-game navigation.

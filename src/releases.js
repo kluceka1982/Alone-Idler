@@ -1,6 +1,11 @@
 // Newest entry first. The first version also appears beside the game title.
 export const releases = [
   {
+    version: '0.43.7',
+    title: 'Noch eine Weile',
+    story: 'Ich hatte schon die Hand am Geländer, als eine Möwe dicht am Fenster der Laternenkammer vorbeistrich. Ich blieb noch eine Weile und sah ihr nach, bis sie hinter den Klippen verschwand.',
+  },
+  {
     version: '0.43.6',
     title: 'Die Aufschrift',
     story: 'Auf dem Steg habe ich mit dem Ärmel das Salz vom Deckel der letzten Kiste gewischt. Nun konnte ich meinen Namen lesen. Es war alles da.',

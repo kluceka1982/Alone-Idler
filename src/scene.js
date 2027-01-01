@@ -743,6 +743,14 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
       if(inSight(world,current,weather.sight,controls)) observe(wonder.key)
     }
   })
-  // Resolve only after the scene has drawn its first frame.
-  return new Promise(resolve => app.ticker.addOnce(() => resolve(), undefined, UPDATE_PRIORITY.UTILITY))
+  return {
+    ready: new Promise(resolve => app.ticker.addOnce(() => resolve(), undefined, UPDATE_PRIORITY.UTILITY)),
+    suspend() {
+      // Firefox can interrupt a draw on tab close, leaving Pixi marked as
+      // started without a pending frame. Stop first so start queues a new one.
+      if (!app.ticker.started) return
+      app.stop()
+      return () => app.start()
+    },
+  }
 }

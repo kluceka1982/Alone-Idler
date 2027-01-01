@@ -165,7 +165,8 @@ function tick(returning=false) {
   if (gains.light || gains.fish || gains.wood) audio.effect('collect')
 }
 
-const navigate = setupCloseWarning(state, () => save(state))
+let scene
+const navigate = setupCloseWarning(state, () => save(state), () => scene?.suspend())
 setupLanguage(() => {
   tick()
   return save(state) && { resumeWatch:true }
@@ -351,20 +352,20 @@ document.addEventListener('visibilitychange', () => document.hidden ? leave() : 
 window.addEventListener('pagehide', leave)
 window.addEventListener('pageshow', resume)
 
-const sceneReady = createScene(document.querySelector('#scene'),state,view,audio,key=>{
-  if(state.wonderRequests?.[key]!==undefined) {
-    clearWonderRequest(state,key)
-    save(state)
-    ui.showMessage('Jetzt zu sehen · '+wonders[key].name,5000)
-  } else if(rememberWonder(state,key)) save(state)
-},leisure,diorama)
-if (arrival?.finished) {
-  try {
-    await sceneReady
+try {
+  scene = await createScene(document.querySelector('#scene'),state,view,audio,key=>{
+    if(state.wonderRequests?.[key]!==undefined) {
+      clearWonderRequest(state,key)
+      save(state)
+      ui.showMessage('Jetzt zu sehen · '+wonders[key].name,5000)
+    } else if(rememberWonder(state,key)) save(state)
+  },leisure,diorama)
+  if (arrival?.finished) {
+    await scene.ready
     await main.animate([{opacity:0},{opacity:1}], {
       duration:state.motion ? 3200 : 250, easing:'cubic-bezier(.36,0,.28,1)',
     }).finished
-  } finally {
-    main.classList.remove('landfall')
   }
+} finally {
+  main.classList.remove('landfall')
 }
