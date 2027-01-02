@@ -1,3 +1,4 @@
+import { fadeTab } from './menuTabs.js'
 import { glyph } from './art/icons.js'
 import { bedroomLights } from './art/bedroomLayout.js'
 import { cliffsOpen } from './game/cliffs.js'
@@ -57,10 +58,12 @@ export function setupLightControls(state,getRoom) {
   allOn.insertAdjacentHTML('afterbegin',glyph('candle'))
   allOff.insertAdjacentHTML('afterbegin',glyph('wick'))
   const tabs=[...panel.querySelectorAll('[role=tab]')]
+  const positions=new Map()
   let previous,bedroom,selected
   // Follow the clock until a player explicitly chooses which period to edit.
   panel.addEventListener('beforetoggle',event=>{
     selected=null
+    positions.clear()
     if(event.newState==='open') refresh()
   })
   tabs.forEach((tab,index)=>{
@@ -94,7 +97,6 @@ export function setupLightControls(state,getRoom) {
     if(button.hidden) return
     const lit=keys.some(k=>lights[k])
     button.dataset.lit=lit
-    button.innerHTML=glyph(lit?'candle':'wick')+'Lichter'
     function hint(id,label) {
       const spot=document.getElementById(id)
       spot.dataset.tooltip=label
@@ -105,6 +107,8 @@ export function setupLightControls(state,getRoom) {
       hint('candles',lights.books?'Kerze auf den Büchern löschen':'Kerze auf den Büchern anzünden')
       hint('sill-candle',lights.sill?'Kerze auf der Fensterbank löschen':'Kerze auf der Fensterbank anzünden')
     }
+    const changed=options.dataset.period!==period && panel.matches(':popover-open')
+    if(changed) positions.set(options.dataset.period,list.scrollTop)
     options.dataset.period=period
     allOn.disabled=keys.every(key=>settings[key])
     allOff.disabled=!keys.some(key=>settings[key])
@@ -123,6 +127,10 @@ export function setupLightControls(state,getRoom) {
         item.append(label(key,counts),document.createElement('span'))
         return item
       }))
+    }
+    if(changed) {
+      list.scrollTop=positions.get(period) ?? 0
+      fadeTab(list)
     }
     for(const item of list.children) {
       const on=!!settings[item.dataset.light]

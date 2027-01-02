@@ -3,11 +3,6 @@ body:has(> main.landfall) { background: black }
 main.landfall { opacity: 0 }
 .starting > :not(#start-screen, dialog) { display: none }
 .start-actions:has(#new-game:disabled) { visibility: hidden }
-#storage-question { width: min(94vw,550px) }
-#storage-prompt { color: #ffe6b4; font-weight: 800 }
-#storage-question .backup-actions { margin-top: 18px }
-#storage-question button:last-child { flex-grow: 2 }
-#storage-question p:last-child { font-size: var(--caption); color: var(--muted) }
 #start-screen {
   position: relative;
   isolation: isolate;
@@ -23,9 +18,9 @@ main.landfall { opacity: 0 }
 /* The coast emerges from black before the title and the menu lettering. */
 #start-screen.arriving { animation: start-fade 3.2s cubic-bezier(.36,0,.28,1) }
 .arriving .start-heading { animation: start-fade 2s .55s ease-in-out backwards }
-.arriving :is(.start-actions, #start-version, #start-sound) { animation: start-fade 1.65s 1.2s ease-in-out backwards }
+.arriving :is(.start-actions, .start-footer) { animation: start-fade 1.65s 1.2s ease-in-out backwards }
 .still #start-screen.arriving { animation-duration: .25s }
-.still .arriving :is(.start-heading, .start-actions, #start-version, #start-sound) { animation-duration: 0s; animation-delay: 0s }
+.still .arriving :is(.start-heading, .start-actions, .start-footer) { animation-duration: 0s; animation-delay: 0s }
 @keyframes start-fade {
   from { opacity: 0; visibility: hidden }
   to { opacity: 1; visibility: visible }
@@ -45,21 +40,9 @@ main.landfall { opacity: 0 }
     linear-gradient(0deg, #02091b99, transparent 22%);
 }
 .start-heading {
-  font-size: min(25dvh, 20vw, 260px);
+  font-size: min(23dvh, 18vw, 220px);
   margin-bottom: clamp(16px, 3dvh, 36px);
   text-align: center;
-}
-#start-title {
-  font: 400 1em/.8 var(--display);
-  letter-spacing: .025em;
-  text-shadow: none;
-  color: #ffeab5;
-  background: linear-gradient(110deg, transparent 44%, #fffce5bb 50%, transparent 56%) 100% 0 / 250% 100%,
-    linear-gradient(#fffbe2 29%, #ffecb6 55%, #ffc573 88%);
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 .022em #c37941) drop-shadow(0 .025em #613223)
-    drop-shadow(0 .029em #09132a) drop-shadow(0 0 .11em #09162b);
 }
 #start-title::after { content: none }
 :root:not(.still) #start-title { animation: title-glint 14s ease-in-out infinite }
@@ -73,7 +56,7 @@ main.landfall { opacity: 0 }
   justify-content: center;
   gap: .04em;
   margin-top: .055em;
-  color: #ffda8b;
+  color: var(--gold);
   filter: drop-shadow(0 2px #1f192b) drop-shadow(0 0 7px #ffae4755);
 }
 .start-divider svg { width: .34em; height: .17em }
@@ -85,39 +68,39 @@ main.landfall { opacity: 0 }
 }
 .start-divider::after { transform: scaleX(-1) }
 .start-actions {
-  width: min(32vw, clamp(256px, 39dvh, 380px));
+  container-type: inline-size;
+  width: min(39vw, clamp(256px, 39dvh, 380px));
   display: grid;
   gap: clamp(11px, 1.8dvh, 20px);
 }
 .start-actions button {
   position: relative;
   min-height: clamp(47px, 7.4dvh, 78px);
-  color: #fff1d2;
+  color: var(--ink);
   background: linear-gradient(#253e53,#13273c);
   border: 2px solid #ca9d62;
   border-radius: 3px;
   box-shadow: inset 0 3px #98c8de30, inset 0 -4px #07132999, inset 0 0 0 2px #102035,
     0 0 0 3px #0b1325, 0 5px #060e1e;
-  font: 400 clamp(27px, 4.2dvh, 44px)/1 var(--display);
+  font: 400 var(--start-size)/1 var(--display);
   padding: 4px 0 6px .6em;
   text-shadow: 0 2px #10192a;
 }
-.start-actions button svg {
+.start-actions button .glyph {
   position: absolute;
   left: 8%;
   width: .67em;
   height: .67em;
-  color: #f7c778;
+  color: var(--gold);
 }
 .start-actions .primary {
   background: linear-gradient(#ffe9a8, #ffc86a 65%, #f7b258);
-  color: #37202a;
+  color: #271d26;
   text-shadow: 0 1px #fff0c1;
   border-color: #ffe8a3;
   box-shadow: inset 0 3px #fff6cf, inset 0 -5px #bd6d34, inset 0 0 0 2px #ec9847,
     0 0 0 3px #211a27, 0 5px #060e1e, 0 0 24px #ffb34e35;
 }
-.start-actions .primary svg { color: #68391e }
 .start-actions button:enabled:hover { filter: brightness(1.13) }
 .start-actions button:active:enabled { transform: translateY(2px) }
 .start-actions button:focus-visible { outline-color: #fff5cd; outline-offset: 6px }
@@ -125,40 +108,64 @@ main.landfall { opacity: 0 }
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: .48em;
+  gap: 0 6px;
+  margin: 0;
+  padding: 5px 8px;
+  background: #0a1626ed;
+  border: 1px solid var(--menu-line);
+  border-radius: 4px;
+  font: 800 var(--body)/1.4 var(--sans);
+  font-variant-numeric: tabular-nums;
   text-align: center;
-  text-wrap: balance;
-  color: #fff3d4;
-  font-size: clamp(14px, 1.95dvh, 19px);
-  font-weight: 800;
-  text-shadow: 0 2px 2px #061225, 0 0 8px #061225, 0 0 12px #061225;
+  color: var(--ink);
+  text-shadow: 0 1px #061225;
 }
 #watch-summary:empty { display: none }
-#watch-summary svg { color: #ffdb8d; filter: drop-shadow(0 1px 2px #061225) }
-#start-version, #start-sound {
+#watch-summary:not(:has(.glyph)) { color: var(--warning) }
+#watch-summary .date { display: flex; align-items: center; gap: 6px; color: var(--gold) }
+#watch-summary .separator { color: var(--muted) }
+@container (max-width: 350px) {
+  #watch-summary { font-size: 14px }
+}
+@container (max-width: 310px) {
+  #watch-summary.paused { flex-direction: column }
+  #watch-summary.paused .separator { display: none }
+}
+@container (max-width: 229px) {
+  #watch-summary { flex-direction: column; font-size: 13px }
+  #watch-summary .separator { display: none }
+}
+.start-footer {
   position: absolute;
-  right: clamp(14px, 2vw, 36px);
+  inset-inline: clamp(14px, 2vw, 36px);
   bottom: clamp(10px, 2dvh, 28px);
-  gap: .55em;
-  min-height: 42px;
-  padding: 0 12px;
-  font-size: clamp(14px, 1.8dvh, 18px);
-  font-weight: 800;
-  color: #fff1d2;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font: var(--note-font);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.start-info, #start-sound {
+  display: flex;
   background: #0a1626cf;
-  border: 1px solid #c89d6088;
+  border: 1px solid #c89d6055;
   border-radius: 4px;
 }
-#start-sound { left: clamp(14px, 2vw, 36px); right: auto; min-width: 44px }
-#start-version svg, #start-sound svg { color: var(--gold) }
-#start-version:hover, #start-sound:hover { background: #263e50; border-color: var(--gold) }
-@media (max-aspect-ratio: 1/1) {
+.start-footer button { min-height: 40px; padding: 0 12px; gap: .5em; border-radius: 3px }
+.start-footer .glyph { width: 18px; height: 18px }
+.start-info::before { content: ''; order: 1; align-self: center; height: 1.2em; border-left: 1px solid var(--menu-line) }
+#start-version { order: 2 }
+#start-sound { min-width: 44px }
+.start-footer button:is(:hover,:focus-visible) { color: var(--gold); background: #263e50 }
+@media (max-aspect-ratio: 1/1), (max-width: 424px) {
   #start-screen {
     padding: 2.5dvh 0 calc(52px + 2.5dvh);
     justify-content: space-between;
   }
-  #start-version { right: 50%; transform: translateX(50%); bottom: .7dvh; border: 0; background: none }
-  #start-sound { bottom: .7dvh }
+  .start-footer { bottom: .7dvh }
+  .start-info { border: 0; background: none }
+  .start-info button { padding-inline: 8px }
   #start-screen::before {
     background: linear-gradient(0deg, #061220 1%, #061423c9 20%, transparent 39%),
       linear-gradient(#06102480, transparent 24%);
@@ -170,25 +177,31 @@ main.landfall { opacity: 0 }
     gap: clamp(10px, 1.7dvh, 18px) 14px;
   }
   #watch-summary, .start-actions .primary, .start-actions #new-game { grid-column: 1 / -1 }
-  .start-actions button { min-height: clamp(44px, 6.6dvh, 67px); font-size: clamp(24px, 4dvh, 36px) }
+  .start-actions button { min-height: clamp(44px, 6.6dvh, 67px); font-size: var(--start-size) }
   .start-actions :is(#prologue-play,#start-options) {
     gap: .35em;
     padding-left: 0;
-    font-size: clamp(18px, 5.7vw, 30px);
+    font-size: min(5.8vw, var(--action-size));
   }
-  .start-actions :is(#prologue-play,#start-options) svg { position: static }
-  #watch-summary { font-size: clamp(13px, 3.75vw, 18px) }
+  .start-actions :is(#prologue-play,#start-options) .glyph { position: static }
 }
-@media (max-height: 540px) and (aspect-ratio > 1/1) {
+@media (max-height: 540px) and (aspect-ratio > 1/1) and (width > 424px) {
   #start-screen { padding-bottom: 0 }
-  .start-heading { font-size: min(19dvh, 18vw) }
-  .start-heading { margin-bottom: 3dvh }
-  .start-actions { gap: 9px; width: clamp(178px, 34vw, 240px) }
-  .start-actions button { min-height: clamp(34px, 11dvh, 44px); font-size: 24px }
-  #watch-summary { font-size: 13px }
-  #start-version { min-height: 36px }
+  .start-heading { font-size: min(18dvh, 18vw); margin-bottom: 3dvh }
+  .start-actions { gap: 9px; width: clamp(178px, 40vw, 270px) }
+  .start-actions button { min-height: clamp(34px, 11dvh, 44px) }
+  #watch-summary { padding-block: 2px }
+  .start-footer { left: auto }
+  .start-footer button { min-height: 36px; padding-inline: 8px }
 }
-@media (max-height: 340px) and (aspect-ratio > 1/1) {
+@media (max-width: 360px), (max-height: 540px) and (aspect-ratio > 1/1) and (max-width: 620px) {
+  .start-info .glyph { display: none }
+}
+@media (max-height: 540px) and (aspect-ratio > 1/1) and (425px <= width <= 520px) {
+  .start-footer { flex-direction: column; align-items: flex-end }
+}
+@media (max-height: 340px) {
   .start-divider { display: none }
-  .start-actions { gap: 7px }
+  .start-actions { row-gap: 7px }
+  .start-actions button { min-height: 36px }
 }

@@ -1,3 +1,4 @@
+import { fadeTab } from './menuTabs.js'
 import { english, locale } from './language.js'
 import { exportStatus } from './closeWarning.js'
 import { buildingPlot } from './game/construction.js'
@@ -5,7 +6,7 @@ import { MAX_STORE, oilCapacity, plots, supplies } from './game/supplies.js'
 import { exportProgress, importProgress } from './game/state.js'
 import { dioramaOptions } from './game/diorama.js'
 import { clock, upgrades, MAX_LEVEL } from './game/rules.js'
-import { glyph, stylePreview } from './art/icons.js'
+import { icon, stylePreview, setMenuTitle } from './art/icons.js'
 
 const $ = selector => document.querySelector(selector)
 
@@ -66,13 +67,20 @@ export function setupMenu(state, actions) {
   }
   let statsTimer
   $('#guide').addEventListener('close', () => clearInterval(statsTimer))
+  const positions=new Map()
   function selectTab(selected) {
-    if (selected.getAttribute('aria-selected') !== 'true') $('#guide').scrollTop = 0
+    const guide=$('#guide')
+    const previous=tabs.find(tab=>tab.getAttribute('aria-selected')==='true')
+    if (guide.open && previous) positions.set(previous,guide.scrollTop)
     for (const tab of tabs) {
       const active = selected === tab
       tab.setAttribute('aria-selected', String(active))
       tab.tabIndex = active ? 0 : -1
       document.getElementById(tab.getAttribute('aria-controls')).hidden = !active
+    }
+    if (guide.open && previous!==selected) {
+      guide.scrollTop=positions.get(selected) ?? 0
+      fadeTab(document.getElementById(selected.getAttribute('aria-controls')))
     }
     clearInterval(statsTimer)
     if (selected === $('#save-tab')) {
@@ -88,7 +96,7 @@ export function setupMenu(state, actions) {
       event.preventDefault()
       const next = tabs.at(target % tabs.length)
       selectTab(next)
-      next.focus()
+      next.focus({preventScroll:true})
     }
   })
 
@@ -138,8 +146,9 @@ export function setupMenu(state, actions) {
     $('#save-error').textContent = ''
     $('#motion').checked = state.motion
     if (selected === $('#help-tab')) $('#income').parentElement.open = true
+    positions.clear()
     selectTab(selected)
-    $('#guide').showModal()
+    $('#guide').show()
     selected.focus()
     $('#guide').scrollTop = 0
   }
@@ -147,8 +156,8 @@ export function setupMenu(state, actions) {
 
 export function confirmReplacement(trial, replace, imported) {
   const confirm = $('#confirm-save')
-  const slot = trial ? 'Probewache' : 'Wache'
-  $('#confirm-title').textContent = imported ? 'Sicherung laden?' : 'Neue ' + slot + (english ? '?' : ' beginnen?')
+  const slot = trial ? 'Probewache' : english ? 'watch' : 'Wache'
+  setMenuTitle($('#confirm-title'), 'menu-warning', imported ? 'Sicherung laden?' : 'Neue ' + slot + (english ? '?' : ' beginnen?'))
   $('#confirm-text').textContent = imported ?
     'Wenn du die Sicherung lädst, ersetzt sie den gesamten Spielstand deiner aktuellen ' + slot + '.' :
     'Alle Vorräte, Ausbauten, Entdeckungen und Tagebucheinträge deiner aktuellen ' + slot + ' gehen dauerhaft verloren.'
@@ -171,9 +180,9 @@ export function setupPreferences(state, { audio, save }, showMessage) {
     save()
   }
   function audioButton() {
-    $('#sound').innerHTML = glyph(state.sound ? 'sound' : 'mute')
-    $('#sound').title = state.sound ? 'Ton ausschalten' : 'Ton einschalten'
-    $('#sound').setAttribute('aria-label',$('#sound').title)
+    $('#sound').innerHTML = icon(state.sound ? 'menu-sound' : 'menu-mute')
+    $('#sound').dataset.tooltip = state.sound ? 'Ton ausschalten' : 'Ton einschalten'
+    $('#sound').setAttribute('aria-label',$('#sound').dataset.tooltip)
     $('#audio').checked = state.sound
     $('#muted-hint').hidden = state.sound
   }
@@ -184,7 +193,7 @@ export function setupPreferences(state, { audio, save }, showMessage) {
       state.sound = on
     } catch {
       state.sound = false
-      showMessage('Ton ist in diesem Browser nicht verfügbar.')
+      showMessage('Ton ist in diesem Browser nicht verfügbar.',2800,'warning')
     }
     audioButton()
   }
@@ -227,6 +236,7 @@ export function setupPreferences(state, { audio, save }, showMessage) {
     percent.setAttribute('aria-hidden','true')
     slider.after(percent)
     function displayLevel() {
+      slider.style.setProperty('--level',slider.value+'%')
       percent.textContent=slider.value+' %'
       slider.setAttribute('aria-valuetext',percent.textContent)
     }

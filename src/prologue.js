@@ -86,8 +86,8 @@ async function playFilm(audio, { motion, sound, volumes = {} }, opening, fade) {
     controls.classList.toggle('paused',paused)
     pause.textContent = paused ? 'Fortsetzen' : 'Pausieren'
     mute.innerHTML = glyph(muted ? 'mute' : 'sound')
-    mute.title = muted ? 'Ton einschalten' : 'Ton ausschalten'
-    mute.setAttribute('aria-label', mute.title)
+    mute.dataset.tooltip = muted ? 'Ton einschalten' : 'Ton ausschalten'
+    mute.setAttribute('aria-label', mute.dataset.tooltip)
     reveal()
   }
 

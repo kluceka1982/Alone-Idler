@@ -65,7 +65,7 @@ export function setupLantern(s,actions,shop) {
   const $=id=>document.getElementById(id)
   const windows=$('lantern-windows'), book=$('observation-book'), lamp=$('tend-lamp')
   windows.innerHTML=['west','north','east','south'].map(dir=>
-    '<button class="spot" data-window="'+dir+'" title="'+directions[dir]+'" aria-label="'+directions[dir]+'"><span>'+directions[dir]+'</span></button>').join('')
+    '<button class="spot" data-window="'+dir+'" data-tooltip="'+directions[dir]+'" aria-label="'+directions[dir]+'"><span>'+directions[dir]+'</span></button>').join('')
   $('tower-bench').onclick=()=>shop.open('lantern')
   let last
   return ()=>{
@@ -85,6 +85,7 @@ export function setupLantern(s,actions,shop) {
     lamp.disabled=full
     lamp.textContent=full?'Leuchtkraft voll':tending?'Wartung beenden':tasks.light.name
     book.textContent=label
+    book.toggleAttribute('data-timing',secs>0)
     for(const b of windows.children) {
       const dir=b.dataset.window
       b.setAttribute('aria-pressed',actions.view.panorama && dir===direction)

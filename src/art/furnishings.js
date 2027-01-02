@@ -2,11 +2,7 @@ import { leafBlade } from './foliage.js'
 import { surface } from './pixels.js'
 import { sideWind } from './wind.js'
 import { at } from './roomKeeper.js'
-import { easel, gramophone, homeIcon } from './home.js'
-import { lanternPieces } from '../game/recipes.js'
-import { detailIcon } from './lanternDecor.js'
-import { towerPiece } from './lanternProps.js'
-import { lectern, telescope } from './lanternInstruments.js'
+import { easel, gramophone } from './home.js'
 import { roomGrid } from './roomArt.js'
 import { stud, oak } from './roomMaterials4.js'
 
@@ -531,47 +527,4 @@ export function seascape({rect,oval,poly,line,density},x,y) {
       line('#562441',x+17*s,y-1,x+14*s,y-4,.5)
     }
   }
-}
-
-const original={}, detailed={}
-export function furnishingSource(key) {
-  const fine=document.documentElement.classList.contains('art4')
-  const icons=fine?detailed:original
-  if (!icons[key]) {
-    const p=fine?roomGrid(36,32):surface(36,32)
-    if(lanternPieces.includes(key)) {
-      if(detailIcon(p.ctx,key,fine?4:1)) return icons[key]=p.canvas.toDataURL()
-      const k=(fine?4:1)*(key==='scopeMount'?.31:key==='lectern'?.54:.7)
-      p.ctx.translate(18*(fine?4:1),27*(fine?4:1))
-      p.ctx.scale(k,k)
-      if(key==='lectern') lectern(p.ctx)
-      else if(key==='scopeMount') telescope(p.ctx)
-      else towerPiece(p.ctx,key,0,0)
-    } else if(key==='curtains' || key==='drapes') {
-      curtain(p,2,2,1,26)
-      curtain(p,33,2,-1,26)
-      p.rect(edge,0,1,36,2)
-    } else if(key==='rug' || key==='runner') {
-      const palette = key==='rug' ? [ink,edge,blue,sea,blue] : [ink,edge,'#783148','#cc6747','#783148']
-      for (const [i,c] of palette.entries()) p.rect(c,i+1,i+5,34-i*2,22-i*2)
-      for(const x of [10,18,26]) p.poly(cream,x,12,x+4,16,x,20,x-4,16)
-      if(fine) {
-        for(let x=2;x<35;x+=1.5) for(const y of [3,27]) p.rect(edge,x,y,.5,2)
-        for(const x of [10,18,26]) p.oval(palette[2],x,16,1.5)
-        for(const y of [8,23]) p.rect(cream,4,y,28,.5)
-      }
-    } else if(key==='bench') {
-      p.ctx.scale(0.55,0.55)
-      bench(p,32,15)
-    } else if(['flowers','ship','lamp','picture','nightstand'].includes(key)) {
-      const draw={flowers,ship,lamp:bedsideLamp,picture:seascape,nightstand}[key]
-      draw(p,18,key==='nightstand' || key==='lamp' ? 31 : 29)
-    } else homeIcon(p,key)
-    icons[key]=p.canvas.toDataURL()
-  }
-  return icons[key]
-}
-
-export function furnishingIcon(key) {
-  return '<img class="piece" data-piece-icon="'+key+'" alt="" src="'+furnishingSource(key)+'">'
 }

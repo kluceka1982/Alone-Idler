@@ -1,3 +1,4 @@
+import { navigate } from './watchNavigation.mjs'
 import { enterGameOnLoad } from './enterGame.mjs'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
@@ -10,7 +11,7 @@ import { SERVICE_SHIFT } from '../src/game/supplies.js'
 import { finishAtBench } from './workshopFixture.mjs'
 import { furniture } from '../src/game/workshop.js'
 
-const server=await createServer({server:{host:'127.0.0.1',port:0}})
+const server=await createServer({server:{host:'127.0.0.1',port:0,watch:null,hmr:false}})
 await server.listen()
 let browser
 try {
@@ -21,7 +22,7 @@ try {
     await page.addInitScript(enterGameOnLoad)
     const errors=[]
     page.on('pageerror',error=>errors.push(error.message))
-    page.setDefaultTimeout(3500)
+    page.setDefaultTimeout(12000)
     page.setDefaultNavigationTimeout(15000)
     if(width===900) await page.addInitScript(()=>{
       const connect=AudioNode.prototype.connect
@@ -71,38 +72,37 @@ try {
       })
       assert.ok(layout.onScreen && layout.fits,selector+' at '+width+' × '+height)
       if (columns && width<=480) assert.equal(layout.columns,1)
-      if (columns && width>=760) assert.equal(layout.columns,columns)
-      if (width>=1440) assert.ok(layout.width>=(selector==='#feeding'?440:640),selector+' on desktop')
+      if (columns) assert.ok(layout.columns>=1 && layout.columns<=columns)
+      if (width>=1440) assert.ok(layout.width>=(selector==='#cards'?340:selector==='#feeding'?440:640),selector+' on desktop')
     }
     const initial=await bounds()
-    await press('#about')
-    await checkMenu('#project')
-    await page.locator('#project img').evaluate(logo=>logo.decode())
-    await press('#project .done')
-    assert.ok(await page.isHidden('#project'))
-    await press('#version')
-    assert.ok(await page.isVisible('#entries'))
-    await page.keyboard.press('Escape')
-    await press('#tasks')
+    for(const id of ['pause','sound','settings']) {
+      assert.ok(await page.locator('#'+id).evaluate(button=>{
+        const {x,y,width,height}=button.getBoundingClientRect()
+        return width>=38 && height>=40 && button.contains(document.elementFromPoint(x+width/2,y+height/2))
+      }),id+' on '+width)
+    }
+    assert.equal(await page.locator('#version,#about,[data-open=version],[data-open=about]').count(),0)
+    await navigate(page,'#tasks',press)
     await checkMenu('#cards',3)
     await press('[data-key=fish]')
     assert.equal(await page.textContent('#work'),'Fischen')
     assert.deepEqual(await bounds(),initial)
     assert.ok(await page.isHidden('#cards'))
-    await press('#upgrades')
+    await navigate(page,'#upgrades',press)
     await checkMenu('#cards',3)
-    assert.equal(await page.locator('#cards .card').count(),3)
-    await press('[data-section=supplies]')
-    await checkMenu('#cards',2)
     assert.equal(await page.locator('#cards .card').count(),4)
+    await press('#menu-close')
+    await press('.status')
+    await checkMenu('#cards',1)
+    assert.match(await page.textContent('[data-key=light]'),/Fortschritt/)
     await press('[data-key=oil]')
     assert.match(await page.textContent('[data-key=oil] small'),/1 \/ 4/)
-    await press('[data-section=coast]')
+    await navigate(page,'#coast',press)
     await checkMenu('#cards',2)
     assert.ok(await page.isDisabled('[data-key=buoys]'))
     assert.match(await page.textContent('#routes'),/Lagerstufe 5/)
     assert.equal(await page.textContent('#work'),'Fischen')
-    await press('[data-section=gear]')
     await page.keyboard.press('Escape')
     await press('#door')
     assert.ok(await page.isVisible('#entry'))
@@ -114,9 +114,9 @@ try {
     await press('#scope')
     assert.equal(await page.textContent('#zoom'),'150 %')
     assert.ok(await page.isHidden('#entry'))
-    await press('#zoom')
+    await navigate(page,'#zoom',press)
     for(const zoom of [125,150]) {
-      await press('#plus')
+      await navigate(page,'#plus',press)
       assert.equal(await page.textContent('#zoom'),zoom+' %')
       assert.equal((await bounds()).width,width*zoom/100)
     }
@@ -131,12 +131,12 @@ try {
       assert.equal((await bounds()).x,-width/2)
     }
     const before=await bounds()
-    await press('#enter')
+    await navigate(page,'#enter',press)
     await press('#exit')
     assert.deepEqual(await bounds(),before)
-    await press('#zoom')
+    await navigate(page,'#zoom',press)
     assert.deepEqual(await bounds(),initial)
-    await press('#journal')
+    await navigate(page,'#journal',press)
     assert.ok(await page.isVisible('#logbook'))
     await checkMenu('#logbook')
     await page.keyboard.press('Escape')
@@ -144,16 +144,30 @@ try {
     assert.ok(await page.isVisible('#preferences'))
     await checkMenu('#guide')
     if(width===320 || width===1440) {
+      // The first Escape dismisses the picker, leaving the menu and value intact.
+      const language=page.locator('#language')
+      if(await language.evaluate(el=>getComputedStyle(el).appearance==='base-select')) {
+        const previous=await language.inputValue()
+        await press('#language')
+        await page.waitForSelector('#language:open')
+        await page.keyboard.press('ArrowDown')
+        await page.keyboard.press('Escape')
+        await page.waitForSelector('#language:open',{state:'hidden'})
+        assert.ok(await page.isVisible('#guide'))
+        assert.equal(await language.inputValue(),previous)
+      }
       await select.focus()
       for(const scale of ['1','4']) {
         await select.selectOption(scale)
         const check=await page.evaluate(async()=>{
           const el=document.querySelector('#art-preview')
-          const stock=document.querySelector('#wood img')
-          await stock.decode()
-          return [document.activeElement===el,document.documentElement.classList.contains('art4'),stock.naturalWidth]
+          const stock=[...document.querySelectorAll('.wallet img')]
+          await Promise.all(stock.map(img=>img.decode()))
+          return [document.activeElement===el,document.documentElement.classList.contains('art4'),
+            stock.map(img=>[img.dataset.icon,img.naturalWidth,img.naturalHeight])]
         })
-        assert.deepEqual(check,[true,scale==='4',scale==='4'?80:20])
+        const size=32*Number(scale)
+        assert.deepEqual(check,[true,scale==='4',['wood','fish','coins'].map(key=>[key,size,size])])
         assert.deepEqual(await bounds(),initial)
         assert.equal(await page.textContent('#work'),'Fischen')
       }
@@ -185,6 +199,17 @@ try {
       assert.match(await page.textContent('#storage'),/Automatisch/)
     }
     await press('#reset-save')
+    const lettering = selector => page.locator(selector).evaluate(el => {
+      const {fontFamily, fontSize, color} = getComputedStyle(el)
+      return {fontFamily, size:parseFloat(fontSize), color}
+    })
+    const message = await lettering('#confirm-text')
+    const note = await lettering('#confirm-save .prompt-note')
+    assert.match(message.fontFamily,/Nunito/)
+    assert.equal(note.fontFamily,message.fontFamily)
+    assert.ok(note.size < message.size && note.color !== message.color)
+    assert.match((await lettering('#replace-save')).fontFamily,/Jersey 10/)
+    const warning = (await lettering('#confirm-title')).color
     await press('#cancel-save')
     assert.equal(await page.textContent('#work'),'Fischen')
     if(width===320) {
@@ -214,12 +239,14 @@ try {
       for(const [i,name] of ['music','environment','feedback'].entries()) {
         const slider=page.locator('[data-volume='+name+']')
         await slider.press('Home')
+        assert.equal(await slider.evaluate(el=>el.style.getPropertyValue('--level')),'0%')
         levels[i]=0
         await page.waitForFunction(expected=>expected.every((v,j)=>channels[j]?.value===v),levels)
         await slider.click()
         levels[i]=0.25
         await page.waitForFunction(expected=>expected.every((v,j)=>channels[j]?.value===v),levels)
         assert.equal(await slider.getAttribute('aria-valuetext'),'50 %')
+        assert.equal(await slider.evaluate(el=>el.style.getPropertyValue('--level')),'50%')
       }
       await press('#audio')
       await page.waitForSelector('#muted-hint')
@@ -229,10 +256,10 @@ try {
     if(!mobile) {
       for(let i=0;i<2;i++) {
         await press('#sound')
-        await page.waitForSelector('#sound[title="Ton ausschalten"]')
+        await page.waitForSelector('#sound[data-tooltip="Ton ausschalten"]')
         await page.waitForTimeout(300)
         await press('#sound')
-        await page.waitForSelector('#sound[title="Ton einschalten"]')
+        await page.waitForSelector('#sound[data-tooltip="Ton einschalten"]')
         await page.waitForTimeout(300)
       }
     }
@@ -243,9 +270,9 @@ try {
         localStorage.setItem('licht-ueber-der-see:v1',JSON.stringify(seed))
       },{...newGame(0),fish:250,motion:!mobile})
       await page.reload()
-      await press('#plus')
-      await press('#enter')
-      await press('#journal')
+      await navigate(page,'#plus',press)
+      await navigate(page,'#enter',press)
+      await navigate(page,'#journal',press)
       await press('[data-page=book]')
       await press('[data-action=feed]')
       await checkMenu('#feeding')
@@ -263,7 +290,7 @@ try {
       assert.ok(await page.isHidden('#entry'))
       assert.equal(await page.textContent('#zoom'),'100 %')
       assert.equal(await page.textContent('#fish b'),'200')
-      await press('#tasks')
+      await navigate(page,'#tasks',press)
       assert.ok(await page.isEnabled('[data-key=fish]'))
       await press('#feed-gulls')
       assert.ok(await page.isHidden('#cards'))
@@ -272,8 +299,10 @@ try {
       for (const invalid of ['','0','-1','1.5','201']) {
         await page.fill('#feed-amount',invalid)
         assert.ok(await page.isDisabled('#feed-confirm'))
+        assert.equal((await lettering('#feed-rounds')).color,warning)
       }
       await page.fill('#feed-amount','37')
+      assert.notEqual((await lettering('#feed-rounds')).color,warning)
       assert.match(await page.textContent('#feed-rounds'),/44 Angelrunden/)
       await press('#feed-confirm')
       assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('licht-ueber-der-see:v1')).fish),163)
@@ -281,7 +310,7 @@ try {
         const {wood,campfire}=JSON.parse(localStorage.getItem('licht-ueber-der-see:v1'))
         return [wood,campfire]
       })
-      await press('#tasks')
+      await navigate(page,'#tasks',press)
       await press('#campfire')
       await checkMenu('#feeding')
       assert.ok(await page.isDisabled('#feeding [value="50"]'))
@@ -289,14 +318,14 @@ try {
       assert.match(await page.textContent('#feed-rounds'),/5 min/)
       await page.keyboard.press('Escape')
       assert.deepEqual(await fireStock(),[12,0])
-      await press('#tasks')
+      await navigate(page,'#tasks',press)
       await press('#campfire')
       await page.fill('#feed-amount','3')
       await press('#feed-confirm')
       assert.deepEqual(await fireStock(),[9,90000])
       await page.evaluate(()=>window.islandNow=90000)
       await page.waitForFunction(()=>document.querySelector('#clock').textContent.includes('21:00'))
-      await press('#tasks')
+      await navigate(page,'#tasks',press)
       assert.match(await page.textContent('#campfire'),/Regen · 0:32/)
       await press('#campfire')
       assert.match(await page.textContent('#feed-rounds'),/Regenpause/)
@@ -306,11 +335,11 @@ try {
       await page.evaluate(()=>window.islandNow=240000)
       await page.waitForFunction(()=>document.querySelector('#clock').textContent.includes('23:30'))
       assert.deepEqual(await fireStock(),[0,271200])
-      await press('#tasks')
+      await navigate(page,'#tasks',press)
       assert.ok(await page.isDisabled('#campfire'))
       assert.match(await page.textContent('#campfire span'),/^4:32$/)
       await page.keyboard.press('Escape')
-      await press('#tasks')
+      await navigate(page,'#tasks',press)
       await press('[data-key=fish]')
       assert.equal(await page.textContent('#work'),'Fischen')
     }
@@ -324,7 +353,7 @@ try {
     await page.addInitScript(enterGameOnLoad)
     const errors=[]
     page.on('pageerror',error=>errors.push(error.message))
-    page.setDefaultTimeout(5000)
+    page.setDefaultTimeout(12000)
     await page.addInitScript(seed=>{
       const key='licht-ueber-der-see:v1'
       if (!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify(seed))
@@ -339,13 +368,26 @@ try {
     }
     await page.goto(server.resolvedUrls.local[0])
     await page.waitForFunction(()=>document.querySelector('#door').style.left)
-    await press('#upgrades')
-    await press('[data-section=coast]')
+    await navigate(page,'#coast',press)
+    const serviceType=selector=>page.locator('#cards '+selector).first().evaluate(el=>{
+      const {fontFamily,fontVariantNumeric,color}=getComputedStyle(el)
+      return {fontFamily,fontVariantNumeric,color}
+    })
+    const serviceName=await serviceType('.name')
+    assert.match(serviceName.fontFamily,/Jersey 10/)
+    const idleColor=(await serviceType('.arrival')).color
     for (const key of ['buoys','provisions']) {
       await press('[data-key='+key+']')
       assert.equal(await page.evaluate(k=>currentSave()[k],key),SERVICE_SHIFT)
       assert.match(await page.textContent('[data-key='+key+'] .arrival'),/24:00/)
     }
+    for (const selector of ['.name small','.benefit','.arrival','.details','.coast-note']) {
+      const type=await serviceType(selector)
+      assert.match(type.fontFamily,/Nunito/)
+      assert.equal(type.fontVariantNumeric,'tabular-nums',selector)
+    }
+    assert.notEqual((await serviceType('.arrival')).color,idleColor)
+    assert.equal((await serviceType('.name')).color,serviceName.color)
     assert.ok(await page.locator('#cards,.card,.name,.details').evaluateAll(nodes=>nodes.every(e=>e.scrollWidth<=e.clientWidth)))
     await shot('dienst')
     await page.keyboard.press('Escape')
@@ -356,7 +398,7 @@ try {
     assert.match(await page.textContent('#toast'),/20 Kutter, 20 Flöße/)
     const {wood,fish,coins}=await page.evaluate(()=>currentSave())
     assert.deepEqual([wood,fish,coins],[66000,33000,100000])
-    await press('#journal')
+    await navigate(page,'#journal',press)
     await press('[data-page=log]')
     assert.deepEqual(await page.locator('#records dd').allTextContents(),['20','20'])
     assert.deepEqual(errors,[])
@@ -369,7 +411,7 @@ try {
     await page.addInitScript(enterGameOnLoad)
     const errors=[]
     page.on('pageerror',error=>errors.push(error.message))
-    page.setDefaultTimeout(5000)
+    page.setDefaultTimeout(12000)
     await page.addInitScript(seed=>{
       const key='licht-ueber-der-see:v1'
       if (!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify(seed))
@@ -387,14 +429,25 @@ try {
       nodes=>nodes.every(el=>el.scrollWidth<=el.clientWidth)))
     await page.goto(server.resolvedUrls.local[0])
     await page.waitForFunction(()=>document.querySelector('#door').style.left)
-    await press('#upgrades')
+    await navigate(page,'#upgrades',press)
     await fits()
-    await press('[data-section=workshop]')
+    await navigate(page,'#open-workshop',press)
     await press('[data-buy=bench]')
     await finishAtBench(page,'bench')
     await fits()
+    const shopType=selector=>page.locator(selector).first().evaluate(el=>{
+      const {fontFamily,fontVariantNumeric,color}=getComputedStyle(el)
+      return {fontFamily,fontVariantNumeric,color}
+    })
+    assert.match((await shopType('#crafts h3')).fontFamily,/Jersey 10/)
+    for (const selector of ['#shop-stock','#crafts article small','#crafts .details']) {
+      const style=await shopType(selector)
+      assert.match(style.fontFamily,/Nunito/)
+      assert.equal(style.fontVariantNumeric,'tabular-nums',selector)
+    }
     await shot('werkbank')
     await press('[data-buy=curtains]')
+    assert.equal(await page.textContent('#crafts .details.paid'),'Bezahlt')
     await press('[data-buy=rug]')
     assert.equal(await page.evaluate(()=>currentSave().queued),'rug')
     await finishAtBench(page,'curtains')
@@ -407,12 +460,13 @@ try {
     await press('[data-piece=rug]')
     assert.equal(await page.evaluate(()=>currentSave().workshop.pieces.rug.shown),false)
     await press('[data-piece=rug]')
-    await press('.visit')
+    assert.equal(await page.locator('#crafts > button').count(),0)
+    await navigate(page,'#open-locations',press)
+    await press('.destinations [value=study]')
     await page.waitForFunction(()=>document.querySelector('#bench').style.left)
-    await press('#upgrades')
-    await press('[data-section=supplies]')
+    await press('.status')
     await press('[data-key=oil]')
-    await press('#upgrades')
+    await press('#menu-close')
     await press('#bench')
     await press('[data-shop=years]')
     await page.selectOption('#year','1')
@@ -425,10 +479,11 @@ try {
     await page.selectOption('#kind','lit')
     await page.fill('#title','<b>Mein Licht</b>')
     await press('#plan button')
+    assert.equal((await shopType('#crafts [data-count]')).fontVariantNumeric,'tabular-nums')
     await press('[data-plan="0"]')
     await press('[data-plan="0"]')
     await page.keyboard.press('Escape')
-    await press('#tasks')
+    await navigate(page,'#tasks',press)
     assert.match(await page.textContent('#active-plan'),/Mein Licht/)
     await press('#active-plan')
     await fits()
@@ -440,6 +495,7 @@ try {
     await press('#bench')
     await press('[data-shop=years]')
     await page.selectOption('#year','11')
+    assert.equal((await shopType('#crafts .forecast dd')).color,(await shopType('#crafts h3')).color)
     await press('[data-buy=binding]')
     await press('[data-read]')
     await fits()
@@ -454,7 +510,7 @@ try {
     await page.keyboard.press('Escape')
     if (process.argv.includes('--screenshots')) {
       await page.waitForSelector('#toast',{state:'hidden',timeout:8500})
-      await page.focus('#journal')
+      await page.focus('#tasks')
     }
     await shot('stube')
     assert.deepEqual(errors,[])

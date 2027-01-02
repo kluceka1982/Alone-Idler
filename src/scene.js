@@ -124,7 +124,7 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
   window.addEventListener('blur',camera.center)
 
   function rebuild() {
-    const width = canvas.clientWidth, height = canvas.clientHeight
+    const width=canvas.clientWidth, height=canvas.clientHeight
     const view = viewport(width,height,state.levels.pier)
     if (!view) return
     const { w,h,horizon: y } = view
@@ -349,12 +349,14 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
       lightPattern(lights,towerKeys),lightPattern(lights,pathKeys),
       state.plot===2 && lightOn(lights,'greenhouse')].join()
   }
+  // Resizing the renderer clears the canvas. Wait until we can paint the
+  // replacement in the same frame and coalesce intermediate layout changes.
+  let resizePending = false
   const resize = new ResizeObserver(()=>{
-    const next=viewport(canvas.clientWidth,canvas.clientHeight,state.levels.pier)
-    if(next && (next.w!==world?.w || next.h!==world?.h)) {
-      rebuild()
-      if (state.paused) app.start()
-    }
+    const width=canvas.clientWidth, height=canvas.clientHeight
+    const next=viewport(width,height,state.levels.pier)
+    resizePending=next && (next.w!==world?.w || next.h!==world?.h)
+    if (resizePending && state.paused) app.start()
   })
   resize.observe(canvas)
 
@@ -446,6 +448,10 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
   let lastProbe=-Infinity
   app.ticker.add(ticker => {
     if (!world) return
+    if (resizePending) {
+      resizePending=false
+      rebuild()
+    }
     // Keep the last frame. A reload or a resize still needs one still image.
     if (state.paused) {
       app.stop()
@@ -737,7 +743,7 @@ export async function createScene(canvas, state, controls, audio, observe, leisu
     const {wonder}=current
     if(!upstairs && wonder?.alpha>=0.5 && Math.abs(state.elapsed-lastProbe)>=200 &&
        ((!diorama.roaming && journal[wonder.key]===undefined) ||
-        (requestedSight(state,wonder.key) && document.getElementById('cards').hidden)) &&
+        (requestedSight(state,wonder.key) && !document.querySelector('#cards:not([hidden])'))) &&
        !document.hidden && !document.querySelector('dialog[open]')) {
       lastProbe=state.elapsed
       if(inSight(world,current,weather.sight,controls)) observe(wonder.key)

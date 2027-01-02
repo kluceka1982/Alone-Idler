@@ -6,11 +6,27 @@ import { weatherAt } from './game/weather.js'
 import { calm } from './game/bay.js'
 import { cliffsOpen } from './game/cliffs.js'
 import { isFull, tasks } from './game/rules.js'
-import { icon } from './art/icons.js'
-import { furnishingIcon } from './art/furnishings.js'
+import { furnishingIcon, glyph, icon } from './art/icons.js'
 import { placed } from './game/workshop.js'
 
+const placeSymbols={
+  bank:'seat', laube:'arbor', steg:'place-coast', bucht:'place-bay', laterne:'place-lantern',
+  galerie:'vane', klippen:'place-cliffs', waldweg:'walk', hoehe:'observatory',
+  garten:'garden', haustuer:'tea', tisch:'write', fenster:'watch', ofen:'warm', sessel:'place-study',
+}
+
+function placeHeading(id) {
+  const {name,piece}=places[id]
+  const symbol=piece?furnishingIcon(piece):icon(placeSymbols[id])
+  return '<div class="menu-heading"><h2 id="place-title">'+symbol+'<span data-place="'+id+'">'+name+'</span></h2>'+
+    '<button type="button" class="close" aria-label="Schließen">'+glyph('close')+'</button></div>'
+}
+
 const rowingHours=['17:30–19:30 Uhr','19–21 Uhr','17:30–19:30 Uhr','16–18 Uhr']
+
+function blockedAction(name,reason) {
+  return '<span>'+name+'<small>'+reason+'</small></span>'
+}
 
 export function pastimeIcon({action,place,piece}) {
   if(place==='laterne') return icon(({polish:'lantern',gears:'lantern',storm:'lookout',aim:'binoculars'})[action]??action)
@@ -33,14 +49,15 @@ export function leisureMenu(cards,state,actions,invite) {
       (!place || item.near===place || (key==='door' && place==='haustuer')))
     if(!buttons.length) return ''
     return '<div class="pastimes" role="group" aria-label="Katze einladen"><h3>Katze einladen</h3>'+
-      buttons.map(([key,item])=>'<button data-invite="'+key+'">'+icon('paw')+'<span><span></span><small></small></span></button>').join('')+
-      '<p>Einmal locken genügt. Sie kommt gleich, später oder bleibt liegen. Deine Arbeit läuft weiter.</p></div>'
+      buttons.map(([key,item])=>'<button data-invite="'+key+'">'+icon('paw')+
+        '<span><span class="invite-name"></span><small>'+item.where+'<span class="restriction"></span></small></span></button>').join('')+'</div>'
   }
   function group(id) {
     if (!visible(places[id])) return ''
     const options = Object.entries(breaks).filter(([,item])=>item.place===id && visible(item))
     if(!options.length) return ''
-    return '<div class="pastimes" role="group" aria-label="'+places[id].name+'"><h3 data-place="'+id+'">'+places[id].name+'</h3>'+
+    return '<div class="pastimes" role="group" aria-label="'+places[id].name+'">'+
+      (place?'':'<h3 data-place="'+id+'">'+places[id].name+'</h3>')+
       (['galerie','hoehe'].includes(id) && lanternOpen(state)?'<button data-lantern>'+icon('lantern')+'Laternenkammer</button>':'')+
       (place==='steg'?'<button data-jetty></button>':'')+
       (place==='waldweg'?'<button data-chop></button>':'')+
@@ -50,13 +67,10 @@ export function leisureMenu(cards,state,actions,invite) {
       (place==='tisch'?'<button data-diary>Tagebuch öffnen</button>':'')+
       options.map(([key,item])=>'<button data-break="'+key+'" aria-describedby="pause-note">'+pastimeIcon(item)+
         '<span>'+item.name+'<small></small></span></button>').join('')+
-      (id==='bucht' && state.built.rowboat!==undefined?'<p>Treibgut kannst du bei ruhiger See bergen. Bei Hochwasser oder Vollmond lohnt sich ein zweiter Blick.</p>':'')+
-      (id==='bucht' && state.built.breakwater!==undefined?'<p>Bei Niedrigwasser und Hochwasser lohnt sich ein Blick zwischen die Steine am Wellenbrecher.</p>':'')+
-      (id==='hoehe' && state.built.observatory!==undefined?'<p>In klaren Nächten siehst du von 21 bis 24 Uhr, von 0 bis 3 Uhr und von 3 bis 5 Uhr jeweils ein anderes Sternbild.</p>':'')+'</div>'
+      '</div>'
   }
   function render(tab) {
     projects=Object.keys(state.built).length
-    const delay=state.diorama?.delay??3
     place = tab === 'leisure' ? null : tab
     last = null
     cards.dataset.layout = place ? 'place' : 'leisure'
@@ -67,10 +81,9 @@ export function leisureMenu(cards,state,actions,invite) {
         Object.keys(places).map(group).join(''))+cats()+
       '<div class="break-tools">'+
       (place ? '<button data-stop>Freizeit beenden</button><button data-duty="leisure">Alle Freizeitangebote</button>' :
-        '<label><input id="auto-leisure" type="checkbox"> Automatischer Inselalltag</label>'+
-        '<p>Nach '+delay+(delay===1?' Minute':' Minuten')+' ohne Eingabe wählt der freie Wärter selbst eine Pause. Wartezeit und Tempo stellst du im Spielmenü unter „Diorama“ ein.</p>')+
+        '<label><input id="auto-leisure" type="checkbox"> Automatischer Inselalltag</label>')+
       '</div>'
-    cards.innerHTML = place ? content : taskTabs(tab)+'<div class="card-list">'+content+'</div>'
+    cards.innerHTML = place ? placeHeading(place)+content : taskTabs(tab)+'<div class="card-list">'+content+'</div>'
     list = place ? cards : cards.querySelector('.card-list')
     const toggle=cards.querySelector('#auto-leisure')
     if (toggle) {
@@ -113,24 +126,26 @@ export function leisureMenu(cards,state,actions,invite) {
       let label=item.name
       if(key==='door' && date.season===3) label=snow?'In den Schnee tippen':'Auf die Stufe tippen'
       if(key==='chair' && leisure.current?.room==='study') label='Auf den Tisch klopfen'
-      button.querySelector('span span').textContent=label
-      button.querySelector('small').textContent=[item.where,limits[key]].filter(Boolean).join(' · ')
+      button.querySelector('.invite-name').textContent=label
+      button.querySelector('.restriction').textContent=limits[key]?' · '+limits[key]:''
     }
     const fishing=cards.querySelector('[data-jetty]')
     if (fishing) {
       fishing.disabled=full
-      fishing.innerHTML=icon('catch')+(full?'Fischen · Lager voll':state.task==='fish'&&!state.boatFishing?'Fischen beenden':'Fischen')
+      fishing.innerHTML=icon('catch')+(full?blockedAction('Fischen','Lager voll'):
+        state.task==='fish'&&!state.boatFishing?'Fischen beenden':'Fischen')
     }
     const chopping=cards.querySelector('[data-chop]')
     if (chopping) {
       chopping.disabled=woodFull
-      chopping.innerHTML=icon(tasks.wood.icon)+(woodFull?'Holz hacken · Lager voll':state.task==='wood'?'Holzhacken beenden':'Holz hacken')
+      chopping.innerHTML=icon(tasks.wood.icon)+(woodFull?blockedAction('Holz hacken','Lager voll'):
+        state.task==='wood'?'Holzhacken beenden':'Holz hacken')
     }
     const boat=cards.querySelector('[data-boat-fish]')
     if (boat) {
       boat.disabled=!state.boatFishing && (full || !calm(weather))
-      boat.innerHTML=icon('catch')+(state.boatFishing?'Angeln beenden':full?'Angeln · Lager voll':
-        calm(weather)?'Vom Boot aus angeln':'Angeln · Bei ruhiger See')
+      boat.innerHTML=icon('catch')+(state.boatFishing?'Angeln beenden':full?blockedAction('Angeln','Lager voll'):
+        calm(weather)?'Vom Boot aus angeln':blockedAction('Angeln','Bei ruhiger See'))
     }
     for (const button of cards.querySelectorAll('[data-break]')) {
       const key=button.dataset.break

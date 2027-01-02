@@ -60,6 +60,18 @@ test('the lantern room keeps its furniture and staircase in the same position fo
   }
 })
 
+test('a wide room leaves more floor around the stairs and the mat without stretching them',()=>{
+  const views=[560,1000].map(w=>lanternCamera({w,h:290,lanternHorizon:133}))
+  const [normal,wide]=views
+  assert.ok(wide.spots.stairs.x>normal.spots.stairs.x)
+  assert.equal(wide.floorWidth,normal.floorWidth)
+  for(const [x,z] of [[.225,0],[0,.225],[-.15,-.15]]) {
+    const [a,b]=views.map(view=>view.stairPoint(x,z))
+    assert.ok(Math.abs((a.x-normal.spots.stairs.x)-(b.x-wide.spots.stairs.x))<1e-8)
+    assert.equal(a.y,b.y)
+  }
+})
+
 test('without a cushion the cat walks to the boards beside the stairwell and back',()=>{
   const s=newGame(0)
   const world={w:370,h:290,lanternHorizon:130}

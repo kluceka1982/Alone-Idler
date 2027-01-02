@@ -57,7 +57,7 @@ export const chapters = [
       {
         key: 'herb', since:j=>j.garden ?? 0, label: 'Blüte in die Presse legen',
         text: 'Zwischen den Schalen der Muschel steckt ein Stück Papier. Es duftet nach Blumen. Ob ich im Gartenbeet eine Blüte finde, die genauso riecht?',
-        needs: (s, at) => !s.plot || s.journal.garden > at ? 'Lege unter „Ausbau“ → „Insel & Vorräte“ ein Gartenbeet an.' : '',
+        needs: (s, at) => !s.plot || s.journal.garden > at ? 'Lege unter „Ausbau“ → „Insel“ ein Gartenbeet an.' : '',
       },
       {
         key: 'dream', inside: true, window: 'night', label: 'Am Ofen die Augen schließen',
@@ -89,7 +89,7 @@ export const chapters = [
       {
         key: 'scope', since:j=>Math.max(j.greenhouse ?? 0,secondSeason(j)), inside: true, label: 'Das Fernrohr ausrichten',
         text: 'Der Messingring an meinem Fernrohr sitzt schief. Zum Ausrichten brauche ich die Wasserstände aus dem Fangbuch. Das beschlagene Glas lässt sich im Gewächshaus trocknen.',
-        needs: (s, at) => s.plot < 2 || s.journal.greenhouse > at ? 'Stelle unter „Ausbau“ → „Insel & Vorräte“ das Gewächshaus fertig.' :
+        needs: (s, at) => s.plot < 2 || s.journal.greenhouse > at ? 'Stelle unter „Ausbau“ → „Insel“ das Gewächshaus fertig.' :
           catchSeasons(s.journal, at).size < 2 ? 'Angle in zwei verschiedenen Jahreszeiten je mindestens einen Fisch für das Fangbuch.' : '',
       },
       {

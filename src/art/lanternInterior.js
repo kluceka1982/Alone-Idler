@@ -1,12 +1,12 @@
 import { lightOn } from '../game/lights.js'
 import { brushes } from './lanternProps.js'
 import { drawDetail } from './lanternDecor.js'
+import { boardUnit as unit } from './lanternCamera.js'
 import { halo } from './fresnel.js'
 import { random } from '../random.js'
 
 // Recesses in the ceiling follow the window posts. The floor stays on the
 // perspective grid, even when a tall phone shows a lot more of the ceiling.
-const unit=290/424
 export const furnitureScale=w=>Math.min(w/800,.78)
 export const chairSpot=w=>({x:w*594/800,y:127*unit,zoom:1,depth:.11})
 
@@ -19,7 +19,7 @@ function group(c,w,x,y,draw,scale=furnitureScale(w)) {
   c.restore()
 }
 
-export function grain(c,{w,bottom},shown) {
+export function grain(c,{w,bottom,floorWidth},shown) {
   c.save()
   c.scale(w/800,unit)
   c.translate(0,-195)
@@ -29,8 +29,15 @@ export function grain(c,{w,bottom},shown) {
     drawDetail(c,'grain')
     c.restore()
   }
-  if(shown('wovenMat')) drawDetail(c,'wovenMat')
   c.restore()
+  if(shown('wovenMat')) {
+    c.save()
+    c.translate((w-floorWidth)/2,0)
+    c.scale(floorWidth/800,unit)
+    c.translate(0,-195)
+    drawDetail(c,'wovenMat')
+    c.restore()
+  }
 }
 
 export function trim(c,{w,top},f,shown) {

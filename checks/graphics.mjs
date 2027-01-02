@@ -5,7 +5,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 import { newGame } from '../src/game/state.js'
-import { furniture, bedroomPieces, outdoor } from '../src/game/workshop.js'
+import { furniture, bedroomPieces, outdoor, lanternPieces } from '../src/game/recipes.js'
 
 const record=process.argv.includes('--baseline')
 const figureSamples=process.argv.includes('--figures') || process.argv.includes('--samples-4x')
@@ -66,7 +66,7 @@ const server=await createServer({
     name:'graphics-check',
     transform(code,id) {
       if(id.endsWith('/src/main.js')) return code+'\nwindow.sample={state,view,ui}'
-      if(id.endsWith('/art/cliffs.js')) return code+'\nexport { dome, observatory, belfry }'
+      if(id.endsWith('/art/cliffs.js')) return code+'\nexport { observatory, belfry }'
       if(id.endsWith('/art/headland.js')) return code.replace('if(!beam.alpha) return','if(!beam.alpha || p.omitShaft) return')
       // Repeated pixel reads otherwise switch individual sprites to a
       // different downsampling path midway through the beam comparison.
@@ -234,22 +234,34 @@ async function verifyInterface(page,name) {
     sample.ui.update()
   })
   await page.evaluate(async keys=>{
-    const {furnishingIcon}=await import('/src/art/furnishings.js')
-    const {stylePreview}=await import('/src/art/icons.js')
+    const {furnishingIcon,icon,stylePreview}=await import('/src/art/icons.js')
+    const {activityIcons}=await import('/src/art/activityIcons.js')
+    const {buildingIcons}=await import('/src/art/buildingIcons.js')
+    const {controlIcons}=await import('/src/art/controlIcons.js')
+    const names=Object.keys({...activityIcons,...buildingIcons,...controlIcons})
     const rack=document.createElement('div')
     rack.hidden=true
-    rack.innerHTML=keys.map(furnishingIcon).join('')
+    rack.innerHTML=keys.map(furnishingIcon).join('')+names.map(name=>icon(name)).join('')
     document.body.append(rack)
     for(const scale of [4,1,4]) {
       stylePreview(String(scale))
-      const icons=[...document.querySelectorAll('img[data-piece-icon]')]
+      const icons=[...rack.querySelectorAll('img')]
+      if(icons.length!==keys.length+names.length) throw Error('Missing menu artwork')
       await Promise.all(icons.map(img=>img.decode()))
-      if(icons.length<keys.length || icons.some(img=>img.naturalWidth!==36*scale || img.naturalHeight!==32*scale)) {
-        throw Error('Wrong furnishing resolution')
+      const canvas=document.createElement('canvas')
+      const ctx=canvas.getContext('2d',{willReadFrequently:true})
+      for(const img of icons) {
+        const {pieceIcon,icon}=img.dataset
+        if(img.naturalWidth!==(pieceIcon?36:32)*scale || img.naturalHeight!==32*scale) {
+          throw Error('Wrong resolution: '+(pieceIcon??icon))
+        }
+        ctx.clearRect(0,0,36,32)
+        ctx.drawImage(img,0,0,36,32)
+        if(!ctx.getImageData(0,0,36,32).data.some(value=>value)) throw Error('Empty icon: '+(pieceIcon??icon))
       }
     }
     rack.remove()
-  },['bench',...furniture,...outdoor,...bedroomPieces])
+  },['bench',...furniture,...outdoor,...bedroomPieces,...lanternPieces])
   await page.mouse.move(1,1)
   for(const id of ['coast','tasks','upgrades','settings','journal']) {
     if(id!=='coast') await page.click('#'+id)
@@ -257,7 +269,7 @@ async function verifyInterface(page,name) {
       const visible=selector=>[...document.querySelectorAll(selector)].filter(n=>n.offsetWidth)
       const icons=visible('img[data-icon]')
       await Promise.all(icons.map(img=>img.decode()))
-      if(!icons.length || icons.some(img=>![80,128].includes(img.naturalWidth))) throw Error('Missing 4× icon')
+      if(!icons.length || icons.some(img=>img.naturalWidth!==128 || img.naturalHeight!==128)) throw Error('Missing 4× icon')
       for(const node of visible('.wallet span, .toolbar, #cards, .card, dialog[open], dialog[open] p')) {
         if(node.scrollWidth>node.clientWidth+1) throw Error('Clipped text: '+node.textContent.slice(0,40))
       }
@@ -1355,7 +1367,8 @@ async function verifyBayAndCliffs(page) {
     const {beach,breakwater}=await import('/src/art/foreshore.js')
     const {depot}=await import('/src/art/depot.js')
     const {boatSeats,boatSide}=await import('/src/art/rowboat.js')
-    const {drawCliffs,dome,observatory,belfry}=await import('/src/art/cliffs.js')
+    const {dome}=await import('/src/art/cliffBuildings.js')
+    const {drawCliffs,observatory,belfry}=await import('/src/art/cliffs.js')
     const {hutSites}=await import('/src/art/cliffTerrain.js')
     const {drawRain,drawSnow}=await import('/src/art/particles.js')
     const {surface,weatherSurface}=await import('/src/art/pixels.js')

@@ -1,3 +1,4 @@
+import { navigate } from './watchNavigation.mjs'
 import { enterGameOnLoad } from './enterGame.mjs'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
@@ -89,7 +90,7 @@ async function checkStorm(browser) {
     await page.click('#bank')
     assert.equal(await page.textContent('[data-break=bench] small'),'Nach dem Sturm')
     await page.keyboard.press('Escape')
-    await page.click('#enter')
+    await navigate(page,'#enter')
     assert.equal((await sample(140)).indoor.place,'fenster')
     assert.equal((await sample(195)).indoor.place,'fenster')
     assert.equal((await sample(201)).indoor,undefined)
@@ -186,7 +187,7 @@ try {
     assert.equal(await page.isChecked('#watch-auto'),false)
     await page.selectOption('#watch-camera','follow')
     await page.keyboard.press('Escape')
-    await press('#tasks')
+    await navigate(page,'#tasks',press)
     await press('[data-duty=leisure]')
     await press('[data-break=write]')
     await menu()

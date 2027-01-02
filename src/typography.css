@@ -1,0 +1,47 @@
+/* Linked by the loading screen, before the game modules are available. */
+@import '@fontsource/jersey-10/latin.css';
+@font-face {
+  font-family: 'Nunito Variable';
+  src: url('@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2') format('woff2');
+  font-weight: 200 1000;
+  font-display: swap;
+}
+
+:root {
+  --display: 'Jersey 10', monospace;
+  --sans: 'Nunito Variable', sans-serif;
+  --body: 16px;
+  --ink: #fff3da;
+  --gold: #ffda91;
+  --muted: #becfe1;
+  --warning: #ffb59c;
+}
+
+:is(#loading-screen, #start-screen) {
+  --start-size: clamp(26px, 4dvh, 34px);
+  font: 700 var(--body)/1.45 var(--sans);
+  color: var(--ink);
+  font-synthesis: none;
+}
+@media (max-height: 540px) {
+  :is(#loading-screen, #start-screen) { --start-size: 24px }
+}
+
+/* The same lettering over the lamp and the coast. */
+#loading-title, #start-title {
+  font: 400 1em/.86 var(--display);
+  letter-spacing: .025em;
+  color: var(--gold);
+  text-shadow: none;
+  white-space: nowrap;
+}
+@media (forced-colors: none) {
+  #loading-title, #start-title, .prologue-credit b {
+    background: linear-gradient(110deg, transparent 44%, #fffce5bb 50%, transparent 56%) 100% 0 / 250% 100%,
+      linear-gradient(var(--ink) 24%, var(--gold) 58%, #ffbd52 90%);
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 .022em #c37941) drop-shadow(0 .025em #613223)
+      drop-shadow(0 .029em #09132a) drop-shadow(0 0 .11em #09162b);
+  }
+}

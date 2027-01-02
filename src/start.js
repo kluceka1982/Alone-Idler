@@ -1,6 +1,6 @@
 import './start.css'
 import { setupLanguage } from './language.js'
-import { glyph } from './art/icons.js'
+import { glyph, setMenuTitle } from './art/icons.js'
 import { startCoast } from './art/startCoast.js'
 import { clock, seasons } from './game/calendar.js'
 import { hasWarningChoice, newGame, readSlot, replacement, save } from './game/state.js'
@@ -8,6 +8,7 @@ import { confirmReplacement, setupPreferences } from './menu.js'
 import { createSceneFrame } from './sceneFrame.js'
 import { playStudio, playPrologue } from './prologue.js'
 import { fadeToBlack } from './loading.js'
+import { releases } from './releases.js'
 
 const $ = selector => document.querySelector(selector)
 
@@ -108,8 +109,8 @@ export async function startScreen(audio) {
   function showSound() {
     const playing = settings.sound && audio.playing
     speaker.innerHTML = glyph(playing ? 'sound' : 'mute')
-    speaker.title = playing ? 'Ton ausschalten' : 'Ton einschalten'
-    speaker.setAttribute('aria-label',speaker.title)
+    speaker.dataset.tooltip = playing ? 'Ton ausschalten' : 'Ton einschalten'
+    speaker.setAttribute('aria-label',speaker.dataset.tooltip)
   }
   function startSound() {
     // A browser can leave resume() pending until the first gesture. Never
@@ -137,17 +138,21 @@ export async function startScreen(audio) {
   }, message => { $('#muted-hint').textContent = message })
 
   tabs.hidden = true
-  $('#dialog-title').textContent = 'Optionen'
-  $('#close-guide').textContent = 'Zurück zum Start'
-  $('#logbook .done').textContent = 'Zurück zum Start'
-  $('#start-version').onclick = () => {
-    const book = $('#logbook')
-    book.showModal()
-    book.scrollTop = 0
-  }
-  options.onclick = () => {
-    guide.showModal()
-    guide.scrollTop = 0
+  setMenuTitle($('#dialog-title'), 'menu-gear', 'Optionen')
+  const version = $('#start-version')
+  version.innerHTML = glyph('book') + 'v' + releases[0].version
+  version.setAttribute('aria-label', version.textContent + ' – ' + version.dataset.tooltip)
+  $('#start-about').insertAdjacentHTML('afterbegin', glyph('info'))
+  $('#entries').innerHTML = releases.map(entry =>
+    `<article data-version="${entry.version}">
+      <h3>${entry.title} <span>v${entry.version}</span></h3>
+      <p>${entry.story}</p>
+    </article>`).join('')
+  for (const [button, dialog] of [[version, $('#logbook')], [$('#start-about'), $('#project')], [options, guide]]) {
+    button.onclick = () => {
+      dialog.showModal()
+      dialog.scrollTop = 0
+    }
   }
   start.insertAdjacentHTML('afterbegin', glyph('sun'))
   story.insertAdjacentHTML('afterbegin', glyph('book'))
@@ -193,10 +198,19 @@ export async function startScreen(audio) {
     else resume.removeAttribute('aria-haspopup')
     start.classList.toggle('primary', !state)
     resume.classList.toggle('primary', !!state)
+    summary.classList.toggle('paused', !!state?.paused)
     if (state) {
       const { day, season, time } = clock(state)
-      summary.innerHTML = glyph(['sprout','sun','leaf','snowflake'][season])
-      summary.append(seasons[season] + ' · Tag ' + day + ' · ' + time + (state.paused ? ' · Pausiert' : ''))
+      const date = document.createElement('span')
+      date.className = 'date'
+      date.innerHTML = glyph(['sprout','sun','leaf','snowflake'][season])
+      date.append(seasons[season] + ' · Tag ' + day)
+      const separator = document.createElement('span')
+      separator.className = 'separator'
+      separator.textContent = ' · '
+      const status = document.createElement('span')
+      status.textContent = time + (state.paused ? ' · Pausiert' : '')
+      summary.replaceChildren(date, separator, status)
     } else {
       summary.textContent = occupied ? 'Spielstand nicht lesbar' : ''
     }
@@ -224,9 +238,7 @@ export async function startScreen(audio) {
       audio.setMenu(false, intro?.finished ? 3.2 : .8)
       coast.stop()
       tabs.hidden = false
-      $('#dialog-title').textContent = 'Spielmenü'
-      $('#close-guide').textContent = 'Zurück zur Insel'
-      $('#logbook .done').textContent = 'Zurück zur Insel'
+      setMenuTitle($('#dialog-title'), 'menu-gear', 'Spielmenü')
       $('#replace-save').onclick = null
       resolve({ state, fresh:!!intro, intro })
     }

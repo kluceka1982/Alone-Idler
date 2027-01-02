@@ -1,3 +1,4 @@
+import { navigate } from './watchNavigation.mjs'
 import { enterGameOnLoad } from './enterGame.mjs'
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
@@ -66,7 +67,7 @@ try {
     }
     await page.goto(server.resolvedUrls.local[0])
     await page.waitForFunction(()=>window.frame && document.querySelector('#galerie').style.left)
-    await press('#tasks')
+    await navigate(page,'#tasks',press)
     await press('[data-duty=leisure]')
     for(const [,key] of outings) assert.equal(await page.locator('[data-break='+key+']').count(),1)
     assert.ok(await page.isDisabled('[data-break=binoculars]'))
@@ -103,8 +104,8 @@ try {
     await page.keyboard.press('Escape')
     for (const [place,key,start] of outings) {
       await advance(start)
-      if(place==='ofen') await press('#enter')
-      await press('#tasks')
+      if(place==='ofen') await navigate(page,'#enter',press)
+      await navigate(page,'#tasks',press)
       await press('[data-duty=leisure]')
       await press('[data-break='+key+']')
       await advance(start+1)

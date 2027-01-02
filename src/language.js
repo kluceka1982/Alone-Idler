@@ -37,7 +37,7 @@ export function translatePage(messages) {
     } else {
       if (node.closest('[translate=no]')) continue
       for (const attr of node.attributes) {
-        if (['aria-label','aria-description','title','placeholder','alt','aria-valuetext'].includes(attr.name) ||
+        if (['aria-label','aria-description','title','data-tooltip','placeholder','alt','aria-valuetext'].includes(attr.name) ||
             (attr.name === 'content' && node.name === 'description')) {
           const key = attr.value.trim()
           if (Object.hasOwn(messages, key)) attr.value = messages[key]

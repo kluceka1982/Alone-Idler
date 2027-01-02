@@ -1,3 +1,4 @@
+import { navigate } from './watchNavigation.mjs'
 import { enterGameOnLoad } from './enterGame.mjs'
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
@@ -84,7 +85,7 @@ async function checkNotifications(browser,url,scale) {
   await page.waitForSelector('#update-later')
   assert.ok(await page.isHidden('#toast'))
   await page.tap('#update-later')
-  await page.tap('#plus')
+  await navigate(page,'#plus',s=>page.tap(s))
   await page.locator('#scene').press('ArrowUp')
   await page.tap('#to-lantern')
   await page.waitForFunction(()=>document.querySelector('#tower-stairs').style.width)
@@ -93,6 +94,10 @@ async function checkNotifications(browser,url,scale) {
   await page.locator('#toast').evaluate(toast=>{
     const box=toast.getBoundingClientRect()
     const top=Math.max(...[...document.querySelectorAll('header,#lantern-windows span')].map(el=>el.getBoundingClientRect().bottom))
+    const heading=getComputedStyle(toast.querySelector('summary strong'))
+    const time=getComputedStyle(toast.querySelector('summary span'))
+    if(!heading.fontFamily.includes('Jersey 10') || !time.fontFamily.includes('Nunito') ||
+        time.fontVariantNumeric!=='tabular-nums') throw Error('Unexpected report typography')
     if(box.top<top || box.bottom>document.querySelector('#tower-tools').getBoundingClientRect().top)
       throw Error('Report covers lantern controls')
     if(toast.scrollHeight<=toast.clientHeight || toast.scrollWidth>toast.clientWidth) throw Error('Expected a vertical report')
@@ -102,17 +107,19 @@ async function checkNotifications(browser,url,scale) {
     if(!summary.contains(document.elementFromPoint(x+width/2,y+height/2))) throw Error('Cannot collapse report')
   })
   await page.tap('#toast summary')
-  await page.tap('#journal')
+  await navigate(page,'#journal',s=>page.tap(s))
   assert.ok(await page.isHidden('#toast'))
   await page.keyboard.press('Escape')
   await page.waitForSelector('#toast summary')
   await page.setViewportSize({width:320,height:568})
   await page.goto(url+'?test=notice#fresh')
-  await page.tap('#upgrades')
+  await navigate(page,'#upgrades',s=>page.tap(s))
   await page.tap('[data-key=axe]')
+  assert.ok(await page.isHidden('#toast'))
+  await page.tap('#menu-close')
   await page.waitForSelector('#toast')
-  const cards=await page.locator('#cards').boundingBox(), toast=await page.locator('#toast').boundingBox()
-  assert.ok(cards.y+cards.height<=toast.y && toast.y+toast.height<=(await page.locator('#panel').boundingBox()).y)
+  const toast=await page.locator('#toast').boundingBox()
+  assert.ok(await page.isHidden('#cards') && toast.y+toast.height<=(await page.locator('#panel').boundingBox()).y)
   await page.close()
 }
 
@@ -130,31 +137,42 @@ async function checkStatusBars(browser,url,scale,working) {
   await page.goto(url)
   await page.waitForSelector(working ? '#current .meter span' : '#current.free')
   await page.evaluate(()=>document.fonts.ready)
-  await page.tap('#plus')
-  await page.tap('#plus')
+  await navigate(page,'#plus',s=>page.tap(s))
+  await navigate(page,'#plus',s=>page.tap(s))
   await page.locator('#scene').press('ArrowDown')
   for(const [width,height] of [[541,820],[590,760],[941,480],[460,320],[560,320],[341,600],[320,568]]) {
     await page.setViewportSize({width,height})
     await page.waitForFunction(([w,h])=>innerWidth===w && innerHeight===h,[width,height])
     await page.evaluate(working=>{
       const box=selector=>document.querySelector(selector).getBoundingClientRect()
-      const wallet=box('.wallet'), current=box('#current'), work=box('#work')
-      if(wallet.left<box('#clock').right || wallet.right>innerWidth)
-        throw Error('Crowded stock display at '+innerWidth)
-      for(const value of document.querySelectorAll('.wallet b')) {
-        const slot=value.parentElement, bar=getComputedStyle(slot,'::after')
-        if(value.getBoundingClientRect().bottom>slot.getBoundingClientRect().bottom-parseFloat(bar.height))
-          throw Error('Stock bar overlaps quantity at '+innerWidth)
-      }
+      const current=box('#current'), work=box('#work')
       if(work.top<current.top || work.bottom>current.bottom || work.right>current.right ||
-          current.right>box('.options').left) throw Error('Crowded activity at '+innerWidth)
+          current.right>box('.toolbar .options').left) throw Error('Crowded activity at '+innerWidth)
+      const light=box('.status .meter')
+      if(light.top<box('#remaining').bottom || light.bottom>box('.status').bottom)
+        throw Error('Crowded light meter at '+innerWidth)
       if(working) {
         const meter=box('#current .meter'), fill=box('#current .meter span')
-        if(meter.top<work.bottom || meter.bottom>current.bottom || meter.width<24 ||
+        if(Math.abs(light.bottom-meter.bottom)>1 || meter.top<work.bottom || meter.bottom>current.bottom || meter.width<24 ||
             fill.width<=0 || fill.width>=meter.width) throw Error('Invalid progress bar at '+innerWidth)
       }
     },working)
-    await targets(page,['current','journal','pause','settings'])
+    await targets(page,['current','tasks','pause','settings'])
+    await page.locator('.wallet').evaluate(wallet=>{
+      if(wallet.scrollWidth>wallet.clientWidth) throw Error('Crowded stock display at '+innerWidth)
+      for(const value of wallet.querySelectorAll('b')) {
+        const slot=value.parentElement, bar=slot.querySelector('.meter').getBoundingClientRect()
+        const fill=slot.querySelector('.meter span').getBoundingClientRect()
+        if(!bar.width || !bar.height || fill.width>bar.width || bar.bottom>slot.getBoundingClientRect().bottom)
+          throw Error('Invalid stock bar at '+innerWidth)
+        const remaining=bar.width-2-fill.width
+        if(slot.classList.contains('full') ? Math.abs(remaining)>.1 : remaining<1)
+          throw Error('Full and nearly full must look distinct at '+innerWidth)
+        if(value.getBoundingClientRect().bottom>bar.top)
+          throw Error('Stock bar overlaps quantity at '+innerWidth)
+      }
+    })
+    await targets(page,['journal','open-locations'])
   }
   await page.close()
 }
@@ -164,31 +182,33 @@ async function checkTrialLabels(browser,url,scale) {
   const state=furnished()
   await page.addInitScript(({state,scale})=>{
     Date.now=()=>0
-    localStorage.setItem('licht-ueber-der-see:v1:trial',JSON.stringify({...state,closeWarning:'15'}))
-    history.replaceState({artPreview:scale},'')
+    localStorage.setItem('licht-ueber-der-see:v1:trial',JSON.stringify({...state,artScale:scale,closeWarning:'15'}))
   },{state,scale})
   page.setDefaultTimeout(10000)
   await page.goto(url+'?wache=flut')
   await page.waitForSelector('#trial')
   await page.evaluate(()=>document.fonts.ready)
-  await page.tap('#plus')
-  await page.tap('#plus')
+  await navigate(page,'#plus',s=>page.tap(s))
+  await navigate(page,'#plus',s=>page.tap(s))
   await page.locator('#scene').press('ArrowDown')
-  await page.tap('#upgrades')
-  await page.tap('[data-section=workshop]')
+  await navigate(page,'#open-workshop',s=>page.tap(s))
   await page.tap('[data-shop=years]')
   await page.selectOption('#year','32')
   assert.equal(await page.textContent('#year option:checked'),'Jahr 32 · gebunden')
   assert.equal(await page.textContent('#year-days'),'Tag 621–640')
   await page.keyboard.press('Escape')
-  await page.tap('#zoom')
+  await navigate(page,'#zoom',s=>page.tap(s))
   await page.tap('#to-lantern')
   await page.waitForFunction(()=>document.getElementById('tower-stairs').style.width)
   for(const panorama of [false,true]) {
     if(panorama) await page.tap('[data-window=west]')
-    for(const [width,height] of [[320,568],[480,320]]) {
+    for(const [width,height] of [[320,568],[480,320],[1280,800]]) {
       await page.setViewportSize({width,height})
-      await page.waitForFunction(()=>{
+      await page.waitForFunction(scale=>{
+        const scene=document.getElementById('scene')
+        const unit=Math.min(scene.clientWidth/276,scene.clientHeight/284)
+        if(scene.width!==Math.ceil(scene.clientWidth/unit)*scale ||
+            scene.height!==Math.ceil(scene.clientHeight/unit)*scale) return false
         const link=document.getElementById('trial').getBoundingClientRect()
         const labels=document.querySelectorAll('#lantern-windows button span')
         return labels.length===4 && [...labels].every(label=>{
@@ -196,7 +216,9 @@ async function checkTrialLabels(browser,url,scale) {
           return r.top>=link.bottom && r.left>=0 && r.right<=innerWidth &&
             label.closest('button').contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
         })
-      })
+      },scale)
+      const top=await page.locator('#scene').evaluate(el=>el.getBoundingClientRect().top)
+      assert.equal(top,width===480?48:0,'Trial link must not shorten the scene at '+width+'px')
     }
   }
   await page.close()
@@ -223,7 +245,7 @@ try {
       Date.now=()=>0
       localStorage.setItem('licht-ueber-der-see:v1',JSON.stringify(s))
     },furnished())
-    const press=id=>mobile?page.tap('#'+id):page.click('#'+id)
+    const press=id=>['plus','zoom','tasks','upgrades'].includes(id) ? navigate(page,'#'+id,selector=>mobile?page.tap(selector):page.click(selector)) : mobile?page.tap('#'+id):page.click('#'+id)
     async function menu(id,activity) {
       await press(id)
       await page.waitForSelector('#cards [data-break="'+activity+'"]')
@@ -271,7 +293,7 @@ try {
         await page.waitForFunction(()=>document.getElementById('tower-stairs').style.width)
         await check('lantern',['tower-stairs','from-lantern','tend-lamp','laterne','tower-bench','observation-book'])
         await press('tower-stairs')
-        await page.waitForSelector('#plus')
+        await page.waitForSelector('#tasks')
         for(const zoom of [125,150]) {
           await press('plus')
           await checkTooltips(page)
@@ -355,11 +377,15 @@ try {
         assert.ok(await page.isVisible('#cards') && await page.isHidden('#decor'))
         assert.equal(await page.getAttribute('#decorate','aria-expanded'),'false')
         if(menu==='upgrades') {
-          await page.click('#cards [data-section=projects]')
-          const clipped=await page.locator('#cards[data-layout=projects]').evaluate(panel=>
-            [...panel.querySelectorAll('.card')]
-              .filter(card=>card.scrollWidth>card.clientWidth+1).map(card=>card.dataset.key))
-          assert.deepEqual(clipped,[],width+'px at '+scale+'×')
+          for (const section of ['gear','island','shore']) {
+            await page.click('#cards [data-section='+section+']')
+            if (await page.isVisible('#cards details:not([open]) summary')) await page.click('#cards summary')
+            const clipped=await page.locator('#cards[data-layout='+section+']').evaluate(panel=>
+              [...panel.querySelectorAll('.card')]
+                .filter(card=>card.scrollWidth>card.clientWidth+1).map(card=>card.dataset.key))
+            assert.deepEqual(clipped,[],section+' '+width+'px at '+scale+'×')
+          }
+          await page.keyboard.press('Escape')
           await page.locator('#decorate').press('Enter')
           assert.ok(await page.isHidden('#cards') && await page.isVisible('#decor'))
         }

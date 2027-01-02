@@ -6,7 +6,7 @@ import { coastalPine, hutSites, prepareRidge, ridgeLight, ridgeShadow } from './
 import { surfaceLight } from './lighting.js'
 import { drawHeadland, tidalShelf } from './headland.js'
 import { seaState, waterLight } from './sea.js'
-import { bell, bellStand, cliffCottage, dome, lantern, observatoryBody, rackTimber, shutterTravel } from './cliffBuildings.js'
+import { bellStand, cliffCottage, lantern, observatoryBody, rackTimber, shutterTravel } from './cliffBuildings.js'
 import { snowTint, winterDepth } from './winter.js'
 import { cliffMeadow, LAMP_Y, moonFraction, moonTravel, nearMoon, slingDrop } from './anchors.js'
 import { boards, dryingRack, outbuilding, phase, post, storageHut } from './construction.js'
@@ -21,25 +21,6 @@ import { constellations, nightSky, starAt } from '../game/cliffs.js'
 
 const ink='#191927', gold='#e6a650', sun='#fff0b0'
 const origin={x:0,y:0}
-
-export const cliffIcons={
-  fogBell(p) {
-    for(const x of [3,29]) post(p,x,29,23)
-    p.rect(ink,1,4,31,4)
-    p.rect(gold,2,5,29)
-    bell(p,16,6)
-  },
-  observatory(p) {
-    p.ctx.save()
-    p.ctx.translate(16,19)
-    p.ctx.scale(.43,.43)
-    dome(p,0,false)
-    p.ctx.restore()
-    p.rect(ink,2,19,28,10)
-    p.rect('#867568',4,21,24,7)
-    for(const x of [7,15,23]) p.rect(sun,x,22,3,5)
-  },
-}
 
 function site(p,x,y,r) {
   if(p.fine) return survey(p.fine,x,y,r)

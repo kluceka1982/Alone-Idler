@@ -409,16 +409,6 @@ export function beePosition(s,layout,c,index=0,wind=insectWind(c),fine=true) {
   return {x:hiveX(layout)+side*x,y,dir:dir*side,fold,walk,opacity,pollen:ease((t-5.3)/.72),index}
 }
 
-const still={wind:0,time:0}
-export const terraceIcons={
-  hive:p=>{p.ctx.scale(1.15,1.15);hive(p,14,26,5,false)},
-  herbs:p=>plants(p,16,23,5,1),
-  wall:p=>wall(p,2,19,5,2,24),
-  arbor:p=>{p.ctx.scale(.7,.82);p.ctx.translate(22,29);arbor(p,5)},
-  nets:p=>netShed(p,15,28,5,still),
-  smokehouse:p=>smokehouse(p,15,30,5,still,true),
-}
-
 export function terraceDiscoveries(s,layout,{x,y,date},spots) {
   if(!s.plot) return
   const {garden}=layout

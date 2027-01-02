@@ -1,0 +1,573 @@
+:root, .art4 {
+  --panel: #122338;
+  --deep: #0a1626;
+  --brass: #c39961;
+  --menu-line: #75654f;
+  --menu-edge: #a68a60;
+  --menu-inset: inset 0 2px #071422, 0 1px #081323;
+  --inlay: linear-gradient(#263e57,#192f46);
+  --rim: inset 0 1px #fff3da18, inset 0 -3px #08162680, 0 2px #07111f;
+  --navy: linear-gradient(135deg,#1c344b,transparent 58%), var(--panel);
+}
+/* Inset panels, and grouped rows with a stronger left edge. Painting the
+   fine frame inside the row leaves the space for its text unchanged. */
+.volumes, .watch-options, #island-time, #building-status, #records .lead {
+  background:var(--deep);
+  border:1px solid var(--menu-edge);
+  border-radius:4px;
+  box-shadow:var(--menu-inset);
+}
+#records .lead { box-shadow:inset 3px 0 var(--brass),var(--menu-inset) }
+#beacon-summary, .coast-info:not(button), #game-stats, #crafts article, #plan, .blueprint,
+.record:not(.wonder-note *), .wonder-note, .wonder-hints li {
+  border-left:3px solid var(--menu-edge);
+  border-radius:4px;
+  background:linear-gradient(115deg,#182e46,#0e2034);
+  box-shadow:inset 0 0 0 1px var(--menu-line), inset 0 2px #fff3da14, 0 1px #071320;
+}
+.record[open]:not(.wonder-note *), .wonder-note:has(.record[open]) {
+  border-left-color:var(--gold);
+  background:var(--deep);
+  box-shadow:inset 0 0 0 1px var(--menu-edge), 0 1px #071320;
+}
+#records .record > summary:hover { border-radius:3px }
+/* The island keeps its full width. Only the permanent toolbar reserves space. */
+main:not(.starting) {
+  --bar:72px;
+  --menu-width:min(790px,100vw - 16px);
+  --menu-height:min(720px,100dvh - var(--bar) - 20px);
+}
+main {
+  --menu-padding:10px;
+  --menu-gap:8px;
+  --close-height:40px;
+  --title-size:32px;
+  --heading-rule:7px;
+  --bar-height:calc(var(--close-height) + var(--heading-rule) + 1px + var(--menu-gap));
+}
+#panel, .art4 #panel {
+  background:linear-gradient(#1b334b,#0c1929);
+  border-top:1px solid var(--brass);
+  box-shadow:0 -3px #07131f,0 -6px 20px #06142655;
+}
+#panel .toolbar {
+  max-width:1600px;
+  margin:auto;
+  padding:6px clamp(6px,1vw,18px) 7px;
+  display:grid;
+  grid-template-columns:minmax(252px,1fr) minmax(420px,2.4fr) auto;
+  grid-template-rows:minmax(0,1fr);
+  gap:clamp(8px,1vw,18px);
+}
+.toolbar :is(.activity,nav,.options) { gap:5px; min-width:0; height:100% }
+.toolbar nav {
+  display:grid;
+  container-type:inline-size;
+  /* Distribute spare width evenly after measuring the translated labels. */
+  grid-template-columns:repeat(6,auto);
+}
+#panel .toolbar button {
+  min-width:0;
+  height:100%;
+  border:1px solid ButtonText;
+  border-radius:4px;
+  padding:2px 6px;
+}
+#panel nav .icon, #panel .options .icon { width:26px; height:26px }
+#panel .toolbar nav button { position:relative; min-width:min-content; font:var(--tab-font); gap:8px }
+#panel .toolbar .options button { width:43px; height:44px }
+#zoom-controls svg { width:21px; height:21px }
+#menu-close:hover, #light-help:hover {
+  background:#355672;
+  border-color:var(--gold);
+  color:var(--gold);
+}
+.toolbar .status { text-align:left; font-size:var(--caption); line-height:1; gap:5px }
+.status strong { color:var(--gold); font:400 20px/1 var(--display) }
+#remaining { display:block; margin-top:3px; font:inherit }
+.low :is(strong,#remaining) { color:var(--warning) }
+#panel #current { flex:1; white-space:normal; overflow-wrap:anywhere; text-align:center; font:var(--tab-font) }
+#work { justify-content:center; gap:4px; min-height:0 }
+#panel #current.free #work { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden }
+#panel #current.free #work :is(img,.piece) { display:none }
+.activity { --meter-inset: 6px }
+#panel .activity .status { position:relative; padding-bottom:16px }
+#panel #current:not(.idle,.free) { padding-bottom:var(--meter-inset) }
+#current:not(.idle,.free) #work { flex:1 }
+@media (max-width:759px), (max-height:520px) {
+  .activity { --meter-inset: 3px }
+  #panel .activity .status { padding-bottom:11px }
+  #remaining { margin-top:1px }
+}
+.island-links { display:flex; flex-wrap:wrap; gap:6px; margin-top:14px }
+.island-links button { flex:auto; min-height:40px; padding:4px 8px; font:var(--action-font); background:var(--inlay); border:1px solid #546b80; border-radius:4px }
+.island-links button:hover { color:var(--gold); border-color:var(--brass) }
+.starting .island-links, .starting #zoom-controls, #zoom-controls:has(#minus[hidden]) { display:none }
+#zoom-controls { margin:8px 0; justify-self:start }
+#zoom-controls button { height:42px; color:var(--gold) }
+#zoom-controls #zoom { width:72px }
+
+@media (max-width:1370px) {
+  #panel .toolbar { grid-template-columns:minmax(228px,1fr) minmax(420px,2fr) auto }
+  #panel .toolbar nav button { gap:3px }
+  #panel .toolbar .options button { width:39px }
+  #panel #current { font-size:20px }
+  #work :is(img,.piece) { display:none }
+}
+@media (max-width:920px) {
+  #panel .toolbar { grid-template-columns:minmax(186px,1fr) minmax(340px,2fr) auto; gap:5px }
+  #panel .toolbar button { padding:2px 3px }
+  .toolbar :is(.activity,nav,.options) { gap:3px }
+  #panel .toolbar .options button { width:38px; height:40px }
+  #sun { display:none }
+  .toolbar .status { font-size:13px }
+  .status strong { font-size:18px }
+  #panel #current { font-size:18px }
+}
+@media (max-width:759px) {
+  main:not(.starting) { --bar:106px }
+  #panel .toolbar {
+    grid-template-columns:minmax(0,1fr) auto;
+    grid-template-rows:44px 46px;
+    gap:4px;
+    padding:5px;
+  }
+  #panel nav { grid-row:2; grid-column:1/-1 }
+  #panel .toolbar nav button { gap:1px; padding-block:0 }
+  #panel .toolbar .options button { width:clamp(38px,8vw,42px) }
+  #panel nav .icon, #panel .options .icon { width:22px; height:22px }
+  #panel .toolbar .status { padding-inline:6px; font-size:12px }
+  .status strong { font-size:16px }
+  #panel #current { line-height:.92 }
+}
+@media (max-width:400px) {
+  #panel .toolbar { padding-inline:3px; gap:4px 2px }
+  #panel .toolbar button { padding-inline:1px }
+  #panel .toolbar .options button { width:38px }
+  #panel .toolbar .options :is(#enter,#room-light) { width:30px }
+  #panel .toolbar .status { padding-inline:2px }
+  #panel #current { font-size:16px }
+  #panel .options, #panel nav { gap:2px }
+}
+@media (max-height:520px) and (min-width:560px) {
+  main:not(.starting) { --bar:54px }
+  #panel .toolbar {
+    grid-template-columns:minmax(150px,1fr) minmax(206px,2fr) auto;
+    grid-template-rows:42px;
+    padding:5px;
+    gap:5px;
+  }
+  #panel .toolbar nav { grid-row:auto; grid-column:auto }
+  #panel nav .icon { width:20px; height:20px }
+  #panel .options .icon { width:22px; height:22px }
+  #panel .toolbar .options button { width:clamp(38px,4vw,40px) }
+  #panel .toolbar .options :is(#enter,#room-light) { width:clamp(30px,4vw,40px) }
+  .toolbar .status { font-size:12px }
+  .status strong { font-size:16px }
+  #panel #current { font-size:15px; line-height:.9 }
+  #sun { display:none }
+}
+@media (max-height:420px) and (max-width:559px) {
+  #panel nav .icon { width:18px; height:18px }
+  main:not(.starting) { --bar:92px }
+  #panel .toolbar { grid-template-rows:40px 40px; padding-block:3px; gap:3px }
+  #panel #current { font-size:15px; line-height:.9; gap:0; padding-top:1px }
+  #panel .activity .status { padding-block:0 10px }
+}
+
+/* The six stacked labels need roughly 20 em together in either language.
+   Leave room for the gaps, borders and padding, even with all tools visible. */
+@media (max-width:1370px), (max-height:520px) {
+  #panel .toolbar nav button {
+    flex-direction:column;
+    padding-inline:1px;
+    font-size:clamp(13px,5cqw - 2.5px,var(--label-limit,20px));
+  }
+}
+@media (max-height:520px) and (min-width:560px), (max-height:420px) {
+  #panel .toolbar nav button { --label-limit:16px; padding-block:0; gap:0 }
+}
+@media (max-height:520px) and (min-width:560px) and (max-width:694px) {
+  #panel .toolbar nav button { font-size:0 }
+  #panel nav .icon { width:24px; height:24px }
+}
+
+/* All main windows can be switched directly from the bar. */
+main:not(.starting) dialog[open]:not(:modal), #menu-window:not([data-page=place]), #light-switches:popover-open {
+  position:fixed;
+  overflow:auto;
+  inset:auto 0 calc(var(--bar) + 10px);
+  margin:0 auto;
+  z-index:5;
+  max-height:calc(100dvh - var(--bar) - 20px);
+}
+main:not(.starting):has(dialog[open]:not(:modal)) #panel::before {
+  content:'';
+  position:fixed;
+  inset:0 0 var(--bar);
+  background:#04102359;
+  z-index:4;
+}
+/* Keep the same frame and centre line when switching menus. */
+main:not(.starting) :is(dialog[open]:not(:modal),#menu-window:not([data-page=place]),#light-switches:popover-open) {
+  width:var(--menu-width);
+  height:var(--menu-height);
+}
+main :is(dialog.frame,#light-switches) {
+  --gutter:var(--menu-padding);
+  padding:var(--gutter);
+  scrollbar-gutter:stable;
+  border-radius:8px;
+}
+main dialog .menu-heading {
+  position:sticky;
+  top:0;
+  z-index:4;
+  margin-bottom:var(--menu-gap);
+}
+main:not(.starting) :is(#logbook .book-tabs,#shop-content .book-tabs,#guide [role=tablist]) {
+  top:var(--bar-height);
+  z-index:3;
+  box-shadow:0 calc(-1 * var(--menu-gap)) var(--panel),0 4px var(--panel);
+  margin-top:0;
+}
+main:not(.starting) :is(#logbook .book-tabs,#shop-content .book-tabs,#guide [role=tablist]) button {
+  min-height:44px;
+  padding:2px 4px;
+}
+main:not(.starting) #guide [role=tabpanel] :is(button,input,select,summary,a) {
+  scroll-margin-top:calc(var(--bar-height) + var(--guide-tabs,60px));
+}
+@media (max-width:520px) {
+  #guide { --guide-tabs:94px }
+}
+#menu-window:not([data-page=place]) {
+  overflow:hidden;
+  scrollbar-gutter:stable;
+  display:flex;
+  flex-direction:column;
+  gap:var(--menu-gap);
+  padding:var(--menu-padding);
+  background:var(--navy);
+  border:2px solid var(--brass);
+  box-shadow:0 0 0 3px #071320,0 12px 32px #07132288;
+  border-radius:8px;
+}
+#menu-window[data-page=place] { display:contents }
+#menu-window[data-page=place] > .menu-heading { display:none }
+#decor .menu-heading { margin-bottom:var(--menu-gap) }
+#cards[data-layout=place] .menu-heading { --title-size:24px }
+.menu-heading h2 .piece { width:var(--title-size); height:auto; margin:0 }
+main .menu-heading {
+  position:relative;
+  background:var(--panel);
+  box-shadow:0 -2px 0 2px var(--panel),0 calc(-1 * var(--menu-padding)) var(--panel);
+  flex:none;
+  min-height:calc(var(--bar-height) - var(--menu-gap));
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding-bottom:var(--heading-rule);
+  border-bottom:1px solid var(--brass);
+}
+/* Keep the ornament in the existing gap, including on sticky headings. */
+@media (forced-colors:none) {
+  main .menu-heading {
+    border-image:linear-gradient(90deg, #806746, var(--brass) 22%, #ffda91 50%, var(--brass) 78%, #806746) 1;
+  }
+  main .menu-heading::after {
+    content:'';
+    position:absolute;
+    left:calc(50% - 3px);
+    bottom:-4px;
+    width:6px;
+    height:6px;
+    transform:rotate(45deg);
+    background:#ffcb59;
+    box-shadow:inset 1px 1px #fff2bf, inset -1px -1px #dc8a36, 0 0 0 1px var(--panel);
+    pointer-events:none;
+  }
+}
+main .menu-heading h2 {
+  display:flex;
+  align-items:center;
+  gap:9px;
+  padding:0 6px;
+  min-width:0;
+  font:400 var(--title-size)/1.05 var(--display);
+  text-shadow:0 2px #07111f;
+}
+.menu-heading .icon { width:min(32px,var(--close-height)); height:auto; aspect-ratio:1 }
+#light-switches .menu-heading { margin-bottom:var(--menu-gap) }
+main .menu-heading button, #decor .menu-heading button, #light-help {
+  min-height:0;
+  position:static;
+  order:1;
+  height:var(--close-height);
+  padding:5px 10px;
+  gap:8px;
+  border-radius:4px;
+  background:var(--inlay);
+  border:1px solid #546b80;
+  box-shadow:var(--rim);
+}
+main .menu-heading button { flex:none; width:40px; color:var(--gold) }
+main .menu-heading button .glyph { width:18px; height:18px }
+main .menu-heading button:hover { background:#34536e }
+#menu-window #cards:not([data-layout=place]) {
+  position:static;
+  transform:none;
+  width:100%;
+  max-height:none;
+  min-height:0;
+  flex:1;
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+  grid-template-columns:minmax(0,1fr);
+  padding:0;
+  background:none;
+  box-shadow:none;
+  border:none;
+  gap:8px;
+}
+#menu-window #cards [data-group] > div,
+#menu-window #cards[data-layout=leisure] .card-list {
+  grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));
+}
+#menu-window #cards[data-layout=leisure] .pastimes { grid-column:auto }
+
+@media (max-width:380px) {
+  main { --title-size:26px }
+  main .menu-heading h2 { gap:6px; padding:0 3px }
+  .menu-heading .icon { width:26px }
+}
+@media (max-height:520px) {
+  main {
+    --menu-padding:5px;
+    --menu-gap:4px;
+    --heading-rule:2px;
+    --title-size:24px;
+    --close-height:32px;
+  }
+  .menu-heading .icon { width:26px }
+  main .menu-heading::after { transform:rotate(45deg) scale(.65) }
+  #light-switches [role=tab], #light-switches .light-actions button { min-height:32px; padding-block:2px }
+  #light-switches [role=tablist], #light-switches .light-actions { margin-bottom:4px }
+}
+@keyframes menu-in {
+  from { opacity:0 }
+  to { opacity:1 }
+}
+@keyframes rise {
+  from { opacity:0; translate:0 10px }
+  to { opacity:1; translate:0 0 }
+}
+@media (prefers-reduced-motion:no-preference) {
+  :root:not(.still) main:not(.starting) :is(dialog[open]:not(:modal), #light-switches:popover-open, #menu-window:not([data-page=place])) {
+    animation:menu-in 140ms ease-out;
+  }
+  :root:not(.still) main:not(.starting) #cards[data-layout=place] {
+    animation:rise 160ms cubic-bezier(.2,.8,.35,1);
+  }
+}
+#locations form { height:100% }
+.destinations {
+  --rows:7;
+  --gap:clamp(4px,1dvh,8px);
+  height:calc(100% - var(--bar-height));
+  overflow-y:auto;
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  /* Keep the same row size as new places unlock. */
+  grid-auto-rows:minmax(44px,calc((100% + var(--gap)) / var(--rows) - var(--gap)));
+  gap:var(--gap);
+  padding:2px 4px;
+}
+.destinations button {
+  justify-content:flex-start;
+  gap:clamp(10px,2vw,18px);
+  padding:4px clamp(10px,2vw,18px);
+  scroll-margin-block:2px;
+  background:var(--inlay);
+  box-shadow:var(--rim);
+  border:1px solid #546b80;
+  border-radius:4px;
+  font:var(--section-font);
+  text-align:left;
+  text-wrap:balance;
+}
+.destinations .icon { width:clamp(32px,6dvh,48px); height:auto }
+.destinations button::after {
+  content:'';
+  flex:none;
+  margin-left:auto;
+  width:8px;
+  height:8px;
+  border-top:3px solid var(--muted);
+  border-right:3px solid var(--muted);
+  transform:rotate(45deg);
+}
+.destinations button:hover { background:#34536e }
+.destinations button[aria-current=location] {
+  color:var(--gold);
+  border-color:var(--brass);
+  background:linear-gradient(#503e2b,#322a24);
+  box-shadow:inset 4px 0 var(--brass),var(--rim);
+}
+.destinations button[aria-current=location]::after {
+  border:0;
+  background:var(--gold);
+  box-shadow:0 0 0 2px #503e2b,0 0 0 3px var(--brass);
+}
+@media (min-width:500px) and (max-height:640px) {
+  .destinations { --rows:4; grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .destinations button { font:var(--action-font); gap:8px; padding-inline:10px }
+}
+#menu-window #cards .sections { grid-template-columns: repeat(2,minmax(0,1fr)); flex-shrink:0 }
+#menu-window #cards .sections button { grid-column:auto; min-height:44px }
+#menu-window #cards .card-list { flex:1; align-content:start; padding: 4px; min-height:0; overscroll-behavior:contain; scrollbar-gutter:stable }
+#menu-window #cards .card {
+  width: 100%;
+  flex-direction: row;
+  text-align: left;
+  gap: 10px;
+  min-height: 76px;
+  padding: 10px;
+}
+#menu-window #cards .details { justify-content: flex-start; flex-wrap:wrap }
+#menu-window #cards .large { width: 52px }
+#menu-window #cards .info { flex:1; min-width:0 }
+#menu-window #cards .upgrade-tabs { grid-template-columns:1.28fr 1fr 1fr }
+#menu-window #cards [data-group=ready] { --group-color:var(--positive) }
+#menu-window #cards [data-group=active] { --group-color:var(--gold) }
+#menu-window #cards [data-group] > div { display:grid; gap:8px }
+#menu-window #cards [data-count] {
+  margin:0 0 7px;
+  color:var(--group-color,var(--gold));
+  font:var(--section-font);
+}
+#menu-window #cards [data-count]::after {
+  content:attr(data-count);
+  margin-left:8px;
+  font:var(--note-font);
+  font-variant-numeric:tabular-nums;
+  color:var(--muted);
+}
+#menu-window #cards [data-group] summary {
+  cursor:pointer;
+  padding:10px;
+}
+#menu-window #cards [data-group] summary, #records #archive-filters summary {
+  background:var(--inlay);
+  border:1px solid var(--menu-edge);
+  border-radius:4px;
+  box-shadow:var(--rim);
+}
+#menu-window #cards [data-group] summary:hover, #records #archive-filters summary:hover {
+  border-color:var(--gold);
+  color:var(--gold);
+}
+#menu-window #cards [data-group][open] summary, #records #archive-filters[open] summary {
+  border-color:var(--gold);
+  box-shadow:inset 0 -2px #ffbd52, var(--rim);
+}
+:is(.card[data-group], [data-layout=coast] .card, [data-layout=tasks] .card) {
+  & .name {
+    justify-content:space-between;
+    color:var(--ink);
+    text-wrap:balance;
+  }
+  & .name small { margin-left:0 }
+  & .benefit { color:var(--prose); text-wrap:pretty }
+  & :is(small, .benefit) { font-variant-numeric:tabular-nums }
+}
+.card[data-group] .requirement { white-space:normal; flex-basis:100% }
+.card[data-group] .details strong { font:var(--action-font); text-wrap:balance }
+#building-status {
+  flex:none;
+  max-height:112px;
+  overflow:auto;
+}
+#building-status > span:first-child { font-size:14px; font-weight:800 }
+#building-status .orders { width:100%; display:flex; flex-wrap:wrap; gap:6px }
+#building-status .order {
+  flex:1 1 158px;
+  padding:4px 6px 6px;
+  background:#20364c;
+  color:var(--ink);
+  font-weight:800;
+  text-wrap:balance;
+}
+#building-status .queued { color:var(--gold); background:#42372a }
+@media (max-width:540px) {
+  #menu-window #cards .upgrade-tabs button { padding-inline:2px }
+  #building-status { padding:5px; gap:4px 8px }
+  #building-status .order { flex-basis:118px }
+}
+@media (max-height:520px) {
+  #menu-window #cards .sections button { min-height:36px }
+  #menu-window #cards:not([data-layout=place]) { gap:4px }
+  #building-status { padding:3px 6px; max-height:min(65px,18dvh) }
+  #building-status .order { padding:2px 3px 5px }
+}
+.details .shortfall { flex-basis:100%; margin:0; color:var(--warning); white-space:normal }
+#beacon-summary { line-height:1.5; padding:10px }
+#light-help { font:var(--action-font); height:auto; min-height:var(--close-height) }
+main :is(button,input,select,a,summary):focus-visible { outline: 3px solid #ffe29f; outline-offset: -3px }
+main dialog.frame, main #light-switches {
+  background: var(--navy);
+  border-color: var(--brass);
+  box-shadow: 0 0 0 3px #071320, 0 12px 32px #07132288, inset 0 1px #f4d19740;
+}
+dialog::backdrop { background:#04102399 }
+main dialog h2 { color:var(--gold) }
+main:not(.starting) #logbook[open] { --book-tabs-height:calc(var(--bar-height) + 44px) }
+@media (max-width:700px) {
+  main:not(.starting) #logbook[open] { --book-tabs-height:calc(var(--bar-height) + 88px) }
+  main:not(.starting) :is(#logbook,#shop-content) .book-tabs button { min-height:42px; padding-inline:3px }
+}
+@media (max-width:520px) {
+  main:not(.starting) #guide [role=tablist] button { min-height:38px }
+}
+@media (max-height:450px) {
+  main:not(.starting) #logbook[open] { --book-tabs-height:calc(var(--bar-height) + 36px) }
+  main:not(.starting) :is(#logbook,#shop-content) .book-tabs button { min-height:36px; padding:3px 2px }
+  main:not(.starting) #guide [role=tablist] button { min-height:36px }
+}
+@media (max-height:360px) {
+  #logbook { --tool-height:30px }
+  #records .season-tabs button { font:var(--tab-font); padding:2px 1px; min-height:36px }
+  /* Leave room for the sticky archive and season controls at the end of the page. */
+  #logbook .done { min-height:32px; font-size:20px; margin-top:6px; padding:2px }
+}
+@media (max-height:360px) and (min-width:480px) {
+  /* The season and its count share one line above the last entry. */
+  #records .season-tabs button small { display:inline; margin:0 0 0 .3em }
+}
+@media (max-height:450px) and (max-width:479px) {
+  main:not(.starting) #logbook[open] { --book-tabs-height:calc(var(--bar-height) + 76px) }
+  #records .archive-search, #records .season-tabs { position:static; box-shadow:none }
+  #records :is(.archive-search,.season-tabs) ~ * { --extra-space:0px }
+}
+@media (max-width:540px) {
+  #menu-window #cards .card { padding:8px; gap:7px }
+  #menu-window #cards .large { width:42px }
+  #beacon-summary { padding:7px; font-size:var(--caption) }
+}
+/* Shared surfaces for the title screen and auxiliary dialogs. */
+.prologue-controls button,
+main #calendar .calendar-year button, main #guide [role=tab]:not([aria-selected=true]) {
+  background:var(--inlay);
+  border:1px solid #a68a60;
+  color:#fff1d2;
+  box-shadow:var(--rim);
+}
+main #decor {
+  background:var(--deep);
+  border-color:var(--brass);
+}
+main #guide [role=tab]:hover {
+  background:#34536e;
+  color:var(--gold);
+}

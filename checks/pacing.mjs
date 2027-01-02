@@ -1,3 +1,4 @@
+import { navigate } from './watchNavigation.mjs'
 import { enterGameOnLoad } from './enterGame.mjs'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
@@ -35,7 +36,7 @@ try {
       Date.now=()=>window.now
     },seed)
     await page.goto(server.resolvedUrls.local[0])
-    await page.click('#journal')
+    await navigate(page,'#journal')
     let state=await page.evaluate(()=>saved())
     while (nextStep(state)) {
       const step=nextStep(state)
@@ -61,7 +62,7 @@ try {
       assert.ok(await page.evaluate(()=>document.querySelector('#logbook').scrollWidth<=document.querySelector('#logbook').clientWidth))
     }
     await page.reload()
-    await page.click('#journal')
+    await navigate(page,'#journal')
     assert.match(await page.textContent('.lead'),/Küstenskizzen/)
     assert.equal((await page.evaluate(()=>saved())).journal.coast,state.elapsed)
     assert.deepEqual(errors,[])

@@ -14,14 +14,13 @@ function normalize(text) {
     .replaceAll('ä','ae').replaceAll('ö','oe').replaceAll('ü','ue')
 }
 
-export function archiveMatcher({filters,read,bookmarks},open=new Set()) {
-  const {category,place,condition,unreadOnly,bookmarkedOnly,query}=filters
+export function archiveMatcher({filters,read},open=new Set()) {
+  const {category,place,condition,unreadOnly,query}=filters
   const words=normalize(query).split(/\s+/).filter(Boolean)
-  const seen=new Set(read), saved=new Set(bookmarks)
+  const seen=new Set(read)
   return (key,kind,location,at,...text)=>{
     if(category && category!==kind) return false
     if(place && place!==location && !(location===fishingPlace && fishingSites.includes(place))) return false
-    if(bookmarkedOnly && !saved.has(key)) return false
     // Let the reader finish an open note even after its feather disappears.
     if(unreadOnly && seen.has(key) && !open.has(key)) return false
     if(condition) {

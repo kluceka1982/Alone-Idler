@@ -1,6 +1,5 @@
 import { danglingBoot, recliningKeeper } from './keeper4.js'
-import { at, ink } from './roomKeeper.js'
-import { rocker } from './rocker.js'
+import { ink } from './roomKeeper.js'
 import { slingDrop } from './anchors.js'
 import { snowTint, winterDepth } from './winter.js'
 import { birdWind } from './wildlife.js'
@@ -316,17 +315,4 @@ export function sling(p,occupied,t,width=50,sitUp=0,wind=0) {
     danglingBoot(p.fine??p,6,sag-7,swing)
   }
   p.ctx.restore()
-}
-
-export function homeIcon(p,key) {
-  const sizes={gramophone:.6,feeder:.85,easel:.54,rocker:.23,basket:.55,hammock:.62}
-  at(p,18,key==='rocker'?27:key==='basket'?21:key==='hammock'?17:30,()=>{
-    p.ctx.scale(sizes[key],sizes[key])
-    if(key==='gramophone') gramophone(p,3)
-    if(key==='feeder') feeder(p,true,5)
-    if(key==='easel') easel(p)
-    if(key==='rocker') rocker(p)
-    if(key==='basket') { basket(p,false); basket(p,true) }
-    if(key==='hammock') sling(p,false,0)
-  })
 }

@@ -94,13 +94,6 @@ function hull(p,x,y,n=5) {
   line('#6c3022',x-18,y-4,x+17,y-4)
 }
 
-export const bayIcons={
-  landing(p) { deck(p,2,17,28); post(p,6,25,17); post(p,25,25,17); p.line(cream,6,10,15,13); p.line(cream,15,13,25,10) },
-  boathouse(p) { outbuilding(p,16,27,15,5,false); p.rect(ink,9,16,14,11); p.line(gold,8,17,23,17,2); p.rect('#73b9bb',8,26,16,2) },
-  rowboat(p) { p.ctx.save(); p.ctx.scale(.55,.65); hull(p,30,34); p.line(cream,12,8,37,38,2); p.ctx.restore() },
-  depot(p) { outbuilding(p,16,25,14,5,false,3); boards(p,13,28,14) },
-}
-
 export function drawLanding(p,s,l,c,scene) {
   const n=phase(s,'landing')
   if(!n) return

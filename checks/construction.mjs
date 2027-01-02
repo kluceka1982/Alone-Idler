@@ -1,3 +1,4 @@
+import { navigate } from './watchNavigation.mjs'
 import { enterGameOnLoad } from './enterGame.mjs'
 import assert from 'node:assert/strict'
 import { tmpdir } from 'node:os'
@@ -48,7 +49,7 @@ try {
       }))
     }
     const checkWorkshopTabs=async ()=>{
-      await page.locator('#shop-content .done').scrollIntoViewIfNeeded()
+      await page.locator('#workshop').evaluate(el=>{el.scrollTop=el.scrollHeight})
       assert.ok(await page.locator('.book-tabs [data-shop]:visible').evaluateAll(tabs=>
         tabs.length>=4 && tabs.every(tab=>{
           const r=tab.getBoundingClientRect()
@@ -58,19 +59,20 @@ try {
       assert.equal(await page.getAttribute('.book-tabs [data-shop=years]','aria-pressed'),'true')
     }
     const switchFromBench=async (target,built)=>{
-      await press('[data-section=workshop]')
-      assert.ok(await page.isVisible('#cards [data-section=workshop][aria-pressed=true]'))
-      assert.equal(await page.getAttribute('#upgrades','aria-expanded'),'true')
-      if (built) {
-        await checkTabsAtEnd('#cards .done')
-        await checkWorkshopTabs()
-      }
+      await navigate(page,'#open-workshop',press)
+      assert.ok(await page.isVisible('#workshop'))
+      if (built) await checkWorkshopTabs()
       else assert.ok(await page.isVisible('[data-buy=bench]'))
-      await press('[data-section='+target+']')
-      assert.ok(await page.isVisible('#cards [data-section='+target+'][aria-pressed=true]'))
+      if (target==='coast') await navigate(page,'#coast',press)
+      else {
+        await navigate(page,'#upgrades',press)
+        await press('[data-section='+target+']')
+        assert.ok(await page.isVisible('#cards [data-section='+target+'][aria-pressed=true]'))
+        if (!await page.isVisible('#cards .card:visible')) await press('#cards summary')
+        await checkTabsAtEnd('#cards .card:visible')
+      }
       assert.ok(await page.isVisible('#cards .card'))
       assert.ok(await page.isHidden('#crafts'))
-      await checkTabsAtEnd(target==='coast'?'#smoking button':'#cards .card')
     }
     const jump=async t=>{
       await page.evaluate(t=>sessionStorage.setItem('now',String(t)),t)
@@ -79,18 +81,41 @@ try {
     }
     await page.goto(server.resolvedUrls.local[0])
     await ready()
-    await page.click('#upgrades')
+    await navigate(page,'#upgrades')
     await switchFromBench('gear',false)
-    await switchFromBench('projects',false)
+    await switchFromBench('shore',false)
+    await switchFromBench('island',false)
+    const projectType=selector=>page.locator('#cards '+selector).first().evaluate(el=>{
+      const {fontFamily,fontVariantNumeric,color}=getComputedStyle(el)
+      return {fontFamily,fontVariantNumeric,color}
+    })
+    const title=await projectType('[data-key=shelter] .name')
+    assert.match(title.fontFamily,/Jersey 10/)
+    assert.equal((await projectType('[data-key=garden] .name')).color,title.color)
+    for (const selector of ['#building-status','.name small','.benefit','.details','.shortfall']) {
+      const type=await projectType(selector)
+      assert.match(type.fontFamily,/Nunito/)
+      assert.equal(type.fontVariantNumeric,'tabular-nums',selector)
+    }
+    assert.equal((await projectType('.requirement')).color,(await projectType('.shortfall')).color)
+    const readyColor=(await projectType('[data-group=ready] h3')).color
     await click('shelter')
     await shot('menu')
     assert.equal((await save()).jobs.shelter,360000)
     assert.ok(await page.evaluate(()=>document.querySelector('#cards').scrollWidth<=document.querySelector('#cards').clientWidth))
-    await page.click('[data-section=supplies]')
-    const oilBuilding = () => page.locator('[data-key=oil]').evaluate(card=>card.classList.contains('active'))
+    await press('#menu-close')
+    const oilBuilding = async () => {
+      await press('.status')
+      const active=await page.locator('[data-key=oil]').evaluate(card=>card.classList.contains('active'))
+      await navigate(page,'#upgrades',press)
+      await press('[data-section=gear]')
+      return active
+    }
     assert.equal(await oilBuilding(),false)
     await click('store')
     assert.equal((await save()).queued,'store')
+    assert.match((await projectType('[data-key=store] strong')).fontFamily,/Jersey 10/)
+    await press('#menu-close')
     assert.equal(await oilBuilding(),false)
     await click('store')
     assert.equal((await save()).queued,null)
@@ -115,7 +140,7 @@ try {
     await jump(960000)
     assert.equal(Object.keys((await save()).built).length,Object.keys(projects).length)
     await shot('finished')
-    await press('#enter')
+    await navigate(page,'#enter',press)
     await press('#bench')
     await checkWorkshopTabs()
     await page.keyboard.press('Escape')
@@ -128,24 +153,34 @@ try {
     await page.click('[data-break=boatshed]')
     assert.equal((await save()).manualLeisure,'boatshed')
     await page.click('#from-bay')
-    await page.click('#upgrades')
-    await page.click('[data-section=projects]')
+    await navigate(page,'#upgrades')
+    await page.click('[data-section=island]')
+    assert.ok(await page.isHidden('[data-key=vane]'))
+    await press('#cards summary')
     assert.match(await page.textContent('[data-key=vane]'),/Wind aus/)
-    assert.equal(await page.locator('#cards .card').count(),Object.keys(projects).length)
+    assert.equal((await projectType('[data-key=vane] .details')).color,readyColor)
+    assert.equal((await projectType('[data-key=vane] small')).color,readyColor)
+    const islandCount=await page.locator('#cards .card:visible').count()
     await shot('finished-menu')
-    await switchFromBench('supplies',true)
+    await press('[data-section=shore]')
+    assert.ok(await page.isHidden('[data-key=rowboat]'))
+    await press('#cards summary')
+    assert.equal(islandCount+await page.locator('#cards .card:visible').count(),Object.keys(projects).length+2)
+    await press('[data-section=island]')
+    assert.ok(await page.isVisible('[data-key=vane]'))
+    await switchFromBench('gear',true)
     await switchFromBench('coast',true)
     await click('smoke')
     assert.ok(await page.isDisabled('[data-key=smoke]'))
     assert.equal((await save()).fish,20000)
     await shot('smoke')
-    await page.click('#upgrades')
+    await press('#menu-close')
     await page.click('#laube')
     await page.click('[data-break=coveredTea]')
     assert.equal((await save()).manualLeisure,'coveredTea')
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))))
     await shot('tea')
-    await page.click('#journal')
+    await navigate(page,'#journal')
     await page.click('[data-page=log]')
     assert.match(await page.textContent('#records'),/Unter dem Dach/)
     assert.match(await page.textContent('#records'),/Drei freie Plätze/)
@@ -160,8 +195,8 @@ try {
     await jump(960000+1440000)
     assert.equal((await save()).smoked,2000)
     assert.equal((await save()).journal.bee1,full.elapsed)
-    await page.click('#upgrades')
-    await page.click('[data-section=coast]')
+    await navigate(page,'#upgrades')
+    await navigate(page,'#coast',press)
     await click('provisions')
     assert.equal((await save()).smoked,0)
     assert.equal((await save()).fish,2030)

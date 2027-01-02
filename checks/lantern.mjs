@@ -1,3 +1,4 @@
+import { navigate } from './watchNavigation.mjs'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
@@ -22,7 +23,7 @@ try {
     Date.now=()=>window.now
   })
   await fresh.goto(url)
-  await fresh.click('#tasks')
+  await navigate(fresh,'#tasks')
   await fresh.click('[data-key=light]')
   await fresh.evaluate(()=>window.now+=5999)
   await fresh.waitForFunction(()=>document.querySelector('#current').textContent.includes('Lampe'))
@@ -30,7 +31,7 @@ try {
   await fresh.evaluate(()=>window.now++)
   await fresh.waitForSelector('#to-lantern')
   assert.ok(await fresh.isHidden('#lantern-controls'))
-  await fresh.click('#tasks')
+  await navigate(fresh,'#tasks')
   await fresh.click('[data-key=wood]')
   await fresh.click('#to-lantern')
   assert.ok(await fresh.isHidden('#lantern-windows'))
@@ -133,8 +134,12 @@ try {
   await page.waitForSelector('#tower-stairs')
   assert.equal(await page.getAttribute('#tower-stairs','style'),stairs)
   await click('[data-window=west]')
+  const book=page.locator('#observation-book')
+  await page.waitForSelector('#observation-book[data-timing]')
+  assert.ok(await book.evaluate(el=>getComputedStyle(el).fontVariantNumeric==='tabular-nums'))
   await advance(12000)
   await page.waitForSelector('[data-window=west].marked')
+  assert.ok(await book.evaluate(el=>getComputedStyle(el).fontFamily.includes('Jersey 10')))
   await click('#observation-book')
   await click('[data-action=pin-east]')
   await click('[data-action=keep-west]')

@@ -87,15 +87,16 @@ test('a late dream permits an earlier comparison, while drying, tides and the ne
   assert.deepEqual(backup(loaded),loaded)
 })
 
-test('old chapters, exact missed tides and bookmarks survive an update without accelerating the next step',()=>{
+test('old chapters and exact missed tides survive an update without accelerating the next step',()=>{
   const s=firstWatch()
   s.gameVersion='0.31.0'
   Object.assign(s.journal,{map:5000,three:15000,tide:150000,glass:160000,shore:170000,
     cat:180000,return:190000,cup:200000,pier:100000,bottle:210000,shell:at(2,16),shellTrace:at(2,7)})
-  s.reading={bookmarks:['hint-herb','map']}
+  s.reading={bookmarks:['hint-herb','map'],read:['map']}
   const restored=backup(s)
   assert.equal(restored.journal.shellTrace,at(2,7))
-  assert.deepEqual(restored.reading.bookmarks,s.reading.bookmarks)
+  assert.deepEqual(restored.reading.read,['map'])
+  assert.ok(!('bookmarks' in restored.reading))
   assert.equal(nextStep(restored).key,'herb')
   assert.equal(investigate(restored,'herb',false),false)
   restored.gameVersion=newGame(0).gameVersion

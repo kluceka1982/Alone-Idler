@@ -1,17 +1,19 @@
+import { glyph, setMenuTitle } from './art/icons.js'
+import { fadeTab } from './menuTabs.js'
 import { calendar, fishKey, moons, seasons, species, tides, yearOf } from './game/calendar.js'
 import { album, albumStatus, collectFind, findEntries, fishingPlace, fishingSites, pendingFinds, stoveDream } from './game/collections.js'
 import { sketch } from './art/charts.js'
 import { plates, sheetId, sketchCoast, surveyChoices, surveySubject } from './game/surveys.js'
 import { albumDrawing, collectionPage, sheetEntry, surveyCard, surveyPage, surveySheets, surveyShelf, wonderPage } from './album.js'
 import { toggleWonder, wonders } from './game/wonders.js'
-import { completedPlans, planEntry, yearLabel, yearSummary, yearTable } from './workshop.js'
+import { completedPlans, yearLabel, yearSummary, yearTable } from './workshop.js'
 import { isFull, releaseFish } from './game/rules.js'
 import { chapters, chapterStep, readyStep, nextStep, stepStart, investigate, plants, traceKey } from './game/chapters.js'
 import { button, catchBook, chapterHint, chapterReady, chapterWait, conditions, discoveries, drawing, stamp } from './almanac.js'
 import { everyday, clueAt, readyClue, nextClue, observe, signals, shortFollowUp } from './game/watch.js'
 import { books, readingState } from './game/reading.js'
 import { createReader } from './reader.js'
-import { addRibbons, setRibbon, timeline } from './notebook.js'
+import { timeline } from './notebook.js'
 import { archiveMatcher, entryWeather } from './archive.js'
 import { weatherSummary } from './game/weather.js'
 import { bayNotes } from './game/bay.js'
@@ -164,7 +166,14 @@ function settlingIn(state) {
   return {title:'Ankommen',text}
 }
 
-const tools=['timeline','bookmarks']
+const readingPages=[...books,'timeline']
+export const journalHeading=['read','Tagebuch']
+const journalTitles={
+  'chart-table':['chartroom','Am Zeichentisch'],
+  volumes:['menu-volumes','Gebundene Jahrgänge'], horizon:['binoculars','Beobachtungsbuch'],
+  wonders:['stars','Wunder der Insel'], surveys:['chart','Küstenskizzen'],
+  timeline:['menu-index','Kapitelübersicht'],
+}
 const fromBooks=key=>key.startsWith('catch') || Object.hasOwn(findEntries,key) || Object.hasOwn(wonders,key) || Object.hasOwn(sightings,key)
 const inArchive=(key,filters)=>entries[key][2] && (filters.includeBooks || !fromBooks(key))
 
@@ -287,43 +296,6 @@ export function createJournal(state,{view,save,bell,fogSignal,openFeeding,relax,
       (condition?'<p class="when">'+condition+'</p>':'')+(label?button('follow',label):'')+'</div>'
   }
 
-  // Only render keys from this watch. Backups never supply markup or titles.
-  function bookmarkSources() {
-    const sources=new Map()
-    for(const [key,at] of times()) {
-      sources.set(key,()=>article(key,at,!!entries[key][2],story()[traceKey(key)],true))
-    }
-    state.surveys.forEach((s,i)=>sources.set('survey-'+i,()=>surveyCard(state,i)))
-    state.workshop?.plans.forEach((p,i)=>{
-      if(p.finished!==null) sources.set('plan-'+i,()=>planEntry(p,i))
-    })
-    const next=activeHint()
-    for(const {keys} of storyChapters) {
-      for(const key of keys) {
-        if(key==='arrival') continue
-        const current=key===next
-        if(!current && story()[key]===undefined) continue
-        sources.set('hint-'+key,()=>{
-          const {title,text,condition}=hintText(key)
-          return '<article data-hint="hint-'+key+'"><small>Hinweis · '+(current?'Aktuell':stamp(story()[key]))+
-            '</small><h3>'+title+'</h3><p>'+text+'</p>'+(condition?'<p class="when">'+condition+'</p>':'')+
-            (current?button('show-hint','Zur aktuellen Spur'):'')+'</article>'
-        })
-      }
-    }
-    return sources
-  }
-  if(reading.bookmarks.length) {
-    const sources=bookmarkSources()
-    reading.bookmarks=reading.bookmarks.filter(key=>sources.has(key))
-  }
-
-  function bookmarkList() {
-    const sources=bookmarkSources()
-    return reading.bookmarks.map(key=>sources.get(key)?.()).join('') ||
-      '<p class="empty">Hier liegen deine Lesezeichen. Tippe auf das Leseband neben einem Eintrag oder Hinweis, um ihn hier wiederzufinden.</p>'
-  }
-
   function storyNotes() {
     if(arriving()) return article('arrival',0,false)
     const dated={arrival:0,...story()}
@@ -349,7 +321,7 @@ export function createJournal(state,{view,save,bell,fogSignal,openFeeding,relax,
 
   function crossings() {
     if (!state.cutters && !state.rafts) return ''
-    return '<div class="lead"><h3>Küstendienst</h3><p>Für jeden Kutter und jedes Floß, das am Steg anlegt, mache ich einen Strich ins Logbuch.</p>' +
+    return '<div class="lead"><h3>Küstendienst</h3>' +
       '<dl class="forecast"><dt>Fischkutter</dt><dd>' + state.cutters +
       '</dd><dt>Holzflöße</dt><dd>' + state.rafts + '</dd></dl></div>'
   }
@@ -434,17 +406,16 @@ export function createJournal(state,{view,save,bell,fogSignal,openFeeding,relax,
       filter('condition','Alle Bedingungen',conditions,condition)
     const active=[category,place,condition,includeBooks?'Alle Bücher':''].filter(Boolean)
     return '<div class="archive-search" role="search" aria-label="Archiv">'+
-      '<label><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="6"/><path d="M12 12l6 6"/></svg>'+
+      '<label>'+glyph('search')+
       '<input id="archive-search" type="search" maxlength="120" autocomplete="off" enterkeyhint="search" aria-label="Archiv durchsuchen" placeholder="Archiv durchsuchen"></label>'+
-      '<button type="button" data-filter="unreadOnly">Ungelesen</button>'+
-      '<button type="button" data-filter="bookmarkedOnly"><span class="ribbon" aria-hidden="true"></span>Mit Lesezeichen</button></div>'+
+      '<button type="button" data-filter="unreadOnly">Ungelesen</button></div>'+
       '<div class="archive-options"><details id="archive-filters"><summary>Filter'+(active.length?' ('+active.length+')':'')+'</summary>'+
       '<div class="archive-filter">'+selects+'</div><label><input id="includeBooks" type="checkbox"'+
       (includeBooks?' checked':'')+'>Fänge und Sammelfunde einbeziehen</label></details>'+
       (active.length?'<div class="archive-criteria">'+active.join(' · ')+'</div>':'')+
       '<div class="archive-tools"><strong id="archive-count" role="status"></strong>'+
-      '<button type="button" data-action="reset-filters" aria-label="Zurücksetzen" title="Zurücksetzen">'+
-      '<svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v6h6M3 9a7 7 0 1 1 1 5"/></svg>'+
+      '<button type="button" data-action="reset-filters" aria-label="Zurücksetzen" data-tooltip="Zurücksetzen">'+
+      glyph('reset')+
       '<span>Zurücksetzen</span></button></div></div><div id="archive-results"></div>'
   }
 
@@ -479,7 +450,6 @@ export function createJournal(state,{view,save,bell,fogSignal,openFeeding,relax,
   function updateResults(keepReading=false) {
     remember()
     renderArchive(keepReading)
-    addRibbons($('archive-results'),reading.bookmarks)
     reader.restore('archive')
     reader.decorate()
   }
@@ -526,7 +496,7 @@ export function createJournal(state,{view,save,bell,fogSignal,openFeeding,relax,
   }
 
   function remember() {
-    if(!dialog.open || !(books.includes(page) || tools.includes(page) || page==='history')) return
+    if(!dialog.open || !readingPages.includes(page)) return
     reader.remember(page)
     Object.assign(reading,{year,season,slot,sheet,archiveSheet})
     state.reading=reading
@@ -542,27 +512,22 @@ export function createJournal(state,{view,save,bell,fogSignal,openFeeding,relax,
   document.addEventListener('visibilitychange',()=>{ if(document.hidden) remember() })
 
   function open(which,resume=true) {
+    const switching=dialog.open && page!==which
     remember()
     page=which
     if(books.includes(page)) reading.page=page
     if(page==='album') season??=calendar(state.elapsed).season
-    const history=page==='history'
-    navigation.hidden=history
-    $('reading-tools').hidden=!(books.includes(page) || tools.includes(page))
-    for(const key of tools) $(key).setAttribute('aria-pressed',page===key)
-    $('bookmark-count').textContent=reading.bookmarks.length || ''
+    navigation.hidden=false
+    $('reading-tools').hidden=!readingPages.includes(page)
+    $('timeline').setAttribute('aria-pressed',page==='timeline')
     const parent=['horizon','surveys','wonders'].includes(page)?'album':page==='volumes'?'log':page
     for(const tab of tabs) tab.setAttribute('aria-pressed',tab.dataset.page===parent)
-    $('entries').hidden=!history
-    records.hidden=history
-    const titles={'chart-table':'Am Zeichentisch',history:'Inselchronik',diary:'Geschichte',log:'Logbuch',archive:'Archiv',book:'Fangbuch',volumes:'Gebundene Jahrgänge',album:'Sammelbuch',horizon:'Beobachtungsbuch',wonders:'Wunder der Insel',surveys:'Küstenskizzen',timeline:'Kapitelübersicht',bookmarks:'Lesezeichen'}
-    $('logbook-title').lastChild.textContent=titles[page]??'Beobachtung'
+    records.hidden=false
+    const heading=journalTitles[page] ?? (books.includes(page)?journalHeading:['lens','Beobachtung'])
+    setMenuTitle($('logbook-title'),...heading)
     if(page==='diary') {
       records.innerHTML=hint()+storyNotes()
-      const lead=records.querySelector('.lead')
-      lead.tabIndex=-1
-      const key=activeHint()
-      if(key && !arriving()) lead.dataset.hint='hint-'+key
+      records.querySelector('.lead').tabIndex=-1
     }
     else if(page==='timeline') {
       const step=nextStep(state)
@@ -575,7 +540,6 @@ export function createJournal(state,{view,save,bell,fogSignal,openFeeding,relax,
         records.innerHTML=timeline(visible,story())
       }
     }
-    else if(page==='bookmarks') records.innerHTML=bookmarkList()
     else if(page==='album') records.innerHTML=collectionPage(state,view.inside,season,slot,article)
     else if(page==='horizon') records.innerHTML=horizonPage(state,article)
     else if(page==='wonders') records.innerHTML=wonderPage(state,article)
@@ -588,11 +552,11 @@ export function createJournal(state,{view,save,bell,fogSignal,openFeeding,relax,
       $('archive-search').value=filters.query
       renderArchive()
     }
-    else if(!history) records.innerHTML=inspect(page)
-    if(!history) addRibbons(records,reading.bookmarks)
-    if(!dialog.open) dialog.showModal()
+    else records.innerHTML=inspect(page)
+    if(!dialog.open) dialog.show()
     dialog.scrollTop=0
     if(resume) reader.restore(page)
+    if(switching) fadeTab(records)
     remember()
     reader.decorate()
   }
@@ -659,10 +623,12 @@ export function createJournal(state,{view,save,bell,fogSignal,openFeeding,relax,
     for(const el of document.querySelectorAll('.clue')) el.classList.toggle('marked',el.id===target)
     const albumReady=albumStatus(state).some(p=>p.traces.length) || surveyChoices(state).some(c=>c.seen!==undefined)
     $('journal').classList.toggle('marked',storyReady || albumReady)
+    if (storyReady || albumReady) $('journal').setAttribute('aria-description','Neue Spur im Tagebuch')
+    else $('journal').removeAttribute('aria-description')
     navigation.querySelector('[data-page=diary]').classList.toggle('marked',storyReady)
     navigation.querySelector('[data-page=album]').classList.toggle('marked',albumReady)
     if(dialog.open && sleeping && page==='cat-clue') return open('diary',false)
-    if(dialog.open && (books.includes(page) || tools.includes(page) || ['map','glass','arch','cup','chart-table'].includes(page))) {
+    if(dialog.open && (readingPages.includes(page) || ['map','glass','arch','cup','chart-table'].includes(page))) {
       refreshPage()
     }
   }
@@ -691,7 +657,7 @@ export function createJournal(state,{view,save,bell,fogSignal,openFeeding,relax,
     refresh()
   })
   for(const tab of tabs) tab.onclick=()=>open(tab.dataset.page)
-  for(const key of tools) $(key).onclick=()=>open(page===key?reading.page:key)
+  $('timeline').onclick=()=>open(page==='timeline'?reading.page:'timeline')
   for(const el of document.querySelectorAll('.clue')) el.onclick=()=>open(el.id)
   $('view').addEventListener('click',event=>{
     const {storyRoom,discovery}=event.target.dataset
@@ -736,10 +702,9 @@ export function createJournal(state,{view,save,bell,fogSignal,openFeeding,relax,
     else look(dir)
   }
   $('journal').onclick=()=>open(reading.page)
-  $('version').onclick=()=>open('history',!$('entries').contains($('update')))
   records.onclick=e=>{
     const target=e.target.closest('button')
-    const {action,pin,chapter,filter,wonder}=target?.dataset??{}
+    const {action,chapter,filter,wonder}=target?.dataset??{}
     if(page==='horizon' && action) {
       const [verb,dir]=action.split('-')
       if(verb==='observe') return look(dir)
@@ -777,30 +742,8 @@ export function createJournal(state,{view,save,bell,fogSignal,openFeeding,relax,
       updateResults()
       return
     }
-    if(pin) {
-      const list=reading.bookmarks
-      const index=list.indexOf(pin)
-      if(index<0) list.unshift(pin)
-      else list.splice(index,1)
-      if(page==='bookmarks') {
-        open(page)
-        const next=list[index] ?? list.at(-1)
-        const focus=next?$('pin-'+next):$('bookmarks')
-        focus.focus()
-      } else {
-        setRibbon(target,index<0)
-        $('bookmark-count').textContent=list.length || ''
-        if(page==='archive' && filters.bookmarkedOnly && index>=0) {
-          updateResults(true)
-          records.querySelector('[data-filter=bookmarkedOnly]').focus()
-        }
-      }
-      remember()
-      save()
-      return
-    }
-    if(chapter!==undefined || action==='show-hint') {
-      const current=action==='show-hint' || target.hasAttribute('aria-current')
+    if(chapter!==undefined) {
+      const current=target.hasAttribute('aria-current')
       open('diary')
       const destination=current?records.querySelector('.lead'):$('chapter-'+storyChapters[chapter].keys[0])
       destination.focus({preventScroll:true})
@@ -853,7 +796,7 @@ export function createJournal(state,{view,save,bell,fogSignal,openFeeding,relax,
       focusAlbum($('specimen'))
     }
     else if(action==='relocate') {
-      $('enter').click()
+      view.toggleTower()
       records.querySelector('[data-action=gather],[data-action^="draw-"],[data-action^="dream-"]')?.focus()
     }
     else if(action==='gather' || action?.startsWith('dream-')) {

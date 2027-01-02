@@ -1,9 +1,8 @@
 import { archX, cliffChartroom, cliffMeadow, windowScale } from './art/anchors.js'
 import { fitTargets } from './targets.js'
-import { setupSceneTooltip } from './sceneTooltip.js'
 import { actionLabel } from './language.js'
 import { door, LAMP_Y } from './art/anchors.js'
-import { glyph } from './art/icons.js'
+import { icon } from './art/icons.js'
 import { feedingAt } from './art/gulls.js'
 import { lanternOpen } from './game/lantern.js'
 import { cliffsOpen } from './game/cliffs.js'
@@ -18,7 +17,6 @@ export function clampPan(value,size,zoom) {
 export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>performance.now(),state) {
   const $ = id => document.getElementById(id)
   const world = $('world'), canvas = $('scene'), view = $('view')
-  setupSceneTooltip(view)
   const preview = $('art-preview')
   let zoom=1, x=0, y=0, drag, onChange
   const cliffButton=$('to-cliffs'),pines=$('kiefern')
@@ -38,10 +36,18 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
     $('from-panorama').hidden=!open
     canvas.setAttribute('aria-label',open?'Meerblick':'Laternenkammer')
   }
+  function canVisit(room) {
+    switch(room) {
+      case 'bay': return state?.built.landing!==undefined
+      case 'cliffs': return cliffsOpen(state)
+      case 'lantern': return lanternOpen(state)
+      case 'chartroom': return state?.built.chartroom!==undefined
+      default: return ['coast','study','bedroom'].includes(room)
+    }
+  }
   function setOutside(room,remember=true) {
     const bay=room==='bay', cliffs=room==='cliffs', lantern=room==='lantern'
-    if (bay && state?.built.landing===undefined || cliffs && !cliffsOpen(state)) return
-    if(lantern && !lanternOpen(state)) return
+    if (!canVisit(room)) return
     if(!$('from-panorama').hidden) showPanorama(false)
     $('lantern-controls').hidden=!lantern
     $('bay-controls').hidden=!bay
@@ -175,6 +181,10 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
     apply()
   }
   const resize=new ResizeObserver(()=>{
+    if (viewWidth && viewHeight) {
+      x=x*view.clientWidth/viewWidth
+      y=y*view.clientHeight/viewHeight
+    }
     viewWidth=view.clientWidth
     viewHeight=view.clientHeight
     roomHeight=world.clientHeight
@@ -184,16 +194,16 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
   resize.observe(view)
   resize.observe(world)
   // Measure only on layout changes, never during the animation loop.
-  const clock=$('clock'), wallet=document.querySelector('.wallet')
+  const clock=$('clock'), tools=document.querySelector('header .wallet')
   let skyInset=0, inventoryInset=0
   const measure=new ResizeObserver(()=>{
     const top=view.getBoundingClientRect().top
     const height=Math.max(1,view.clientHeight)
-    inventoryInset=Math.max(0,wallet.getBoundingClientRect().bottom-top)/height
+    inventoryInset=Math.max(0,tools.getBoundingClientRect().bottom-top)/height
     skyInset=Math.max(inventoryInset,(clock.getBoundingClientRect().bottom-top)/height)
     $('lantern-windows').style.setProperty('--sky-inset',skyInset*100+'%')
   })
-  for(const node of [clock,wallet,view]) measure.observe(node)
+  for(const node of [clock,tools,view]) measure.observe(node)
   // The return of the night-mode button and longer activity names can
   // change the row count even if the device has not rotated.
   const railHeights=new Map([
@@ -229,7 +239,7 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
   }
   $('wall-next').onclick=()=>updateWall(wallPage+1)
   function showChartroom(open,remember=true) {
-    if(open && state?.built.chartroom===undefined) return
+    if(open && !canVisit('chartroom')) return
     if(open) {
       showBedroom(false,remember)
       updateWall()
@@ -241,11 +251,12 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
       onChange?.(true)
     }
   }
-  $('cliff-chartroom').onclick=$('to-chartroom').onclick=()=>{
+  function visitChartroom() {
     if($('entry').hidden) $('enter').click()
     showChartroom(true)
     $('wall-papers').focus({preventScroll:true})
   }
+  $('cliff-chartroom').onclick=$('to-chartroom').onclick=visitChartroom
   $('from-chartroom').onclick=()=>{
     showChartroom(false)
     $('to-chartroom').focus({preventScroll:true})
@@ -264,11 +275,12 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
       saveRoom?.(open)
     }
   }
-  $('to-bedroom').onclick=()=>{
+  function visitBedroom() {
     if ($('entry').hidden) $('enter').click()
     showBedroom(true)
     $('decorate').focus({preventScroll:true})
   }
+  $('to-bedroom').onclick=visitBedroom
   $('to-study').onclick=()=>{
     showBedroom(false)
     $('to-bedroom').focus({preventScroll:true})
@@ -283,15 +295,52 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
     refreshRoomLight()
     world.inert=inside
     $('door').hidden=inside
-    $('enter').innerHTML=glyph(inside?'exit':'door')
-    $('enter').title=inside?'Zurück zum Steg':'Turm betreten'
-    $('enter').setAttribute('aria-label',$('enter').title)
+    $('enter').dataset.tooltip=inside?'Zurück zum Steg':'Turm betreten'
+    $('enter').innerHTML=icon(inside?'menu-exit':'menu-door')
+    $('enter').setAttribute('aria-label',$('enter').dataset.tooltip)
     for(const id of ['plus','minus','zoom']) $(id).hidden=inside
   }
-  $('door').onclick=$('enter').onclick=$('exit').onclick=()=>{
+  function toggleTower() {
     changeView($('entry').hidden)
     onChange?.(!$('entry').hidden)
+  }
+  $('door').onclick=$('enter').onclick=$('exit').onclick=()=>{
+    toggleTower()
     $($('entry').hidden?'enter':'exit').focus({preventScroll:true})
+  }
+  const locations=$('locations')
+  const destinations=locations.querySelectorAll('.destinations button')
+  for (const button of destinations) button.insertAdjacentHTML('afterbegin',icon('place-'+button.value))
+  $('open-locations').onclick=()=>{
+    showDecor(false)
+    for (const button of destinations) {
+      button.hidden=!canVisit(button.value)
+      button.setAttribute('aria-current',button.value===currentRoom()?'location':'false')
+    }
+    locations.show()
+    const current=locations.querySelector('[aria-current=location]')
+    current?.focus({preventScroll:true})
+    current?.scrollIntoView({block:'nearest'})
+  }
+  locations.onsubmit=event=>{
+    const room=event.submitter?.value
+    if (!canVisit(room)) return
+    event.preventDefault()
+    locations.close()
+    switch(room) {
+      case 'coast': showCoast(); canvas.focus({preventScroll:true}); break
+      case 'bay': showBay(); break
+      case 'cliffs': showCliffs(); break
+      case 'lantern': showLantern(); break
+      case 'bedroom': visitBedroom(); break
+      case 'chartroom': visitChartroom(); break
+      case 'study':
+        if ($('entry').hidden) $('enter').click()
+        showBedroom(false)
+        showChartroom(false)
+        $('exit').focus({preventScroll:true})
+        break
+    }
   }
   document.addEventListener('keydown',e=>{
     if(e.key==='Escape' && $('light-switches').matches(':popover-open')) return
@@ -445,11 +494,11 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
   return {
     positionDoor,positionDiscoveries,positionWool,arrange,visibleArea,showCoast,showBay,showCliffs,showLantern,showPanorama,showDecor,
     get panorama(){return !$('from-panorama').hidden},
-    arrangeLantern({w,h,lanternHorizon},{k,spots:{stairs}}) {
+    arrangeLantern({w,h,lanternHorizon},{k,spots:{stairs},stairPoint}) {
       const style=$('tower-stairs').style
       style.left=stairs.x*k/w*100+'%'
       style.top=(lanternHorizon+stairs.y*k)/h*100+'%'
-      style.width=82*k*stairs.zoom/w*100+'%'
+      style.width=(stairPoint(.206,0).x-stairPoint(-.206,0).x)*k/w*100+'%'
       style.height=38*k*stairs.zoom/h*100+'%'
       $('lantern-windows').style.setProperty('--top',lanternHorizon*.64/h*100+'%')
     },
@@ -473,7 +522,7 @@ export function setupView(startInside=false,startBedroom=false,saveRoom,now=()=>
     get feeding(){ return feedingAt((now()-feedingStart)/1000,fish) },
     onChange(fn){onChange=fn},
     get inside(){ return !$('entry').hidden },
-    updateWall,refreshRoomLight,
+    updateWall,refreshRoomLight,toggleTower,
     get wallPage(){ return wallPage },
     get chartroom(){return !$('chartroom').hidden},
     get bedroom(){ return !$('bedroom').hidden },

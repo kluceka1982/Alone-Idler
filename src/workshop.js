@@ -1,3 +1,4 @@
+import { fadeTab } from './menuTabs.js'
 import { actionLabel, english, locale } from './language.js'
 import { DAYS_PER_YEAR, yearOf } from './game/calendar.js'
 import { HOUR, MAX_STORE } from './game/supplies.js'
@@ -6,8 +7,7 @@ import { lanternOpen } from './game/lantern.js'
 import { recipes, furniture, outdoor, bedroomPieces, canCraft, craft, furnish, volumeYears, goals, planTitle, startPlan, selectPlan, target } from './game/workshop.js'
 import { buildQuote, buildings, crafting, reserveBuild } from './game/construction.js'
 import { stamp } from './almanac.js'
-import { glyph, icon } from './art/icons.js'
-import { furnishingIcon } from './art/furnishings.js'
+import { furnishingIcon, icon } from './art/icons.js'
 
 const number = n => n.toLocaleString(locale)
 const $ = id => document.getElementById(id)
@@ -60,7 +60,7 @@ export function completedPlans(w,year) {
     .map(([index,p]) => planEntry(p,index)).join('')
 }
 
-export function planEntry(p,index) {
+function planEntry(p,index) {
   return '<article data-entry="plan-' + index + '"><small>Vorhaben erfüllt · ' + stamp(p.finished) + '</small><h3>' + planName(p) +
     '</h3><p>' + number(p.amount) + ' ' + goals[p.kind].unit + '</p></article>'
 }
@@ -68,13 +68,14 @@ export function planEntry(p,index) {
 export function createWorkshop(state,actions,prices,readVolume,timerText,closeMenu) {
   const dialog = $('workshop'), content = $('shop-content'), body = $('crafts')
   const tabsBar = content.querySelector('.book-tabs')
+  const status = $('craft-status'), progress = status.querySelector('progress')
   // Keep focused controls below the tabs as they wrap or move between views.
   new ResizeObserver(() => {
     content.style.setProperty('--shop-tabs-height', tabsBar.offsetHeight + 'px')
   }).observe(tabsBar)
+  const positions=new Map()
   let page, year, last
-  $('workshop-title').insertAdjacentHTML('afterbegin',glyph('hammer'))
-  dialog.querySelector('.close').onclick = content.querySelector('.done').onclick = close
+  dialog.querySelector('.close').onclick = close
   $('bench').onclick = () => open()
 
   function purchase(key,label) {
@@ -86,28 +87,25 @@ export function createWorkshop(state,actions,prices,readVolume,timerText,closeMe
 
   function room(w, tower=false) {
     if (!w) return '<div class="blueprint">' + furnishingIcon('bench') +
-      '<h3>Ein Platz zum Arbeiten</h3><p>An der Werkbank kann ich Stücke für die Stube und das Schlafzimmer anfertigen und nach jedem Winter meine Aufzeichnungen binden. Sobald der erste Band im Regal steht, will ich mir eigene Ziele setzen.</p></div>' +
-      (state.plot < 2 ? '<p>Stelle zuerst unter „Insel &amp; Vorräte“ das Gewächshaus fertig.</p>' : '') +
+      '<h3>Ein Platz zum Arbeiten</h3></div>' +
+      (state.plot < 2 ? '<p>Stelle zuerst unter „Ausbau“ → „Insel“ das Gewächshaus fertig.</p>' : '') +
       purchase('bench','Werkbank bauen')
-    return (tower?'<p>Die schlichte Einrichtung bleibt im Turm. Die neuen Stücke kannst du jederzeit kostenlos aufstellen und wegräumen.</p>':'<p>Sobald der Weg zu den oberen Klippen offen ist, hängt die Hängematte dort zwischen zwei Kiefern. Im Frühling und Sommer kannst du in der Hängematte von 10 bis 18 Uhr dösen, wenn der Boden trocken ist und weder Regen noch Nebel aufziehen. Das Vogelhäuschen kommt vors Stubenfenster. Im Winter kommen die Vögel bei Tageslicht und ruhigem Wetter von selbst. Du kannst der Katze das Häuschen im Winter auch zeigen, wenn es leer ist. Alle Stücke kannst du kostenlos wegräumen und wieder aufstellen.</p>') +
-      (tower?'<p>Wenn du ein Möbelstück wegräumst, lege ich auch das Zubehör beiseite. Stellst du das Zubehör wieder auf, hole ich das passende Möbelstück dazu.</p>':'') +
-      (tower?lanternPieces:[...furniture,...outdoor]).map(key => {
-        const shown = w.pieces[key]?.shown
-        const support=recipes[key].support
-        const needs=support && !w.pieces[support] ? '<small>'+buildQuote(state,key).blocked+'</small>' : ''
-        return '<article>' + furnishingIcon(key) + '<h3>' + recipes[key].name + '</h3>' + needs +
-          (shown === undefined ? purchase(key,'Herstellen') :
-            '<button data-piece="' + key + '" aria-label="' + actionLabel(recipes[key].name, shown ? 'wegräumen' : 'aufstellen') +
-            '">' + (shown ? 'Wegräumen' : 'Aufstellen') + '</button>') + '</article>'
-      }).join('') + (tower?'<button class="visit">Zur Laternenkammer</button>':'<button class="visit">Zur Wärterstube</button>')
+    return (tower?lanternPieces:[...furniture,...outdoor]).map(key => {
+      const shown = w.pieces[key]?.shown
+      const support=recipes[key].support
+      const needs=support && !w.pieces[support] ? '<small class="requirement">'+buildQuote(state,key).blocked+'</small>' : ''
+      return '<article>' + furnishingIcon(key) + '<h3>' + recipes[key].name + '</h3>' + needs +
+        (shown === undefined ? purchase(key,'Herstellen') :
+          '<button data-piece="' + key + '" aria-label="' + actionLabel(recipes[key].name, shown ? 'wegräumen' : 'aufstellen') +
+          '">' + (shown ? 'Wegräumen' : 'Aufstellen') + '</button>') + '</article>'
+    }).join('')
   }
 
   function bedroom(w) {
     if (!w) return room(w)
-    return '<p>Im Schlafzimmer kannst du die fertigen Stücke unter „Einrichten“ kostenlos aufstellen oder wegräumen. Im Schein der Messinglampe kannst du von 17 bis 24 Uhr lesen.</p>' +
-      bedroomPieces.map(key => '<article>' + furnishingIcon(key) + '<h3>' + recipes[key].name + '</h3>' +
-        (w.pieces[key] ? '<button data-place="' + key + '">' + (w.pieces[key].shown ? 'Im Zimmer ansehen' : 'Zum Einrichten') + '</button>' :
-          purchase(key,'Herstellen')) + '</article>').join('') + '<button class="visit">Zum Schlafzimmer</button>'
+    return bedroomPieces.map(key => '<article>' + furnishingIcon(key) + '<h3>' + recipes[key].name + '</h3>' +
+      (w.pieces[key] ? '<button data-place="' + key + '">' + (w.pieces[key].shown ? 'Im Zimmer ansehen' : 'Zum Einrichten') + '</button>' :
+        purchase(key,'Herstellen')) + '</article>').join('')
   }
 
   function years(w) {
@@ -115,7 +113,7 @@ export function createWorkshop(state,actions,prices,readVolume,timerText,closeMe
     const bound = n => w.bound.includes(n)
     if (!choices.includes(year)) year = choices.find(n => !bound(n)) ?? choices[0]
     const current = yearOf(state.elapsed)
-    return '<p>Aktueller Jahrgang · ' + yearLabel(current) + '</p><p>Nach dem Winter binde ich die Blätter zu einem Band. Auch ältere Jahrgänge kann ich später noch binden.</p>' +
+    return '<p>Aktueller Jahrgang · ' + yearLabel(current) + '</p>' +
       (choices.length ? '<label for="year">Abgeschlossene Jahrgänge</label><select id="year" aria-describedby="year-days">' +
         choices.map(n => '<option value="' + n + '"' + (n===year?' selected':'') + '>' +
           'Jahr ' + n + (bound(n)?' · gebunden':'') + '</option>').join('') + '</select>' +
@@ -126,8 +124,7 @@ export function createWorkshop(state,actions,prices,readVolume,timerText,closeMe
   }
 
   function plans(w) {
-    if (!w.bound.length) return '<p>Sobald du deinen ersten Jahrgang gebunden hast, kannst du dir hier eigene Ziele setzen.</p>' +
-      '<button data-shop="years">Zu den Jahrgängen</button>'
+    if (!w.bound.length) return '<button data-shop="years">Zu den Jahrgängen</button>'
     const available = new Set(Object.keys(goals))
     const pending = w.plans.map((p,i) => {
       if (p.finished !== null) return ''
@@ -136,12 +133,9 @@ export function createWorkshop(state,actions,prices,readVolume,timerText,closeMe
         '<progress aria-label="Fortschritt" max="' + target(p) + '"></progress>' +
         '<button data-plan="' + i + '">' + (w.active === i ? 'Pausieren':'Fortsetzen') + '</button></article>'
     }).join('')
-    const locked = state.store < MAX_STORE
-    if (locked) available.delete('ships')
+    if (state.store < MAX_STORE) available.delete('ships')
     const options = [...available].map(k => '<option value="' + k + '">' + goals[k].label + '</option>').join('')
-    return '<p>Für jede Tätigkeit kannst du ein Vorhaben offen haben. Nur das aktive Vorhaben zählt weiter. Wenn du pausierst oder wechselst, bleibt dein Fortschritt erhalten. Die Wimpel am Fenster erinnern an deine jüngsten Erfolge.</p>' +
-      (locked ? '<p>Ab Lagerstufe 5 kannst du dir auch die Ankunft von Schiffen zum Ziel setzen.</p>' : '') +
-      pending + (options ?
+    return pending + (options ?
         '<form id="plan"><h3>Eigenes Vorhaben</h3><label for="kind">Tätigkeit</label><select id="kind">' + options +
         '</select><label for="amount" id="unit"></label><input id="amount" type="number" inputmode="numeric" required>' +
         '<label for="title">Name (optional)</label><input id="title" maxlength="48">' +
@@ -187,51 +181,33 @@ export function createWorkshop(state,actions,prices,readVolume,timerText,closeMe
 
   function open(next='room') {
     closeMenu()
-    dialog.showModal()
+    dialog.show()
+    positions.clear()
     render(next)
     dialog.scrollTop = 0
   }
 
-  // The upgrades menu and the room shortcuts share one set of workshop controls.
-  function embed(cards) {
-    cards.append(content)
-    render('room')
-    content.scrollTop = 0
-  }
-
-  function detach() {
-    if (content.parentElement !== dialog) dialog.append(content)
-  }
-
   function close() {
-    if (dialog.open) dialog.close()
-    else closeMenu()
+    dialog.close()
   }
 
   content.onclick = e => {
     const button = e.target.closest('button')
     if (!button) return
-    const {shop,buy,piece,plan,read} = button.dataset
+    const {shop,buy,piece,plan,read,place} = button.dataset
     if (tabs.includes(shop)) {
+      if (page===shop) return
+      positions.set(page,dialog.scrollTop)
       render(shop)
-      const scroller = dialog.open ? dialog : content
-      scroller.scrollTop = 0
+      dialog.scrollTop = positions.get(shop) ?? 0
+      fadeTab(body)
       tabsBar.querySelector('[aria-pressed=true]').focus({preventScroll:true})
-    } else if (button.matches('.visit,[data-place]')) {
+    } else if (place) {
       close()
-      if (page==='lantern') return actions.view.showLantern()
       if (!actions.view.inside) $('enter').click()
-      if (page === 'bedroom') {
-        $('to-bedroom').click()
-        if (button.dataset.place) {
-          $('decorate').click()
-          document.querySelector('[data-decor="' + button.dataset.place + '"]').focus()
-        }
-        return
-      }
-      if (actions.view.bedroom) $('to-study').click()
-      if (actions.view.chartroom) $('from-chartroom').click()
-      $('bench').focus()
+      $('to-bedroom').click()
+      $('decorate').click()
+      document.querySelector('[data-decor="' + place + '"]').focus()
     } else if (read !== undefined) {
       close()
       readVolume(year)
@@ -258,17 +234,22 @@ export function createWorkshop(state,actions,prices,readVolume,timerText,closeMe
   function refresh() {
     const w = state.workshop
     if ($('bench').hidden !== !w) $('bench').hidden = !w
-    if (!dialog.open && content.parentElement === dialog) return
+    if (!dialog.open) return
     const current = yearOf(state.elapsed)
     const order=crafting(state) ?? (state.jobs.bench!==undefined?'bench':undefined)
-    const status=$('craft-status')
     const lines=[]
     if(order) lines.push(recipes[order].name+' · noch '+timerText(state.jobs[order]-state.elapsed))
     else if(w) lines.push('Fertigungsplatz frei')
     if(state.queued) lines.push('Vorgemerkt · '+buildings[state.queued].name)
     const text=lines.join(' · ')
     status.hidden=!text
-    if(status.textContent!==text) status.textContent=text
+    if(status.firstElementChild.textContent!==text) status.firstElementChild.textContent=text
+    progress.hidden=!order
+    if(order) {
+      const duration=recipes[order].duration
+      if(progress.max!==duration) progress.max=duration
+      progress.value=duration-(state.jobs[order]-state.elapsed)
+    }
     if(last?.order && !state.jobs[last.order] && (page==='room' || page==='bedroom' || page==='lantern')) {
       const focused=document.activeElement===status
       const done=last.order
@@ -305,7 +286,9 @@ export function createWorkshop(state,actions,prices,readVolume,timerText,closeMe
         b.textContent=offer?.queued?'Vormerkung aufheben':offer?.canQueue?'Vormerken':
           offer?.building?'In Arbeit':offer?.full?'Belegt':b.dataset.label
         b.setAttribute('aria-label',b.textContent===b.dataset.label?b.dataset.name:recipes[key].name+' · '+b.textContent)
-        b.previousElementSibling.innerHTML=offer?.building?'Bezahlt':prices(Object.entries(recipes[key].price),bedroomPieces.includes(key) || lanternPieces.includes(key))
+        const cost = b.previousElementSibling
+        cost.classList.toggle('paid', !!offer?.building)
+        cost.innerHTML=offer?.building?'Bezahlt':prices(Object.entries(recipes[key].price),bedroomPieces.includes(key) || lanternPieces.includes(key))
       }
     }
     if (!last || last.second !== Math.floor(state.elapsed/1000)) {
@@ -317,7 +300,7 @@ export function createWorkshop(state,actions,prices,readVolume,timerText,closeMe
     }
     last = { inventory, order, active: w?.active, year: current, plot: state.plot, second: Math.floor(state.elapsed/1000) }
   }
-  return { open, refresh, embed, detach }
+  return { open, refresh }
 }
 
 export function planProgress(plan) {

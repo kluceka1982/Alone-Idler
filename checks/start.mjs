@@ -1,3 +1,4 @@
+import { navigate } from './watchNavigation.mjs'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
@@ -41,6 +42,10 @@ try {
     })
     const press = selector => mobile ? page.tap(selector) : page.click(selector)
     const saved = () => page.evaluate(() => readSave())
+    const lettering = selector => page.locator(selector).evaluate(el => {
+      const { fontFamily, fontSize, color, backgroundImage } = getComputedStyle(el)
+      return { fontFamily, fontSize, color, backgroundImage }
+    })
     let releaseTrack
     const pending = new Promise(resolve => { releaseTrack = resolve })
     await page.route(/\/ashore[^/?]*\.mp3$/, async route => {
@@ -54,10 +59,14 @@ try {
     })
     assert.ok(await page.isDisabled('#loading-start'))
     assert.ok(await page.isHidden('#prologue'))
+    const title = await lettering('#loading-title')
+    assert.match(title.fontFamily, /Jersey 10/)
+    assert.match((await lettering('#loading-status')).fontFamily, /Nunito/)
     releaseTrack()
     await page.waitForSelector('#loading-start:enabled')
     assert.ok(await page.locator('#loading-progress').evaluate(bar => bar.value === bar.max))
     assert.ok(await page.isHidden('#loading-error'))
+    const startButton = await lettering('#loading-start')
     assert.equal(await page.evaluate(() => clips.length),0)
     if (mobile) await press('#loading-start')
     else await page.keyboard.press('Enter')
@@ -83,6 +92,7 @@ try {
     assert.ok(await page.evaluate(() => clips[0].paused))
     await press('#prologue-pause')
     await page.waitForSelector('.prologue-credit')
+    assert.equal((await lettering('.prologue-credit b')).backgroundImage, title.backgroundImage)
     assert.ok(await page.isHidden('#start-screen'))
     assert.equal((await page.textContent('.prologue-credit')).trim(), 'A Browser-Idle-Companion-Diorama Game by chleb')
     assert.equal(await page.textContent('#prologue p'), '')
@@ -92,7 +102,7 @@ try {
       const coast = opacity('#start-screen')
       return coast > 0 && coast < 1 && opacity('.start-heading') > opacity('.start-actions')
     }, null, {timeout:9000})
-    await page.waitForFunction(() => ['#start-screen','.start-heading','.start-actions','#start-version']
+    await page.waitForFunction(() => ['#start-screen','.start-heading','.start-actions','.start-footer']
       .every(selector => getComputedStyle(document.querySelector(selector)).opacity === '1'))
     await page.waitForSelector('#new-game:enabled', {timeout:9000})
     await page.waitForFunction(() => window.master?.gain.value > 0)
@@ -102,6 +112,13 @@ try {
     assert.equal(await page.getAttribute('#start-sound','aria-label'),'Ton ausschalten')
     assert.ok(await page.evaluate(() => !clips[0].hasAttribute('src')))
     assert.equal(await saved(),null)
+    const menuTitle = await lettering('#start-title')
+    assert.equal(menuTitle.fontFamily, title.fontFamily)
+    assert.equal(menuTitle.backgroundImage, title.backgroundImage)
+    const newGame = await lettering('#new-game')
+    assert.equal(newGame.fontFamily, startButton.fontFamily)
+    assert.equal(newGame.fontSize, startButton.fontSize)
+    assert.equal(newGame.color, startButton.color)
     const coastSize = () => page.locator('#start-coast').evaluate(el => [el.width,el.height])
     const moving = () => page.locator('#start-coast').evaluate(async coast => {
       const sample = document.createElement('canvas')
@@ -118,6 +135,25 @@ try {
     const detailed = await coastSize()
     assert.equal(await page.inputValue('#art-preview'),'4')
     const version = 'v' + releases[0].version
+    async function checkFooter() {
+      assert.ok(await page.locator('.start-footer button').evaluateAll(buttons => {
+        const actions = document.querySelector('.start-actions').getBoundingClientRect()
+        return buttons.length === 3 && buttons.every(button => {
+          const r = button.getBoundingClientRect()
+          return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight &&
+            (r.top >= actions.bottom || r.left >= actions.right) &&
+            button.contains(document.elementFromPoint(r.x + r.width/2, r.y + r.height/2))
+        })
+      }), 'Footer fits at ' + width + ' × ' + height)
+    }
+    await checkFooter()
+    await press('#start-about')
+    assert.ok(await page.isVisible('#project:modal'))
+    assert.equal(await page.textContent('#project-title'), 'Über das Projekt')
+    await page.locator('#project .project-info img').evaluate(logo => logo.decode())
+    assert.ok(await page.locator('#project').evaluate(el => el.scrollWidth <= el.clientWidth))
+    await press('#project .close')
+    assert.ok(await page.isHidden('#project'))
     assert.equal(await page.textContent('#start-version'),version)
     await press('#start-version')
     assert.ok(await page.isVisible('#entries'))
@@ -147,6 +183,10 @@ try {
     assert.equal(await page.locator('#start-screen').evaluate(menu => getComputedStyle(menu).opacity),'0')
     assert.equal(await page.evaluate(() => master.context.state),'suspended')
     assert.equal(await page.textContent('#prologue p'),'Von See aus sah der Turm ganz klein aus.')
+    const caption = await lettering('#prologue p')
+    assert.match(caption.fontFamily, /Nunito/)
+    assert.ok(parseFloat(caption.fontSize) >= 16)
+    assert.equal((await lettering('#prologue-skip')).fontFamily, startButton.fontFamily)
     assert.ok(await page.isHidden('.prologue-credit'))
     const film = () => page.locator('#prologue canvas').evaluate(canvas => {
       const sample = document.createElement('canvas')
@@ -162,6 +202,11 @@ try {
     await page.waitForTimeout(300)
     await press('#prologue-pause')
     const still = await film()
+    assert.ok(await page.locator('.prologue-controls button, .prologue-picture p').evaluateAll(elements =>
+      elements.every(el => {
+        const { top, right, bottom, left } = el.getBoundingClientRect()
+        return top >= 0 && right <= innerWidth && bottom <= innerHeight && left >= 0 && el.scrollWidth <= el.clientWidth
+      })), 'Prologue captions and paused controls fit at ' + width + ' × ' + height)
     assert.notEqual(sailing[0],still[0])
     assert.notEqual(sailing[1],still[1])
     assert.ok(await page.evaluate(() => clips.every(clip => clip.paused)))
@@ -250,12 +295,9 @@ try {
     assert.equal(first.parallax,false)
     assert.equal(first.volumes.music,.35)
     assert.equal(await page.inputValue('#art-preview'),'1')
-    assert.equal(await page.textContent('#version'),version)
-    await press('#version')
-    assert.equal(await page.locator('#entries article').count(),releases.length)
-    assert.equal(await page.textContent('#logbook .done'),'Zurück zur Insel')
-    await page.keyboard.press('Escape')
-    await press('#journal')
+    assert.equal(await page.locator('#version,#about,#start-version,#start-about,#entries,#project').count(),0)
+    assert.equal(await page.locator('#logbook .done,#close-guide,#shop-content .done').count(),0)
+    await navigate(page,'#journal',press)
     assert.ok(await page.isVisible('#logbook .book-tabs'))
     assert.ok(await page.isHidden('#entries'))
     await page.keyboard.press('Escape')
@@ -263,6 +305,8 @@ try {
     assert.ok(await page.isVisible('#save-tab'))
     assert.equal(await page.locator('[data-volume=music] ~ span').count(),1)
     const guide = page.locator('#guide')
+    // Each tab remembers its own scroll position until the menu closes.
+    const positions = new Map()
     for (const next of ['diorama','save','help','preferences']) {
       assert.ok(await guide.evaluate(menu => {
         menu.scrollTop = menu.scrollHeight
@@ -272,12 +316,14 @@ try {
           return tab.contains(document.elementFromPoint(r.x + r.width/2, r.y + r.height/2))
         })
       }), 'Game menu tabs at ' + width + ' × ' + height)
+      const current = await guide.locator('[aria-selected=true]').getAttribute('id')
+      positions.set(current, await guide.evaluate(menu => menu.scrollTop))
       await press('#' + next + '-tab')
       assert.equal(await guide.locator('[aria-selected=true]').getAttribute('id'), next + '-tab')
-      assert.equal(await guide.evaluate(menu => menu.scrollTop), 0)
+      assert.equal(await guide.evaluate(menu => menu.scrollTop), positions.get(next + '-tab') ?? 0)
     }
     await page.keyboard.press('Escape')
-    await press('#tasks')
+    await navigate(page,'#tasks',press)
     await press('[data-key=fish]')
     await press('#settings')
     assert.equal(await page.textContent('#return-start'),'Zurück zum Startbildschirm')
@@ -302,6 +348,8 @@ try {
     assert.equal(working.progress,3500)
     assert.ok(await page.isEnabled('#continue-game'))
     assert.equal(await page.textContent('#watch-summary'),'Frühling · Tag 1 · 19:33')
+    assert.match((await lettering('#watch-summary')).fontFamily, /Nunito/)
+    assert.equal(await page.locator('#watch-summary').evaluate(el => getComputedStyle(el).fontVariantNumeric), 'tabular-nums')
     await press('#prologue-play')
     await page.waitForFunction(() => document.querySelector('#prologue p').textContent === 'Von See aus sah der Turm ganz klein aus.')
     await press('#prologue-pause')
@@ -331,8 +379,11 @@ try {
       await update(working)
       assert.ok(await picture() === spring)
     }
-    await press('#start-version')
-    await page.keyboard.press('Escape')
+    await checkFooter()
+    for (const button of ['#start-version','#start-about']) {
+      await press(button)
+      await page.keyboard.press('Escape')
+    }
     assert.deepEqual(await saved(),working)
     await press('#new-game')
     await press('#cancel-save')
@@ -345,6 +396,7 @@ try {
     assert.deepEqual(await saved(),working)
     await page.evaluate(() => { window.now = 90000 })
     await press('#continue-game')
+    await page.waitForSelector('#settings img[data-icon=menu-gear]')
     const resumed = await saved()
     assert.equal(resumed.elapsed,30000)
     assert.ok(resumed.fish > first.fish)

@@ -1,3 +1,6 @@
+@import './typography.css';
+@import './meters.css';
+
 /* Paint the pier while the game modules are still arriving. */
 :root:has(#loading-screen) { background: black }
 #loading-screen ~ main, #loading-screen [hidden] { display: none }
@@ -5,13 +8,11 @@
   position: fixed;
   inset: 0;
   overflow: hidden;
-  color: #ffedc5;
   background: #060f20;
   text-align: center;
-  font: 700 16px 'Nunito Variable', sans-serif;
   isolation: isolate;
 }
-#loading-screen img {
+#loading-screen > img {
   position: absolute;
   top: 0;
   left: 50%;
@@ -56,17 +57,14 @@
   display: flex;
   align-items: center;
   gap: .22em;
-  font: 400 min(13.5dvh, 23vw)/.82 'Jersey 10', monospace;
-  letter-spacing: .025em;
-  color: #ffebb1;
-  text-shadow: 0 .032em #b67338, 0 .065em #512f27, 0 .09em #041124, 0 0 .19em #040815;
+  font-size: min(13.5dvh, 21vw, 150px);
 }
 #loading-title::before, #loading-title::after {
   content: '';
   width: .87em;
   height: .14em;
-  background: linear-gradient(90deg, transparent, #ffdb91) left center / 82% 18% no-repeat,
-              linear-gradient(#ffe5a0 0 0) right center / .12em .12em no-repeat;
+  background: linear-gradient(90deg, transparent, var(--gold)) left center / 82% 18% no-repeat,
+              linear-gradient(var(--gold) 0 0) right center / .12em .12em no-repeat;
   clip-path: polygon(0 40%, 83% 40%, 93% 0, 100% 50%, 93% 100%, 83% 60%, 0 60%);
 }
 #loading-title::after { transform: scaleX(-1) }
@@ -76,41 +74,46 @@
   height: clamp(46px, 7.6dvh, 76px);
   width: min(78vw, clamp(204px, 34dvh, 360px));
 }
-#loading-status { width: 100%; display: grid; gap: .48em; font-size: clamp(14px, 2.1dvh, 21px) }
-#loading-progress {
-  appearance: none;
+#loading-status {
   width: 100%;
-  height: 10px;
-  border: 1px solid #c59258;
-  border-radius: 2px;
-  background: #0c1930;
-  overflow: hidden;
+  display: grid;
+  gap: 6px;
+  font-weight: 800;
+  text-shadow: 0 2px 3px #061225;
 }
-#loading-progress::-webkit-progress-bar { background: #0c1930 }
-#loading-progress::-webkit-progress-value { background: linear-gradient(#ffebaa, #ed9e46) }
-#loading-progress::-moz-progress-bar { background: linear-gradient(#ffebaa, #ed9e46) }
 #loading-start {
   width: 100%;
   height: 100%;
   gap: .52em;
-  border: 2px solid #ffe7a4;
+  border: 2px solid var(--gold);
   border-radius: 4px;
-  color: #37202a;
+  color: #271d26;
+  text-shadow: 0 1px #fff2bf;
   background: linear-gradient(#ffeab0, #ffc56c 70%, #efac55);
   box-shadow: inset 0 3px #fff5cb, inset 0 -4px #b96a31, 0 0 0 3px #201929, 0 5px #030918, 0 0 28px #ffa34c38;
-  font: 400 clamp(26px, 4.5dvh, 48px)/1 'Jersey 10', monospace;
+  font: 400 var(--start-size)/1 var(--display);
 }
-#loading-start svg { width: .62em; height: .62em; color: #713e1b }
+#loading-start .glyph { width: .62em; height: .62em; color: #713e1b }
 #loading-start:hover { filter: brightness(1.09) }
 #loading-start:active { transform: translateY(2px) }
 #loading-start:focus-visible { outline: 2px solid #fff0bc; outline-offset: 6px }
-#loading-error { background: #091528eb; padding: 6px 12px; font-size: 14px }
-#loading-retry { display: inline; text-decoration: underline; color: #ffda87 }
+#loading-error {
+  max-width: min(90vw, 520px);
+  background: #091528eb;
+  padding: 6px 12px;
+  color: var(--warning);
+  font-weight: 800;
+  text-wrap: balance;
+}
+#loading-retry { display: inline; font: inherit; text-decoration: underline; color: var(--gold) }
+@media (max-width: 540px), (max-height: 540px) {
+  #loading-status, #loading-error { font-size: 14px }
+}
 @media (min-aspect-ratio: 16/9) {
-  #loading-screen img { mask-image: linear-gradient(90deg, transparent, black 12%, black 88%, transparent) }
+  #loading-screen > img { mask-image: linear-gradient(90deg, transparent, black 12%, black 88%, transparent) }
 }
 @media (max-aspect-ratio: 3/4) {
-  #loading-screen img { height: 88% }
+  #loading-screen > img { height: 88% }
   #loading-screen::before { bottom: 12% }
   .loading-panel { bottom: max(11dvh, env(safe-area-inset-bottom)); gap: 4dvh }
 }

@@ -1,18 +1,7 @@
-@import '@fontsource/jersey-10/latin.css';
-@font-face {
-  font-family: 'Nunito Variable';
-  src: url('@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2') format('woff2');
-  font-weight: 200 1000;
-  font-display: swap;
-}
-
 :root {
-  font: 700 16px 'Nunito Variable', sans-serif;
-  color: #fff3da;
+  font: 700 var(--body) var(--sans);
+  color: var(--ink);
   background: #101935;
-  --display: 'Jersey 10', monospace;
-  --gold: #ffd177;
-  --muted: #c1d0df;
   --brass: #bb8e58;
   --panel: #132333;
   --caption: clamp(14px, 1vw, 16px);
@@ -33,7 +22,7 @@ button {
 }
 button:disabled { cursor: default }
 button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px }
-button, .wallet, .wallet span, #clock, nav, .meter, .toolbar, .options, .details, .details span, label {
+button, .wallet, .wallet > span, #clock, nav, .toolbar, .options, .details, .details span, label {
   display: flex;
   align-items: center;
 }
@@ -41,6 +30,7 @@ button { justify-content: center }
 svg, img { display: block; flex-shrink: 0 }
 svg { width: 1.1em; height: 1.1em; shape-rendering: crispEdges }
 .icon { width: 32px; height: 32px; image-rendering: pixelated; object-fit: contain }
+.glyph { width: 1.1em; height: 1.1em; pointer-events: none }
 main {
   position: relative;
   overflow: hidden;
@@ -76,32 +66,16 @@ header {
   gap: clamp(14px,2vw,36px);
 }
 .brand { margin-right: auto; text-shadow: 0 3px #0b1133 }
-.game-title { display: flex; align-items: center; gap: 10px }
+.brand, .wallet, .toolbar .status { font-variant-numeric: tabular-nums }
+.brand h1 { width: fit-content; color: var(--gold) }
 h1 { font: 400 clamp(36px,3.45vw,55px)/0.94 var(--display); white-space: nowrap }
-.game-title button {
-  pointer-events: auto;
-  white-space: nowrap;
-  gap: 5px;
-  padding: 0 7px;
-  min-height: 28px;
-  background: #162230;
-  border: 1px solid var(--edge);
-  border-radius: 5px;
-  color: #e2e7fb;
-  font-size: 13px;
-  font-weight: 800;
-}
-.game-title svg, .game-title button:hover, .close:hover { color: var(--gold) }
-.game-title button:hover { border-color: var(--gold) }
-#version { position: relative }
+.close:hover { color: var(--gold) }
 #update {
   width: min(390px, calc(100vw - 20px));
   max-width: 100%;
   padding: 12px 16px 15px;
   border: 2px solid var(--brass);
   text-align: center;
-  font-size: 15px;
-  line-height: 1.35;
   pointer-events: auto;
 }
 header #update {
@@ -113,15 +87,10 @@ header #update {
   overflow: auto;
   z-index: 1;
 }
-#update-title { font: 400 26px/1 var(--display); color: var(--gold) }
 #update .backup-actions { margin-top: 10px; flex-wrap: wrap }
 #update-now { flex: 2; color: var(--gold); border-color: var(--brass) }
-#update-error { color: #ffb6a8 }
-#entries #update { margin-inline: auto }
-@media (max-width: 640px) {
-  #about span { display: none }
-  #about { padding: 0; width: 28px }
-}
+#preferences #update { margin: 8px auto }
+#settings.marked { position: relative }
 #clock {
   pointer-events: auto;
   margin-top: 6px;
@@ -131,24 +100,26 @@ header #update {
   border: 1px solid #aa956e99;
   border-radius: 5px;
   background: #101e2bd9;
-  color: #edf2ff;
-  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
   text-shadow: 0 2px #081322;
   white-space: nowrap;
 }
 #clock:hover { border-color: var(--gold); background: #23394d }
 #clock span { display: flex; align-items: center; gap: inherit; pointer-events: none }
-#clock span + span { color: var(--gold); border-left: 1px solid #aa956e88; padding-left: 10px }
-#clock svg { color: var(--gold); width: 20px; height: 20px }
-#clock i { width: 4px; height: 4px; background: #9faed9 }
+#clock span + span { font: var(--tab-font); color: var(--gold); border-left: 1px solid #aa956e88; padding-left: 10px }
+#clock .icon { width: 24px; height: 24px }
+#clock i { width: 4px; height: 4px; background: var(--gold) }
 
 [hidden] { display: none !important }
-#view { position: absolute; inset: 0 0 var(--bar); overflow: clip; z-index: -1 }
+#view { position: absolute; inset: var(--view-top,0px) 0 var(--bar); overflow: clip; z-index: -1 }
 #world, #entry { position: absolute; inset: 0; width: 100%; height: 100% }
 #world[inert] { transform: none !important }
 #world[inert] button { visibility: hidden }
+/* Keep the projected targets transparent. Only their visible captions
+   and the controls below the scene use the compact button type. */
+#view button.frame { border-width: 1px; border-radius: 4px; font: var(--tab-font) }
 :is(#bay-controls,#cliff-controls) { position:absolute; bottom:3%; left:2%; right:2%; display:flex; justify-content:space-between; pointer-events:none }
-:is(#bay-controls,#cliff-controls) button { pointer-events:auto; padding:8px 12px; font:400 clamp(18px,2vw,22px)/1 var(--display) }
+:is(#bay-controls,#cliff-controls) button { pointer-events:auto; padding:8px 12px }
 :is(#bay-controls,#cliff-controls) button:hover { background:#36576c }
 .watching :is(#bay-controls,#cliff-controls,#cliff-chartroom,#kiefern) { visibility:hidden }
 @media (max-width: 800px) {
@@ -159,17 +130,30 @@ header #update {
 #lantern-controls button { pointer-events:auto }
 .watching #lantern-controls { visibility:hidden }
 #tower-tools { position:absolute; bottom:2%; left:2%; right:2%; display:flex; gap:5px; align-items:center }
-#tower-tools button { min-height:36px; padding:6px 11px; font:400 clamp(18px,2vw,22px)/1 var(--display) }
+#tower-tools button { min-height:36px; padding:6px 11px }
 #tower-tools button:enabled:hover { background:#36576c }
 #tower-tools button:disabled { color:var(--muted); background:#142332 }
-#observation-book { margin-left:auto; color:var(--gold) }
+#observation-book { margin-left:auto }
+#view :is(#observation-book[data-timing], #wall-next), .asleep #bed-status strong {
+  font: 800 var(--body)/1.2 var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 700px), (max-height: 450px) {
+  #view :is(#observation-book[data-timing], #wall-next), .asleep #bed-status strong { font-size: 14px }
+}
 #tower-stairs { left:19.5%; top:81%; width:17%; height:12% }
-#lantern-windows .spot { top:var(--top); width:18%; height:17% }
-#lantern-windows button span { position:absolute; left:50%; top:0; transform:translateX(-50%); display:block; width:max-content; margin:0 auto; padding:2px 6px; border:1px solid #bb8e58a8; background:#101e2bb8; border-radius:3px; font:400 18px var(--display) }
+#lantern-windows .spot {
+  /* The target is centred on --top. Keep its upper edge clear of the trial link. */
+  --target-height: max(36px, 17%);
+  top: max(var(--top), var(--trial-inset, 0px) + var(--target-height) / 2);
+  width: 18%;
+  height: var(--target-height);
+}
+#lantern-windows button span { position:absolute; left:50%; top:0; transform:translateX(-50%); display:block; width:max-content; margin:0 auto; padding:2px 6px; border:1px solid #bb8e58a8; background:#101e2bb8; border-radius:3px; font:var(--tab-font) }
 #lantern-windows button[aria-pressed=true] span { color:var(--gold); border-color:currentColor }
 .panorama :is(#tower-stairs,#from-lantern,#tend-lamp,#laterne,#tower-bench) { display:none }
 .panorama #lantern-windows {
-  position:absolute; top:calc(var(--sky-inset, 12%) + 12px); left:50%; transform:translateX(-50%);
+  position:absolute; top:max(var(--trial-inset, 0px), var(--sky-inset, 12%) + 12px); left:50%; transform:translateX(-50%);
   display:flex; gap:3px; padding:4px; background:#0b1c2bde; border:1px solid #977447;
   border-radius:7px; box-shadow:0 3px 8px #08112255
 }
@@ -178,42 +162,32 @@ header #update {
   min-width:clamp(62px,13vw,96px); border-radius:4px
 }
 .panorama #lantern-windows button span {
-  position:static; transform:none; border:none; background:none; padding:0;
-  font-size:clamp(17px,2.1vw,22px)
+  position:static; transform:none; border:none; background:none; padding:0
 }
 .panorama #lantern-windows button[aria-pressed=true] {
   background:#355460; box-shadow:inset 0 -2px var(--gold)
 }
 .panorama #lantern-windows button:hover { background:#41616d }
-@media (max-width:560px) {
-  #lantern-windows button span { font-size:16px }
-}
 [data-window=west] { left:11.5% }
 [data-window=north] { left:33% }
 [data-window=east] { left:67% }
 [data-window=south] { left:88.5% }
-#records .horizon-list button { display:flex; font-size:20px; margin:7px 0 0; min-height:36px }
+#records .horizon-list button { display:flex; font:var(--action-font); margin:7px 0 0; min-height:36px }
 #records .horizon-list [aria-pressed] { background:#19383e; border-color:#607a82 }
 #records .horizon-list [aria-pressed=true] { border-color:var(--gold); color:var(--gold) }
 #records img.sketch { width:100%; max-width:420px; display:block; margin:12px auto }
-@media (max-width:560px) {
+@media (max-width:700px) {
   #tower-tools { gap:3px; flex-wrap:wrap }
-  #tower-tools button { font-size:17px; padding:4px 5px }
+  #tower-tools button { padding:4px 5px }
 }
-#exit { position: absolute; bottom: 3%; right: 1.5%; padding: 8px 14px; white-space: nowrap; font: 400 21px var(--display) }
+#exit { position: absolute; bottom: 3%; right: 1.5%; padding: 8px 14px; white-space: nowrap }
 .spot { position: absolute; transform: translate(-50%,-50%); min-width: 44px; min-height: 36px }
-.spot:hover, .spot:focus-visible { box-shadow: 0 0 12px #ffbd5b88, inset 0 0 8px #fabb5355; outline: 2px solid #ffc26b }
-#scene-tip {
-  position:absolute; z-index:1; pointer-events:none;
-  width:max-content; max-width:calc(100% - 12px); overflow-wrap:anywhere;
-  padding:4px 10px; background:#101725f5; border:1px solid #ae8157;
-  font:400 20px/1.1 var(--display); text-align:center;
-}
+.spot:not(.panorama *):hover, .spot:focus-visible { box-shadow: 0 0 12px #ffbd5b88, inset 0 0 8px #fabb5355; outline: 2px solid #ffc26b }
 #fenster:hover:not(:focus-visible) { box-shadow:none; outline:none }
 /* The left panes share the action. The scope and clues above them stay clickable. */
 #fenster::before { content:''; position:absolute; inset:0 100% 0 -92% }
 @media (max-width: 560px) {
-  #exit { font-size: 18px; padding: 8px }
+  #exit { padding: 8px }
 }
 #door { position: absolute; transform: translate(-50%,-50%) }
 /* fitTargets reserves the tap minima in screen pixels after zoom. */
@@ -230,31 +204,21 @@ header #update {
   border: 1px solid var(--brass);
   border-radius: 5px;
   box-shadow: 0 0 0 2px #091321, inset 0 1px #ffffff18, 0 3px #091321ab;
-  font-size: clamp(16px,1.3vw,20px);
-  font-weight: 850;
-  font-variant-numeric: tabular-nums;
+  font-size: clamp(var(--body),1.3vw,18px);
+  font-weight: 800;
   line-height: 1.15;
   text-shadow: 0 2px #091321;
 }
 .wallet b { font-weight: inherit }
 .wallet .full { color: var(--gold) }
-.wallet span {
+.wallet > span {
   position: relative;
-  padding: 0 var(--slot) 5px;
+  padding: 0 var(--slot) 8px;
   gap: 6px;
   justify-content: center;
 }
 .wallet img { width: clamp(24px,1.95vw,30px); height: auto }
-.wallet span+span { border-left: 1px solid #596272 }
-.wallet span::after {
-  content: '';
-  position: absolute;
-  inset: auto var(--slot) 0;
-  height: 3px;
-  background: linear-gradient(to right,#89cfbe var(--stock),#081624 var(--stock));
-}
-.wallet .full::after { background: var(--gold) }
-
+.wallet > span+span { border-left: 1px solid #596272 }
 main { --bar: 52px }
 #panel {
   position: relative;
@@ -271,9 +235,6 @@ main { --bar: 52px }
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   gap: 4px;
-  font-size: clamp(15px,1.15vw,18px);
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
 }
 .toolbar button {
   gap: 7px;
@@ -289,100 +250,67 @@ main { --bar: 52px }
 .toolbar img { width: 28px; height: 28px }
 .activity, #work { display: flex; align-items: center; gap: 7px }
 .activity .status { padding-left: 0 }
-.status.low { color: #ff9a86 }
-#percent { font-weight: 850 }
 #current {
   flex-direction: column;
   gap: 2px;
   align-items: stretch;
-  font: 400 clamp(22px,1.7vw,27px)/1 var(--display);
 }
-#current.idle { color: var(--muted) }
-#current.free { white-space: normal; text-align: left; line-height: .9 }
-#current.idle .meter, #work svg { display: none }
-.meter { height: 4px; background: #081522; box-shadow: 0 1px #536579 }
-.meter span { background: #99e2c7; height: 100% }
-nav { gap: 5px }
-.toolbar nav button {
-  min-width: clamp(124px,10.5vw,176px);
-  padding-inline: 12px;
-  font: 400 clamp(24px,1.85vw,30px)/1 var(--display);
-  background: linear-gradient(#304d61,#203649);
-  box-shadow: inset 0 0 0 1px #506d81, inset 0 -3px #13263a;
-}
+#current.idle .meter, #work .glyph { display: none }
 .options { justify-self: end; gap: 4px }
 .options button { width: 44px; background: #22394d; box-shadow: inset 0 -2px #39546a }
-.options #room-light { width:104px; font:400 20px/1 var(--display); padding:0 4px }
 #light-switches {
-  inset: auto 10px calc(var(--bar) + 10px) auto;
-  margin: 0;
-  width: min(320px, 100vw - 20px);
-  max-height: calc(100dvh - var(--bar) - 24px);
   padding: 12px;
   color: inherit;
   overflow: hidden;
 }
 #light-switches:popover-open { display: flex; flex-direction: column }
 #light-switches [role=tablist] { margin-bottom: 8px }
-#light-switches [role=tab] { min-height: 42px; gap: 7px; font-size: 23px }
-#light-switches [role=tab] svg { width: 17px; height: 17px }
+#light-switches [role=tab] { min-height: 42px; gap: 7px }
+#light-switches [role=tab] .glyph { width: 17px; height: 17px }
 #light-options { display: flex; flex-direction: column; min-height: 0 }
 .light-actions { display: flex; gap: 4px; margin-bottom: 8px }
 .light-actions button {
   flex: 1; min-height: 38px; gap: 6px; border-radius: 4px;
-  background: #304c60; box-shadow: inset 0 -2px #436076; font-size: 15px;
+  background: #304c60; box-shadow: inset 0 -2px #436076; font: var(--action-font);
 }
 .light-actions button:disabled { opacity: .55 }
 .light-actions button:enabled:hover { background: #36576c; color: var(--gold) }
-#lights-all-on svg { color: var(--gold) }
-#lights-all-off svg { color: #aac7e6 }
-#light-list { overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #ae895e #101c29 }
+#light-list { overflow: auto; overscroll-behavior: contain }
 #light-list button {
   width: 100%; min-height: 42px; padding: 6px 9px; gap: 8px;
-  text-align: left; justify-content: space-between; font-size: 15px;
+  text-align: left; justify-content: space-between; font: 800 var(--body)/1.3 var(--sans);
   border-radius: 4px; background: #24394b;
 }
 #light-list button + button { margin-top: 4px }
 #light-switches span { display: flex; align-items: center; gap: 5px; color: var(--muted) }
+#light-list button span { font: var(--note-font); flex: none; justify-content: flex-end }
 #light-switches [aria-pressed=true] { background: #503a29; color: var(--gold) }
 #light-switches [aria-pressed=true] span { color: inherit }
 #light-list button:hover { box-shadow: inset 0 0 0 1px var(--brass) }
-@media (max-width: 1150px) {
-  .options #room-light[data-room=coast] { width: 34px; font-size: 0; gap: 0 }
-}
-#room-light[data-lit=false] svg { color:#aac7e6 }
+#room-light[data-lit=false] .icon { filter: grayscale(1) brightness(1.12) }
 .options :is(#minus,#zoom,#plus) { background: #0e1e2d; box-shadow: inset 0 1px #091321, 0 1px #405569 }
 .options #plus, .options #minus { font: 400 32px/1 var(--display) }
 .options #minus { border-radius: 4px 0 0 4px }
 .options #plus { border-radius: 0 4px 4px 0; margin-right: 5px }
 .options #zoom { width: 68px; padding: 0; border-radius: 0; margin-inline: -4px }
 .toolbar button:enabled:hover, #exit:hover { background: #36576c; color: #ffe2a6 }
-.toolbar nav button[aria-expanded=true] {
-  color: var(--gold);
-  background: linear-gradient(#554130,#3f312a);
-  box-shadow: inset 0 -3px #f6bc60, inset 0 0 0 1px #a07948;
-}
-#current[aria-expanded=true] { color: var(--gold) }
-
-/* The action tray stays above the bar without resizing the scene. */
+/* Shared surfaces for location menus and dialogs. */
 #cards, dialog.frame, #light-switches {
   background: linear-gradient(120deg, #1a3040, transparent 56%), var(--panel);
   border: 2px solid var(--brass);
   border-radius: 6px;
   box-shadow: 0 0 0 3px #091321, inset 0 0 0 3px #0e1a29, 0 5px #080f26ab, 0 12px 32px #060f2099;
   scroll-padding: 8px;
-  scrollbar-color: #ae895e #101c29;
-  scrollbar-width: thin;
   overscroll-behavior: contain;
 }
 #cards {
   position: absolute;
-  bottom: calc(100% + 10px + var(--notice-height, 0px));
+  bottom: calc(100% + 10px);
   left: 50%;
   transform: translateX(-50%);
   z-index: 1;
   width: min(calc(100vw - 20px), 510px);
-  max-height: calc(100dvh - var(--bar) - 22px - var(--notice-height, 0px));
+  max-height: calc(100dvh - var(--bar) - 22px);
   overflow: auto;
   display: grid;
   grid-template-columns: minmax(0,1fr);
@@ -391,9 +319,8 @@ nav { gap: 5px }
 }
 #cards > :not(.card), .card-list > :not(.card) { grid-column: 1 / -1 }
 #cards:has(> .sections) { display: flex; flex-direction: column }
-#cards > :is(.card-list, #shop-content) {
+#cards > .card-list {
   overflow: auto;
-  scrollbar-width: thin;
   scroll-padding: 4px;
   padding: 4px;
 }
@@ -404,9 +331,8 @@ nav { gap: 5px }
   gap: inherit;
 }
 #current.free .meter { display:none }
-#pause-note { font-size:15px; color:var(--gold) }
+#pause-note { font:800 14px/1.45 var(--sans); color:var(--gold); text-wrap:pretty }
 #cards .duty-tabs { grid-template-columns: repeat(2,1fr) }
-#cards .duty-tabs button { font: 400 22px/1 var(--display) }
 #cards[data-layout=leisure] { width:min(94vw,740px); grid-template-columns:repeat(2,minmax(0,1fr)) }
 #cards[data-layout=leisure] .pastimes { grid-column:auto }
 #cards[data-layout=place] {
@@ -422,24 +348,32 @@ nav { gap: 5px }
 .pastimes { display:flex; flex-direction:column; gap:5px }
 .pastimes h3 {
   margin:0 0 3px; color:var(--gold);
-  font:400 25px/1 var(--display);
+  font:var(--section-font); text-wrap:balance;
 }
 .break-views { display:flex; gap:6px; flex-wrap:wrap }
-.break-views button { flex:auto; font:400 21px/1 var(--display) }
+.break-views button, .break-tools button { flex:auto }
 .pastimes button, .break-tools button, .break-views button {
+  font:var(--action-font); text-wrap:balance; overflow-wrap:anywhere;
   background:linear-gradient(#2c4556,#1a2e3e); box-shadow:inset 0 0 0 1px #556374, inset 0 -3px #101c29;
   padding:6px 10px; min-height:44px; border-radius:4px;
 }
-.pastimes button { justify-content:flex-start; text-align:left; gap:10px; font:400 22px/1 var(--display) }
-.pastimes small { display:block; font:700 13px/1.3 'Nunito Variable',sans-serif; color:var(--gold) }
-.pastimes p { font-size:14px; color:var(--muted) }
+.pastimes button { justify-content:flex-start; text-align:left; gap:10px }
+.pastimes button > span { color:var(--ink) }
+.pastimes small {
+  display:block;
+  font:var(--note-font);
+  font-variant-numeric:tabular-nums;
+  color:var(--muted);
+  text-wrap:pretty;
+}
+.pastimes small:not(:empty) { margin-top:3px }
+.pastimes button:disabled:where(:not([data-invite])) small, .pastimes .restriction { color:var(--warning) }
+.pastimes button[aria-pressed=true] small { color:var(--positive); font-weight:800 }
 .pastimes button:disabled { color:var(--muted); background:#142332 }
 .pastimes button[aria-pressed=true] { color:var(--gold); box-shadow:inset 0 0 0 1px var(--brass) }
 .pastimes button:enabled:hover, .break-tools button:hover, .break-views button:hover { color:var(--gold); background:#36576c }
-.break-tools { display:flex; flex-wrap:wrap; align-items:center; gap:8px; border-top:1px solid #57616a; padding-top:8px; font-size:15px }
-.break-tools label { gap:6px; margin:0; cursor:pointer }
-.break-tools p { font-size:14px; color:var(--muted) }
-.break-tools button { flex:auto }
+.break-tools { display:flex; flex-wrap:wrap; align-items:center; gap:8px; border-top: 1px solid var(--menu-line); padding-top:8px; font-size:var(--caption) }
+.break-tools label { gap:6px; margin:0; cursor:pointer; font:800 14px/1.4 var(--sans); color:var(--ink); text-wrap:balance }
 @media (max-width:560px) {
   #cards[data-layout=leisure] { grid-template-columns:minmax(0,1fr) }
 }
@@ -464,6 +398,18 @@ nav { gap: 5px }
 .still .card { transition: none }
 .still .card:enabled:hover { transform: none }
 .card.active { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); background: #234747 }
+#cards[data-layout=tasks] {
+  & .details { font-size:14px; font-variant-numeric:tabular-nums }
+  & .card.active .duration { color:var(--gold) }
+  & .card:disabled:not([data-key=light]) .details { color:var(--warning) }
+  & :is(.alternate-work, .rest-row label) {
+    font:800 14px/1.4 var(--sans);
+    font-variant-numeric:tabular-nums;
+    color:var(--ink);
+    text-wrap:balance;
+  }
+  & :is(.stock-actions, .rest-row) button { text-wrap:balance }
+}
 .stock-actions { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,260px),1fr)); gap: 6px }
 .stock-actions button {
   min-height: 46px;
@@ -473,36 +419,36 @@ nav { gap: 5px }
   background: #20394a;
   border: 1px solid #587888;
   border-radius: 4px;
-  font: 400 24px var(--display);
+  font: var(--action-font);
 }
 .stock-actions button:enabled:hover { background: #304d60; border-color: var(--gold) }
 .stock-actions button:disabled, #feeding button:disabled { opacity: 0.55 }
-#campfire span { font: 800 var(--caption) 'Nunito Variable', sans-serif; color: var(--gold); font-variant-numeric: tabular-nums }
+#campfire span { font: 800 14px/1.4 var(--sans); color: var(--gold); font-variant-numeric: tabular-nums }
 #campfire span:empty { display: none }
-#fire-hint { font-size: var(--caption); color: var(--muted) }
 #feeding { width: min(94vw,480px) }
 #feeding label { justify-content: space-between; margin-bottom: 12px }
 #feed-amount {
-  width: 7em;
+  width: clamp(7.25em, 42%, 8em);
   height: 44px;
-  padding: 4px 8px;
-  border: 1px solid #7694a5;
-  border-radius: 4px;
-  background: #0e1e2e;
-  color: var(--gold);
-  font: inherit;
   text-align: center;
 }
 #feed-preview { background: #1b3234; border-left: 3px solid var(--gold); padding: 10px 12px }
-#feed-rounds { color: #9af4ce }
-.progress { position: absolute; bottom: 0; left: 0; width: var(--progress,0%); height: 5px; background: var(--gold) }
+#feed-rounds { color: var(--positive) }
+#feeding:has(#feed-amount:invalid) #feed-rounds { color: var(--warning) }
+#feeding :is(.book-tabs button, #feed-confirm) { font-variant-numeric: tabular-nums }
+@media (max-height: 360px) {
+  #feeding :is(label, .book-tabs) { margin-bottom: 6px }
+  #feeding .book-tabs button { min-height: 36px }
+  #feeding :is(#fire-hint, #feed-confirm) { margin-top: 6px }
+  #feed-confirm { min-height: 40px; padding-block: 5px }
+}
 .large {
   width: clamp(56px,4vw,70px);
   height: auto;
   padding: 5px;
-  background: #0c1b2c80;
-  box-shadow: inset 0 2px #0c1b2c99, 0 1px #ffffff30;
-  border-radius: 5px;
+  background: var(--deep);
+  box-shadow: inset 0 0 0 1px var(--menu-line), 0 1px #081323;
+  border-radius: 4px;
 }
 .info { flex: 1; min-width: 0 }
 .name {
@@ -510,89 +456,75 @@ nav { gap: 5px }
   align-items: center;
   flex-wrap: wrap;
   column-gap: 6px;
-  font: 400 clamp(26px,1.8vw,32px)/1 var(--display);
-  text-shadow: 0 2px #121831;
+  font: var(--section-font);
 }
-.details { flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; color: #9af4ce; font-size: clamp(16px,1vw,18px); font-weight: 800 }
+.details { flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; color: var(--positive); font: 800 var(--caption)/1.4 var(--sans) }
 .details span { gap: 5px }
-.details .duration { color: #e2edf6; font-size: var(--caption); margin-left: auto; white-space: nowrap }
+.details .duration { color: var(--muted); margin-left: auto; white-space: nowrap }
 .details img { width: 21px; height: 21px }
-.benefit, .arrival { display: block; margin-top: 3px; color: #dce8f6; font-size: var(--caption) }
-.arrival { color: #bad6ea; font-variant-numeric: tabular-nums }
+.benefit, .arrival { display: block; margin-top: 3px; color: var(--muted); font: var(--note-font) }
+.arrival { font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; text-wrap: pretty }
+.card.active .arrival { color: var(--positive) }
+.card .arrival.warning, #routes { color: var(--warning) }
 .benefit ~ .details { margin-top: 6px; color: var(--gold) }
-small { color: var(--muted); font: 800 var(--caption) 'Nunito Variable', sans-serif; margin-left: auto }
-.missing { color: #ffaba2 }
+small { color: var(--muted); font: var(--note-font, 800 var(--caption) var(--sans)); margin-left: auto }
+.card.active :is(.benefit, .duration, .name small) { color: var(--prose) }
+.missing { color: var(--warning) }
 #building-status {
   display:flex; flex-wrap:wrap; align-items:center; gap:4px 18px;
-  padding:6px 10px; background:#122537; color:#d5e5e3;
-  font-size:14px; font-variant-numeric:tabular-nums;
+  padding:6px 10px; color:var(--muted);
+  font:var(--note-font); font-variant-numeric:tabular-nums;
 }
-#building-status span:first-child, .card .details strong { color:var(--gold) }
-#building-status small { flex-basis:100%; font-size:13px }
-#cards .upgrade-tabs { grid-template-columns:repeat(5,minmax(0,1fr)) }
-@media (max-width:660px) {
-  #cards .upgrade-tabs { grid-template-columns:repeat(6,minmax(0,1fr)) }
-  #cards .sections [data-section] { grid-column:span 2; overflow-wrap:anywhere }
-  #cards .sections :is([data-section=coast],[data-section=workshop]) { grid-column:span 3 }
-}
-@media (min-width: 460px) and (max-width: 660px) and (max-height: 450px) {
-  #cards .upgrade-tabs { grid-template-columns: repeat(5,auto) }
-  #cards .upgrade-tabs [data-section] { grid-column: auto; font-size: 13px; padding-inline: 1px }
-}
+#building-status > span:first-child, .card .details strong { color:var(--gold) }
 .sections { display: grid; grid-template-columns: repeat(4,1fr); gap: 4px }
-.sections button { padding: 0 4px; font-size: clamp(15px,1.12vw,18px) }
-.coast-info { padding: 10px 14px; border-left: 3px solid var(--gold); background: #20394a }
+.sections button { padding: 0 4px; font: var(--tab-font) }
+.coast-info { padding: 10px 14px }
 .coast-info h3 { margin: 0 }
-:is(#smoking,#depot) button { margin-top: 8px; padding: 8px 12px; color: var(--gold); font-weight: 800; border: 1px solid #b78a54; border-radius: 5px; background: #152938 }
+:is(#smoking,#depot) button { margin-top: 8px; padding: 8px 12px; color: var(--gold); font: var(--action-font); border: 1px solid #b78a54; border-radius: 5px; background: #152938 }
 :is(#smoking,#depot) button:enabled:hover { background: #314d5e }
 :is(#smoking,#depot) button:disabled { color: var(--muted); border-color: #4a6371 }
-.coast-info p, .coast-note { margin: 2px 0 0; font-size: var(--caption); line-height: 1.45 }
-.coast-note { padding: 0 6px 3px; color: var(--muted) }
-@media (min-width: 760px), (min-width: 541px) and (max-height: 500px) {
-  #cards { width: min(94vw, 1240px); grid-template-columns: repeat(3,minmax(0,1fr)) }
-  #cards:is([data-layout=supplies],[data-layout=coast]) { grid-template-columns: repeat(2,minmax(0,1fr)) }
+.coast-info p, .coast-note { margin: 2px 0 0; text-wrap: pretty }
+.coast-info p, #smoking button.countdown {
+  font: 800 14px/1.4 var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+:is(#depot, #smoking) p { color: var(--ink) }
+:is(#depot, #smoking) button { text-wrap: balance }
+#menu-window #smoking button.countdown { color: var(--gold) }
+.coast-note {
+  padding: 0 6px 3px;
+  color: var(--muted);
+  font: var(--note-font);
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
 }
 @media (min-width: 541px) and (max-width: 989px) {
   .card { padding: 10px 8px; gap: 8px }
   .large { width: 44px; padding: 3px }
-  .name { font-size: 23px }
-  .card .details { gap: 4px 8px; font-size: 14px }
+  .card .details { gap: 4px 8px }
   .details img { width: 18px; height: 18px }
   #cards[data-layout=tasks] .details { gap: 4px }
-  .details .duration { font-size: 13px }
-  .name small { font-size: 13px }
-}
-@media (min-width: 760px) and (max-width: 840px), (min-width: 541px) and (max-width: 759px) and (max-height: 500px) {
-  #cards[data-layout=projects] { grid-template-columns: repeat(2,minmax(0,1fr)) }
-  #cards:is([data-layout=tasks],[data-layout=gear]) .card { flex-direction: column; text-align: center }
-  #cards .info { width: 100% }
-  #cards[data-layout=gear] .details { justify-content: center }
 }
 @media (max-width: 759px) {
   .sections { grid-template-columns: repeat(4,auto) }
-  .sections button { font-size: 14px }
 }
 @media (max-height: 500px) {
   #cards { gap: 6px; padding: 8px }
   .card { min-height: 76px; padding-block: 7px }
   .coast-info { padding-block: 6px }
-  .coast-info p, .coast-note { font-size: 13px }
 }
 @media (max-width: 480px) {
   .sections { grid-template-columns: repeat(2,minmax(0,1fr)) }
   .card { padding: 10px; min-height: 80px; gap: 9px }
   .large { width: 48px; padding: 4px }
-  .name { font-size: 24px }
-  .details, .benefit ~ .details { gap: 3px 8px; font-size: 14px; margin-top: 4px }
+  .details, .benefit ~ .details { gap: 3px 8px; margin-top: 4px }
   .details span { gap: 3px }
   .details img { width: 18px; height: 18px }
 }
 @media (max-width: 370px) {
-  #cards .sections [data-section] { font-size: 13px; padding-inline: 1px }
+  #cards .sections [data-section] { padding-inline: 1px }
   .card { padding: 9px 7px; gap: 7px }
   .large { width: 40px; padding: 2px }
-  .name { font-size: 22px }
-  .benefit, .arrival, .name small { font-size: 13px }
   .card .details { column-gap: 5px }
 }
 @media (max-height: 620px) and (max-width: 480px) {
@@ -604,11 +536,9 @@ small { color: var(--muted); font: 800 var(--caption) 'Nunito Variable', sans-se
   display: flex;
   align-items: center;
   width: max-content;
-  max-width: calc(100% - 12px);
   text-align: center;
   flex-wrap: wrap;
   justify-content: center;
-  color: var(--gold);
   position: fixed;
   left: 50%;
   transform: translateX(-50%);
@@ -618,29 +548,78 @@ small { color: var(--muted); font: 800 var(--caption) 'Nunito Variable', sans-se
   overflow: auto;
   overflow-wrap: anywhere;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
 }
 #toast.scrollable:not([hidden]) { pointer-events: auto }
-#toast span { display: flex; align-items: center; gap: 5px }
 #toast img { width: 23px; height: 23px }
 
-/* Shared dialog frame and coastal masthead. */
+/* The island, its controls and the windows they open share one type scale. */
+main :where(#start-screen, #prologue, header, .toolbar, dialog.frame, #menu-window, #light-switches, #decor,
+            #view, #trial, #leave-diorama, #toast), :where(#scene-tip) {
+  --prose: #f5ead6;
+  --positive: #9de7c9;
+  --caption: 14px;
+  --section-size: 26px;
+  --action-size: 22px;
+  --tab-size: 22px;
+  --section-font: 400 var(--section-size)/1.1 var(--display);
+  --action-font: 400 var(--action-size)/1.05 var(--display);
+  --tab-font: 400 var(--tab-size)/1 var(--display);
+  --note-font: 700 var(--caption)/1.4 var(--sans);
+  font: 700 var(--body)/1.45 var(--sans);
+  color: var(--ink);
+  font-synthesis: none;
+  & :where(label, summary, strong, b) { font-weight: 800 }
+  & p { color: var(--prose); line-height: 1.55 }
+  & :where(input, select) { font-family: var(--sans) }
+  & :where(time, dd, td, .details, .arrival, .duration, .volumes span, .record summary span,
+           #shop-stock, #craft-status, #beacon-summary, [data-count]) { font-variant-numeric: tabular-nums }
+  @media (max-width: 700px), (max-height: 450px) {
+    --section-size: 24px;
+    --action-size: 20px;
+    --tab-size: 20px;
+  }
+  @media (max-width: 540px), (max-height: 450px) {
+    --caption: 13px;
+    --tab-size: 18px;
+  }
+}
+
+/* Shared dialog frame. */
 dialog {
   --gutter: clamp(16px,3vw,34px);
-  --heading: clamp(64px,5vw,82px);
-  --body: clamp(16px,1.15vw,18px);
   width: min(94vw, clamp(680px,53vw,820px));
   max-width: calc(100vw - 16px);
   max-height: calc(100dvh - clamp(20px,4dvh,52px));
-  color: inherit;
   color-scheme: dark;
   padding: 8px var(--gutter) min(var(--gutter),22px);
-  line-height: 1.55;
-  font-size: var(--body);
   overflow-wrap: anywhere;
 }
 #logbook { width: min(94vw,clamp(740px,56vw,880px)) }
-#confirm-save, #export-reminder { width: min(94vw,550px) }
+/* Short decisions share the menu heading and action fonts. Keep the
+   consequences prominent and put secondary details one step below. */
+dialog.prompt {
+  width: min(94vw,550px);
+  & :is(h2, button, label) { text-wrap: balance }
+  & p:not([role=alert]) {
+    font: 700 var(--body)/1.45 var(--sans);
+    color: var(--ink);
+    text-wrap: pretty;
+  }
+  & p.prompt-note {
+    font: var(--note-font);
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  & .backup-actions { margin-top: 18px }
+  @media (max-width: 540px), (max-height: 450px) {
+    --body: 15px;
+    & .backup-actions { margin-top: 12px }
+  }
+}
+#storage-prompt { color: var(--gold); font-weight: 800; text-wrap: balance }
+#storage-question button:last-child { flex-grow: 2 }
+#confirm-title { color: var(--warning) }
+#confirm-error:empty { margin: 0 }
 #calendar { width: min(94vw,660px) }
 .calendar-year, .calendar-summary {
   display: flex;
@@ -648,7 +627,7 @@ dialog {
   justify-content: space-between;
   gap: 8px;
 }
-#calendar-year { margin: 0; color: inherit; font-size: 30px }
+#calendar-year { margin: 0 }
 .calendar-year button, #calendar-today:enabled {
   min-width: 44px;
   min-height: 40px;
@@ -657,7 +636,8 @@ dialog {
   border-radius: 4px;
   background: #23394d;
 }
-.calendar-year button { font: 800 30px/1 'Nunito Variable', sans-serif }
+.calendar-year .glyph { width: 20px; height: 20px }
+#previous-year .glyph { transform: scaleX(-1) }
 .calendar-year button:disabled { opacity: .35 }
 .calendar-year button:enabled:hover, #calendar-today:enabled:hover { background: #365d70 }
 #calendar table {
@@ -671,13 +651,14 @@ dialog {
 #calendar tr:nth-child(3) th { color: #ffad7b }
 #calendar tr:nth-child(4) th { color: #a9d8fa }
 #calendar table span, #moon-key span { display: flex; align-items: center; gap: 8px }
-#calendar th svg { width: 22px; height: 22px }
+#calendar th .glyph { width: 22px; height: 22px }
 #calendar td {
-  background: #203647;
-  border: 1px solid #405669;
+  background: linear-gradient(#1b334d, #162a41);
+  border: 1px solid var(--menu-line);
+  box-shadow: inset 0 1px #fff3da12, 0 1px #071320;
   border-radius: 4px;
   padding: 7px 0;
-  font: 400 26px/1 var(--display);
+  font: var(--action-font);
 }
 #calendar td span { justify-content: center }
 #calendar [aria-current] {
@@ -686,82 +667,52 @@ dialog {
   border-color: var(--gold);
   box-shadow: inset 0 0 0 1px var(--gold);
 }
-#calendar i {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  background: #fff0bd;
-  border: 1px solid #eedcaa;
-  border-radius: 50%;
-}
-#calendar .phase-0 { background: linear-gradient(90deg, #fff0bd 50%, #112030 50%) }
-#calendar .phase-1 { background: #112030 }
-#calendar .phase-2 { background: linear-gradient(90deg, #112030 50%, #fff0bd 50%) }
+#calendar td .glyph, #moon-key .glyph { width: 15px; height: 15px }
 #moon-key {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-around;
   gap: 5px 12px;
-  font-size: 14px;
+  font: var(--note-font);
   color: var(--muted);
 }
 .calendar-summary { margin-top: 16px; border-top: 1px solid var(--brass); padding-top: 12px }
-#calendar-today { min-height: 40px; color: var(--gold) }
-#calendar-today:enabled { padding: 0 10px }
+#calendar-today { min-height: 40px; padding: 0 10px; font: var(--action-font); color: var(--gold) }
+#calendar-note { font: var(--note-font); color: var(--muted); font-variant-numeric: tabular-nums }
 @media (max-width: 680px) {
-  #calendar { --gutter: 14px; font-size: 14px }
+  #calendar { --gutter: 14px; font-size: var(--caption) }
   #calendar table { border-spacing: 3px }
   #calendar :is(td,th) span { flex-direction: column; gap: 3px }
-  #calendar td { font-size: 22px; padding: 4px 0 }
+  #calendar td { padding: 4px 0 }
   #calendar th { font-size: 13px }
   #moon-key { display: grid; grid-template-columns: auto auto; font-size: 13px }
   #moon-key span { gap: 5px }
 }
 @media (max-width: 420px) {
-  #calendar h2 { font-size: 26px }
   #calendar td { font-size: 18px }
-  #moon-key { font-size: 12px; column-gap: 6px }
-  .calendar-summary { font-size: 13px; gap: 4px }
-  #calendar-today:enabled { padding: 0 5px }
+  #moon-key { column-gap: 6px }
+  .calendar-summary { margin-top: 8px; padding-top: 6px; gap: 4px }
+  #calendar-today { padding: 0 5px }
 }
 @media (min-width: 540px) and (max-height: 500px) {
-  #calendar { --heading: 46px; padding-bottom: 8px; font-size: 14px }
-  #calendar h2 { font-size: 26px; margin-bottom: 4px }
+  #calendar { padding-bottom: 8px; font-size: var(--caption) }
   #calendar table { margin: 2px 0; border-spacing: 3px }
   #calendar :is(td,th) span { flex-direction: row; gap: 5px }
   #calendar td { font-size: 20px; padding: 2px 0 }
-  #moon-key { display: flex; font-size: 12px; gap: 5px }
+  #moon-key { display: flex; font-size: var(--caption); gap: 5px }
   #moon-key span { gap: 4px }
   .calendar-summary { margin-top: 4px; padding-top: 2px }
 }
+@media (min-width: 560px) and (max-height: 360px) {
+  #calendar table { margin: 0; border-spacing: 3px 1px }
+  #calendar td { font-size: var(--tab-size); padding: 0 }
+  #calendar th .glyph { width: 18px; height: 18px }
+  .calendar-year button, #calendar-today { min-height: 34px }
+}
 dialog::backdrop { background: #051022b8 }
-.close {
-  position: absolute;
-  right: 16px;
-  top: calc(8px + var(--heading) / 2 - 22px);
-  width: 44px;
-  height: 44px;
-  background: #101f30e0;
-  border: 1px solid #aa956e;
-  border-radius: 4px;
-}
-.close:hover { background: #263d4f; border-color: var(--gold) }
-h2,h3,.done { font: 400 clamp(36px,3vw,44px)/1.05 var(--display); color: var(--gold) }
-h2 {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: var(--heading);
-  margin: 0 calc(8px - var(--gutter)) 18px;
-  padding: 8px 60px 8px calc(var(--gutter) - 8px);
-  background: linear-gradient(90deg, #142539 max(42%, 100% - var(--heading) * 4.5), transparent max(72%, 100% - var(--heading) * 2.4)),
-    url('./art/menu-coast.svg') right bottom / auto var(--heading) no-repeat, #142539;
-  text-shadow: 0 3px #0e162a, 0 0 8px #0e162a;
-  border-bottom: 1px solid #95754f;
-}
-h2 svg, h2 .icon { width: .9em; height: .9em }
-#confirm-title { background: #142539; padding-right: 12px; color: #ffb6a8 }
-h3,.done { font-size: clamp(27px,2vw,32px); margin-top: 20px }
+h2, h3 { font: var(--section-font); color: var(--gold) }
+.done { font: var(--action-font) }
+h3,.done { margin-top: 20px }
 p { margin-top: 8px; color: #ecf1f8; font-weight: 600 }
 label { gap: 10px; cursor: pointer; margin-top: 6px }
 input { accent-color: var(--gold); width: 21px; height: 21px }
@@ -780,7 +731,7 @@ dialog :is(button,input,summary,select):focus-visible, #cards button:focus-visib
 .book-tabs button, [role=tab] {
   flex: 1;
   padding: 6px 4px;
-  font: 400 clamp(24px,1.8vw,28px)/1.1 var(--display);
+  font: var(--tab-font);
 }
 :is(.book-tabs, [role=tablist], .sections) button {
   min-height: 46px;
@@ -810,32 +761,40 @@ dialog :is(button,input,summary,select):focus-visible, #cards button:focus-visib
 }
 .done:hover { background: #365d70; border-color: var(--gold) }
 @media (max-width: 610px), (max-height: 500px) {
-  dialog { --heading: 58px; --gutter: 16px }
-  h2 { font-size: 32px; gap: 8px; margin-bottom: 12px }
   .book-tabs, [role=tablist] { margin-bottom: 12px }
-  .book-tabs button, [role=tab] { font-size: 22px; flex: auto; padding: 6px 2px }
-  h3,.done { font-size: 25px; margin-top: 14px }
+  .book-tabs button, [role=tab] { flex: auto; padding: 6px 2px }
+  h3,.done { margin-top: 14px }
 }
-@media (max-width: 500px) {
-  h2 { background-image: linear-gradient(90deg,#142539 49%,transparent 78%), url('./art/menu-coast.svg') }
-  .close { right: 12px }
+/* Game menu: settings, live values and the keeper's notes. */
+#guide {
+  & :where(label, #zoom-controls > span, #zoom, #game-stats) {
+    font: 800 14px/1.4 var(--sans);
+    color: var(--ink);
+    text-wrap: pretty;
+  }
+  & :is(select, #zoom, .volumes span, #game-stats dd, #last-save) {
+    font-variant-numeric: tabular-nums;
+  }
+  & :is(#zoom, .volumes span, #game-stats dd, #last-save) { color: var(--gold) }
+  & :is(h3, legend, summary, button) { text-wrap: balance }
+  & :where(#muted-hint, #camera-note, #last-export, #warning-note, #storage, #island-time small) {
+    font: var(--note-font);
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+    text-wrap: pretty;
+  }
+  & #storage { margin-top: 4px; color: var(--positive) }
+  & #storage.failed, & #warning-note { color: var(--warning) }
+  & #storage.failed { font-weight: 800 }
 }
-@media (max-width: 390px) {
-  h2 { font-size: 29px; background-image: linear-gradient(90deg,#142539 60%,#14253955 80%), url('./art/menu-coast.svg') }
-  .book-tabs button, [role=tab] { font-size: 19px }
-}
-#storage { font-size: var(--caption); color: var(--muted); margin-top: 4px }
 #island-time {
   margin: 18px 0 0;
   min-width: 0;
   padding: 6px 10px 12px;
-  border: 1px solid var(--edge);
-  border-radius: 5px;
-  background: #0a162280;
 }
 #island-time legend {
   padding: 0 6px;
-  font: 400 clamp(25px,2vw,32px)/1.1 var(--display);
+  font: var(--section-font);
   color: var(--gold);
 }
 #island-time label { align-items: flex-start; padding: 9px; margin: 0; border-radius: 4px }
@@ -846,34 +805,29 @@ dialog :is(button,input,summary,select):focus-visible, #cards button:focus-visib
   box-shadow: inset 0 0 0 1px var(--brass);
 }
 #island-time input { flex: none; margin: 2px 0 0 }
-#island-time small { display: block; font-size: var(--caption); font-weight: 600; color: var(--muted); line-height: 1.4 }
+#island-time label:has(input[type=radio]) > span { font: var(--action-font); text-wrap: balance }
+#island-time small { display: block; margin-top: 3px }
 #island-time #wait-option { margin-left: clamp(4px,3vw,31px); padding-bottom: 4px }
 #pause-dialog { width: min(94vw,390px); padding-inline: 20px; --gutter: 20px }
 #pause-dialog::backdrop { background: #040f205e }
 #pause-title { padding-right: 0; margin-bottom: 0 }
 #continue-watch { gap: 12px; margin-top: 16px }
-#continue-watch svg { width: 20px; color: var(--gold) }
-#storage.failed { color: #ffb6a8 }
-#last-save { display: inline-block; color: var(--gold); font-variant-numeric: tabular-nums }
+#continue-watch .glyph { width: 20px; color: var(--gold) }
+#save-panel > p:first-child { font-weight: 800; color: var(--ink); text-wrap: pretty }
+#last-save { display: inline-block }
 #game-stats {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 4px 10px;
   padding: 10px 12px;
   margin: 4px 0 8px;
-  background: #080f2659;
-  border-left: 3px solid var(--edge);
-  font-size: var(--body);
 }
 @media (min-width: 680px) {
-  #game-stats { grid-template-columns: repeat(2,1fr auto); padding: 14px 18px; row-gap: 8px }
-  #game-stats dd:nth-of-type(odd) { padding-right: 20px; margin-right: 10px; border-right: 1px solid #495767 }
+  #game-stats { grid-template-columns: repeat(2,1fr auto); padding: 10px 18px; row-gap: 0 }
+  #game-stats > * { padding-block: 4px }
+  #game-stats dd:nth-of-type(odd) { padding-right: 20px; margin-right: 10px; border-right: 1px solid var(--menu-line) }
 }
-#game-stats dd { margin: 0; text-align: right; color: var(--gold); font-variant-numeric: tabular-nums }
-#entries article { margin: 18px 0; border-top: 2px solid #313d62 }
-#entries h3 { display: flex; align-items: center; gap: 10px; justify-content: space-between; color: #fff3da }
-#entries h3 span { color: var(--gold); font-size: 23px; white-space: nowrap }
-#entries p { line-height: 1.6 }
+#game-stats dd { margin: 0; text-align: right }
 
 .project-info {
   display: grid;
@@ -887,13 +841,14 @@ dialog :is(button,input,summary,select):focus-visible, #cards button:focus-visib
   border: 1px solid var(--brass);
   border-radius: 5px;
 }
-.project-info h3:first-child { margin: 0; font-size: 40px }
-.project-info h3 + p { margin-top: 4px }
+.project-info h3:first-child { margin: 0 }
+.project-info h3 + p { margin-top: 4px; font-weight: 700; text-wrap: pretty }
 .techstack { text-wrap: balance }
 .project-info .copyright {
   margin-top: 16px;
   padding-top: 12px;
-  border-top: 1px solid var(--edge);
+  border-top: 1px solid var(--menu-line);
+  font: var(--note-font);
   color: var(--muted);
 }
 @media (max-width: 559px) {
@@ -902,9 +857,8 @@ dialog :is(button,input,summary,select):focus-visible, #cards button:focus-visib
 }
 
 @media (max-width: 1080px) {
-  .toolbar { padding-inline: 8px; font-size: 15px }
+  .toolbar { padding-inline: 8px }
   .toolbar button { gap: 5px; padding-inline: 4px }
-  .toolbar nav button { min-width: 108px; padding-inline: 6px; font-size: 22px }
   .toolbar svg { width: 19px; height: 19px }
   .toolbar img { width: 24px; height: 24px }
   .activity, #work { gap: 4px }
@@ -914,64 +868,36 @@ dialog :is(button,input,summary,select):focus-visible, #cards button:focus-visib
 }
 @media (max-width: 940px) {
   .toolbar { display: flex; justify-content: space-between }
-  .toolbar nav button { min-width: 0 }
   .options { gap: 2px }
   .options #zoom { margin-inline: -2px }
   header { padding: 10px; gap: 6px }
   .wallet { --slot: 7px; font-size: 15px }
-  .wallet span { gap: 4px }
+  .wallet > span { gap: 4px }
   #clock { font-size: 14px; margin-top: 5px; gap: 5px }
 }
-@media (max-width: 589px), (min-width: 720px) and (max-width: 940px), (max-width: 719px) and (max-height: 500px) {
-  .activity { gap: 0 }
-  #work { font-size: 0; gap: 0 }
-  #work svg { display: block }
-  #current .meter { width: 28px }
-  #current { align-items: center }
-  .toolbar nav button { font-size: 21px }
-}
 @media (max-width: 719px) and (min-height: 501px), (max-width: 559px) {
-  main { --bar: 86px }
-  .toolbar {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 1px 3px;
-    padding: 0 5px 2px;
-  }
-  .toolbar button { height: 40px }
-  nav { grid-row: 2; grid-column: span 2; justify-content: center; gap: 4px }
-  .toolbar nav button { flex: 1; max-width: 185px; padding-inline: 3px; font-size: 22px }
   .options button { width: 39px; background: none; box-shadow: none }
   .options :is(#minus,#zoom,#plus) { background: none; box-shadow: none }
   .options #zoom { width: 49px }
   .options #plus { border-right: 1px solid #516175 }
 }
 @media (max-width: 540px) {
-  #current.idle { display: none }
   h1 { font-size: 29px }
-  #version { padding: 0 4px; font-size: 12px }
-  .game-title { gap: 5px }
-  #version svg { display: none }
-  #clock { font-size: 13px; flex-direction: column; align-items: start; gap: 2px; padding: 3px 6px }
+  #clock { font-size: var(--caption); flex-direction: column; align-items: start; gap: 2px; padding: 3px 6px }
   #clock span { gap: 5px }
   #clock span + span { border: 0; padding: 0 }
-  #clock svg { width: 16px; height: 16px }
-  #toast:not([hidden]) { gap: 6px; font-size: 12px; padding: 8px }
+  #clock .icon { width: 18px; height: 18px }
+  #toast:not([hidden]) { gap: 6px; padding: 8px }
 }
 @media (min-width: 381px) and (max-width: 420px) {
   .options button { width: 34px }
   .options #zoom { width: 45px }
   .toolbar .activity button { padding-inline: 1px }
 }
-@media (max-width: 380px), (min-width: 560px) and (max-width: 625px) and (max-height: 500px) {
-  #sound { display: none }
-}
 @media (max-width: 380px) {
   header { padding: 7px 6px }
   #clock { font-size: 12px }
-  .toolbar { font-size: 14px }
   .toolbar button { gap: 3px }
-  .toolbar nav button { font-size: 20px }
   .toolbar svg { width: 17px; height: 17px }
   .options button { width: 36px }
 }
@@ -982,76 +908,62 @@ dialog :is(button,input,summary,select):focus-visible, #cards button:focus-visib
   .activity .status img { width: 20px; height: 20px }
   .activity { gap: 2px }
 }
-@media (min-width: 720px) and (max-width: 760px) {
-  nav svg { display: none }
-}
 @media (min-width: 560px) and (max-height: 500px) {
   main { --bar: 48px }
   header { padding: 6px 9px }
 }
 @media (min-width: 560px) and (max-width: 719px) and (max-height: 500px) {
-  .toolbar { padding-inline: 5px; font-size: 14px }
-  .toolbar nav button { font-size: 20px; padding-inline: 4px }
-  nav svg { display: none }
+  .toolbar { padding-inline: 5px }
   .options button { width: 35px }
   .options #zoom { width: 48px }
 }
 @media (min-width: 560px) and (max-width: 599px) and (max-height: 500px) {
   .toolbar { gap: 2px }
-  .toolbar nav button { font-size: 19px; padding-inline: 3px }
   .options button { width: 33px }
 }
 @media (max-width: 680px), (max-height: 720px) and (max-width: 1100px) {
   .wallet { --slot: 5px; padding: 4px 0; font-size: 15px }
-  .wallet span { flex-direction: column; min-width: 46px; gap: 1px }
+  .wallet > span { flex-direction: column; min-width: 46px; gap: 1px }
   .wallet img { width: 21px }
 }
 @media (max-width: 380px) {
-  .wallet { --slot: 3px; font-size: 14px }
+  .wallet { --slot: 3px; font-size: var(--caption) }
 }
 @media (max-width: 352px) {
-  .game-title { gap: 4px }
   h1 { font-size: 27px }
   .wallet { --slot: 2px; font-size: 12px }
 }
 
-#preferences > label { min-height: 44px; color: #ffe6b4 }
+#preferences > label { min-height: 44px }
 .art-choice { justify-content: space-between; flex-wrap: wrap }
-.art-choice select, .watch-options select {
-  font: inherit; color: var(--gold); background: #0e1e2d;
-  border: 1px solid #546a7e; border-radius: 5px;
-  min-height: 44px; padding: 4px 10px; cursor: pointer;
+.art-choice select { width: min(100%, 15em) }
+@media (max-width: 480px) {
+  .art-choice select { width: 100% }
 }
-.watch-intro h3 { margin: 0 }
-.watch-intro p { margin: 4px 0 14px }
+.watch-intro h3 { margin: 0 0 14px }
 .watch-options {
   display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px 20px;
-  padding: 14px 18px; border: 1px solid #735b41; border-radius: 6px; background: #0e1e2d;
+  padding: 14px 18px;
 }
 .watch-options label { margin: 0; gap: 4px; display: grid }
 .watch-options label:first-child, .watch-options p { grid-column: 1 / -1 }
 .watch-options label:first-child { grid-template-columns: 1fr minmax(48%,auto) }
 .watch-options label:has(input) { display: flex; gap: 8px; align-self: end; min-height: 44px }
 .watch-options input { flex: none; margin: 0 }
-.watch-options select { min-width: 0; width: 100%; border-color: #79664a; background: #0a1622 }
-.watch-options select:disabled { opacity: .55 }
-#guide .watch-options p { margin: 0; color: var(--muted); font-size: var(--caption); line-height: 1.4 }
+.watch-options select { width: 100% }
+#camera-note { margin: 0 }
 .watch-start { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap }
 .watch-start button {
   flex: 1 1 190px; min-height: 48px; border-radius: 5px; padding: 6px; border: 1px solid #96805c;
-  background: #273f51; font: 400 26px/1 var(--display); box-shadow: inset 0 -3px #102431;
+  background: #273f51; font: var(--action-font); box-shadow: inset 0 -3px #102431;
 }
 #start-diorama { color: #281a1c; background: linear-gradient(#ffe49f,#e8aa53); box-shadow: inset 0 -3px #b3763b }
 .watch-start button:hover { filter: brightness(1.13) }
 .menu-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px }
 .menu-actions .done { flex: 1 1 260px; margin: 0 }
-#guide #return-error { color: #ffb6a8 }
-#guide:has(#diorama:not([hidden])) #close-guide { display: none }
-#guide:has([role=tablist]:not([hidden])) { scroll-padding-top: 60px }
 @media (max-width: 520px) {
-  #guide:has([role=tablist]:not([hidden])) { scroll-padding-top: 94px }
   #guide [role=tablist] { display: grid; grid-template-columns: 1fr 1fr }
-  #guide [role=tab] { min-height: 38px; font-size: 21px }
+  #guide [role=tab] { min-height: 38px }
   .watch-options { grid-template-columns: 1fr; gap: 8px; padding: 12px }
   .watch-options label:first-child { grid-template-columns: 1fr }
   .watch-options label:has(input) { margin-top: 4px; min-height: 32px }
@@ -1068,36 +980,63 @@ dialog :is(button,input,summary,select):focus-visible, #cards button:focus-visib
 }
 #diorama-hint {
   position: absolute; bottom: max(12%, 56px); max-width: min(90%,490px); padding: 10px 18px;
-  color: #ffe4a8; font-size: clamp(14px,1.3vw,17px); line-height: 1.45; border: 1px solid var(--brass);
+  border: 1px solid var(--brass);
 }
 #beacon-warning {
   position: absolute; right: max(14px,2vw); bottom: max(14px,3vh); display: flex; gap: 6px;
   align-items: center; padding: 4px 10px 4px 5px; border-radius: 5px; background: #101927c9;
-  color: #ffd495; font: 400 20px/1 var(--display); border: 1px solid #d6a05975;
+  font: var(--action-font); border: 1px solid #d6a05975;
 }
 #beacon-warning .icon { width: 23px; height: 23px }
 .volumes {
   margin: 8px 0;
   padding: 12px clamp(12px,2vw,22px);
-  border: 1px solid #40566a;
-  background: #0e1e2d;
-  border-radius: 5px;
 }
 .volumes label { display: grid; grid-template-columns: 1fr auto; row-gap: 2px }
-.volumes input { grid-column: 1 / -1; grid-row: 2; width: 100%; margin: 0; height: 32px; cursor: pointer; touch-action: pan-y }
-.volumes span { color: var(--gold); font-variant-numeric: tabular-nums }
-#muted-hint { margin: 0 0 12px; font-size: var(--caption); color: var(--muted) }
+.volumes input[type=range] { grid-column: 1 / -1; grid-row: 2; width: 100%; margin: 0; height: 32px; cursor: pointer; touch-action: pan-y }
+#muted-hint { margin: 0 0 12px }
 @media (min-width: 620px) {
   .volumes label { grid-template-columns: 9em 1fr 4em; min-height: 44px }
-  .volumes input { grid-column: 2; grid-row: 1 }
+  .volumes input[type=range] { grid-column: 2; grid-row: 1 }
   .volumes span { text-align: right }
 }
 
 /* The keeper's notebook */
 #logbook { --book-tabs-height: 46px; --tool-height: 44px }
+@media (max-width: 540px), (max-height: 450px) {
+  #logbook, #workshop, #guide { --body: 15px }
+}
+/* The sticky tab row starts immediately below the single-line title. */
+#logbook-title:has([data-icon=menu-volumes], [data-icon=binoculars]) {
+  font-size: min(var(--title-size), 7.3vw);
+}
+/* Both books share the same reading size. Keep dates and version numbers
+   separate from the titles, including when a heading needs two lines. */
+#entries article { margin: 18px 0; border-top: 1px solid var(--menu-edge) }
+#entries article:first-child { border-top: none }
+#entries h3 { display: flex; align-items: baseline; gap: 10px; justify-content: space-between }
+#entries h3 span { flex: none; white-space: nowrap }
+#entries article p, #records p, #crafts p, #help p {
+  font: 700 var(--body)/1.55 var(--sans);
+  color: var(--prose);
+  text-wrap: pretty;
+}
+#entries article p, #records article p, #help p { max-width: 74ch }
+#entries h3, #records h3, #crafts h3, .chapter-label b { text-wrap: balance }
+#entries h3 span, #records small, .record > summary span, .archive-criteria, #crafts small {
+  font: var(--note-font);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+#records :is(.record > summary b, .species b, .wonder-hints li > b) {
+  font: var(--action-font);
+  text-wrap: balance;
+}
+#records .record[open] > summary b { color: var(--gold) }
+#records :is(.when, .hours, .album-status, #archive-count, .year-table, .forecast, .book-action) { font-variant-numeric: tabular-nums }
 #logbook .book-tabs { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)) }
 #logbook .book-tabs:has(+ #reading-tools:not([hidden])) { margin-bottom: 4px }
-#logbook .book-tabs button { position: relative; font-size: clamp(22px,1.7vw,26px) }
+#logbook .book-tabs button { position: relative }
 #logbook .book-tabs .marked::before { width: 5px; height: 5px; top: 5px; right: 6px }
 #logbook .unread::after, #logbook [data-entry] > h3::after {
   content: '';
@@ -1117,17 +1056,13 @@ dialog :is(button,input,summary,select):focus-visible, #cards button:focus-visib
   bottom: 5px;
 }
 #logbook #records .record > summary { padding-right: 30px }
-#logbook #records .bookmark-row .record > summary { padding-right: 64px }
-#logbook .bookmark-row .record > summary.unread::after { right: 46px }
-#logbook #records .bookmark-row .species summary { padding-right: 34px }
-#logbook .bookmark-row .species summary.unread::after { right: 34px }
 #logbook .record > summary.unread::after { top: 50%; right: 9px; transform: translateY(-50%) }
 #logbook .species summary small { padding-right: 18px }
 #logbook .species summary.unread::after { right: 0; bottom: 3px }
 #logbook :is(.book-tabs,.season-tabs) button.unread::after { width: 8px; height: 10px; right: 3px; bottom: 3px }
 #records { --book-header: var(--book-tabs-height) }
 #reading-tools:not([hidden]) + #records {
-  --book-header: calc(var(--book-tabs-height) + 4px + var(--tool-height) + 1px);
+  --book-header: calc(var(--book-tabs-height) + 4px + var(--tool-height) + 5px);
 }
 #records :is(button,summary,input,select,[tabindex]) {
   scroll-margin-top: calc(var(--book-header) + 14px + var(--extra-space, 0px));
@@ -1135,7 +1070,7 @@ dialog :is(button,input,summary,select):focus-visible, #cards button:focus-visib
 @media (max-width: 700px) {
   #logbook { --book-tabs-height: 88px }
   #logbook .book-tabs { grid-template-columns: repeat(6,minmax(0,1fr)) }
-  #logbook .book-tabs button { grid-column: span 2; font-size: 21px; min-height: 42px }
+  #logbook .book-tabs button { grid-column: span 2; min-height: 42px }
   #logbook .book-tabs :is([data-page=book],[data-page=album]) { grid-column: span 3 }
 }
 #reading-tools {
@@ -1145,47 +1080,22 @@ dialog :is(button,input,summary,select):focus-visible, #cards button:focus-visib
   background: var(--panel);
   box-shadow: 0 0 0 4px var(--panel);
   display: flex;
-  justify-content: space-between;
-  gap: 4px;
-  margin-bottom: 14px;
-  border-bottom: 1px solid #42576a;
+  padding-bottom: 4px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--menu-line);
 }
 #reading-tools button {
   min-height: var(--tool-height);
   scroll-margin-top: calc(var(--book-tabs-height) + 4px);
   gap: 8px;
-  font-size: var(--caption);
-  color: #cfdeea;
+  font: var(--action-font);
+  color: var(--ink);
   padding: 0 8px;
   border-radius: 3px 3px 0 0;
 }
 #reading-tools button[aria-pressed=true] { box-shadow: inset 0 -2px var(--gold); color: var(--gold) }
-#reading-tools svg { width: 20px; height: 18px; color: var(--gold) }
-#bookmark-count { color: var(--gold) }
-#bookmark-count:empty { display: none }
-.ribbon {
-  display: block;
-  width: 14px;
-  height: 19px;
-  background: #e88b6d;
-  clip-path: polygon(0 0,100% 0,100% 100%,50% 77%,0 100%);
-  box-shadow: inset 2px 2px #ffc99b, inset -2px 0 #a44938;
-}
-[data-pin] {
-  float: right;
-  width: 44px;
-  height: 44px;
-  margin: -6px 0 0 4px;
-  border-radius: 4px;
-}
-[data-pin][aria-pressed=false] .ribbon {
-  background: #96acbd;
-  box-shadow: none;
-  clip-path: polygon(0 0,100% 0,100% 100%,50% 77%,0 100%,0 0,2px 2px,2px 15px,50% 12px,12px 15px,12px 2px,2px 2px);
-}
-.bookmark-row { position: relative }
-.bookmark-row > [data-pin] { position: absolute; top: 3px; right: 0; margin: 0 }
-#records button:enabled:hover, #reading-tools button:hover { color: #ffda95; background-color: #30495c }
+#reading-tools .glyph { width: 21px; height: 21px }
+#records button:enabled:hover, #reading-tools button:hover { color: var(--gold); background-color: #30495c }
 .timeline { margin: 0; padding: 0; list-style: none }
 .timeline li { position: relative; padding-left: 38px }
 .timeline li + li { padding-top: 8px }
@@ -1195,7 +1105,7 @@ dialog :is(button,input,summary,select):focus-visible, #cards button:focus-visib
   left: 13px;
   top: 50%;
   height: calc(100% + 8px);
-  border-left: 2px solid #94754e;
+  border-left: 2px solid var(--menu-edge);
 }
 .timeline button {
   width: 100%;
@@ -1212,9 +1122,9 @@ dialog :is(button,input,summary,select):focus-visible, #cards button:focus-visib
   left: 0;
   width: 28px;
   height: 28px;
-  border: 2px solid #76968f;
+  border: 2px solid var(--brass);
   border-radius: 50%;
-  color: #b6e4cc;
+  color: var(--positive);
   background: #1b383b;
   display: grid;
   place-items: center;
@@ -1225,10 +1135,10 @@ dialog :is(button,input,summary,select):focus-visible, #cards button:focus-visib
   aspect-ratio: 2;
   flex: none;
   background: url('./art/chapter-scenes.svg') no-repeat 0 0 / 100% 1000%;
-  box-shadow: 0 0 0 2px #0f2030;
+  box-shadow: 0 0 0 1px var(--menu-edge), 0 0 0 2px #081323;
 }
-.chapter-label { line-height: 1.25; font-size: var(--caption); color: #aad7c2 }
-.chapter-label b { display: block; font: 400 clamp(24px,2.1vw,30px)/1.1 var(--display); color: #fff3da }
+.chapter-label { font: var(--note-font); color: var(--positive) }
+.chapter-label b { display: block; font: var(--section-font); color: var(--ink) }
 #records .chapter-label small { font-size: inherit; margin: 2px 0 0 }
 .timeline [aria-current] { border-color: var(--brass); background: linear-gradient(105deg,#513c2d,#272c36) }
 .timeline [aria-current] .chapter-label { color: var(--gold) }
@@ -1240,78 +1150,76 @@ dialog :is(button,input,summary,select):focus-visible, #cards button:focus-visib
   .timeline li:not(:last-child)::before { left: 9px }
   .milestone { width: 20px; height: 20px; font-size: 12px }
   .timeline button { gap: 9px; padding: 9px 7px }
-  .chapter-label b { font-size: 22px }
 }
-#records .lead { padding: 14px 17px; background: #1b3234; border: 1px solid #507168; box-shadow: inset 3px 0 #e1ad62 }
-#records article { margin: 18px 0; padding: 16px 0 0; border-top: 1px solid #42576a }
+#records .lead { padding: 14px 17px }
+#records article { margin: 18px 0; padding: 16px 0 0; border-top: 1px solid var(--menu-line) }
 #records article h3, #records .lead h3, #records > h3:first-child { margin-top: 0 }
-#records small { display: block; color: var(--muted); margin-bottom: 3px }
-#records .find-conditions { margin-top: 12px; padding-top: 9px; border-top: 1px solid #42576a }
+#records small { display: block; margin-bottom: 3px }
+#records .find-conditions { margin-top: 12px; padding-top: 9px; border-top: 1px solid var(--menu-line) }
 #records .find-conditions strong { color: var(--gold) }
-#records p { color: #f2e8d8; line-height: 1.6 }
-#records .empty { margin: 30px 0; text-align: center }
-#records .book-action { display: inline-flex; margin: 13px 6px 0 0; padding: 7px 13px; background: #5b3924; border: 1px solid #bc854b; font: 400 24px var(--display); min-height: 44px; border-radius: 3px }
-#records .book-action:hover { background: #815033; color: #fff3da }
+#records .empty { margin: 30px 0; text-align: center; color: var(--muted) }
+#records .book-action { display: inline-flex; margin: 13px 6px 0 0; padding: 7px 13px; background: #5b3924; border: 1px solid #bc854b; font: var(--action-font); min-height: 44px; border-radius: 3px }
+#records .book-action:hover { background: #815033; color: var(--ink) }
 .album-status { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-bottom: 10px }
-.album-status strong, .archive-tools strong { font: 400 26px/1.2 var(--display); color: var(--gold) }
+.album-status strong, .archive-tools strong { font: var(--section-font); color: var(--gold) }
 #records .album-status button { margin: 0 }
-#records .album-status [data-action=wonders] { padding-right: 22px }
-.wonder-note { margin: 10px 0; background: #192f42; border-left: 3px solid #506e82 }
-#records .wonder-note .record { margin: 0; border-left: 0 }
-.wonder-choice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 8px 14px; border-top: 1px solid #354d60 }
+/* Reading a page hides its feather. Keep the space so adjacent buttons stay put. */
+#records .book-action:is([data-action=wonders], [data-action=horizon], [data-action=surveys]) {
+  padding-right: 22px;
+  max-width: 100%;
+}
+.wonder-note { margin: 10px 0 }
+#records .wonder-note .record { margin: 0 }
+.wonder-choice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 8px 14px; border-top: 1px solid var(--menu-line) }
 #records .wonder-choice small { margin: 0; flex: 1 1 160px }
 #records .wonder-choice button { margin: 0 }
-.wonder-note:has([aria-pressed=true][data-wonder]) { border-color: var(--gold) }
+.wonder-note:has([aria-pressed=true][data-wonder]) { border-left-color: var(--gold) }
 #records [data-wonder][aria-pressed=true] { color: var(--gold); border-color: var(--gold); background: #413633 }
 [data-wonder][aria-pressed=false] span:last-child, [data-wonder][aria-pressed=true] span:first-child { display: none }
 .wonder-hints { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,230px),1fr)); gap: 6px }
-.wonder-hints li { padding: 10px 14px; background: #192f42; border-left: 3px solid #506e82 }
-.wonder-hints b { color: #ffe4ad }
+.wonder-hints li { padding: 10px 14px }
+.wonder-hints b { color: var(--gold) }
 #records .wonder-hints small { margin: 4px 0 0 }
-#records .horizon-list small + small { margin-top: 8px; padding-top: 8px; border-top: 1px solid #354d60 }
-.archive-search { display: grid; grid-template-columns: minmax(0,1fr) auto auto; gap: 6px }
+#records .horizon-list small + small { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--menu-line) }
+.archive-search { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 6px }
 .archive-search label { margin: 0; position: relative; min-width: 0; cursor: text }
-.archive-search svg { position: absolute; left: 12px; color: var(--muted); pointer-events: none }
+.archive-search label .glyph { position: absolute; left: 12px; color: var(--muted); pointer-events: none }
 #archive-search {
   width: 100%; min-width: 0; height: var(--tool-height); margin: 0;
-  background: #0e1e2e; border: 1px solid #536e84; border-radius: 4px;
-  padding: 6px 9px 6px 38px; font: inherit; font-size: max(16px,var(--body)); color: #fff3da;
+  padding-left: 38px; font-size: max(16px,var(--body));
 }
-#archive-search::placeholder { color: #b7cbdc; opacity: 1 }
 #archive-search:placeholder-shown::-webkit-search-cancel-button { display: none }
 #archive-search::-webkit-search-cancel-button { cursor: pointer; width: 20px; height: 20px }
 .archive-search button, .archive-tools button {
   border: 1px solid #405b70; border-radius: 4px; background: #1d3448; color: #d3e2f1;
-  min-height: 44px; padding: 4px 12px; gap: 8px; font-size: var(--caption);
+  min-height: 44px; padding: 4px 12px; gap: 8px; font: var(--action-font);
 }
 .archive-search [data-filter=unreadOnly]::before { content: ''; width: 14px; height: 17px; background: url('./art/feather.svg') center / contain no-repeat }
-.archive-search .ribbon { width: 12px; height: 16px }
 #records .archive-search [aria-pressed=true] {
   background: #493927; color: var(--gold); border-color: var(--brass); box-shadow: inset 0 -2px var(--gold);
 }
 .archive-options { position: relative; margin: 8px 0 12px }
 .archive-tools { display: flex; align-items: center; gap: 12px; position: absolute; right: 0; top: 0; height: 44px }
 .archive-tools button { background: transparent; padding: 4px 9px; color: var(--gold); border-color: #786447 }
-#records #archive-filters summary { width: fit-content; padding: 8px 12px; background: #102030; border: 1px solid #405b70; border-radius: 4px }
-#records #archive-filters summary:hover { background: #30495c }
-.archive-criteria { font-size: var(--caption); color: var(--muted); margin-top: 6px }
+#records #archive-filters summary { width: fit-content; padding: 9px 12px; font: var(--action-font) }
+#records #fishing-calendar > summary { font: var(--action-font) }
+.archive-criteria { margin-top: 6px }
 #archive-filters[open] + .archive-criteria { display: none }
-#archive-filters label { font-size: var(--caption); padding-bottom: 10px; min-height: 44px }
+#archive-filters label { font: var(--note-font); padding-bottom: 10px; min-height: 44px }
 #archive-filters input { flex: none; margin: 0 }
-#records .chapter { margin-bottom: 10px; font: 800 var(--caption) 'Nunito Variable', sans-serif; color: var(--muted) }
+#records .chapter { margin-bottom: 10px; font: var(--action-font); color: var(--muted) }
 #records .chapter + article { margin-top: 0; padding-top: 0; border-top: 0 }
-.record { margin: 6px 0; background: #1d3448; border-left: 3px solid #506e82 }
-.record[open] { background: #182c3d; border-color: var(--brass) }
-#records .record > summary { display: flex; gap: 4px 12px; align-items: center; padding: 12px 14px; color: #fff3da }
+.record { margin: 6px 0 }
+#records .record > summary { min-height: 50px; display: flex; gap: 4px 12px; align-items: center; padding: 12px 14px; color: var(--ink) }
 .record > summary::before { content: ''; width: 7px; height: 7px; border: solid var(--gold); border-width: 0 2px 2px 0; transform: rotate(-45deg); flex: none }
 .record[open] > summary::before { transform: rotate(45deg) }
-.record > summary span { margin-left: auto; font-size: var(--caption); color: var(--muted) }
+.record > summary span { margin-left: auto; text-align: right }
 #records .record > article { margin: 0 14px; padding: 12px 0 16px }
 #archive-sketches #sheet { width: calc(100% - 28px); margin: 0 14px 12px }
 @media (max-width: 600px) {
   #records .record > summary { display: grid; grid-template-columns: auto 1fr; gap: 1px 10px; padding: 9px 10px }
   .record > summary::before { grid-row: span 2 }
-  .record > summary span { margin-left: 0 }
+  .record > summary span { margin-left: 0; text-align: left }
 }
 .season-tabs, .specimens, .archive-filter { display: grid; gap: 6px; grid-template-columns: repeat(2,minmax(0,1fr)) }
 .season-tabs, .archive-search {
@@ -1326,37 +1234,31 @@ dialog :is(button,input,summary,select):focus-visible, #cards button:focus-visib
 .season-tabs ~ * { --extra-space: 80px }
 .archive-search ~ * { --extra-space: calc(var(--tool-height) + 6px) }
 .season-tabs button, .specimens button {
-  border: 1px solid #495766; border-radius: 3px; background: #1d2b3a; padding: 8px 4px; font-size: var(--body)
+  border: 1px solid #495766; border-radius: 3px; background: #1d2b3a; padding: 8px 4px; font: var(--action-font)
 }
 .season-tabs button { display: block; min-width: 0 }
 #records .season-tabs small, #records .specimens small { margin: 3px 0 0; font-size: var(--caption) }
 #records .season-tabs b, #records .ready small { color: var(--gold) }
-#records .album-note { font-size: var(--caption); color: var(--muted); margin: 10px 0 }
 .specimens button { text-align: left; justify-content: flex-start; gap: 9px; min-height: 78px; padding: 9px }
 .specimens .kept { background: #1c3438; border-color: #47665d }
-#records .kept small { color: #aed6bd }
-.specimen { width: 54px; height: auto; background: #efc98f; border: 3px double #81512f }
+#records .kept small { color: var(--positive) }
+.specimen { width: 54px; height: auto; background: #efc98f; border: 3px double var(--menu-edge) }
 .waiting .specimen { filter: grayscale(1); opacity: .46 }
-.ready .specimen { background: #ffe1a0; border-color: #c99957 }
+.ready .specimen { background: #ffe1a0; border-color: var(--brass) }
 #records :is(.season-tabs,.specimens) [aria-pressed=true] { border-color: #e8b65f; color: var(--gold); background: #413633 }
 #records #specimen { margin-top: 10px }
 #specimen:focus { outline: none }
 #records #specimen article { padding: 0; border: none; margin: 0 }
 .dream-options { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px }
-.dream-options button { flex-direction: column; padding: 5px 5px 9px; gap: 6px; background: #503827; border: 1px solid #c39561; font-size: 14px }
+.dream-options button { flex-direction: column; padding: 5px 5px 9px; gap: 6px; background: #503827; border: 1px solid #c39561; font: var(--action-font) }
 .dream-options .sketch { margin: 0 }
 #dream-answer:empty { display: none }
 .archive-filter { grid-template-columns: 1fr 1fr 1.3fr; margin: 4px 0 10px }
-.archive-filter select, #sheet {
-  background: #192738; color: #f5e6d3; padding: 5px; font: inherit;
-  min-width: 0; width: 100%; min-height: 40px; border: 1px solid #526276; border-radius: 3px
-}
-#records select:focus-visible { outline: 2px solid var(--gold) }
+.archive-filter select, #sheet { width: 100% }
 @media (max-width: 485px) {
-  .specimens button { flex-direction: column; gap: 4px; text-align: center; padding: 6px; font-size: 13px }
+  .specimens button { flex-direction: column; gap: 4px; text-align: center; padding: 6px; font: var(--tab-font) }
   .specimen { width: 45px }
-  .season-tabs button { font-size: 13px; padding: 7px 1px }
-  #records .season-tabs small, #records .specimens small { font-size: 12px }
+  .season-tabs button { font: var(--tab-font); padding: 7px 1px }
 }
 @media (max-height: 450px) {
   .season-tabs button { padding-block: 4px; line-height: 1.2; min-height: 44px }
@@ -1366,21 +1268,20 @@ dialog :is(button,input,summary,select):focus-visible, #cards button:focus-visib
   .archive-filter { grid-template-columns: 1fr }
   .archive-search button { padding: 4px; gap: 5px }
 }
-@media (max-width: 479px), (max-width: 640px) and (min-height: 451px) {
-  .archive-search { grid-template-columns: minmax(0,5fr) minmax(0,6fr) }
-  .archive-search label { grid-column: 1 / -1 }
+@media (max-width: 399px) {
+  .archive-search { grid-template-columns: minmax(0,1fr) }
   .archive-search ~ * { --extra-space: calc(2 * var(--tool-height) + 12px) }
 }
 @media (max-height: 450px) {
   #logbook { --tool-height: 36px }
   #archive-search { padding-left: 28px }
   #archive-search::placeholder { font-size: 14px }
-  .archive-search svg { left: 6px }
+  .archive-search label .glyph { left: 6px }
   .archive-search button { min-height: var(--tool-height) }
 }
 @media (max-height: 450px) and (max-width: 700px) {
   #logbook { --book-tabs-height: 76px }
-  #logbook .book-tabs button { font-size: 17px; min-height: 36px; padding: 3px 2px }
+  #logbook .book-tabs button { min-height: 36px; padding: 3px 2px }
 }
 @media (max-height: 450px) and (min-width: 480px) and (max-width: 700px) {
   #logbook { --book-tabs-height: 36px }
@@ -1390,139 +1291,152 @@ dialog :is(button,input,summary,select):focus-visible, #cards button:focus-visib
 @media (max-width: 440px) {
   .archive-tools button { width: 44px }
   .archive-tools button span { display: none }
-  .archive-tools strong { font-size: 22px }
 }
-.forecast { display: grid; grid-template-columns: 1fr auto; gap: 5px 12px; color: #e8dfcb }
-.forecast dd { margin: 0; color: #b7cbdc; font-variant-numeric: tabular-nums }
-.species { border-top: 1px solid #344456; padding: 9px 10px; color: #d3d9db }
-.species .hours { white-space: nowrap }
-.species b, #records .when { color: #ffda95 }
-.species.biting { background: #1b3234; box-shadow: inset 3px 0 #e1ad62 }
+.forecast { display: grid; grid-template-columns: 1fr auto; gap: 5px 12px; color: var(--prose) }
+.forecast dd { margin: 0; color: var(--muted); font-variant-numeric: tabular-nums }
+:is(#records, #crafts) .forecast dd { color: var(--gold); text-align: right }
+.species { border-top: 1px solid var(--menu-line); padding: 9px 10px; color: var(--ink) }
+.species .hours { white-space: nowrap; color: var(--prose) }
+.species b, #records .when { color: var(--gold) }
+.species.biting { background: var(--deep); box-shadow: inset 3px 0 var(--brass) }
 #records .species small { margin: 3px 0 0 }
-#records summary { color: #ffda95; cursor: pointer; min-height: 44px; padding-block: 9px }
+#records summary { color: var(--gold); cursor: pointer; min-height: 44px; padding-block: 9px }
 #records summary:hover { background-color: #30495c }
 #records summary:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px }
-#records .species summary { color: inherit; padding: 0 }
-#records #fishing-calendar { margin-block: 10px; border-block: 1px solid #42576a }
+#records .species, #records .species summary { font: var(--note-font); color: var(--ink) }
+#records .species summary { padding: 0 }
+#records #fishing-calendar { margin-block: 10px; border-block: 1px solid var(--menu-edge) }
 #fishing-calendar[open] { padding-bottom: 12px }
 #attempt:empty { display: none }
-.sketch { display: block; width: 100%; height: auto; margin: 10px 0; background: repeating-linear-gradient(90deg,transparent 0 24px,#8e593323 24px 25px),repeating-linear-gradient(transparent 0 24px,#8e593323 24px 25px),linear-gradient(115deg,#c59a62,#f5daa6,#d4ad75); border: 4px double #73482b }
+.sketch { display: block; width: 100%; height: auto; margin: 10px 0; background: repeating-linear-gradient(90deg,transparent 0 24px,#8e593323 24px 25px),repeating-linear-gradient(transparent 0 24px,#8e593323 24px 25px),linear-gradient(115deg,#c59a62,#f5daa6,#d4ad75); border: 4px double var(--menu-edge) }
 #journal { position: relative }
 .marked::before { content: ''; width: 8px; height: 8px; position: absolute; transform: rotate(45deg); background: #f8c46b; box-shadow: 0 0 0 2px #30202a,0 0 9px #f4a842; pointer-events: none; top: 0; right: 0 }
 #journal.marked::before { top: 4px; right: 5px; width: 5px; height: 5px }
 #arch:is(:hover,:focus-visible)::after { left: 0 }
 #map:is(:hover,:focus-visible)::after, #cup:is(:hover,:focus-visible)::after { right: 0 }
-#trial { position: absolute; top: calc(var(--header-height,48px) + 4px); right: 2%; padding: 6px 10px; background: #101927ed; font-size: 13px; z-index: 1 }
+#trial { position: absolute; top: calc(var(--header-height,48px) + 4px); right: 2%; padding: 6px 10px; background: var(--deep); font: var(--note-font); color: var(--gold); z-index: 1 }
 main:has(#cards:not([hidden]), #decor:not([hidden]), header #update:not([hidden])) #trial { display: none }
-#trial { color: #ffd48a }
-/* Keep the trial link above both the projected windows and the panorama tabs. */
-main:not(.watching):has(#trial:not([hidden])) #view:has(#lantern-controls:not([hidden])) {
-  top: calc(var(--header-height,48px) + var(--trial-height,30px) + 8px);
+/* Only the compass controls need to clear the link. The room fills the usual view. */
+main:not(.watching):has(#trial:not([hidden])) #view {
+  --trial-inset: calc(var(--header-height,48px) + var(--trial-height,30px) + 8px - var(--view-top,0px));
 }
 @media (max-width: 450px) {
-  #records .book-action { font-size: 21px; padding: 6px 9px }
+  #records .book-action { padding: 6px 9px }
   #records .lead { padding: 12px }
 }
 
-.comparison summary { color: #e7bf80; cursor: pointer; margin-bottom: 8px; font-size: 14px }
+.comparison summary { color: var(--gold); cursor: pointer; margin-bottom: 8px; font: var(--note-font) }
 .comparison:has(details[open]) { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; align-items: end }
-.comparison details[open] summary { font-size: 12px }
 
-#guide summary { color: var(--gold); padding: 12px 0; cursor: pointer; font-weight: 800 }
+#guide summary { color: var(--ink); padding: 12px 0; cursor: pointer; font: var(--action-font) }
+#guide summary::marker, #guide details[open] summary { color: var(--gold) }
 #guide summary:hover { color: #ffecbb }
-#guide details { border-bottom: 1px solid var(--edge) }
+#guide details { border-bottom: 1px solid var(--menu-line) }
 #guide details[open] { padding-bottom: 12px }
 #guide details p:first-of-type { margin-top: 0 }
 .backup-actions { display: flex; gap: 8px; margin-top: 6px }
-.backup-actions button, .danger { padding: 9px 4px; min-height: 44px; border: 2px solid var(--edge); font-size: 15px }
+.backup-actions button, .danger { padding: 9px 4px; min-height: 44px; border: 2px solid var(--edge); font: var(--action-font) }
 .backup-actions button { background: #25344d; flex: 1 }
 .backup-actions button:hover { border-color: var(--gold) }
 .danger { width: 100%; margin-top: 20px; color: #ffb6a8; background: #40272e; border-color: #884d50 }
 .danger:hover { border-color: #ffb6a8 }
 #confirm-save .danger { margin-top: 10px }
-#save-error, #confirm-error { color: #ffb6a8 }
-#last-export, #warning-note, #reminder-age { font-size: var(--caption); color: var(--muted) }
-#warning-choice { margin-top: 16px; color: #ffe6b4 }
-#export-reminder .backup-actions { margin-top: 18px; flex-wrap: wrap }
+#warning-choice { margin-top: 16px }
+#export-reminder .backup-actions { flex-wrap: wrap }
 #export-reminder button { flex-basis: 145px }
 #remind-export { background: #345366; color: var(--gold); border-color: var(--brass) }
 
-#toast strong, #toast small { flex-basis: 100%; margin: 0 }
-#toast small { font-size: 14px }
-
 #shop-stock, #shop-stock span { display: flex; align-items: center; gap: 5px }
-#shop-stock { margin-top: 12px; font-size: var(--body); color: #d3ddff; justify-content: space-between; flex-wrap: wrap }
+#shop-stock {
+  margin-top: 12px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  font: 800 var(--body)/1.4 var(--sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
 #shop-stock img { width: 24px; height: 24px }
 #bench:not([hidden]) ~ .room-links #exit { bottom: min(3%, 5px) }
-#cards > #shop-content {
-  --body: clamp(16px,1.15vw,18px);
-  font-size: var(--body);
-  line-height: 1.55;
-  color-scheme: dark;
-}
-#cards #shop-stock { margin-top: 0 }
 #shop-content .book-tabs { margin-top: 16px; flex-wrap: wrap }
 #shop-content .book-tabs button { flex: 1 0 auto }
-#shop-content :is(#craft-status, .done), #crafts :is(button, input, select) {
-  scroll-margin-top: calc(var(--shop-tabs-height, 0px) + 6px);
+#craft-status, #crafts :is(button, input, select) {
+  scroll-margin-top: calc(var(--bar-height) + var(--shop-tabs-height, 0px) + 6px);
 }
 @media (max-width: 680px) {
   #shop-content .book-tabs button {
-    font-size: clamp(17px, 5vw, 21px);
     min-height: 42px;
     padding-inline: 3px;
   }
 }
 @media (max-height: 450px) and (max-width: 680px) {
   #shop-content .book-tabs { margin-block: 8px 10px }
-  #shop-content .book-tabs button { font-size: 17px; min-height: 36px; padding: 3px 2px }
+  #shop-content .book-tabs button { min-height: 36px; padding: 3px 2px }
 }
 #crafts, #records { overflow-wrap: anywhere }
-#active-plan { display: grid; justify-content: start; text-align: left; font-size: var(--caption); overflow-wrap: anywhere }
-#active-plan strong { color: var(--gold) }
-#active-plan:hover { background: #24313f }
-#crafts h3 { margin-top: 0; line-height: 1.1 }
-@media (min-width: 720px) {
-  #crafts:has(article .piece) { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px }
-  #crafts > p, #crafts .visit { grid-column: 1 / -1 }
-  #crafts article:has(.piece) { margin: 0 }
-  #crafts article .offer { clear: both }
+#active-plan { display: grid; justify-content: stretch; text-align: left; overflow-wrap: anywhere }
+#active-plan strong, #rest-status { font: var(--action-font); color: var(--gold); text-wrap: balance }
+#active-plan > span, #rest-energy {
+  font: 800 14px/1.4 var(--sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
 }
-#crafts article, #plan, .blueprint { margin-block: 12px; padding: 12px; background: #1b2b39; border-left: 3px solid #6a7180 }
-#crafts article:has(.piece), .blueprint { border-color: #b4824d; display: flow-root }
+#rest-energy { margin-left: 6px; white-space: nowrap; color: var(--positive) }
+#active-plan:hover { background: #24313f }
+#crafts h3 { margin-top: 0 }
+#crafts article:has(.piece) h3 { color: var(--ink) }
+#crafts :is(p, label, select, [data-count]) { font-variant-numeric: tabular-nums }
+#crafts [data-count] { color: var(--gold); font-weight: 800 }
+#crafts [data-entry] p { color: var(--positive) }
+@media (min-width: 720px) {
+  #crafts:has(article .piece) { margin-top: 12px; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px }
+  #crafts > p { grid-column: 1 / -1 }
+  #crafts article:has(.piece) { margin: 0 }
+}
+#crafts article, #plan, .blueprint { margin-block: 12px; padding: 12px }
+#crafts article:has(.piece) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
+}
+#crafts article > .piece { grid-row: 1 / 3 }
+#crafts article:has(.piece) > small { grid-column: 2 }
+#crafts article > button { justify-self: start }
+#crafts article .offer { grid-column: 1 / -1 }
+.blueprint { display: flow-root }
 .piece { float: left; width: 60px; margin-right: 14px; image-rendering: pixelated }
 .pastimes .piece, #current .piece { width: 28px; margin: 0; flex: none }
 #crafts button {
   min-height: 44px; padding: 6px 12px; background: #563822; border: 1px solid #bf864d;
-  font: 400 24px var(--display); margin-top: 8px
+  font: var(--action-font); margin-top: 8px
 }
-#crafts button:disabled { color: #b6bfd5; border-color: #545d73; background: #253243 }
+#crafts button:disabled { color: var(--muted); border-color: #545d73; background: #253243 }
 #crafts button:enabled:hover { color: var(--gold); border-color: var(--gold) }
-#crafts .visit { background: #1b3234; border-color: #56796e; width: 100% }
 #crafts .offer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 8px }
-#crafts .details { gap: 8px; color: #f7dd9b; flex-wrap: wrap }
-#crafts .details span { font-size: var(--caption); gap: 3px }
-#crafts label { color: var(--muted); margin: 12px 0 4px }
-#crafts select, #crafts input, #volume, #compare-year {
-  display: block; width: 100%; color: #fff3da; background: #101927; border: 1px solid #65748c;
-  font: inherit; height: 42px; padding: 5px 8px; border-radius: 3px
+#crafts .details, .card[data-group] .details, [data-layout=coast] .details {
+  color: var(--gold);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  text-wrap: pretty;
 }
-#crafts :is(select,input):focus-visible, #volume:focus-visible { outline: 2px solid var(--gold) }
-#year-days { display: block; margin-top: 5px; color: var(--muted); font-size: var(--caption) }
-#crafts progress { display: block; width: 100%; accent-color: var(--gold) }
+#crafts .details { gap: 4px 10px }
+#crafts .details span { gap: 4px; white-space: nowrap }
+:is(#crafts, .card[data-group], [data-layout=coast]) :is(.shortfall, .requirement) { color: var(--warning); text-wrap: pretty }
+#crafts .details.paid, .card[data-group=finished] :is(.details, .name small) { color: var(--positive) }
+#crafts label { color: var(--ink); margin: 12px 0 4px; text-wrap: pretty }
+#crafts select, #crafts input, #volume, #compare-year { width: 100%; height: 44px }
+#year-days { display: block; margin: 5px 0 12px }
+#workshop progress { margin-top: 6px }
+#craft-status progress { height: 8px }
 #craft-status { margin-top:12px; border-left:3px solid var(--gold); padding:8px 10px; background:#192c36; color:var(--gold); overflow-wrap:anywhere }
-#crafts article > small { display:block; color:var(--muted) }
+#crafts article > small { display: block; margin: 3px 0 }
+#crafts > .blueprint + p { color: var(--warning) }
 #crafts button[data-reserve="yes"] { border-color:#bc9759 }
-#shop-result { color: #ffda95; font-size: var(--caption) }
-#shop-content .done { margin-top: 14px }
 @media (max-width: 450px) {
-  #shop-stock { font-size: 13px }
+  #shop-stock { font-size: 14px }
   #shop-stock img { width: 20px; height: 20px }
   #shop-stock span { gap: 2px }
   #crafts article { padding: 10px 8px }
   .piece { width: 43px; margin-right: 9px }
-  #crafts h3 { font-size: 22px }
-  #crafts .offer { clear: both }
 }
 
 /* Keep the island clock separate from the optional sleep filter. */
@@ -1540,14 +1454,13 @@ header, .toolbar, #bed-tools { transition: filter 1.4s ease }
 .asleep .card:enabled:hover { transform: none }
 .channels { display: flex; flex-wrap: wrap; gap: 5px 22px; margin-bottom: 12px }
 .volumes .channels label { display: flex; min-height: 32px; gap: 8px; margin: 0 }
-.volumes .channels input { width: 20px; height: 20px }
 #entry:has(#bedroom:not([hidden])) > button:not(#sessel,#wool,#schaukelstuhl,#lichtkreis,#katzenkorb,#candles,#sill-candle),
 #entry:has(#bedroom[hidden]) > :is(#sessel,#wool,#schaukelstuhl,#lichtkreis,#katzenkorb,#candles,#sill-candle) { display: none }
 #entry:has(#chartroom:not([hidden])) > button { display: none }
 .room-links { display:contents }
 .room-links span:last-child, #entry:has(:is(#chartroom,#bedroom):not([hidden])) .room-links { display:none }
 #to-chartroom, :where(#chartroom) button.frame {
-  position:absolute; bottom:5px; padding:8px 12px; font:400 20px var(--display);
+  position:absolute; bottom:5px; padding:8px 12px;
 }
 #to-chartroom { bottom:58px; left:1.5% }
 #wall-papers { left:1.5% }
@@ -1556,57 +1469,46 @@ header, .toolbar, #bed-tools { transition: filter 1.4s ease }
 #from-chartroom { right:1.5% }
 #chartroom button.frame:hover,#to-chartroom:hover { background:#36576c }
 @media(max-width:550px) {
-  #to-chartroom, :where(#chartroom) button.frame { font-size:17px; padding:7px }
+  #to-chartroom, :where(#chartroom) button.frame { padding:7px }
   #wall-books { left:1.5%; bottom:49px; transform:none }
   #wall-next { bottom:49px; right:1.5%; left:auto }
 }
 .year-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
 .year-pair section { min-width:0; overflow-wrap:anywhere }
-.year-table { margin:1em 0; width:100%; table-layout:fixed; border-collapse:collapse; font-size:.94em }
-.year-table :is(td,th) { padding:6px 3px; border-bottom:1px solid #ceac7844; text-align:right; overflow-wrap:anywhere }
-.year-table th:first-child { text-align:left; width:37%; font-weight:400 }
+.year-table { margin:1em 0; width:100%; table-layout:fixed; border-collapse:collapse; font-size:var(--caption) }
+.year-table :is(td,th) { padding:6px 3px; border-bottom:1px solid var(--menu-line); text-align:right; overflow-wrap:anywhere }
+.year-table th:first-child { text-align:left; width:37%; font-weight:700 }
 .year-table thead { color:var(--gold) }
 #records label:has(#compare-year) { display:block; margin-top:10px }
 #compare-year { margin-top:4px }
-.year-pair h3 { font-size:1.05em }
+.year-pair h3 { font:var(--action-font) }
 #to-bedroom {
   position: absolute; bottom: 5px; left: 1.5%; padding: 8px 12px; gap: 6px;
-  font: 400 21px var(--display);
 }
-#to-bedroom svg, #bed-bench svg, #visit-bed svg, #bed-status strong { color: var(--gold) }
 #to-bedroom:hover, #bedroom button:enabled:hover, .rest-row button:hover { background: #36576c }
 .rest-row, #bed-tools {
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
   font-variant-numeric: tabular-nums; font-size: var(--caption);
 }
-.rest-row { border-top: 1px solid #536478; padding: 8px 2px 0 }
+.rest-row { border-top: 1px solid var(--menu-line); padding: 8px 2px 0 }
 .alternate-work { display:flex; align-items:center; gap:8px; min-height:36px; margin:0; justify-content:center }
 .rest-row div { margin-right: auto }
-.rest-row small { display: block; color: var(--muted); font-size: 14px }
+.rest-row small { display: block; color: var(--muted); font-variant-numeric: tabular-nums; text-wrap: pretty }
+#rest-hint.warning { color: var(--warning) }
 .rest-row label { margin: 0; min-height: 36px }
 .rest-row button, #bedroom button {
   background: #20394c; border-radius: 4px; padding: 6px 12px; gap: 6px;
   box-shadow: inset 0 0 0 1px #526379, inset 0 -3px #162334;
-  min-height: 39px; font: 400 22px/1 var(--display);
+  min-height: 39px; font: var(--action-font);
 }
 #rest-toggle, #sleep, #decorate[aria-expanded=true], #placements [aria-pressed=true] {
   background: #573825; box-shadow: inset 0 0 0 1px #ce9252, inset 0 -3px #37242c; color: #ffda92;
 }
 .night-mode { white-space: nowrap }
-.night-mode svg { width: 18px; height: 18px; color: #b7c8f5 }
-.night-mode::after {
-  content: ''; width: 24px; height: 12px; margin-left: 2px; border: 1px solid #7990aa;
-  background: linear-gradient(#bdcde0 0 0) 2px center / 8px 8px no-repeat #0a1626;
-  border-radius: 3px;
-}
+.night-mode .glyph { width: 18px; height: 18px; color: #b7c8f5 }
 #bedroom .night-mode[aria-pressed=true], .rest-row .night-mode[aria-pressed=true] {
   background: #303650; color: #ffdf9a;
   box-shadow: inset 0 0 0 1px #caa867, inset 0 -3px #181d36;
-}
-.night-mode[aria-pressed=true] svg { color: var(--gold) }
-.night-mode[aria-pressed=true]::after {
-  border-color: #eabe79; background-color: #795532;
-  background-image: linear-gradient(#ffe7ac 0 0); background-position: right 2px center;
 }
 #bedroom {
   --bed-offset: 10px;
@@ -1616,37 +1518,42 @@ header, .toolbar, #bed-tools { transition: filter 1.4s ease }
 }
 #bed-tools, #decor { padding: 9px; border: 2px solid #a87b4c; border-radius: 6px; max-width: 100% }
 #bed-status { display: grid; min-width: 135px; padding: 0 8px }
-#bed-status strong { font: 400 22px/1 var(--display) }
-#bed-status span { font-size: 14px; color: #b7e9d8 }
+#bed-tools button, #bed-status strong { font: var(--tab-font) }
+#bed-status strong { color: var(--gold) }
+#bed-status span { font: var(--note-font); font-variant-numeric: tabular-nums; color: var(--positive) }
 #bed-tools { flex-shrink: 0 }
 #decor { min-height: 0; overflow: auto }
 #placements { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px }
-#placements button { flex: 1; flex-direction: column; font-size: 20px; padding: 7px }
+#placements button { flex: 1; flex-direction: column; font: var(--action-font); padding: 7px }
 #placements button:disabled { color: #b8c5d2; background: #182636 }
 #placements button:disabled img { opacity: .6 }
-#placements small { font: 700 13px 'Nunito Variable',sans-serif; white-space: nowrap; margin: 0 }
+#placements small { font: var(--note-font); white-space: nowrap; margin: 0 }
 #placements .piece { margin: 0; width: 43px }
 #bed-bench { width: 100%; margin-top: 7px }
 @media (min-width: 681px) and (max-width: 740px) {
-  #bed-tools button { padding-inline: 8px; font-size: 20px }
+  #bed-tools button { padding-inline: 8px }
 }
 @media (max-width: 680px) {
   .rest-row button { flex: 1; padding-inline: 5px; font-size: 20px }
   #bedroom { --bed-offset: 5px }
   #bed-tools { gap: 4px; justify-content: center; padding: 6px }
   #bed-status { display: flex; align-items: center; justify-content: center; width: 100%; gap: 12px }
-  #bed-tools button { font-size: 19px; padding: 6px; flex: 1 }
+  #bed-tools button { padding: 6px; flex: 1 }
   #bed-tools #sleep { flex:1.75 }
   #bed-tools :is(#decorate,#to-study) { flex:0 0 auto; white-space:nowrap }
   #bed-tools #night-mode { gap: 4px; padding-inline: 4px }
   .asleep #bed-status { display: grid; gap: 0; min-width: 0; width: auto; padding: 0 4px }
   .asleep #bed-tools button { flex: auto; white-space: nowrap }
-  .asleep #bed-status strong { font-size: 20px }
-  .asleep #bed-status span { font-size: 13px }
-  #to-bedroom { font-size: 18px; padding: 8px }
   #placements button { flex-direction: row; justify-content: start; min-width: 250px }
   #placements small { margin-left: auto }
   #placements .piece { width: 30px }
+}
+@media (max-width: 540px) {
+  /* Share the spare room on each line. Keep the two panorama actions at opposite ends. */
+  #lantern-controls:not(.panorama) #tower-tools button { flex-grow: 1 }
+  /* A long sleep action can use two lines without pushing the exit off its row. */
+  :root:not(.asleep) #bed-tools #sleep { flex: 1 1 0; white-space: normal; text-wrap: balance }
+  :root:not(.asleep) #bed-tools button { align-self: stretch }
 }
 @media (max-width: 559px) {
   .asleep #bed-tools { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)) }
@@ -1654,24 +1561,28 @@ header, .toolbar, #bed-tools { transition: filter 1.4s ease }
   .asleep #bed-tools #night-mode, .asleep #bed-status { grid-column: span 3 }
 }
 @media (max-width: 359px) {
-  #night-mode svg { display: none }
+  #night-mode .glyph { display: none }
 }
 @media (max-height: 470px) {
   #bed-tools { padding: 4px }
-  #bed-tools button { min-height: 32px; font-size: 18px }
+  #bed-tools button { min-height: 32px }
 }
 @media (max-height: 640px) and (max-width: 480px) {
   #bed-tools { padding:4px; gap:3px }
-  #bed-tools button { padding:4px; font-size:18px }
+  #bed-tools button { padding:4px }
   #cards[data-layout=tasks] .card { min-height: 60px }
   .rest-row { display: grid; grid-template-columns: repeat(2,1fr); gap: 5px }
   .rest-row div, .rest-row label { grid-column: 1 / -1 }
   .rest-row .night-mode { grid-column: 1 / -1 }
   .rest-row label { min-height: 28px }
-  .rest-row small { font-size: 13px }
   .stock-actions { grid-template-columns: 1fr 1fr }
-  .stock-actions button { flex-direction: column; font-size: 19px; gap: 2px }
+  .stock-actions button { flex-direction: column; gap: 2px }
   .stock-actions .icon { width: 23px; height: 23px }
+}
+@media (max-width: 370px) {
+  .rest-row { display: grid; grid-template-columns: minmax(0,1fr) }
+  .stock-actions { grid-template-columns: minmax(0,1fr) }
+  .stock-actions button { flex-direction: row; gap: 0 8px }
 }
 
 /* The canvas and its targets always share the same usable rectangle.
@@ -1679,26 +1590,24 @@ header, .toolbar, #bed-tools { transition: filter 1.4s ease }
 #view { --rail: 0px }
 #view:has(#entry:not([hidden])) :is(#world,#entry) { height:calc(100% - var(--rail)) }
 @media (max-width:940px), (max-height:740px) {
-  main:not(.watching) #view:has(#world:not([inert])) { top:var(--header-height,48px) }
+  /* On small screens the easel and wall pictures must clear the clock too. */
+  main:not(.watching) #view:has(#world:not([inert]),#entry:not([hidden])) { top:var(--header-height,48px) }
   /* Keep the projected staircase and the windows in the same frame as the
      picture. The book label can wrap the tool row onto a second line. */
+  main:not(.watching) #view:has(#lantern-controls:not([hidden],.panorama)) { --rail:calc(var(--tower-height,36px) + 8px) }
   main:not(.watching) #view:has(#lantern-controls:not([hidden],.panorama)) :is(#world,#lantern-controls) {
-    height:calc(100% - var(--tower-height,36px) - 8px)
+    height:calc(100% - var(--rail))
   }
   main:not(.watching) #lantern-controls:not(.panorama) #tower-tools { top:calc(100% + 4px); bottom:auto }
   #tower-stairs { min-height:24px }
 }
 #toast:not([hidden]):has(details) { display:block; padding:0 }
-#toast details { max-width:min(480px,100%); margin:auto }
 #toast summary {
   position:sticky; top:0; z-index:1; padding:6px 10px;
-  cursor:pointer; pointer-events:auto; font-weight:850; background:#101e2d;
+  cursor:pointer; pointer-events:auto;
 }
 #toast summary:focus-visible { outline-offset:-3px }
-#toast details > div { padding:2px 10px 8px }
 #toast details[open] summary { border-bottom:1px solid var(--brass) }
-#toast details span { display:inline-flex; margin-inline:4px }
-#toast details small { display:block }
 @media (max-width: 760px), (max-height: 740px) {
   main:not(.watching) #view:has(#entry:not([hidden])):has(#bedroom[hidden]):has(#chartroom[hidden]) { --rail:46px }
   .room-links {
@@ -1709,22 +1618,23 @@ header, .toolbar, #bed-tools { transition: filter 1.4s ease }
   .room-links span:first-of-type { display:none }
   .room-links span:last-child { display:inline }
   #entry .room-links button {
-    position:static; flex:1; padding:0 4px; font:400 20px/1 var(--display);
+    position:static; flex:1; padding:0 4px;
     border:1px solid #97754b; border-radius:5px; box-shadow:inset 0 -3px #090f17;
   }
   .room-links button:focus-visible { outline-offset:-3px }
-  #toast summary { padding:4px 8px; font-size:13px }
+  #toast summary { padding:4px 8px }
 }
 @media (min-aspect-ratio: 7/10) and (max-height:740px), (max-width:459px) and (max-height:510px), (min-aspect-ratio: 4/5) and (min-height:741px) and (max-height:900px) and (max-width:1100px) {
-  main:not(.watching) #view { top:var(--header-height,48px) }
+  main:not(.watching) #view { --view-top:var(--header-height,48px) }
 }
 @media (min-width: 460px) and (min-aspect-ratio:7/10) and (max-height: 740px) {
-  header { padding:4px 8px; align-items:center; gap:6px; height:48px; background:linear-gradient(#142839,#102131) }
+  header { --tab-size:18px; container:compact-header / inline-size; padding:4px 8px; align-items:center; gap:6px; height:48px; background:linear-gradient(#142839,#102131) }
   .brand { display:flex; gap:12px; align-items:center }
+  h1 { font-size:36px }
   #clock { margin:0; font-size:13px; gap:5px; padding:0 6px }
-  #clock svg { width:16px; height:16px }
+  #clock .icon { width:18px; height:18px }
   .wallet { padding:3px 0; font-size:13px; --slot:5px }
-  .wallet span { flex-direction:row; min-width:0; gap:3px }
+  .wallet > span { flex-direction:row; min-width:0; gap:3px }
   .wallet img { width:20px }
 }
 @media (orientation:landscape) and (max-height:740px), (max-width:680px) and (max-height:640px) {
@@ -1734,11 +1644,9 @@ header, .toolbar, #bed-tools { transition: filter 1.4s ease }
     width:100%; max-width:none; min-height:50px; padding:3px 5px;
     justify-content:center; flex-wrap:nowrap; gap:5px; border-width:1px 0 0; border-radius:0;
   }
-  #bed-tools button { flex:0 1 auto; font-size:18px; min-height:36px; padding:4px 8px }
+  #bed-tools button { flex:0 1 auto; min-height:36px; padding:4px 8px }
   #bed-tools #sleep { flex:0 1 auto; white-space:nowrap }
   #bed-status { display:grid; width:auto; gap:0; min-width:0; padding-inline:4px }
-  #bed-status strong { font-size:18px }
-  #bed-status span { font-size:12px }
 }
 @media (orientation: landscape) and (min-width:560px) and (max-height:740px) {
   main:not(.watching) #view:has(#chartroom:not([hidden])) { --rail:46px }
@@ -1746,14 +1654,11 @@ header, .toolbar, #bed-tools { transition: filter 1.4s ease }
     display:flex; position:absolute; inset:100% 0 auto; height:var(--rail);
     gap:4px; background:#142839; padding:4px;
   }
-  #chartroom button.frame { position:static; flex:1; transform:none; padding:0 3px; white-space:nowrap; font-size:18px }
+  #chartroom button.frame { position:static; flex:1; transform:none; padding:0 3px; white-space:nowrap }
 }
-@media (min-aspect-ratio:7/10) and (max-height:740px) and (min-width:460px) and (max-width:880px) {
-  .brand, .game-title { gap:5px }
-  #about span, #version svg { display:none }
-  #about { padding:0; width:28px }
+@container compact-header (max-width:864px) {
+  .brand { gap:5px }
   h1 { font-size:28px }
-  #version { padding:0 4px; font-size:12px }
   #clock { flex-direction:column; align-items:start; justify-content:center; font-size:12px; gap:0 }
   #clock span { gap:4px }
   #clock span + span { border:0; padding:0 }
@@ -1763,7 +1668,7 @@ header, .toolbar, #bed-tools { transition: filter 1.4s ease }
 }
 @media (min-aspect-ratio:7/10) and (max-height:740px) and (min-width:460px) and (max-width:559px) {
   .wallet { --slot:2px }
-  .wallet span { flex-direction:column; font-size:11px; gap:0 }
+  .wallet > span { flex-direction:column; font-size:11px; gap:0 }
   .wallet img { width:15px }
 }
 @media (max-width:559px) and (max-height:640px) {

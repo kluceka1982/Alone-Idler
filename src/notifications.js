@@ -1,3 +1,5 @@
+import { glyph } from './art/icons.js'
+
 // Messages live outside the moving world. Measure the actual rows, including
 // wrapped labels and the second row of controls in the chart room.
 export function setupNotifications() {
@@ -10,28 +12,23 @@ export function setupNotifications() {
 
   function layout() {
     if (toast.hidden) return
-    const tray = !cards.hidden
     let start = 0, end = panel.getBoundingClientRect().top
-    if (!tray) {
-      for (const node of top) start = Math.max(start, node.getBoundingClientRect().bottom)
-      for (const label of document.querySelectorAll('#lantern-windows span')) {
-        start = Math.max(start, label.getBoundingClientRect().bottom)
-      }
-      for (const node of bottom) {
-        const box = node.getBoundingClientRect()
-        if (box.height) end = Math.min(end, box.top)
-      }
+    for (const node of top) start = Math.max(start, node.getBoundingClientRect().bottom)
+    for (const label of document.querySelectorAll('#lantern-windows span')) {
+      start = Math.max(start, label.getBoundingClientRect().bottom)
+    }
+    for (const node of bottom) {
+      const box = node.getBoundingClientRect()
+      if (box.height) end = Math.min(end, box.top)
     }
     toast.style.bottom = window.innerHeight - end + 6 + 'px'
     toast.style.maxHeight = Math.max(0, end - start - 12) + 'px'
     toast.classList.toggle('scrollable', toast.scrollHeight > toast.clientHeight)
-    if (tray) panel.style.setProperty('--notice-height', toast.offsetHeight + 8 + 'px')
-    else panel.style.removeProperty('--notice-height')
   }
 
-  function blocked(kind) {
-    return document.hidden || $('dialog[open], header #update:not([hidden]), #decor:not([hidden]), #leave-diorama:not([hidden])') ||
-      (!cards.hidden && (cards.dataset.layout === 'place' || kind !== 'message'))
+  function blocked() {
+    return document.hidden || !cards.hidden ||
+      $('dialog[open], #light-switches:popover-open, header #update:not([hidden]), #decor:not([hidden]), #leave-diorama:not([hidden])')
   }
 
   function schedule() {
@@ -43,10 +40,9 @@ export function setupNotifications() {
   }
 
   function sync() {
-    if (!current || blocked(current.kind)) {
+    if (!current || blocked()) {
       clearTimeout(timer)
       toast.hidden = true
-      panel.style.removeProperty('--notice-height')
       return
     }
     // Give the player the full reading time after closing a covering dialog.
@@ -59,10 +55,14 @@ export function setupNotifications() {
 
   function render() {
     if (current) {
-      toast.innerHTML = current.html
+      toast.dataset.kind = current.kind
+      const note = current.kind === 'message' || current.kind === 'warning'
+      toast.innerHTML = note ? glyph(current.kind === 'warning' ? 'warning' : 'info') +
+        '<div>' + current.html + '</div>' : current.html
       toast.scrollTop = 0
       const details = toast.querySelector('details')
       if (details) {
+        details.querySelector('summary').insertAdjacentHTML('afterbegin',glyph('ledger'))
         details.open = !matchMedia('(max-height: 600px), (max-width: 550px)').matches
         details.ontoggle = () => {
           if (!details.isConnected || toast.hidden) return
@@ -88,12 +88,13 @@ export function setupNotifications() {
   }
   // "Later" moves the update from the header into the chronicle.
   covers.observe($('header'), {childList:true})
+  $('#light-switches').addEventListener('toggle', sync)
   document.addEventListener('visibilitychange', sync)
   toast.addEventListener('scroll', () => { if (!toast.hidden) schedule() })
 
   return function showMessage(html, delay = 2800, kind = 'message') {
     const next = {html, delay, kind}
-    if (kind === 'gain' && (current || blocked(kind))) return
+    if (kind === 'gain' && (current || blocked())) return
     if (current && current.kind !== 'gain' && current.html !== html) {
       // Keep the latest absence report. Preserve warnings that arrive while
       // the player is reading it or while the game is covered.

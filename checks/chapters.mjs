@@ -1,9 +1,10 @@
+import { navigate } from './watchNavigation.mjs'
 import assert from 'node:assert/strict'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
-import { glyph } from '../src/art/icons.js'
+import { completePage } from '../src/game/collections.js'
 import { DAY } from '../src/game/calendar.js'
 import { projects } from '../src/game/construction.js'
 import { newGame } from '../src/game/state.js'
@@ -45,7 +46,7 @@ async function checkDiscoveries(browser,options) {
   await page.goto(server.resolvedUrls.local[0]+'?wache=flut')
   await press('#exit')
   assert.equal(await page.locator('[data-discovery=bottle]').count(),0)
-  await press('#journal')
+  await navigate(page,'#journal',press)
   assert.match(await page.textContent('#records .lead'),/ersten Fisch/)
   assert.equal(await page.locator('[data-action=bottle]').count(),0)
   assert.equal((await current()).journal.bottle,undefined)
@@ -53,7 +54,7 @@ async function checkDiscoveries(browser,options) {
   await collect('bottle')
   await collect('post0')
   await visit(DAY-17.5*60000) // Day 2, 02:00
-  await press('#plus')
+  await navigate(page,'#plus',press)
   // Pan the magnified shore into view above the control panel.
   for(let i=0;i<4;i++) await page.press('#scene','ArrowDown')
   await page.press('#scene','ArrowLeft')
@@ -64,7 +65,7 @@ async function checkDiscoveries(browser,options) {
   await collect('rare0')
   await collect('herb')
   await page.reload()
-  await press('#journal')
+  await navigate(page,'#journal',press)
   await press('[data-page=album]')
   for(const key of ['beach0','rare0','post0','herb']) assert.ok(await page.isVisible('[data-preview="'+key+'"]'))
   assert.ok((await current()).journal.shell)
@@ -76,7 +77,7 @@ async function checkDiscoveries(browser,options) {
   await collect('bee1')
   await collect('bloom1')
   await page.reload()
-  await press('#journal')
+  await navigate(page,'#journal',press)
   await press('[data-page=album]')
   await press('[data-action=season-1]')
   for(const key of ['bloom1','bee1']) assert.ok(await page.isVisible('[data-preview="'+key+'"]'))
@@ -112,7 +113,7 @@ try {
       await page.evaluate(now=>sessionStorage.setItem('now',String(now)),now)
       await page.reload()
       await page.waitForFunction(()=>document.querySelector('#scene').width!==300)
-      await click('#journal')
+      await navigate(page,'#journal',click)
       assert.equal((await current()).elapsed,now)
     }
     async function take(key, change=false) {
@@ -129,11 +130,9 @@ try {
       assert.ok(await page.evaluate(()=>document.querySelector('#logbook').scrollWidth<=document.querySelector('#logbook').clientWidth))
     }
     await page.goto(server.resolvedUrls.local[0]+'?wache=flut')
-    await click('#journal')
+    await navigate(page,'#journal',click)
     await click('[data-page=archive]')
     await page.fill('#archive-search','luecke fensterglas')
-    await click('#pin-glass')
-    await click('[data-filter=bookmarkedOnly]')
     await click('[data-filter=unreadOnly]')
     assert.equal(await page.textContent('#archive-count'),'1 Fund')
     await click('#record-glass > summary')
@@ -143,8 +142,7 @@ try {
     await click('#record-glass > summary')
     await page.waitForSelector('#archive-results .empty')
     await click('[data-filter=unreadOnly]')
-    await click('#pin-glass')
-    assert.equal(await page.textContent('#archive-count'),'0 Funde')
+    assert.equal(await page.textContent('#archive-count'),'1 Fund')
     await action('reset-filters')
     await click('[data-page=book]')
     assert.ok(await page.isVisible('[data-page=book][aria-pressed=true]'))
@@ -160,7 +158,7 @@ try {
     await jump(2,mobile?19:7)
     if (mobile) {
       assert.match(await page.textContent('.lead'),/jetzt nachholen/)
-      assert.ok(await page.isVisible('#journal.marked'))
+      assert.ok(await page.locator('#journal.marked').count())
       assert.match(await page.textContent('#toast'),/Neue Spur im Tagebuch/)
     }
     await take('shell')
@@ -179,7 +177,7 @@ try {
     await take('scope',true)
     if (mobile) {
       await jump(6,19)
-      assert.equal(await page.getAttribute('#clock path','d'),glyph('sun').match(/path d="([^"]+)"/)[1])
+      assert.equal(await page.getAttribute('#clock span:first-child img','data-icon'),'menu-sun')
       assert.match(await page.textContent('.lead'),/jetzt nachholen/)
     }
     await take('ladder')
@@ -224,7 +222,7 @@ try {
     await page.waitForTimeout(150)
     await shot('kueste')
     await jump(16,18)
-    assert.equal(await page.getAttribute('#clock path','d'),glyph('moon').match(/path d="([^"]+)"/)[1])
+    assert.equal(await page.getAttribute('#clock span:first-child img','data-icon'),'menu-moon')
     const fits=async()=>assert.ok(await page.locator('#logbook,#records,.specimens button,.season-tabs button')
       .evaluateAll(nodes=>nodes.every(el=>el.clientWidth>=el.scrollWidth)))
     async function spring() {
@@ -256,6 +254,7 @@ try {
     assert.ok(await page.isHidden('[data-action=gather]'))
     await action('surveys')
     await action('relocate')
+    assert.ok(await page.isVisible('#logbook'))
     await action('draw-1')
     assert.equal((await current()).surveys.length,1)
     assert.ok(await page.isHidden('[data-action^=draw-]'))
@@ -277,7 +276,7 @@ try {
     await click('[data-page=album]')
     await action('season-2')
     await page.keyboard.press('Escape')
-    await click('#enter')
+    await navigate(page,'#enter',click)
     await page.waitForSelector('#ofen[data-discovery=sleep0]')
     await click('#kettle')
     assert.ok(await page.isVisible('[data-break=warm]'))
@@ -301,7 +300,8 @@ try {
     await spring()
     if(mobile) await gather(7,'sleep0') // Missed nights still leave a trace.
     else await action('slot-7')
-    assert.match(await page.textContent('.album-note'),/ersten acht Plätze.*Glasperle/)
+    assert.ok(completePage((await current()).journal,0))
+    assert.equal(await page.locator('.album-note').count(),0)
     await shot('traum')
     await click('[data-page=diary]')
     assert.equal(await page.locator('.chapter').count(),6)
@@ -328,20 +328,14 @@ try {
     await page.selectOption('#category','Skizzen')
     await click('#archive-sketches summary')
     await page.selectOption('#sheet','0')
+    await page.fill('#archive-search','Fensterbank Licht am Kap')
     assert.ok(await page.isVisible('svg[aria-label="Das Licht am Kap"]'))
-    await click('#pin-survey-0')
-    await page.fill('#archive-search','Fensterbank')
-    await click('[data-filter=bookmarkedOnly]')
     assert.equal(await page.textContent('#archive-count'),'1 Fund')
     assert.equal(await page.locator('#sheet option').count(),1)
     await page.reload()
-    await click('#journal')
+    await navigate(page,'#journal',click)
     assert.equal(await page.inputValue('#sheet'),'0')
     assert.ok(await page.isVisible('svg[aria-label="Das Licht am Kap"]'))
-    await click('#bookmarks')
-    assert.ok(await page.isVisible('svg[aria-label="Das Licht am Kap"]'))
-    await click('#pin-survey-0')
-    assert.ok(await page.isVisible('#records .empty'))
     await spring()
     assert.equal(await page.locator('.specimens .kept').count(),8)
     await jump(59,22)
@@ -350,7 +344,6 @@ try {
     assert.equal(first,(await current()).elapsed)
     await click('#record-aurora summary')
     assert.ok(await page.isVisible('#record-aurora svg[aria-label="Polarlicht"]'))
-    await click('#pin-aurora')
     await fits()
     await shot('polarlicht')
     const aurora='[data-wonder="aurora"]'
@@ -361,12 +354,12 @@ try {
     assert.equal((await current()).wonderRequests?.aurora,undefined)
     await click(aurora)
     await page.reload()
-    await click('#journal')
+    await navigate(page,'#journal',click)
     assert.equal(await page.getAttribute(aurora,'aria-pressed'),'true')
     // Let the first aurora fade behind the menu. Only a visible return
     // through the window or on the coast should clear the request.
     await page.keyboard.press('Escape')
-    await click('#tasks')
+    await navigate(page,'#tasks',click)
     // Keep each step under the absence threshold which closes menus.
     await page.evaluate(now=>{Date.now=()=>now},first+10000)
     await page.waitForFunction(()=>document.querySelector('#clock').textContent.includes('22:10'))
@@ -376,7 +369,7 @@ try {
     assert.equal((await current()).wonderReplay,undefined)
     await page.keyboard.press('Escape')
     await page.waitForFunction(()=>JSON.parse(localStorage.getItem('licht-ueber-der-see:v1:trial')).wonderReplay?.key==='aurora')
-    await click('#upgrades')
+    await navigate(page,'#upgrades',click)
     await page.evaluate(now=>{Date.now=()=>now},first+25000)
     await page.waitForFunction(now=>JSON.parse(localStorage.getItem('licht-ueber-der-see:v1:trial')).elapsed===now,first+25000)
     assert.ok(await page.isVisible('#cards'))
@@ -387,7 +380,6 @@ try {
     assert.equal((await current()).journal.aurora,first)
     await jump(60,22)
     assert.equal((await current()).journal.aurora,first)
-    assert.equal(await page.getAttribute('#pin-aurora','aria-pressed'),'true')
     assert.ok(await page.isVisible('#record-aurora p'))
     await action('album')
     assert.equal(await page.locator('.specimens .kept').count(),8)

@@ -132,12 +132,11 @@ test('broken timers, tasks and diary entries cannot replace progress', () => {
 test('reading positions and shared read marks travel with the watch, but not a reset', t => {
   storage(t)
   const reading=readingState({
-    page:'archive', read:['map'], bookmarks:['hint-map','map','map',null], season:2, slot:5,
-    filters:{category:'Karten',query:'Seekarte',unreadOnly:true,bookmarkedOnly:true},
+    page:'archive', read:['map'], season:2, slot:5,
+    filters:{category:'Karten',query:'Seekarte',unreadOnly:true},
     positions:{archive:{top:350,open:['record-map'],anchor:'map',offset:-42}},
   })
   const state={...newGame(0),journal:{map:0,inside:true},reading}
-  assert.deepEqual(reading.bookmarks,['hint-map','map'])
   assert.ok(save(state))
   assert.deepEqual(load(10).reading,reading)
   assert.deepEqual(importProgress(exportProgress(state,false),false).reading,reading)
@@ -145,9 +144,22 @@ test('reading positions and shared read marks travel with the watch, but not a r
   assert.equal(replacement(state,10,true).reading,undefined)
 })
 
+test('legacy bookmark data is dropped on load and import while other journal settings survive', t => {
+  const reading={page:'archive',read:['map'],bookmarks:['hint-map','map'],
+    positions:{archive:{top:350,open:['record-map']},bookmarks:{top:200}},
+    filters:{category:'Karten',query:'Seekarte',bookmarkedOnly:true}}
+  const state={...newGame(0),reading}
+  storage(t,JSON.stringify(state))
+  const expected=readingState({page:'archive',read:['map'],positions:{archive:reading.positions.archive},
+    filters:{category:'Karten',query:'Seekarte'}})
+  assert.ok(!('bookmarks' in expected || 'bookmarkedOnly' in expected.filters))
+  assert.deepEqual(load(0).reading,expected)
+  assert.deepEqual(importProgress(exportProgress(state,false),false).reading,expected)
+})
+
 test('invalid reading preferences leave the watch playable', t => {
   const reading={page:'unknown',read:1,season:-1,slot:9,positions:{archive:{top:'300'}},
-    filters:{condition:[],query:42,unreadOnly:'false',bookmarkedOnly:1}}
+    filters:{condition:[],query:42,unreadOnly:'false'}}
   const state={...newGame(0),reading}
   storage(t,JSON.stringify(state))
   assert.deepEqual(load(0),{...state,reading:readingState()})

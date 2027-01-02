@@ -1,3 +1,4 @@
+import { navigate } from './watchNavigation.mjs'
 import { enterGameOnLoad } from './enterGame.mjs'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
@@ -7,7 +8,7 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 
 const preview=process.argv.includes('--preview')
-const server=await createServer({server:{host:'127.0.0.1',port:0}})
+const server=await createServer({server:{host:'127.0.0.1',port:0,watch:null,hmr:false}})
 await server.listen()
 let browser
 try {
@@ -73,7 +74,7 @@ try {
         return copy.toDataURL()
       })
     }
-    await press('#tasks')
+    await navigate(page,'#tasks',press)
     await press('[data-duty=leisure]')
     await press('[data-break=write]')
     assert.ok(await page.isHidden('#entry'))

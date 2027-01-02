@@ -1,3 +1,4 @@
+import { navigate } from './watchNavigation.mjs'
 import { enterGameOnLoad } from './enterGame.mjs'
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
@@ -61,7 +62,7 @@ try {
     await page.click('#to-cliffs')
     await page.click('#hoehe')
     await page.click('[data-break=listenBell]')
-    await page.click('#journal')
+    await navigate(page,'#journal')
     for(const key of ['reply','soundings','bearing','course','mistShip']) {
       const s=await saved(), step=nextStep(s)
       assert.equal(step.key,key)
@@ -81,7 +82,7 @@ try {
     await shot('ship')
     await page.reload()
     await page.waitForSelector('#hoehe')
-    await page.click('#journal')
+    await navigate(page,'#journal')
     await page.click('#timeline')
     assert.match(await page.textContent('#jump-7'),/Abgeschlossen.*Ein Licht im Nebel/)
     await page.click('[data-page=archive]')

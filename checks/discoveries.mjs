@@ -1,3 +1,4 @@
+import { navigate } from './watchNavigation.mjs'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
@@ -62,7 +63,7 @@ try {
     // Both books must clear the old spot, even with other seasons waiting.
     const old=[await page.locator('[data-discovery=keel]').boundingBox()]
     assert.ok(await page.evaluate(()=>['keel','post0','sky0','beach0'].every(k=>glints.includes(k))))
-    await press('#journal')
+    await navigate(page,'#journal',press)
     await press('[data-page=diary]')
     await press('[data-action=keel]')
     await cleared('keel')

@@ -1,5 +1,220 @@
-// Newest entry first. The first version also appears beside the game title.
+// Newest entry first. The first version also appears on the title screen.
 export const releases = [
+  {
+    version: '0.44.42',
+    title: 'Die roten Lesebänder',
+    story: 'Heute habe ich die roten Lesebänder aus meinem Tagebuch gezogen. Mit einem davon habe ich die Briefe aus dem Westen zusammengebunden.',
+  },
+  {
+    version: '0.44.41',
+    title: 'Auf der Fensterbank',
+    story: 'Ich habe das Insellogbuch und den kleinen Zettel mit dem Namen des Erbauers auf die Fensterbank im Eingang gelegt. Von meinem Platz an der Lampe aus sehe ich jetzt nur noch die See.',
+  },
+  {
+    version: '0.44.40',
+    title: 'Die beiden Holzpfeile',
+    story: 'Über der Werkbank hingen noch zwei kleine Holzpfeile. Einer wies zum Schlafzimmer, der andere zur Laternenkammer. Heute habe ich beide abgenommen und den Hobel an ihren Platz gehängt.',
+  },
+  {
+    version: '0.44.39',
+    title: 'Auf der letzten Stufe',
+    story: 'Heute bin ich auf der letzten Stufe der Wendeltreppe stehen geblieben. Von hier aus sehe ich die Laternenkammer wieder in ihrer ganzen Höhe, von den Dielen bis hinauf zu den Dachbalken.',
+  },
+  {
+    version: '0.44.38',
+    title: 'Zwei freie Nägel',
+    story: 'Heute habe ich zwei alte Wegweiser abgenommen. Auf der Tafel neben der Tür sind alle Orte der Insel verzeichnet. An die freien Nägel habe ich meine Handschuhe zum Trocknen gehängt.',
+  },
+  {
+    version: '0.44.37',
+    title: 'Die grüne Zeile',
+    story: 'Am Abend habe ich die Uhrzeit mit goldener Tinte in mein Buch geschrieben. Darunter steht in Grün, dass die Aufzeichnungen der Wache sicher verwahrt sind.',
+  },
+  {
+    version: '0.44.36',
+    title: 'Eine Raute aus Messing',
+    story: 'Auf der dunklen Tafel stehen die Namen der Orte in hellen Buchstaben. Heute früh habe ich die kleine Raute aus Messing neben „Steg“ gesteckt. Dort sitze ich jetzt und sehe den Möwen zu.',
+  },
+  {
+    version: '0.44.35',
+    title: 'Das letzte Holzscheit',
+    story: 'Als ich das letzte Holzscheit unter das Dach geschoben hatte, schrieb ich in roter Tinte „Lager voll“ neben die Strichliste. Dann stellte ich die Axt beiseite und setzte mich ans Feuer.',
+  },
+  {
+    version: '0.44.34',
+    title: 'Eine Zeile für den Regen',
+    story: 'Auf meinen Zettel für die freien Stunden habe ich unter „Draußen lesen“ in kleinerer Schrift „Bei trockenem Wetter“ gesetzt. Heute nehme ich das Buch mit unter das Dach der Laube.',
+  },
+  {
+    version: '0.44.33',
+    title: 'Die Zeit des Kutters',
+    story: 'Auf dem Zettel am Fenster steht in grüner Tinte, wann der nächste Kutter anlegt. Die Zahlen sind groß genug, dass ich sie vom Tisch aus lesen kann.',
+  },
+  {
+    version: '0.44.32',
+    title: 'Ein grüner Haken',
+    story: 'Auf meinen Bauplänen schreibe ich die Namen jetzt in großen, hellen Buchstaben. Neben dem Wort „Regenfass“ steht ein grüner Haken. Draußen trommelt der Regen auf den Deckel.',
+  },
+  {
+    version: '0.44.31',
+    title: 'Kreide auf der Werkbank',
+    story: 'Auf die dunkle Kante der Werkbank habe ich mit weißer Kreide geschrieben, wie viele Bretter ich für den Tisch brauche. Die Zahl der Bretter, die mir noch fehlen, steht in Rot daneben.',
+  },
+  {
+    version: '0.44.30',
+    title: 'Das Blau der Dämmerung',
+    story: 'Für die kleinen Zahlen in meinen Büchern habe ich heute ein wenig Blau in die graue Tinte gerührt. Als ich am Abend vom Tagebuch aufsah, hatte die See genau diese Farbe.',
+  },
+  {
+    version: '0.44.29',
+    title: 'Bevor ich etwas streiche',
+    story: 'Auf dem Blatt mit den Vorräten steht seit heute eine Frage in roter Tinte. Habe ich richtig gezählt? Bevor ich etwas streiche, sehe ich noch einmal im Schuppen nach.',
+  },
+  {
+    version: '0.44.28',
+    title: 'Unter den Bildern',
+    story: 'Heute habe ich die Bilder von meiner Ankunft auf dem Tisch ausgebreitet. Die Zeilen darunter habe ich ein wenig größer geschrieben. Nun kann ich sie auch im Schein der kleinen Lampe lesen.',
+  },
+  {
+    version: '0.44.27',
+    title: 'Der Name am Steg',
+    story: 'Heute habe ich das Schild am Steg neu gestrichen. Für die Buchstaben nahm ich dasselbe Gold wie für den Namen über der Stubentür. Im letzten Abendlicht kann ich beide vom Boot aus lesen.',
+  },
+  {
+    version: '0.44.26',
+    title: 'Ein Zettel an der Tür',
+    story: 'Bevor ich zum Steg hinuntergehe, stecke ich mir einen Zettel an die Stubentür. Die erste Zeile schreibe ich groß. So sehe ich schon von der Treppe aus, was ich noch holen wollte.',
+  },
+  {
+    version: '0.44.25',
+    title: 'Vier Himmelsrichtungen',
+    story: 'Heute habe ich die Namen der vier Himmelsrichtungen an den Fenstern der Laternenkammer nachgezogen. Nun kann ich sie auch in der Dämmerung vom Treppenabsatz aus lesen.',
+  },
+  {
+    version: '0.44.24',
+    title: 'Die Schilder am Regal',
+    story: 'Heute habe ich die Schilder am Vorratsregal neu beschriftet. Für die Namen nahm ich die breite Feder, für die Zahlen die feine. So halte ich es auch in meinen Büchern.',
+  },
+  {
+    version: '0.44.23',
+    title: 'Die breite Feder',
+    story: 'Für die Überschriften im Logbuch habe ich die breite Feder genommen. Die Uhrzeiten schreibe ich kleiner daneben. So finde ich auch im Schein der Tischlampe gleich den Tag, den ich suche.',
+  },
+  {
+    version: '0.44.22',
+    title: 'Das Messinglineal',
+    story: 'Heute Abend habe ich das alte Messinglineal aus der Schublade geholt. Unter die letzte Zeile jeder Wache habe ich einen feinen Strich gezogen. Jetzt finde ich auch bei schwachem Licht gleich den Anfang der nächsten.',
+  },
+  {
+    version: '0.44.21',
+    title: 'Die Messingkante',
+    story: 'Heute habe ich eine schmale Messingleiste am Regenfass befestigt. Als ich nach dem Schauer Wasser für die Kräuter holte, stand es schon bis zur mittleren Kerbe.',
+  },
+  {
+    version: '0.44.20',
+    title: 'Die kleinen Zettel',
+    story: 'Über dem Schreibtisch habe ich meine kleinen Zettel auf ein nachtblaues Brett mit Messingrand geheftet. Den Hinweis auf das knappe Lampenöl erkenne ich schon von der Tür aus am roten Rand.',
+  },
+  {
+    version: '0.44.19',
+    title: 'Vier kleine Schilder',
+    story: 'Mit dem Rest des nachtblauen Lacks habe ich die Schilder am Anleger und in den Stuben gestrichen. Für die vier kleinen Schilder an den Fenstern der Laternenkammer hat es gerade noch gereicht.',
+  },
+  {
+    version: '0.44.18',
+    title: 'Oben und unten',
+    story: 'Für die Knöpfe neben der Uhr und die unten am Schaltbrett habe ich denselben nachtblauen Lack genommen. Nur den schmalen Rand aus Messing habe ich frei gelassen.',
+  },
+  {
+    version: '0.44.17',
+    title: 'Knöpfe aus Messing',
+    story: 'Heute habe ich die kleinen Knöpfe am Schaltbrett poliert. Drücke ich einen davon, bleibt unten ein schmaler Streifen Gold im Licht der Lampe.',
+  },
+  {
+    version: '0.44.16',
+    title: 'Zwei kleine Kerben',
+    story: 'Am Rand meiner langen Listen schiebe ich ein Stück Messing Zeile für Zeile mit. Heute habe ich ein breiteres Stück blank geputzt und zwei kleine Kerben für den Daumen hineingefeilt.',
+  },
+  {
+    version: '0.44.15',
+    title: 'Ein schmaler Rand',
+    story: 'Auf dem Blatt für meine Vorhaben habe ich die freien Zeilen mit einem schmalen goldenen Rand versehen. Ein kleiner Pfeil zeigt mir, wo ich die Liste der Arbeiten aufklappen kann.',
+  },
+  {
+    version: '0.44.14',
+    title: 'Die kleinen Schieber',
+    story: 'Heute Abend habe ich die Lichter am Steg eingeschaltet. Die kleinen Schieber aus Messing standen alle rechts, und auf meiner Liste fehlte nur noch ein Häkchen.',
+  },
+  {
+    version: '0.44.13',
+    title: 'Ein Tupfer Gold',
+    story: 'Heute habe ich die kleinen Bilder in meinen Büchern und auf den Bauplänen nachgezogen. Für den Rand der Teetasse und den Knauf der Nebelglocke reichte ein einziger Tupfer Gold.',
+  },
+  {
+    version: '0.44.12',
+    title: 'Auf der Vorratsliste',
+    story: 'Neben die Zahlen auf meiner Vorratsliste habe ich drei Holzscheite, einen Fisch und einen kleinen Stapel Münzen gemalt. Für den hellen Streifen am Bauch des Fisches habe ich den feinsten Pinsel genommen.',
+  },
+  {
+    version: '0.44.11',
+    title: 'Neben der Uhr',
+    story: 'Oben auf dem Blatt habe ich neben die Uhrzeit eine kleine goldene Sonne gemalt. Als es dunkel wurde, kam an ihre Stelle eine Mondsichel mit einem hellen Stern.',
+  },
+  {
+    version: '0.44.10',
+    title: 'Am unteren Rand',
+    story: 'Auf die kleinen Reiter am unteren Rand habe ich dieselben Zeichen gemalt wie neben die Überschriften. Jetzt finde ich den Küstendienst schon an dem goldenen Anker, der unter den Blättern hervorschaut.',
+  },
+  {
+    version: '0.44.9',
+    title: 'Anker und Hammer',
+    story: 'Mit dem Lineal habe ich auf jedem Blatt einen schmalen Rand für die Überschrift abgeteilt. Neben den Küstendienst habe ich einen Anker gezeichnet, neben die Baupläne einen Hammer.',
+  },
+  {
+    version: '0.44.8',
+    title: 'Kleine Zeichen',
+    story: 'Ich habe das Blatt mit den Ortsnamen auf die Größe der anderen Seiten zugeschnitten. Neben jeden Namen kam eine kleine Zeichnung. Für die Stube genügten mir der rote Sessel und die Lampe daneben.',
+  },
+  {
+    version: '0.44.7',
+    title: 'Platz auf der Werkbank',
+    story: 'Heute habe ich die langen Zettel von der Werkbank genommen. Darunter kam der kleine Bleistift zum Vorschein, den ich seit Tagen gesucht habe.',
+  },
+  {
+    version: '0.44.6',
+    title: 'Mitten auf dem Tisch',
+    story: 'Mit dem Zollstock habe ich die Mitte des Schreibtischs ausgemessen. Dort liegt nun jedes Blatt genau vor mir, ob ich die Fänge nachtrage oder die Pläne für den Steg ausbreite.',
+  },
+  {
+    version: '0.44.5',
+    title: 'Eine Handbreit mehr',
+    story: 'Ich habe das Brett über dem Schreibtisch eine Handbreit höher gesetzt. Nun kann ich die Seekarte und das offene Tagebuch darunter aufstellen, ohne eine Ecke umzuknicken.',
+  },
+  {
+    version: '0.44.4',
+    title: 'Auf einer Höhe',
+    story: 'Ich habe das Tagebuch neben die Pläne für die Werkbank gelegt. Die oberen Kanten liegen auf einer Höhe, und über den Blättern sehe ich wieder ein Stück mehr vom Meer.',
+  },
+  {
+    version: '0.44.3',
+    title: 'Drei Blätter',
+    story: 'Ich habe meine Pläne auf drei Blätter verteilt. Auf dem ersten stehen die Arbeiten an Axt, Steg, Linse und Lager, auf den anderen die Vorhaben auf der Insel und an der Küste. Was ich schon geschafft habe, falte ich nach hinten.',
+  },
+  {
+    version: '0.44.2',
+    title: 'Am unteren Fensterrand',
+    story: 'Ich habe meine Sachen auf dem Fensterbrett in eine Reihe gelegt. Wenn ich etwas brauche, greife ich danach und habe die Insel weiter im Blick.',
+  },
+  {
+    version: '0.44.1',
+    title: 'Die Messingnadel',
+    story: 'Ich habe den Wachzettel mit einer Messingnadel am Fensterrahmen befestigt. Darunter hängt die kleine Karte mit den Wegen, die ich auf der Insel schon kenne.',
+  },
+  {
+    version: '0.44.0',
+    title: 'Alles zur Hand',
+    story: 'Ich habe den Tisch am Fenster aufgeräumt. Nur die Uhr und die kleine Öllampe stehen noch vor mir. Für alles andere genügt ein Griff in die Schublade.',
+  },
   {
     version: '0.43.7',
     title: 'Noch eine Weile',

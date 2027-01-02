@@ -7,6 +7,7 @@ export const plan={
 export const posts=[0,.2192,.4096,.5904,.7808,1]
 export const railTop=15
 export const headlandScale=.9
+export const boardUnit=290/424
 
 // The narrow central pane sits behind the lens, between north and east.
 export const windows=['west','north',null,'east','south'].flatMap((direction,i)=>
@@ -33,6 +34,15 @@ export function lanternCamera(world) {
   }
   const spots={}
   for(const [key,pos] of Object.entries(plan)) spots[key]=project(...pos)
+  // Extra width adds floor space between the fixtures. Keep their footprints
+  // within the proportions of the original 800 by 424 drawing.
+  const floorWidth=Math.min(w,800*boardUnit)
+  function stairPoint(dx,dz) {
+    const centre=spots.stairs
+    const point=project(centre.side+dx,centre.depth+dz)
+    point.x=centre.x+(point.x-centre.x)*floorWidth/w
+    return point
+  }
   // Model coordinates in the local canvas used by place(). At height zero
   // every foot follows the projection of the boards directly underneath it.
   function local(spot,size) {
@@ -42,5 +52,5 @@ export function lanternCamera(world) {
       return [(q.x-spot.x)/scale,(q.y-spot.y-height*size*q.zoom)/scale]
     }
   }
-  return {k,w,top,bottom:world.h/k-top,project,spots,local}
+  return {k,w,top,bottom:world.h/k-top,project,spots,local,floorWidth,stairPoint}
 }

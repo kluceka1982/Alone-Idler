@@ -1,3 +1,6 @@
+import { enterGameOnLoad } from './enterGame.mjs'
+import { newGame } from '../src/game/state.js'
+import { navigate } from './watchNavigation.mjs'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
@@ -13,6 +16,7 @@ if (!production) await server.listen()
 let browser
 try {
   browser = await chromium.launch({ channel:'chrome' })
+  await watchFlow(browser,server.resolvedUrls.local[0])
   for (const locale of ['en-GB','de-AT','fr-FR']) {
     const mobile = locale === 'fr-FR'
     const page = await browser.newPage({ locale, reducedMotion:'reduce',
@@ -44,6 +48,11 @@ try {
     const german = locale === 'de-AT'
     assert.equal(await page.textContent('#new-game'), german ? 'Neues Spiel' : 'New game')
     assert.equal(await page.textContent('#prologue-play'), german ? 'Vorgeschichte' : 'Prologue')
+    const about = german ? 'Über das Projekt' : 'About the project'
+    assert.equal(await page.textContent('#start-about'), about)
+    await page.click('#start-about')
+    assert.equal(await page.textContent('#project-title'), about)
+    await page.click('#project .close')
     assert.equal(await page.inputValue('#language'), 'auto')
     await page.click('#start-options')
     assert.ok(await page.locator('#language').evaluate(el => el.getBoundingClientRect().right <= innerWidth))
@@ -55,8 +64,12 @@ try {
       assert.equal(await saved(), null)
     } else await page.click('#close-guide')
     assert.equal(await page.textContent('#new-game'), 'New game')
+    assert.equal(await page.textContent('#start-about'), 'About the project')
     await page.click('#start-version')
     assert.equal(await page.textContent('#logbook-title'), 'Island logbook')
+    const sill = await page.textContent('#entries article[data-version="0.44.41"]')
+    assert.match(sill, /On the windowsill/)
+    assert.match(sill, /the builder’s name on the windowsill by the door/)
     const reading = await page.textContent('#entries article[data-version="0.42.0"]')
     assert.match(reading, /One more page/)
     assert.match(reading, /a black ear twitched in the basket beside me/)
@@ -88,6 +101,7 @@ try {
     assert.match(crossing, /A boat length ahead/)
     assert.match(crossing, /the planks creaked softly beneath my boots/)
     assert.match(await page.textContent('#entries article:last-child'), /The first watch/)
+    assert.equal(await page.textContent('#logbook .done'),'Back to title screen')
     await page.click('#logbook .done')
     await page.click('#new-game')
     assert.equal(await page.textContent('#storage-prompt'), 'Does your browser automatically clear cookies and site data when you close it?')
@@ -98,15 +112,15 @@ try {
     assert.ok(await page.isHidden('.prologue-credit'))
     await page.waitForFunction(() => document.querySelector('#prologue p').textContent === 'From out at sea, the tower looked tiny.')
     await page.click('#prologue-skip')
-    await page.waitForSelector('#tasks svg')
+    await page.waitForSelector('#settings img[data-icon=menu-gear]')
     assert.match(await page.getAttribute('#clock','aria-label'), /^Day 1, \d\d:\d\d, Spring – Open island calendar$/)
-    await page.click('#tasks')
+    await navigate(page,'#tasks')
     assert.match(await page.textContent('[data-key=wood]'), /Gather wood/)
     assert.match(await page.textContent('[data-key=light]'), /Tend lamp/)
     await page.click('[data-key=fish]')
     await page.evaluate(() => window.advanceTime(15))
     await page.waitForFunction(() => Number(document.querySelector('#fish b').textContent) > 5)
-    await page.click('#journal')
+    await navigate(page,'#journal')
     assert.match(await page.textContent('#records'), /The first night/)
     for (const section of ['archive','log','book','album']) {
       await page.click('[data-page='+section+']')
@@ -125,7 +139,7 @@ try {
     await page.keyboard.press('Escape')
     await page.click('#settings')
     await switchTo(german ? 'auto' : 'de','de')
-    await page.waitForSelector('#tasks svg')
+    await page.waitForSelector('#settings img[data-icon=menu-gear]')
     assert.equal(await page.textContent('#tasks'), 'Aufgaben')
     assert.equal((await saved()).task,'fish')
     await page.reload()
@@ -157,7 +171,7 @@ try {
   await page.click('#prologue-skip')
   await page.click('#continue-game')
   await page.click('#storage-question [value=unsure]')
-  await page.click('#tasks')
+  await navigate(page,'#tasks')
   await page.click('[data-duty=leisure]')
   assert.match(await page.textContent('[data-break=sunsetRow]'),/Row at sunset.*17:30–19:30/)
   assert.match(await page.textContent('[data-invite=meadow]'),/Spring and summer · 05:00–21:00 · Dry, calm weather/)
@@ -166,7 +180,7 @@ try {
   await page.click('#active-plan')
   assert.deepEqual(await page.locator('#crafts article h3').allTextContents(),['Gather wood','Am Steg'])
   await page.keyboard.press('Escape')
-  await page.click('#journal')
+  await navigate(page,'#journal')
   await page.click('[data-page=album]')
   await page.click('[data-action=wonders]')
   await page.click('#record-rainbow summary')
@@ -179,7 +193,7 @@ try {
   await page.fill('#archive-search','Coastal sketches Year ' + yearOf(seed.surveys[0].at))
   assert.equal(await page.locator('#archive-sketches option').count(),1)
   assert.equal(await page.inputValue('#sheet'),'0')
-  await page.click('#logbook .done')
+  await page.click('#logbook .close')
   await page.click('#settings')
   await page.selectOption('#language','en')
   await page.selectOption('#art-preview','1')
@@ -209,7 +223,7 @@ try {
   await target.waitForSelector('#confirm-save')
   assert.equal(await target.textContent('#confirm-title'),'Sicherung laden?')
   await target.click('#replace-save')
-  await target.waitForSelector('html[lang=en] #tasks svg')
+  await target.waitForSelector('html[lang=en] #settings img[data-icon=menu-gear]')
   await target.click('#settings')
   assert.equal(await target.inputValue('#language'),'en')
   assert.equal(await target.inputValue('#art-preview'),'1')
@@ -223,4 +237,115 @@ try {
 } finally {
   await browser?.close()
   await server.close()
+}
+
+// Freeze the clock so that opening a menu cannot conceal a payout or a reset.
+async function watchFlow(browser,url) {
+  const page=await browser.newPage({locale:'de-DE',viewport:{width:320,height:568},hasTouch:true})
+  const errors=[]
+  page.on('pageerror',error=>errors.push(error.message))
+  await page.addInitScript(enterGameOnLoad)
+  await page.addInitScript(seed=>{
+    Date.now=()=>0
+    const key='licht-ueber-der-see:v1'
+    if(!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify(seed))
+  },{...newGame(0),gameVersion:'0.43.7',motion:false,closeWarning:'15',
+    wood:34,fish:16,light:24,oil:0,task:'fish',progress:2300})
+  const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('licht-ueber-der-see:v1')))
+  await page.goto(url)
+  await page.waitForSelector('#tasks')
+  const before=await saved()
+  assert.equal(await page.textContent('#remaining'),'4 min')
+  await page.tap('#current')
+  assert.equal(await page.getAttribute('#menu-window','data-page'),'tasks')
+  await page.tap('#menu-close')
+  await page.tap('.status')
+  assert.match(await page.innerText('[data-key=light]'),/Fortschritt/)
+  assert.match(await page.innerText('[data-key=oil]'),/3 Kannen/)
+  assert.deepEqual(await page.locator('[data-key=oil] .details span').allTextContents().then(list=>list.map(Number)),[30,15])
+  assert.deepEqual(await saved(),before)
+  await page.tap('[data-key=oil]')
+  const {wood,fish,task,progress,oil}=await saved()
+  assert.deepEqual({wood,fish,task,progress,oil},{wood:4,fish:1,task:'fish',progress:2300,oil:3})
+  assert.equal(await page.textContent('#remaining'),'54 min')
+  assert.match(await page.textContent('[data-key=oil] .shortfall'),/6 Holz, 4 Fisch/)
+  assert.ok(await page.isDisabled('[data-key=oil]'))
+  await page.tap('#menu-close')
+  await page.close()
+
+  const dark=await browser.newPage({locale:'en-GB',viewport:{width:320,height:568}})
+  dark.on('pageerror',error=>errors.push(error.message))
+  await dark.addInitScript(enterGameOnLoad)
+  await dark.addInitScript(s=>{
+    Date.now=()=>0
+    localStorage.setItem('licht-ueber-der-see:v1',JSON.stringify(s))
+  },{...newGame(0),motion:false,closeWarning:'15',light:0,wood:4,fish:1,coins:19})
+  await dark.goto(url)
+  await dark.click('.status')
+  assert.match(await dark.textContent('#beacon-summary'),/Tend lamp/)
+  assert.match(await dark.textContent('[data-key=oil] .shortfall'),/Still needed · 6 wood, 4 fish/)
+  assert.ok(await dark.isDisabled('[data-key=oil]'))
+  await dark.click('[data-key=light]')
+  assert.equal(await dark.textContent('#work'),'Tend lamp')
+  await dark.click('#upgrades')
+  assert.match(await dark.textContent('[data-key=axe] .shortfall'),/Still needed · 8 wood, 1 coin/)
+  assert.match(await dark.textContent('[data-key=store] .benefit'),/7 oil cans/)
+  await dark.click('[data-section=island]')
+  assert.match(await dark.textContent('[data-key=greenhouse] .requirement'),/Plant a garden bed first/)
+  await dark.click('[data-section=shore]')
+  assert.ok(await dark.isVisible('[data-key=rack]'))
+  await dark.close()
+
+  const seed=afterMist()
+  seed.workshop.plans=[
+    {kind:'wood',amount:10000,title:'Holz sammeln',progress:0,started:seed.elapsed,finished:null},
+    {kind:'fish',amount:5000,title:'Am Steg',progress:0,started:seed.elapsed,finished:null}
+  ]
+  seed.workshop.active=0
+  const late=await browser.newPage({locale:'de-DE',viewport:{width:390,height:844},reducedMotion:'reduce'})
+  late.on('pageerror',error=>errors.push(error.message))
+  await late.addInitScript(enterGameOnLoad)
+  await late.addInitScript(s=>{
+    Date.now=()=>s.savedAt
+    const key='licht-ueber-der-see:v1'
+    if(!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify(s))
+  },seed)
+  await late.goto(url)
+  for(const lang of ['de','en','de']) {
+    const english=lang==='en'
+    if(await late.getAttribute('html','lang')!==lang) {
+      await late.click('#settings')
+      await late.selectOption('#language',lang)
+    }
+    for(const reload of [false,true]) {
+      if(reload) await late.reload()
+      await late.waitForSelector('html[lang='+lang+'] #tasks')
+      assert.equal(await late.textContent('#tasks'),english?'Tasks':'Aufgaben')
+      await navigate(late,'#open-workshop')
+      await late.click('[data-shop=plans]')
+      assert.deepEqual(await late.locator('#crafts article h3').allTextContents(),[english?'Gather wood':'Holz sammeln','Am Steg'])
+      await late.fill('#title','Mein Steg')
+      await late.setViewportSize({width:844,height:390})
+      assert.equal(await late.inputValue('#title'),'Mein Steg')
+      await late.setViewportSize({width:390,height:844})
+      await late.click('#journal')
+      await late.click('[data-page=archive]')
+      const search=late.locator('#archive-search')
+      await search.fill('')
+      if(!await late.isVisible('#category')) await late.click('#archive-filters summary')
+      await late.selectOption('#category',english?'Sketches':'Skizzen')
+      assert.equal(await late.locator('#archive-sketches option').count(),seed.surveys.length)
+      const query=(english?'Coastal sketches Year ':'Küstenskizzen Jahr ')+yearOf(seed.surveys[0].at)
+      await search.fill(query)
+      await late.setViewportSize({width:390,height:410})
+      assert.equal(await search.inputValue(),query)
+      assert.equal(await late.locator('#archive-sketches option').count(),1)
+      await search.fill('')
+      await late.click('#logbook .close')
+      await late.setViewportSize({width:390,height:844})
+    }
+  }
+  await late.close()
+  assert.deepEqual(errors,[])
+  console.log('OK fixed-time oil purchase and DE → EN → DE with reload, drafts, names, search and filters')
 }

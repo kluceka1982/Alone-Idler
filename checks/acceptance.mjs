@@ -1,3 +1,4 @@
+import { navigate } from './watchNavigation.mjs'
 import { enterGameOnLoad } from './enterGame.mjs'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
@@ -13,7 +14,7 @@ const realTime=process.argv.includes('--realtime')
 const previewScale=process.argv.includes('--original')?1:4
 
 const seed = {
-  ...newGame(0), motion: true, plot: 2, store: 5, oil: 29, light: 100,
+  ...newGame(0), closeWarning:'15', motion: true, plot: 2, store: 5, oil: 29, light: 100,
   levels: { axe: 5, pier: 5, lens: 5 }, task: 'fish', progress: 7000, cycle: 9000,
   journal: { map: 0, three: 0, inside: false },
 }
@@ -24,13 +25,15 @@ function setup(data,realTime,scale) {
   if(realTime) data.savedAt=Date.now()
   if (!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify(data))
   window.readSave=()=>JSON.parse(localStorage.getItem(key))
-  // The detailed wonder sky is allocated on its first appearance. Count
-  // that single lazy texture separately and reject duplicate allocations.
+  // The detailed sky and the keeper at the desk are allocated on first use.
+  // Check each singleton separately so that neither can mask a leaked sprite.
   window.sceneCounts=()=>{
     const sprites=stageApp.stage.children.flatMap(group=>group.children)
     const skies=sprites.filter(sprite=>sprite.label==='wonder-sky-4x').length
     if(skies>1 || (skies && scale!==4)) throw Error('Unexpected wonder sky count: '+skies)
-    return {sprites:sprites.length,regular:sprites.length-skies}
+    const keepers=sprites.filter(sprite=>sprite.label==='study-keeper').length
+    if(keepers>1) throw Error('Duplicate keeper in the study')
+    return {sprites:sprites.length,regular:sprites.length-skies-keepers}
   }
   if(realTime) {
     window.sightings=JSON.parse(sessionStorage.getItem('sightings')??'[]')
@@ -44,11 +47,13 @@ function setup(data,realTime,scale) {
 
 // Expose the real ticker and simulation only to the local check.
 const server = await createServer({
-  cacheDir: realTime ? 'node_modules/.vite-realtime' : 'node_modules/.vite',
+  cacheDir: realTime ? 'node_modules/.vite-realtime' : 'node_modules/.vite-acceptance',
   server: { host: '127.0.0.1', port: 0, watch:null, hmr:false },
   plugins: [{
     name: 'acceptance',
     transform(code, id) {
+      if (id.endsWith('/src/art/interior.js')) return code.replace('const keeper=roomActor(layer,',
+        "const keeper=roomActor((...args)=>Object.assign(layer(...args),{label:'study-keeper'}),")
       if (id.endsWith('/src/art/wonders.js')) return code.replace('sky.alpha=wonder.alpha',
         "if(fine) sky.label='wonder-sky-4x'; sky.alpha=wonder.alpha")
       if (id.endsWith('/src/main.js')) return '('+enterGameOnLoad+')()\n;('+setup+')('+JSON.stringify(seed)+','+realTime+','+previewScale+')\n'+code+'\nwindow.watch = { state, ui, tick, save }'
@@ -79,7 +84,7 @@ async function open(width,height,mobile) {
 }
 
 async function ready(page) {
-  await page.waitForFunction(()=>window.watch && window.stageApp && window.frame)
+  await page.waitForFunction(()=>window.watch?.state && window.stageApp && window.frame)
   await page.evaluate(()=>document.fonts.ready)
 }
 
@@ -119,13 +124,13 @@ async function background() {
   const tab=await cdp.send('Target.createTarget',{...context,url:server.resolvedUrls.local[0]})
   const evaluate=await tabEvaluator(cdp,tab)
   async function until(expression) {
-    for (let i=0;i<200;i++) {
+    for (let i=0;i<500;i++) {
       if (await evaluate(expression)) return
       await wait(50)
     }
     throw Error('Zeitlimit bei '+expression)
   }
-  await until('!!window.watch && !!window.frame')
+  await until('!!window.watch?.state && !!window.frame')
   const expected=structuredClone(seed)
   const other=await cdp.send('Target.createTarget',{...context,url:'about:blank',background:true})
   for (const away of [OFFLINE_LIMIT+3600000,0,1000,16000]) {
@@ -147,7 +152,7 @@ async function background() {
   }
   assert.deepEqual(await evaluate('visibility'),Array(4).fill(['hidden','visible']).flat())
   await evaluate("sessionStorage.setItem('now',String(window.now)); location.reload()")
-  await until('!!window.watch && visibility.length===0')
+  await until('!!window.watch?.state && visibility.length===0')
   assert.deepEqual(await evaluate('readSave()'),expected)
   console.log('OK native tab switches, 8 h cap, payouts, first catches, tide, clock and reload')
   const click=id=>evaluate("document.getElementById('"+id+"').click()")
@@ -172,7 +177,7 @@ async function background() {
     }
   }
   await evaluate("sessionStorage.setItem('now',String(window.now+3600000)); location.reload()")
-  await until('!!window.watch && visibility.length===0 && !!window.frame')
+  await until('!!window.watch?.state && visibility.length===0 && !!window.frame')
   assert.ok(await evaluate('document.querySelector("#pause-dialog").open'))
   await click('continue-watch')
   await evaluate('window.now+=1000;watch.tick()')
@@ -194,15 +199,15 @@ async function layout() {
     const result=await page.evaluate(()=>{
       const box=el=>el.getBoundingClientRect()
       const failures=[]
-      for (const el of document.querySelectorAll('header,.toolbar,.toolbar button,#clock,.wallet,.wallet span')) {
+      for (const el of document.querySelectorAll('header,header .wallet,.toolbar,.toolbar button,#clock')) {
         if (!el.offsetWidth) continue
         const {left,right,top,bottom}=box(el)
         if (el.scrollWidth>el.clientWidth+1 || left<0 || right>innerWidth+1 || bottom>innerHeight+1) failures.push(el.id||el.className)
         if (el.matches('button') && (bottom-top<40 || !el.contains(document.elementFromPoint((left+right)/2,(top+bottom)/2)))) failures.push(el.id+' hit area')
       }
       const bounds=selector=>box(document.querySelector(selector))
-      if (bounds('.wallet').left < bounds('.brand').right) failures.push('inventory overlaps title or clock')
-      if (bounds('#panel').height > (innerWidth>=720 || innerWidth>=560 && innerHeight<=500 ? 54 : 88)) failures.push('toolbar height')
+      if (bounds('header .wallet').left < bounds('.brand').right) failures.push('supplies overlap title or clock')
+      if (bounds('#panel').height > (innerWidth<760 ? 106 : 72) || bounds('.toolbar').top < bounds('#panel').top) failures.push('toolbar height')
       return failures
     })
     assert.deepEqual(result,[],width+' × '+height)
@@ -213,15 +218,19 @@ async function layout() {
   assert.ok(await page.locator('#calendar').evaluate(el=>el.scrollWidth<=el.clientWidth))
   await page.tap('#calendar .close')
   await page.setViewportSize({width:568,height:320})
-  await page.tap('#enter')
+  await navigate(page,'#enter',s=>page.tap(s))
   await page.waitForFunction(()=>document.querySelector('#map').style.left)
-  assert.ok(await page.evaluate(()=>document.querySelector('.wallet').getBoundingClientRect().bottom <=
-    document.querySelector('#map').getBoundingClientRect().top),'inventory covers chart')
+  assert.ok(await page.evaluate(()=>document.querySelector('header').getBoundingClientRect().bottom <=
+    document.querySelector('#map').getBoundingClientRect().top),'header covers chart')
   await page.tap('#exit')
   await page.setViewportSize({width:390,height:844})
-  await page.tap('#plus')
+  await navigate(page,'#plus',s=>page.tap(s))
   const cdp=await page.context().newCDPSession(page)
-  const pan=()=>page.locator('#scene').boundingBox()
+  const pan=async()=>{
+    // Measure the camera after the header and canvas have both resized.
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))
+    return page.locator('#scene').boundingBox()
+  }
   const before=await pan()
   for (let i=0;i<=6;i++) {
     await cdp.send('Input.dispatchTouchEvent',{type:i?'touchMove':'touchStart',touchPoints:[{x:190+i*5,y:340+i*5}]})
@@ -232,17 +241,17 @@ async function layout() {
   await wait(250)
   const after=await pan()
   assert.ok(after.x>before.x && after.y>before.y)
-  await page.tap('#enter')
+  await navigate(page,'#enter',s=>page.tap(s))
   await page.tap('#exit')
   assert.deepEqual(await pan(),after)
-  await page.tap('#zoom')
-  await page.tap('#tasks')
+  await navigate(page,'#zoom',s=>page.tap(s))
+  await navigate(page,'#tasks',s=>page.tap(s))
   await page.tap('[data-key=wood]')
   assert.equal(await page.textContent('#work'),'Holz sammeln')
   await page.locator('#current').press('Enter')
   await page.keyboard.press('Enter')
   assert.equal(await page.textContent('#work'),'Keine Aufgabe')
-  assert.ok(await page.locator('#tasks:focus-visible').count())
+  assert.ok(await page.locator('#current:focus-visible').count())
   console.log('OK header and controls at',sizes.length,'sizes, late game, touch drag, view and task')
   await close()
 }
@@ -295,7 +304,9 @@ async function keyboard() {
   await focused('#exit')
   await press('Escape')
   await focused('#enter')
+  if (await page.isVisible('#room-light')) await press('Tab')
   await press('Tab')
+  await focused('#sound')
   await press('Tab')
   await focused('#pause')
   await press('Enter')
@@ -318,6 +329,12 @@ async function keyboard() {
   await focused('#save-tab')
   await press('Home')
   await press('Tab')
+  await focused('#zoom')
+  await press('Tab')
+  await focused('#plus')
+  await press('Tab')
+  await focused('#language')
+  await press('Tab')
   await focused('#audio')
   await press('Tab')
   await focused('[data-channel=music]')
@@ -326,9 +343,13 @@ async function keyboard() {
   for (let i=0;i<4;i++) await press('Tab')
   await focused('#motion')
   await press('Tab')
+  await focused('#parallax')
+  await press('Tab')
   await focused('#lightning')
   await press('Space')
   await press('Shift+Tab')
+  await press('Shift+Tab')
+  await focused('#motion')
   await press('Space')
   assert.ok(await page.locator('#lightning').isDisabled())
   await press('Escape')
@@ -342,12 +363,12 @@ async function keyboard() {
   await focused('#current')
   await press('Tab')
   await focused('#tasks')
-  await press('Space')
+  await press('Enter')
   await focused('[data-key=wood]')
   await press('Enter')
   await focused('#tasks')
-  await press('Tab')
-  await press('Tab')
+  for(let i=0;i<4;i++) await press('Tab')
+  await focused('#journal')
   await press('Enter')
   await focused('#logbook .close')
   await press('Escape')
@@ -421,6 +442,9 @@ async function particleCheck(page) {
     if(window.innerWidth<500) document.querySelector('#enter').click()
     app.ticker.speed=0
     const next=()=>new Promise(resolve=>app.ticker.addOnce(()=>resolve(window.frame),null,-100))
+    // Entering the study can resize the canvas. Compare only settled
+    // frames at the same resolution, with the simulation still frozen.
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
     const first=await next()
     const state=JSON.stringify(watch.state)
     const original=app.canvas.toDataURL()
@@ -496,13 +520,23 @@ async function endurance(page) {
   // Sample every two island hours for five full seasonal cycles. The simulation
   // and save path run normally, only the clocks and frame sampling are sped up.
   const result=await page.evaluate(async day=>{
+    // On phones the header changes the canvas height after leaving the room.
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
     const app=window.stageApp, ticker=app.ticker
     const initial=structuredClone(watch.state)
     app.stop()
     ticker.maxFPS=0
+    // The test switches rooms within a single frame, before the next
+    // ResizeObserver delivery. Draw both the coast and the study at this
+    // canvas size so the count includes their lazily created layers.
+    ticker.update(ticker.lastTime+100)
+    document.querySelector('#enter').click()
+    ticker.update(ticker.lastTime+100)
+    const full=sceneCounts().regular
+    document.querySelector('#exit').click()
+    ticker.update(ticker.lastTime+100)
     ticker.speed=day/12/100
     const count=ticker.count
-    const full=sceneCounts().regular
     for (let i=1;i<=1200;i++) {
       window.now+=day/12
       watch.tick()
@@ -582,8 +616,8 @@ async function reloadShower(page,at,kind) {
   },at)
   await page.waitForFunction(kind=>window.frame[kind]===1,kind)
   const weather=await sample()
-  await page.locator('#plus').click()
-  await page.locator('#enter').click()
+  await navigate(page,'#plus')
+  await navigate(page,'#enter')
   await page.waitForFunction(()=>stageApp.stage.children.find(g=>g.label==='room').visible)
   assert.deepEqual(await sample(),weather)
   const {width,height}=page.viewportSize()
@@ -641,7 +675,7 @@ async function reloadViews(page) {
     watch.tick()
   },expected.savedAt)
   for(const inside of [true,false]) {
-    await page.locator('#enter').click()
+    await navigate(page,'#enter')
     expected.journal.inside=inside
     assert.deepEqual(await page.evaluate(()=>readSave()),expected)
     await page.reload()

@@ -3,7 +3,7 @@ import { halo } from './fresnel.js'
 import { random } from '../random.js'
 
 // Coordinates share an 800-wide drawing board with the horizon at 195.
-// A crop isolates each item for both the workshop and the room. Rasterise
+// A crop isolates each item for the room. Rasterise
 // once so the stitching, grain and metalwork need no per-frame path work.
 const bounds={
   grain:[0,260,800,171], wovenMat:[238,342,324,80], frame:[0,0,800,290],
@@ -40,14 +40,6 @@ function sprite(key,lit=true) {
 
 export function drawDetail(ctx,key,lit=true) {
   ctx.drawImage(sprite(key,lit),...bounds[key])
-}
-
-export function detailIcon(ctx,key,density) {
-  if(!Object.hasOwn(bounds,key)) return false
-  const [,,w,h]=bounds[key]
-  const scale=Math.min(34/w,30/h)*density
-  ctx.drawImage(sprite(key),18*density-w*scale/2,16*density-h*scale/2,w*scale,h*scale)
-  return true
 }
 
 function paint(c,key,lit) {

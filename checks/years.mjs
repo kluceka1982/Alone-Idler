@@ -1,3 +1,4 @@
+import { navigate } from './watchNavigation.mjs'
 import { enterGameOnLoad } from './enterGame.mjs'
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
@@ -59,7 +60,7 @@ try {
     assert.ok((await saved()).journal.sandpipers)
     await shot('bay')
     await page.click('#from-bay')
-    await page.click('#enter')
+    await navigate(page,'#enter')
     await page.waitForTimeout(300)
     await shot('study')
     await page.click('#to-chartroom')
@@ -104,7 +105,7 @@ try {
     }
     assert.match(await page.textContent('#records'),/zwei Tassen auf den Tisch/)
     await page.reload()
-    await page.click('#journal')
+    await navigate(page,'#journal')
     await page.click('#timeline')
     assert.match(await page.textContent('#jump-9'),/Abgeschlossen.*Der Platz am Fenster/)
     await page.click('[data-page=archive]')

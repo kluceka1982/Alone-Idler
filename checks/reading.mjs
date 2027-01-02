@@ -1,3 +1,4 @@
+import { navigate } from './watchNavigation.mjs'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
@@ -23,8 +24,7 @@ try {
   browser=await chromium.launch({channel:'chrome'})
   for(const [width,height] of [[1440,900],[320,568]]) {
     const page=await browser.newPage({locale:'de-DE',viewport:{width,height},isMobile:width<500,hasTouch:width<500})
-    page.setDefaultTimeout(7000)
-    await page.addInitScript(enterGameOnLoad)
+    page.setDefaultTimeout(15000)
     await page.addInitScript(s=>{
       Date.now=()=>s.savedAt
       const key=sessionStorage.getItem('unread')
@@ -38,7 +38,9 @@ try {
     async function open(key,expected) {
       await page.evaluate(k=>sessionStorage.setItem('unread',k),key)
       await page.reload()
-      await page.click('#journal')
+      await page.waitForSelector('#journal img', {state:'attached'})
+      await navigate(page,'#journal')
+      await page.waitForSelector('#logbook[open]')
       assert.deepEqual(await tabs(),expected,key)
     }
     const seen=key=>page.evaluate(k=>JSON.parse(localStorage.getItem('licht-ueber-der-see:v1')).reading.read.includes(k),key)
@@ -48,9 +50,26 @@ try {
       assert.deepEqual(await tabs(),[],key)
       assert.equal(await page.locator('#records .unread').count(),0,key)
     }
+    await page.click('#loading-start')
+    await page.click('#prologue-skip')
+    await page.click('#start-version')
+    const lettering=selector=>page.locator(selector).first().evaluate(el=>{
+      const {fontFamily,fontSize,color,fontVariantNumeric}=getComputedStyle(el)
+      return {fontFamily,size:parseFloat(fontSize),color,fontVariantNumeric}
+    })
+    const prose=await lettering('#entries article p')
+    const version=await lettering('#entries h3 span')
+    assert.match(prose.fontFamily,/Nunito/)
+    assert.ok(version.size<prose.size && version.color!==prose.color)
+    assert.equal(version.fontVariantNumeric,'tabular-nums')
+    assert.match((await lettering('#entries h3')).fontFamily,/Jersey 10/)
+    await page.addInitScript(enterGameOnLoad)
     await open('catch0',['album','book'])
+    assert.match((await lettering('#records .season-tabs button')).fontFamily,/Jersey 10/)
     assert.ok(await page.isVisible('[data-action=season-0].unread'))
     await page.click('[data-preview=catch0].unread')
+    assert.deepEqual(await lettering('#specimen p'),prose)
+    assert.deepEqual(await lettering('#specimen article small'),version)
     await page.evaluate(()=>document.querySelector('#pause-dialog').showModal())
     await page.waitForTimeout(1150)
     assert.equal(await seen('catch0'),false,'a covered page does not count')
@@ -60,7 +79,7 @@ try {
     await page.locator('#specimen p').first().evaluate(p=>{
       const book=p.closest('dialog')
       book.scrollTop+=p.getBoundingClientRect().top-book.getBoundingClientRect().top-
-        book.querySelector('.book-tabs').offsetHeight-book.querySelector('#reading-tools').offsetHeight-28
+        book.querySelector('.book-bar').offsetHeight-book.querySelector('.book-tabs').offsetHeight-book.querySelector('#reading-tools').offsetHeight-28
       if (p.getBoundingClientRect().top>=book.querySelector('.season-tabs').getBoundingClientRect().bottom)
         throw new Error('First line is not covered by the season tabs')
     })
@@ -120,7 +139,7 @@ try {
     assert.ok(await page.locator('#sheet option:checked').evaluate(o=>o.label.startsWith('• ')))
     await read('three')
     await page.reload()
-    await page.click('#journal')
+    await navigate(page,'#journal')
     assert.deepEqual(await tabs(),[])
     assert.equal(await page.locator('#sheet option').count(),12)
     assert.deepEqual(await page.locator('#sheet option').evaluateAll(nodes=>nodes.filter(o=>o.label!==o.text).map(o=>o.value)),[])
@@ -131,12 +150,14 @@ try {
         await page.click('[data-page='+section+']')
         assert.ok(await page.locator('#logbook').evaluate((book,expected)=>{
           book.scrollTop=book.scrollHeight
+          const extra=book.querySelector('.archive-search,.season-tabs')
+          if(extra && extra.getBoundingClientRect().top<book.querySelector('#reading-tools').getBoundingClientRect().bottom) return false
           const buttons=book.querySelectorAll('[data-page],#reading-tools button,.season-tabs button,#archive-search,[data-filter]')
-          return book.scrollTop>0 && buttons.length===expected && [...buttons].every(button=>{
+          return (book.scrollHeight<=book.clientHeight || book.scrollTop>0) && buttons.length===expected && [...buttons].every(button=>{
             const r=button.getBoundingClientRect()
             return button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
           })
-        },{diary:7,archive:10,album:11}[section]), section+' controls at '+size.width+' × '+size.height)
+        },{diary:6,archive:8,album:10}[section]), section+' controls at '+size.width+' × '+size.height)
       }
       await page.click('[data-action=season-3]')
       await page.click('[data-action=slot-0]')

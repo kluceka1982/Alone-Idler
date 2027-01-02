@@ -16,10 +16,10 @@ test('browser language and explicit choice are independent of the save slot', ()
 
 test('static HTML includes accessible text but excludes code and language names', () => {
   assert.deepEqual(htmlMessages(`
-    <button id="fish" title="Fischen" aria-label="Fisch fangen">Los geht’s</button>
+    <button id="fish" title="Fischen" data-tooltip="Am Steg" aria-label="Fisch fangen">Los geht’s</button>
     <script>const text = "Kein Spieltext"</script>
     <option translate="no">Deutsch</option>`),
-  ['Fischen', 'Fisch fangen', 'Los geht’s'])
+  ['Fischen', 'Am Steg', 'Fisch fangen', 'Los geht’s'])
 })
 
 test('font loading keeps CSS out of translation without excluding other load calls', () => {

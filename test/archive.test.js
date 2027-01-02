@@ -34,11 +34,10 @@ test('archive terms match across fields, regardless of case, order and German sp
   assert.equal(search('.*'),false)
 })
 
-test('archive combines text, conditions, unread status and bookmarks',()=>{
+test('archive combines text, conditions and unread status and ignores the former bookmark filter',()=>{
   const filters={query:'Ohr',category:'Muscheln',place:'Watt',condition:'Hochwasser',unreadOnly:true,bookmarkedOnly:true}
-  const reading=readingState({filters,bookmarks:['shell']})
+  const reading=readingState({filters,bookmarks:['map']})
   assert.ok(archiveMatcher(reading)(...note))
-  assert.equal(archiveMatcher({...reading,bookmarks:[]})(...note),false)
   reading.read.push('shell')
   assert.equal(archiveMatcher(reading)(...note),false)
   const open=new Set(['shell'])

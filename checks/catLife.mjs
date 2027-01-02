@@ -1,3 +1,4 @@
+import { navigate } from './watchNavigation.mjs'
 import { enterGameOnLoad } from './enterGame.mjs'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
@@ -67,7 +68,7 @@ try {
     await page.waitForFunction(()=>window.cat)
     await press('#steg')
     await press('[data-jetty]')
-    await press('#tasks')
+    await navigate(page,'#tasks',press)
     await press('[data-duty=leisure]')
     await shot('menu')
     await press('[data-invite=pier]')
@@ -75,7 +76,7 @@ try {
     await spot('pier')
     assert.equal(await page.textContent('#work'),'Fischen')
     await shot('pier')
-    await press('#enter')
+    await navigate(page,'#enter',press)
     await spot('pier',false)
     await press('#to-bedroom')
     await spot('pier',false)

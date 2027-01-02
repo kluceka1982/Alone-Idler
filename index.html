@@ -49,11 +49,18 @@
           <button id="prologue-play" aria-haspopup="dialog" disabled>Vorgeschichte</button>
           <button id="start-options" aria-haspopup="dialog" disabled>Optionen</button>
         </div>
-        <button id="start-sound" aria-controls="audio"></button>
-        <button id="start-version" aria-haspopup="dialog" aria-controls="logbook" title="Insellogbuch öffnen"></button>
+        <footer class="start-footer">
+          <button id="start-sound" aria-controls="audio"></button>
+          <div class="start-info">
+            <button id="start-about" aria-haspopup="dialog" aria-controls="project">Über das Projekt</button>
+            <button id="start-version" aria-haspopup="dialog" aria-controls="logbook" data-tooltip="Insellogbuch öffnen"></button>
+          </div>
+        </footer>
       </section>
-      <dialog id="storage-question" class="frame" aria-labelledby="storage-title" aria-describedby="storage-prompt storage-hint">
-        <h2 id="storage-title">Deine Wache bewahren</h2>
+      <dialog id="storage-question" class="frame prompt" aria-labelledby="storage-title" aria-describedby="storage-prompt storage-hint">
+        <div class="menu-heading">
+          <h2 id="storage-title" data-symbol="store">Deine Wache bewahren</h2>
+        </div>
         <p id="storage-prompt">Löscht dein Browser beim Schließen automatisch Cookies und Websitedaten?</p>
         <p id="storage-hint">Dann geht deine Wache ohne Export verloren. Bei „Ja“ und „Weiß ich nicht“ erinnern wir dich vor dem Schließen ans Exportieren. Bei „Nein“ bleibt die Warnung aus.</p>
         <form method="dialog" class="backup-actions">
@@ -61,7 +68,7 @@
           <button value="no">Nein</button>
           <button value="unsure">Weiß ich nicht</button>
         </form>
-        <p>Die Warnstufe kannst du jederzeit unter „Spielstand“ ändern.</p>
+        <p class="prompt-note">Die Warnstufe kannst du jederzeit unter „Spielstand“ ändern.</p>
       </dialog>
       <dialog id="prologue" aria-label="Vorgeschichte">
         <div class="prologue-picture">
@@ -81,24 +88,24 @@
       <div id="view">
         <div id="world">
           <canvas id="scene" tabindex="0" aria-label="Küste – bei Zoom mit Pfeiltasten oder Ziehen verschieben"></canvas>
-          <button id="arch" class="spot clue" title="Felsbogen" aria-label="Felsbogen untersuchen" hidden></button>
-          <button id="door" title="Turm betreten" aria-label="Turm betreten"></button>
-          <button id="bank" class="spot respite" title="Bank" aria-label="Bank vor dem Haus" aria-controls="cards"></button>
-          <button id="laube" hidden class="spot respite" title="Überdachte Sitzbank" aria-label="Überdachte Sitzbank" aria-controls="cards"></button>
-          <button id="kiefern" hidden class="spot respite" title="Hängematte" aria-label="Hängematte" aria-controls="cards"></button>
-          <button id="steg" class="spot respite" title="Steg" aria-label="Am Steg" aria-controls="cards"></button>
-          <button id="to-bay" hidden class="spot" title="Die kleine Bucht" aria-label="Zur kleinen Bucht"></button>
-          <button id="galerie" class="spot respite" title="Turmgalerie" aria-label="Freizeit auf der Turmgalerie" aria-controls="cards"></button>
-          <button id="to-lantern" class="spot" hidden title="Laternenkammer" aria-label="Zur Laternenkammer"></button>
-          <button id="klippen" class="spot respite" title="Klippen" aria-label="Freizeit auf den Klippen" aria-controls="cards"></button>
-          <button id="waldweg" class="spot respite" title="Waldweg" aria-label="Waldweg" aria-controls="cards"></button>
-          <button id="to-cliffs" hidden class="spot" title="Obere Klippen" aria-label="Zu den oberen Klippen"></button>
-          <button id="garten" hidden class="spot respite" title="Garten" aria-label="Blüten im Garten" aria-controls="cards"></button>
-          <button id="haustuer" class="spot respite" title="Vordach" aria-label="Dem Regen unter dem Vordach lauschen" aria-controls="cards"></button>
+          <button id="arch" class="spot clue" data-tooltip="Felsbogen" aria-label="Felsbogen untersuchen" hidden></button>
+          <button id="door" data-tooltip="Turm betreten" aria-label="Turm betreten"></button>
+          <button id="bank" class="spot respite" data-tooltip="Bank" aria-label="Bank vor dem Haus" aria-controls="cards"></button>
+          <button id="laube" hidden class="spot respite" data-tooltip="Überdachte Sitzbank" aria-label="Überdachte Sitzbank" aria-controls="cards"></button>
+          <button id="kiefern" hidden class="spot respite" data-tooltip="Hängematte" aria-label="Hängematte" aria-controls="cards"></button>
+          <button id="steg" class="spot respite" data-tooltip="Steg" aria-label="Am Steg" aria-controls="cards"></button>
+          <button id="to-bay" hidden class="spot" data-tooltip="Die kleine Bucht" aria-label="Zur kleinen Bucht"></button>
+          <button id="galerie" class="spot respite" data-tooltip="Turmgalerie" aria-label="Freizeit auf der Turmgalerie" aria-controls="cards"></button>
+          <button id="to-lantern" class="spot" hidden data-tooltip="Laternenkammer" aria-label="Zur Laternenkammer"></button>
+          <button id="klippen" class="spot respite" data-tooltip="Klippen" aria-label="Freizeit auf den Klippen" aria-controls="cards"></button>
+          <button id="waldweg" class="spot respite" data-tooltip="Waldweg" aria-label="Waldweg" aria-controls="cards"></button>
+          <button id="to-cliffs" hidden class="spot" data-tooltip="Obere Klippen" aria-label="Zu den oberen Klippen"></button>
+          <button id="garten" hidden class="spot respite" data-tooltip="Garten" aria-label="Blüten im Garten" aria-controls="cards"></button>
+          <button id="haustuer" class="spot respite" data-tooltip="Vordach" aria-label="Dem Regen unter dem Vordach lauschen" aria-controls="cards"></button>
         </div>
         <div id="lantern-controls" hidden>
           <div id="lantern-windows"></div>
-          <button id="tower-stairs" class="spot" title="Zurück zum Steg" aria-label="Wendeltreppe hinunter"></button>
+          <button id="tower-stairs" class="spot" data-tooltip="Zurück zum Steg" aria-label="Wendeltreppe hinunter"></button>
           <div id="tower-tools">
             <button id="from-lantern" class="frame">Zum Steg</button>
             <button id="from-panorama" class="frame" hidden>Zur Laternenkammer</button>
@@ -112,41 +119,41 @@
           <button id="bucht" class="frame respite" aria-controls="cards">Am Anleger</button>
           <button id="from-bay" class="frame">Zurück zum Steg</button>
         </div>
-        <button id="cliff-chartroom" class="spot" title="Kartenstube" aria-label="In die Kartenstube" aria-controls="chartroom" hidden></button>
+        <button id="cliff-chartroom" class="spot" data-tooltip="Kartenstube" aria-label="In die Kartenstube" aria-controls="chartroom" hidden></button>
         <div id="cliff-controls" hidden>
           <button id="hoehe" class="frame respite" aria-controls="cards">Aussicht</button>
           <button id="from-cliffs" class="frame">Zum Waldweg</button>
         </div>
         <div id="entry" role="group" aria-label="Wärterstube" hidden>
-          <button id="tisch" class="spot respite" title="Schreibtisch" aria-label="Freizeit am Schreibtisch" aria-controls="cards"></button>
-          <button id="fenster" class="spot respite" title="Stubenfenster" aria-label="Freizeit am Fenster" aria-controls="cards"></button>
-          <button id="ofen" class="spot respite" title="Stubenofen" aria-label="Hände am Stubenofen wärmen" aria-controls="cards"></button>
-          <button id="kettle" hidden class="spot respite" title="Hände wärmen" aria-label="Hände am Stubenofen wärmen" aria-controls="cards"></button>
-          <button id="sessel" class="spot respite" title="Roter Sessel" aria-label="Freizeit im Schlafzimmer" aria-controls="cards"></button>
-          <button id="schaukelstuhl" hidden class="spot respite" title="Schaukelstuhl" aria-label="Schaukelstuhl" aria-controls="cards"></button>
-          <button id="schoner" data-habit="rigging" hidden class="spot respite" title="Modellschoner" aria-label="Segel ausrichten" aria-controls="cards"></button>
-          <button id="platte" data-habit="record" hidden class="spot respite" title="Grammophon" aria-label="Platte auflegen" aria-controls="cards"></button>
-          <button id="staffelei" data-habit="paint" hidden class="spot respite" title="Staffelei" aria-label="Felsbogen malen" aria-controls="cards"></button>
-          <button id="lichtkreis" data-habit="lamplight" hidden class="spot respite" title="Messinglampe" aria-label="Im Lampenschein lesen" aria-controls="cards"></button>
-          <button id="katzenkorb" hidden class="spot" title="Katze einladen" aria-label="Katze zum Korb locken"></button>
-          <button id="wool" class="spot" title="Am Wollfaden ziehen" aria-label="Katze mit dem Wollknäuel einladen"></button>
+          <button id="tisch" class="spot respite" data-tooltip="Schreibtisch" aria-label="Freizeit am Schreibtisch" aria-controls="cards"></button>
+          <button id="fenster" class="spot respite" data-tooltip="Stubenfenster" aria-label="Freizeit am Fenster" aria-controls="cards"></button>
+          <button id="ofen" class="spot respite" data-tooltip="Stubenofen" aria-label="Hände am Stubenofen wärmen" aria-controls="cards"></button>
+          <button id="kettle" hidden class="spot respite" data-tooltip="Hände wärmen" aria-label="Hände am Stubenofen wärmen" aria-controls="cards"></button>
+          <button id="sessel" class="spot respite" data-tooltip="Roter Sessel" aria-label="Freizeit im Schlafzimmer" aria-controls="cards"></button>
+          <button id="schaukelstuhl" hidden class="spot respite" data-tooltip="Schaukelstuhl" aria-label="Schaukelstuhl" aria-controls="cards"></button>
+          <button id="schoner" data-habit="rigging" hidden class="spot respite" data-tooltip="Modellschoner" aria-label="Segel ausrichten" aria-controls="cards"></button>
+          <button id="platte" data-habit="record" hidden class="spot respite" data-tooltip="Grammophon" aria-label="Platte auflegen" aria-controls="cards"></button>
+          <button id="staffelei" data-habit="paint" hidden class="spot respite" data-tooltip="Staffelei" aria-label="Felsbogen malen" aria-controls="cards"></button>
+          <button id="lichtkreis" data-habit="lamplight" hidden class="spot respite" data-tooltip="Messinglampe" aria-label="Im Lampenschein lesen" aria-controls="cards"></button>
+          <button id="katzenkorb" hidden class="spot" data-tooltip="Katze einladen" aria-label="Katze zum Korb locken"></button>
+          <button id="wool" class="spot" data-tooltip="Am Wollfaden ziehen" aria-label="Katze mit dem Wollknäuel einladen"></button>
           <button id="desk-lamp" class="spot"></button>
           <button id="candles" class="spot"></button>
           <button id="sill-candle" class="spot" hidden></button>
-          <button id="map" hidden class="spot clue" title="Alte Seekarte" aria-label="Alte Seekarte untersuchen"></button>
-          <button id="glass" class="spot clue" title="Fensterglas" aria-label="Lichter im Fensterglas untersuchen" hidden></button>
-          <button id="cat-clue" class="spot clue" title="Katze" aria-label="Der Katze folgen" hidden></button>
-          <button id="cup" class="spot clue" title="Teetasse" aria-label="Teetasse untersuchen" hidden></button>
-          <button id="scope" class="spot" aria-label="Fernrohr – zum Felsbogen" title="Zum Felsbogen"></button>
-          <button id="desk" class="spot" aria-label="Schreibtisch – Tagebuch öffnen" title="Tagebuch" aria-haspopup="dialog"></button>
-          <button id="bench" class="spot" aria-label="Werkbank öffnen" title="Werkbank" aria-haspopup="dialog" hidden></button>
+          <button id="map" hidden class="spot clue" data-tooltip="Alte Seekarte" aria-label="Alte Seekarte untersuchen"></button>
+          <button id="glass" class="spot clue" data-tooltip="Fensterglas" aria-label="Lichter im Fensterglas untersuchen" hidden></button>
+          <button id="cat-clue" class="spot clue" data-tooltip="Katze" aria-label="Der Katze folgen" hidden></button>
+          <button id="cup" class="spot clue" data-tooltip="Teetasse" aria-label="Teetasse untersuchen" hidden></button>
+          <button id="scope" class="spot" aria-label="Fernrohr – zum Felsbogen" data-tooltip="Zum Felsbogen"></button>
+          <button id="desk" class="spot" aria-label="Schreibtisch – Tagebuch öffnen" data-tooltip="Tagebuch" aria-haspopup="dialog"></button>
+          <button id="bench" class="spot" aria-label="Werkbank öffnen" data-tooltip="Werkbank" aria-haspopup="dialog" hidden></button>
           <div class="room-links">
             <button id="to-chartroom" class="frame" hidden><span>Kartenstube</span><span>Karten</span></button>
-            <button id="to-bedroom" class="frame" title="Ins Schlafzimmer gehen"><span>Schlafzimmer</span><span>Schlafen</span></button>
+            <button id="to-bedroom" class="frame" data-tooltip="Ins Schlafzimmer gehen"><span>Schlafzimmer</span><span>Schlafen</span></button>
             <button id="exit" class="frame"><span>Zurück zum Steg</span><span>Steg</span></button>
           </div>
           <section id="chartroom" aria-label="Kartenstube" hidden>
-            <button class="spot" id="chart-table" title="Seekarten" aria-label="Seekarten auf dem Zeichentisch" aria-haspopup="dialog"></button>
+            <button class="spot" id="chart-table" data-tooltip="Seekarten" aria-label="Seekarten auf dem Zeichentisch" aria-haspopup="dialog"></button>
             <div class="wall-links">
               <button class="frame" id="wall-papers">Küstenskizzen</button>
               <button class="frame" id="wall-books">Jahrgänge</button>
@@ -163,22 +170,21 @@
               <button id="to-study">Zur Stube</button>
             </div>
             <div id="decor" class="frame" hidden>
+              <div class="menu-heading">
+                <h2 data-symbol="place-bedroom">Einrichten</h2>
+                <button type="button" class="close" aria-label="Schließen"></button>
+              </div>
               <div id="placements"></div>
               <button id="bed-bench" aria-haspopup="dialog">Zur Werkbank</button>
             </div>
           </section>
         </div>
-        <div id="scene-tip" role="tooltip" hidden></div>
       </div>
       <a id="trial" hidden href="./">Probewache · Zurück zum Spiel</a>
       <header>
         <div class="brand">
-          <div class="game-title">
-            <h1>Alone</h1>
-            <button id="version" aria-haspopup="dialog" aria-controls="logbook" title="Inselchronik öffnen"></button>
-            <button id="about" aria-haspopup="dialog" aria-controls="project" aria-label="Über das Projekt" title="Über das Projekt"><span>Über das Projekt</span></button>
-          </div>
-          <button id="clock" aria-haspopup="dialog" aria-controls="calendar" title="Inselkalender öffnen"></button>
+          <h1>Alone</h1>
+          <button id="clock" aria-haspopup="dialog" aria-controls="calendar" data-tooltip="Inselkalender öffnen"></button>
         </div>
         <div class="wallet frame" aria-label="Vorräte"></div>
         <aside id="update" class="frame" aria-labelledby="update-title" hidden>
@@ -196,28 +202,40 @@
       <section id="panel" aria-label="Inselsteuerung">
         <div class="toolbar">
           <div class="activity">
-            <button class="status" aria-label="Leuchtkraft und Einnahmen erklären">
-              <span id="sun"></span><strong id="percent"></strong>
+            <button class="status" aria-controls="cards" aria-expanded="false">
+              <span id="sun"></span><span><strong>Licht</strong> <b id="percent"></b><small id="remaining"></small></span>
+              <i class="meter" aria-hidden="true"><span></span></i>
             </button>
-            <button id="current" aria-controls="cards"><span id="work"></span><span class="meter"><span></span></span></button>
+            <button id="current" aria-controls="cards"><span id="work"></span><i class="meter" aria-hidden="true"><span></span></i></button>
           </div>
           <nav aria-label="Spielbereich">
             <button id="tasks" aria-expanded="false" aria-controls="cards"></button>
             <button id="upgrades" aria-expanded="false" aria-controls="cards"></button>
-            <button id="journal" aria-haspopup="dialog">Tagebuch</button>
+            <button id="open-workshop" aria-haspopup="dialog" aria-controls="workshop">Werkbank</button>
+            <button id="coast" aria-expanded="false" aria-controls="cards">Küstendienst</button>
+            <button id="journal" aria-haspopup="dialog" aria-controls="logbook">Tagebuch</button>
+            <button id="open-locations" aria-haspopup="dialog" aria-controls="locations">Orte</button>
           </nav>
           <div class="options">
-            <button id="minus" aria-label="Verkleinern">−</button>
-            <button id="zoom" title="Ausschnitt zurücksetzen" aria-label="Ausschnitt zurücksetzen">100 %</button>
-            <button id="plus" aria-label="Vergrößern">+</button>
-            <button id="room-light" popovertarget="light-switches" title="Lichter" aria-label="Lichter" hidden></button>
-            <button id="enter" aria-label="Turm betreten" title="Turm betreten"></button>
+            <button id="enter" aria-label="Turm betreten" data-tooltip="Turm betreten"></button>
+            <button id="room-light" popovertarget="light-switches" data-tooltip="Lichter" aria-label="Lichter" hidden></button>
             <button id="sound"></button>
-            <button id="pause" title="Spiel pausieren (P)" aria-label="Spiel pausieren" aria-keyshortcuts="P" aria-haspopup="dialog"></button>
-            <button id="settings" title="Spielmenü" aria-label="Spielmenü"></button>
+            <button id="pause" data-tooltip="Spiel pausieren (P)" aria-label="Spiel pausieren" aria-keyshortcuts="P" aria-haspopup="dialog"></button>
+            <button id="settings" data-tooltip="Spielmenü" aria-label="Spielmenü" aria-haspopup="dialog" aria-controls="guide"></button>
           </div>
         </div>
-        <section id="light-switches" popover class="frame" aria-label="Lichter">
+        <section id="menu-window" class="frame" aria-labelledby="menu-title" hidden>
+          <div class="menu-heading">
+            <h2 id="menu-title"></h2>
+            <button id="menu-close" aria-label="Schließen"></button>
+          </div>
+          <div id="cards" hidden></div>
+        </section>
+        <section id="light-switches" popover class="frame" aria-labelledby="lights-title">
+          <div class="menu-heading">
+            <h2 id="lights-title" data-symbol="lantern">Lichter</h2>
+            <button type="button" class="close" popovertarget="light-switches" popovertargetaction="hide" aria-label="Schließen"></button>
+          </div>
           <div role="tablist" aria-label="Tageszeit">
             <button role="tab" id="light-day" data-period="day" aria-controls="light-options">Tag</button>
             <button role="tab" id="light-night" data-period="night" aria-controls="light-options">Nacht</button>
@@ -230,25 +248,45 @@
             <div id="light-list"></div>
           </div>
         </section>
-        <div id="cards" class="frame" hidden></div>
         <div id="toast" class="frame" role="status" hidden></div>
       </section>
       <button id="leave-diorama" hidden aria-label="Diorama beenden und Bedienung einblenden">
         <span id="diorama-hint" class="frame" role="status" hidden></span>
         <span id="beacon-warning" hidden></span>
       </button>
-      <dialog id="pause-dialog" class="frame" aria-labelledby="pause-title">
-        <h2 id="pause-title">Die Insel wartet.</h2>
+      <dialog id="locations" class="frame" aria-labelledby="locations-title">
+        <form method="dialog">
+          <div class="menu-heading">
+            <button class="close" aria-label="Schließen"></button>
+            <h2 id="locations-title" data-symbol="menu-pin">Orte</h2>
+          </div>
+          <div class="destinations">
+            <button value="coast">Steg</button>
+            <button value="study">Wärterstube</button>
+            <button value="bedroom">Schlafzimmer</button>
+            <button value="lantern">Laternenkammer</button>
+            <button value="bay">Kleine Bucht</button>
+            <button value="cliffs">Obere Klippen</button>
+            <button value="chartroom">Kartenstube</button>
+          </div>
+        </form>
+      </dialog>
+      <dialog id="pause-dialog" class="frame prompt" aria-labelledby="pause-title">
+        <div class="menu-heading">
+          <h2 id="pause-title" data-symbol="menu-pause">Die Insel wartet.</h2>
+        </div>
         <button id="continue-watch" class="done" autofocus>Wache fortsetzen</button>
       </dialog>
       <dialog id="calendar" class="frame" aria-labelledby="calendar-title">
         <form method="dialog">
-          <button class="close" aria-label="Schließen"></button>
-          <h2 id="calendar-title">Inselkalender</h2>
+          <div class="menu-heading">
+            <button class="close" aria-label="Schließen"></button>
+            <h2 id="calendar-title" data-symbol="menu-calendar">Inselkalender</h2>
+          </div>
           <div class="calendar-year">
-            <button type="button" id="previous-year" aria-label="Vorheriges Inseljahr">‹</button>
+            <button type="button" id="previous-year" aria-label="Vorheriges Inseljahr"></button>
             <h3 id="calendar-year" aria-live="polite"></h3>
-            <button type="button" id="next-year" aria-label="Nächstes Inseljahr">›</button>
+            <button type="button" id="next-year" aria-label="Nächstes Inseljahr"></button>
           </div>
           <table aria-labelledby="calendar-year"><tbody id="calendar-days"></tbody></table>
           <div id="moon-key"></div>
@@ -259,10 +297,12 @@
         </form>
       </dialog>
 
-      <dialog id="project" class="frame" aria-labelledby="project-title">
+      <dialog id="project" class="frame start-only" aria-labelledby="project-title">
         <form method="dialog">
-          <button class="close" aria-label="Schließen"></button>
-          <h2 id="project-title">Über das Projekt</h2>
+          <div class="menu-heading">
+            <button class="close" aria-label="Schließen"></button>
+            <h2 id="project-title" data-symbol="menu-info">Über das Projekt</h2>
+          </div>
           <div class="project-info">
             <img src="./src/art/glowish-coding.png" width="702" height="760" loading="lazy" alt="GlowishCoding – a bready game experiment">
             <div>
@@ -273,14 +313,15 @@
               <p class="copyright">© 2026 Philipp Kluck</p>
             </div>
           </div>
-          <button class="done">Zurück zur Insel</button>
         </form>
       </dialog>
 
       <dialog id="guide" class="frame" aria-labelledby="dialog-title">
         <form method="dialog">
-          <button class="close" aria-label="Schließen"></button>
-          <h2 id="dialog-title">Spielmenü</h2>
+          <div class="menu-heading">
+            <button class="close" aria-label="Schließen"></button>
+            <h2 id="dialog-title" data-symbol="menu-gear">Spielmenü</h2>
+          </div>
           <div role="tablist" aria-label="Spielmenü">
             <button type="button" role="tab" id="preferences-tab" aria-controls="preferences" aria-selected="true">Einstellungen</button>
             <button type="button" role="tab" id="diorama-tab" aria-controls="diorama" aria-selected="false" tabindex="-1">Diorama</button>
@@ -288,6 +329,12 @@
             <button type="button" role="tab" id="help-tab" aria-controls="help" aria-selected="false" tabindex="-1">Spielhilfe</button>
           </div>
           <section id="preferences" role="tabpanel" aria-labelledby="preferences-tab">
+            <div id="zoom-controls" class="options">
+              <span>Inselansicht</span>
+              <button type="button" id="minus" aria-label="Verkleinern">−</button>
+              <button type="button" id="zoom" data-tooltip="Ausschnitt zurücksetzen" aria-label="Ausschnitt zurücksetzen">100 %</button>
+              <button type="button" id="plus" aria-label="Vergrößern">+</button>
+            </div>
             <label class="art-choice">Sprache
               <select id="language" autocomplete="off">
                 <option value="auto">Automatisch</option>
@@ -316,11 +363,13 @@
                 <option value="4" selected>4× · Standard</option>
               </select>
             </label>
+            <div class="island-links">
+              <button type="button" data-open="clock">Inselkalender</button>
+            </div>
           </section>
           <section id="diorama" role="tabpanel" aria-labelledby="diorama-tab" hidden>
             <div class="watch-intro">
               <h3>Die lange Wache</h3>
-              <p>Die Insel läuft ohne Anzeigen weiter. Tippen, klicken oder Esc bringt die Bedienung zurück. Mit ← und → wechselst du die Ansicht.</p>
             </div>
             <div class="watch-start">
               <button type="button" id="start-diorama">Diorama starten</button>
@@ -358,7 +407,6 @@
                   <option value="10">10 Minuten</option>
                 </select>
               </label>
-              <p>Inselalltag, Tempo und Wetterdarstellung gelten auch im normalen Spiel. Arbeit und Schlaf haben Vorrang.</p>
             </div>
           </section>
           <section id="save-panel" role="tabpanel" aria-labelledby="save-tab" hidden>
@@ -385,7 +433,6 @@
               <dt>Inseltag</dt><dd id="island-day"></dd>
             </dl>
             <h3>Sicherung</h3>
-            <p>Mit „Exportieren“ sicherst du deine Wache samt Einstellungen in einer Datei. Mit „Importieren“ lädst du beides wieder ins Spiel.</p>
             <div class="backup-actions">
               <button type="button" id="export-save">Exportieren</button>
               <button type="button" id="import-save">Importieren</button>
@@ -407,6 +454,8 @@
           </section>
           <section id="help" role="tabpanel" aria-labelledby="help-tab" hidden>
             <p>Alone ist ein ruhiger Diorama-Idler-Companion für den Browser. Wähle unter „Aufgaben“ zum Beispiel „Fischen“. Der Wärter angelt weiter, während du dich anderen Dingen widmest. Wenn du wieder zum Steg schaust, ist vielleicht schon die Flut gekommen.</p>
+            <p>In der unteren Leiste öffnest du Aufgaben, Ausbau, Werkbank, Küstendienst, Tagebuch und Orte. Tippe auf das Licht, um Öl nachzufüllen, oder auf die Tätigkeit, um eine Aufgabe oder eine Pause zu wählen. Im Spielmenü kannst du die Insel vergrößern.</p>
+            <p>Über „Orte“ gelangst du direkt zu allen freigeschalteten Orten. Wähle einen anderen Bereich, um das Fenster zu wechseln, oder denselben noch einmal, um es zu schließen.</p>
             <p>Unter „Aufgaben → Freizeit“ oder direkt an Bank, Steg, Schreibtischstuhl, Stubenfenster und Sessel kannst du eine Pause wählen. Das offene Buch am Tisch führt zum Tagebuch. Schläft die Katze im Sessel, weicht der Wärter auf die Bettkante aus. Auch beim Dösen bleibt er wach.</p>
             <p>Nach der ersten Lampenwartung erreichst du die Laternenkammer über die Turmspitze, die Turmgalerie oder die Aussicht auf den oberen Klippen. Ab Linsenstufe 3 liegt das Beobachtungsbuch bereit. Ab Kapitel VI kannst du am Fenster zwölf Sekunden Ausschau halten und Richtungen für deine Abwesenheit vormerken.</p>
             <p>Bei Tageslicht und guter Sicht kannst du von der Turmgalerie aus ein Schiff durchs Fernglas verfolgen. Auf den Klippen kannst du Mundharmonika spielen. Sterne siehst du dort bei dunklem, klarem Himmel. Im Winter wird es dafür früher dunkel als im Sommer. In der Laternenkammer und der Sternwarte kannst du in klaren Nächten von 21 bis 5 Uhr Sterne betrachten.</p>
@@ -418,15 +467,15 @@
             <details open><summary>Leuchtfeuer und Vorräte</summary>
               <p id="income"></p>
               <p>Wähle „Lampe warten“ unter „Aufgaben“ oder direkt in der Laternenkammer, um die Leuchtkraft wieder auf 100 % zu bringen. Ist das Licht schon erloschen, zündest du es damit wieder an.</p>
-              <p>Unter „Ausbau“ → „Insel &amp; Vorräte“ füllst du mit einem Klick so viele Kannen Lampenöl, wie Platz und Vorräte erlauben. Eine Kanne kostet 10 Holz und 5 Fisch. Kurz bevor das Licht erlischt, kommt automatisch die nächste Kanne zum Einsatz. Sie reicht für weitere 16 Minuten und 40 Sekunden.</p>
+              <p>Unter „Licht“ füllst du mit einem Klick so viele Kannen Lampenöl, wie Platz und Vorräte erlauben. Eine Kanne kostet 10 Holz und 5 Fisch. Kurz bevor das Licht erlischt, kommt automatisch die nächste Kanne zum Einsatz. Sie reicht für weitere 16 Minuten und 40 Sekunden.</p>
             </details>
             <details><summary>Aufgaben und Ausbau</summary>
               <p>Wähle eine Aufgabe. Sie wiederholt sich, bis der Vorrat voll ist oder die Lampe ihre volle Leuchtkraft erreicht. Wähle dieselbe Aufgabe erneut, um sie zu stoppen. Beim Anhalten oder Wechseln geht der Fortschritt der laufenden Runde verloren.</p>
               <p>Unter „Aufgaben“ kannst du den Wechsel zwischen Holz und Fisch einschalten. Ist ein Vorrat voll, beginnt der Wärter mit der anderen Arbeit, solange dort Platz ist. Das gilt auch bei Abwesenheit. Sind beide Lager voll, ruht er sich aus. Die Lampe wartest du weiterhin selbst.</p>
               <p>Unter „Aufgaben“ kannst du die Möwen füttern. Wähle, wie viele Fische du abgeben möchtest. Die Vorschau zeigt, für wie viele Angelrunden danach Platz im Korb ist. Bei vollem Korb findest du die Auswahl auch im Fangbuch.</p>
               <p>Beim Lagerfeuer auf den rechten Klippen kannst du Holz nachlegen. Jedes Stück brennt 30 Sekunden. Solange du keine Aufgabe hast, sitzt du am Feuer. Bei Regen erlischt es und brennt nach dem Schauer von selbst weiter.</p>
-              <p>Unter „Ausbau“ verbesserst du mit Holz, Fisch und Münzen deine Ausrüstung und vergrößerst das Lager. Ab Lagerstufe 2 kannst du ein Gartenbeet anlegen, ab Stufe 4 ein Gewächshaus bauen. Währenddessen läuft deine Aufgabe weiter.</p>
-              <p>Unter „Bauprojekte“ findest du zwanzig Vorhaben. Sammle zunächst Holz für den Unterstand am Waldweg. Der Bau beginnt mit dem Bezahlen. Bis zur Fertigstellung kannst du den bisherigen Steg, das Lager und die Linse weiter nutzen.</p>
+              <p>Unter „Ausbau“ → „Grundausbau“ verbesserst du Axt, Fischersteg, Fresnel-Linse und Vorratslager. Unter „Insel“ findest du das Gartenbeet ab Lagerstufe 2 und das Gewächshaus ab Stufe 4. Unter „Küste“ baust du zum Beispiel den Bootsanleger und das Bootshaus.</p>
+              <p>Baubereite Vorhaben stehen oben. Bei gesperrten Vorhaben siehst du, was noch fehlt. Klappe „Abgeschlossen“ auf, um fertige Arbeiten anzusehen. Während des Baus läuft deine Aufgabe weiter. Du kannst den bisherigen Steg, das Lager und die Linse weiter nutzen.</p>
               <p>Ab Fischersteg Stufe 4 kannst du den Bootsanleger bauen. Er führt dich vom Steg in die kleine Bucht. Mit Gewächshaus und Anleger kannst du dort ein Bootshaus errichten. Für das Ruderboot brauchst du außerdem die Werkbank.</p>
               <p>Bei ruhiger See kannst du hinausfahren, angeln und Treibgut bergen. Bei Hochwasser oder Vollmond lohnt sich ein zweiter Blick ins Treibgut. Wind, Regen, Schnee, Nebel, Sturm oder Gewitter können eine Ausfahrt verhindern. Lassen die Bedingungen keine Ausfahrt mehr zu, angelst du am Steg weiter.</p>
               <p>Bei ruhiger See kannst du auch bei Sonnenuntergang rudern. Im Frühling und Herbst geht das von 17:30 bis 19:30 Uhr, im Sommer von 19 bis 21 Uhr und im Winter von 16 bis 18 Uhr.</p>
@@ -437,7 +486,7 @@
               <p>Für die Sternwarte brauchst du das Gewächshaus und das ausgerichtete Fernrohr. In klaren Nächten kannst du unter „Aussicht“ die Kuppel öffnen. Bleibe mindestens zwölf Sekunden am Fernrohr. Von 21 bis 24 Uhr, von 0 bis 3 Uhr und von 3 bis 5 Uhr findest du jeweils ein anderes Sternbild. Deine Zeichnungen liegen im Archiv.</p>
               <p>Die Nebelglocke ab Lagerstufe 5 bringt besondere Ankünfte bei dichtem Nebel ins Logbuch. Nach Kapitel VII und frühestens nach 210 Spielstunden kann eine zweite Glocke antworten. Alle Hinweise stehen auch bei ausgeschaltetem Ton im Tagebuch. Verpasste Nebelbänke hinterlassen eine Spur.</p>
               <p>Ab Lagerstufe 2 kannst du an zwei Orten gleichzeitig bauen. Wenn Platz oder Vorräte fehlen, kannst du einen Auftrag vormerken. Sobald beides reicht, beginnt er von selbst. Wähle die vorgemerkte Karte erneut, um die Vormerkung aufzuheben.</p>
-              <p>Unter „Bauprojekte“ siehst du an der Windfahne, woher der Wind jetzt weht und welches Wetter dich in zwei Minuten erwartet. Das Fass fängt bis zu drei Minuten Regen auf.</p>
+              <p>Unter „Ausbau“ → „Insel“ siehst du an der Windfahne, woher der Wind jetzt weht und welches Wetter dich in zwei Minuten erwartet. Das Fass fängt bis zu drei Minuten Regen auf.</p>
               <p>Mit dem Gartenbeet kannst du einen Bienenstock und eine überdachte Bank bauen. Dort kannst du auch bei Regen lesen. Bei starkem Sturm oder heftigem Gewitter sucht der Wärter im Haus Schutz.</p>
               <p>Mit Gartenbeet und Regenfass kannst du ein Kräuterbeet anlegen. Unter „Freizeit“ gibt es dann Minztee auf der Hausbank und Melissentee am Schreibtisch oder auf der überdachten Bank. Um 7 Uhr wird mit einem Sechstel des vollen Fasses gegossen, sofern genug Wasser da ist. Dann blühen mehr Kräuter. Die kleine Steinmauer schützt sie vor Wind und trägt zu jeder Jahreszeit andere Blüten.</p>
             </details>
@@ -458,13 +507,13 @@
             </details>
             <details><summary>Küstendienst</summary>
               <p>Ein Netzschuppen am Fischersteg ab Stufe 3 bringt bei Hochwasser um 22 Uhr bis zu 30 Fisch. Was nicht in den Korb passt, bleibt im Meer. Der Fang gelingt auch bei erloschenem Leuchtfeuer.</p>
-              <p>Ab Lagerstufe 3 kannst du eine Räucherhütte bauen. Unter „Ausbau“ → „Küste“ räucherst du auf Wunsch 1.000 Fisch in 24 Minuten. Jeder fertige Räuchergang ersetzt beim nächsten Kauf von Flößerproviant 2.000 Fisch. Bis zu zehn Räuchergänge lassen sich auf Vorrat halten. Der Münzpreis bleibt gleich.</p>
-              <p>Ab Lagerstufe 5 findest du unter „Ausbau“ → „Küste“ zwei Dienste. Setze Leuchttonnen für die Kutter, die Fisch bringen. Mit Proviant versorgst du die Flößer, die Holz liefern. Beide Dienste laufen neben deiner Aufgabe, solange die Inselzeit vergeht.</p>
+              <p>Ab Lagerstufe 3 kannst du eine Räucherhütte bauen. Unter „Küstendienst“ räucherst du auf Wunsch 1.000 Fisch in 24 Minuten. Jeder fertige Räuchergang ersetzt beim nächsten Kauf von Flößerproviant 2.000 Fisch. Bis zu zehn Räuchergänge lassen sich auf Vorrat halten. Der Münzpreis bleibt gleich.</p>
+              <p>Ab Lagerstufe 5 findest du unter „Küstendienst“ zwei Dienste. Setze Leuchttonnen für die Kutter, die Fisch bringen. Mit Proviant versorgst du die Flößer, die Holz liefern. Beide Dienste laufen neben deiner Aufgabe, solange die Inselzeit vergeht.</p>
               <p>Ein Kauf reicht für acht Stunden mit brennendem Leuchtfeuer. Pro Dienst kannst du bis zu 16 Stunden im Voraus bezahlen. Alle 24 Minuten legt ein Schiff des jeweiligen Dienstes an. Erlischt das Licht, pausieren die Fahrten, bis es wieder brennt.</p>
-              <p>Ab Lagerstufe 5 kannst du das Küstenlager bauen. Es nimmt bis zu 6.000 Holz und 3.000 Fisch auf, wenn eine Lieferung das Hauptlager überfüllen würde. Hole die Vorräte unter „Ausbau“ → „Küste“ ab, sobald wieder Platz ist. Der Rest bleibt an Bord. Im Logbuch zählt jede Ankunft. Ins Fangbuch kommen nur Fische, die du selbst geangelt hast.</p>
+              <p>Ab Lagerstufe 5 kannst du das Küstenlager bauen. Es nimmt bis zu 6.000 Holz und 3.000 Fisch auf, wenn eine Lieferung das Hauptlager überfüllen würde. Hole die Vorräte unter „Küstendienst“ ab, sobald wieder Platz ist. Der Rest bleibt an Bord. Im Logbuch zählt jede Ankunft. Ins Fangbuch kommen nur Fische, die du selbst geangelt hast.</p>
             </details>
             <details><summary>Werkbank und eigene Vorhaben</summary>
-              <p>Sobald das Gewächshaus steht, kannst du unter „Ausbau“ → „Werkbank“ deinen Arbeitsplatz einrichten. Der Bau der Werkbank belegt eine Stunde lang einen Bauplatz. Danach hat sie einen eigenen Fertigungsplatz. Die Herstellung der Möbel dauert je nach Stück 5 Minuten bis 3 Stunden. Du kannst einen Auftrag für die Werkbank oder eine Baustelle vormerken. Abgeschlossene Jahrgänge mit Aufzeichnungen kannst du auch bei belegter Werkbank binden.</p>
+              <p>Sobald das Gewächshaus steht, kannst du unter „Werkbank“ deinen Arbeitsplatz einrichten. Der Bau der Werkbank belegt eine Stunde lang einen Bauplatz. Danach hat sie einen eigenen Fertigungsplatz. Die Herstellung der Möbel dauert je nach Stück 5 Minuten bis 3 Stunden. Du kannst einen Auftrag für die Werkbank oder eine Baustelle vormerken. Abgeschlossene Jahrgänge mit Aufzeichnungen kannst du auch bei belegter Werkbank binden.</p>
               <p>Jedes Stück für die Stube stellst du einmal her. Danach kannst du es beliebig oft wegräumen und wieder aufstellen.</p>
               <p>Ein Inseljahr dauert 20 Inseltage. Nach dem Winter kannst du an der Werkbank abgeschlossene Jahrgänge binden. Die Bände findest du im Logbuch.</p>
               <p>Nach dem ersten Band kannst du dir eigene Ziele setzen. Nur dein aktives Vorhaben zählt weiter, auch wenn du fort bist. Deine jüngsten Erfolge erkennst du an den Wimpeln am Fenster.</p>
@@ -474,14 +523,13 @@
             </details>
             <details><summary>Wärterstube und Tagebuch</summary>
               <p>Nimm dir die ersten beiden Tage Zeit zum Ankommen. Sammle Holz, fange einen Fisch und warte die Lampe. Frühestens am dritten Abend ab 19 Uhr gibt es eine erste Beobachtung im Tagebuch. Messingfarbene Rauten weisen auf Spuren hin. Mit dem Fernrohr schaust du zum Felsbogen. „Zurück zum Steg“ bringt dich zu deinem letzten Bildausschnitt.</p>
-              <p>Öffne das Tagebuch über die Leiste oder das Buch auf dem Schreibtisch. Unter „Story“ findest du Notizen aus dem Alltag und später die nächste Spur. Zwischen zwei Beobachtungen steht dort, wann es weitergeht. Verpasste Gezeiten und Nächte kannst du nachholen. Erst wenn du eine Spur untersuchst, beginnt die Wartezeit für die nächste. Im Logbuch stehen deine Arbeiten und Ausbauten.</p>
+              <p>Öffne das Tagebuch über die untere Leiste oder das Buch auf dem Schreibtisch. Unter „Story“ findest du Notizen aus dem Alltag und später die nächste Spur. Zwischen zwei Beobachtungen steht dort, wann es weitergeht. Verpasste Gezeiten und Nächte kannst du nachholen. Erst wenn du eine Spur untersuchst, beginnt die Wartezeit für die nächste. Im Logbuch stehen deine Arbeiten und Ausbauten.</p>
               <p>Bei manchen späten Entdeckungen in Kapitel I und III erscheint „Noch in dieser Wache“. Dann kannst du die nächste Beobachtung schon nach einer Minute selbst machen.</p>
               <p>Jedes Buch merkt sich deine letzte Lesestelle. Eine kleine goldene Feder zeigt ungelesene Einträge an. Sie verschwindet, sobald der Text einen Moment lang zu sehen war.</p>
               <p>Wähle unter „Kapitelübersicht“ ein Bild, um zu den Notizen eines Kapitels oder zur aktuellen Spur zu springen. Auf schmalen Bildschirmen heißt die Übersicht „Kapitel“.</p>
-              <p>Mit dem Leseband neben einem Eintrag oder Hinweis setzt du ein Lesezeichen. Unter „Lesezeichen“ findest du alle markierten Seiten. Tippe erneut auf das rote Band, um die Markierung zu entfernen.</p>
-              <p>Im Archiv kannst du nach Namen, Fundorten und Wörtern aus deinen Notizen suchen. „Ungelesen“ und „Mit Lesezeichen“ lassen sich kombinieren. Der runde Pfeil setzt die Suche und alle Filter zurück.</p>
+              <p>Im Archiv kannst du nach Namen, Fundorten und Wörtern aus deinen Notizen suchen. Mit „Ungelesen“ siehst du nur Einträge, die du noch nicht gelesen hast. Der runde Pfeil setzt die Suche und alle Filter zurück.</p>
               <p>Unter „Filter“ kannst du Art, Fundort und Bedingungen wählen und auch Fänge und Sammelfunde einbeziehen.</p>
-              <p>Über die Versionsnummer neben dem Spieltitel öffnest du die Inselchronik.</p>
+              <p>Auf dem Startbildschirm öffnest du über die Versionsnummer das Insellogbuch.</p>
             </details>
             <details><summary>Fangbuch, Sammelbuch und Küstenskizzen</summary>
               <p>Fangbuch und Sammelbuch haben eigene Reiter im Tagebuch. Im Fangbuch siehst du die Fangzeiten und kannst deine Notizen zum ersten Fang jeder Art nachlesen. Welche Art du angelst, entscheidet sich beim Einholen der Leine.</p>
@@ -493,35 +541,41 @@
           </section>
           <p id="return-error" role="alert" hidden>Speichern fehlgeschlagen. Deine Wache bleibt geöffnet. Versuche es erneut oder sichere sie unter „Spielstand“ mit „Exportieren“.</p>
           <div class="menu-actions">
-            <button class="done" id="close-guide">Zurück zur Insel</button>
+            <button class="done start-only" id="close-guide">Zurück zum Start</button>
             <button type="button" class="done" id="return-start" hidden>Zurück zum Startbildschirm</button>
           </div>
         </form>
       </dialog>
 
-      <dialog id="export-reminder" class="frame" aria-labelledby="reminder-title" aria-describedby="reminder-text reminder-age">
-        <h2 id="reminder-title">Deine Wache bewahren</h2>
+      <dialog id="export-reminder" class="frame prompt" aria-labelledby="reminder-title" aria-describedby="reminder-text reminder-age">
+        <div class="menu-heading">
+          <h2 id="reminder-title" data-symbol="letters">Deine Wache bewahren</h2>
+        </div>
         <p id="reminder-text">Wenn dein Browser beim Schließen die Websitedaten löscht, geht deine Wache verloren. Sichere sie vorher als Datei auf deinem Gerät.</p>
-        <p id="reminder-age"></p>
+        <p id="reminder-age" class="prompt-note"></p>
         <form method="dialog" class="backup-actions">
           <button id="remind-export" autofocus>Jetzt exportieren</button>
           <button>Weiterspielen</button>
         </form>
       </dialog>
 
-      <dialog id="confirm-save" class="frame" aria-labelledby="confirm-title" aria-describedby="confirm-text">
-        <h2 id="confirm-title"></h2>
+      <dialog id="confirm-save" class="frame prompt" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+        <div class="menu-heading">
+          <h2 id="confirm-title"></h2>
+        </div>
         <p id="confirm-text"></p>
-        <p>Ton, Lautstärke und Animationen bleiben wie eingestellt.</p>
+        <p class="prompt-note">Ton, Lautstärke und Animationen bleiben wie eingestellt.</p>
         <p id="confirm-error" role="alert"></p>
         <button id="cancel-save" class="done" autofocus>Abbrechen</button>
         <button id="replace-save" class="danger"></button>
       </dialog>
 
-      <dialog id="feeding" class="frame" aria-labelledby="feeding-title">
+      <dialog id="feeding" class="frame prompt" aria-labelledby="feeding-title">
         <form>
-          <button type="button" class="close" aria-label="Abbrechen"></button>
-          <h2 id="feeding-title"></h2>
+          <div class="menu-heading">
+            <button type="button" class="close" aria-label="Abbrechen"></button>
+            <h2 id="feeding-title"></h2>
+          </div>
           <label for="feed-amount"><span></span>
             <input id="feed-amount" type="number" inputmode="numeric" min="1" step="1" required>
           </label>
@@ -536,16 +590,17 @@
             <div id="feed-stock"></div>
             <strong id="feed-rounds"></strong>
           </div>
-          <p id="fire-hint" hidden>Ohne Aufgabe sitzt du am Feuer. Bei Regen ruht die Glut, bis es wieder trocken ist.</p>
+          <p id="fire-hint" class="prompt-note" hidden>Ohne Aufgabe sitzt du am Feuer. Bei Regen ruht die Glut, bis es wieder trocken ist.</p>
           <button id="feed-confirm" class="done" type="submit">Verfüttern</button>
         </form>
       </dialog>
 
       <dialog id="workshop" class="frame" aria-labelledby="workshop-title">
-        <button class="close" aria-label="Schließen"></button>
-        <h2 id="workshop-title">Werkbank</h2>
+        <div class="book-bar menu-heading">
+          <button class="close" aria-label="Schließen"></button>
+          <h2 id="workshop-title" data-symbol="menu-bench">Werkbank</h2>
+        </div>
         <div id="shop-content">
-          <div id="shop-stock" aria-label="Vorräte"></div>
           <div class="book-tabs" role="group" aria-label="Werkbank">
             <button data-shop="room">Stube</button>
             <button data-shop="bedroom">Schlafzimmer</button>
@@ -553,17 +608,19 @@
             <button data-shop="years">Jahrgänge</button>
             <button data-shop="plans">Vorhaben</button>
           </div>
-          <div id="craft-status" tabindex="-1" hidden></div>
+          <div id="shop-stock" aria-label="Vorräte"></div>
+          <div id="craft-status" tabindex="-1" hidden><span></span><progress aria-label="Fortschritt" hidden></progress></div>
           <section id="crafts"></section>
           <p id="shop-result" role="status"></p>
-          <button class="done">Zurück zur Insel</button>
         </div>
       </dialog>
 
       <dialog id="logbook" class="frame" aria-labelledby="logbook-title">
         <form method="dialog">
-          <button class="close" aria-label="Schließen"></button>
-          <h2 id="logbook-title">Insellogbuch</h2>
+          <div class="book-bar menu-heading">
+            <button class="close" aria-label="Schließen"></button>
+            <h2 id="logbook-title" data-symbol="menu-ledger">Insellogbuch</h2>
+          </div>
           <div class="book-tabs" role="group" aria-label="Aufzeichnungen" hidden>
             <button type="button" data-page="diary">Story</button>
             <button type="button" data-page="archive">Archiv</button>
@@ -573,17 +630,16 @@
           </div>
           <div id="reading-tools" hidden>
             <button type="button" id="timeline" aria-label="Kapitelübersicht" aria-controls="records">
-              <svg aria-hidden="true" viewBox="0 0 20 18" fill="none" stroke="currentColor"><path d="M1 2h6l3 2 3-2h6v13h-6l-3 2-3-2H1zM10 4v13M3 6h4m-4 3h4m6-3h4m-4 3h4"/></svg>
               <span>Kapitel<span class="wide-label">übersicht</span></span>
             </button>
-            <button type="button" id="bookmarks" aria-controls="records"><span class="ribbon" aria-hidden="true"></span>Lesezeichen <span id="bookmark-count"></span></button>
           </div>
           <section id="records" hidden></section>
-          <div id="entries"></div>
-          <button class="done">Zurück zur Insel</button>
+          <div id="entries" class="start-only"></div>
+          <button class="done start-only">Zurück zum Start</button>
         </form>
       </dialog>
     </main>
+    <div id="scene-tip" role="tooltip" popover="manual"></div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

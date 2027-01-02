@@ -11,7 +11,7 @@ export const upgrades = {
 }
 export const plots = ['garden', 'greenhouse']
 export const supplies = {
-  oil: { name: 'Lampenöl', icon: 'lantern' },
+  oil: { name: 'Lampenöl', icon: 'oil' },
   store: { name: 'Vorratslager', icon: 'store' },
   garden: { name: 'Gartenbeet', icon: 'garden', stage: 1, store: 2, duration: 10 * HOUR, price: { wood: 2400, fish: 1200, coins: 3200 } },
   greenhouse: { name: 'Gewächshaus', icon: 'greenhouse', stage: 2, store: 4, duration: 40 * HOUR, price: { wood: 24000, fish: 12000, coins: 32000 } },
@@ -82,22 +82,23 @@ export function buildTime(s,key) {
   return buildings[key].duration ?? 0
 }
 
+const FINISHED = 'Fertig', MAXIMUM = 'Maximale Stufe'
 function requirement(s,key) {
-  if(key==='bench') return s.workshop ? 'Fertig' : s.plot<2 && 'Erst Gewächshaus bauen'
+  if(key==='bench') return s.workshop ? FINISHED : s.plot<2 && 'Erst Gewächshaus bauen'
   if(lanternPieces.includes(key) && s.journal?.light===undefined) return 'Erst die Lampe warten'
   const support=recipes[key]?.support
   if(support && !s.workshop?.pieces[support]) return 'Zuerst herstellen · '+recipes[support].name
   if(pieces.includes(key)) return !s.workshop?.pieces ? 'Erst Werkbank bauen' :
-    Object.hasOwn(s.workshop.pieces,key) && 'Fertig'
-  if (Object.hasOwn(projects,key)) return s.built[key] !== undefined ? 'Fertig' : projects[key].needs(s)
-  if (Object.hasOwn(upgrades,key)) return s.levels[key] >= MAX_LEVEL && 'Maximale Stufe'
+    Object.hasOwn(s.workshop.pieces,key) && FINISHED
+  if (Object.hasOwn(projects,key)) return s.built[key] !== undefined ? FINISHED : projects[key].needs(s)
+  if (Object.hasOwn(upgrades,key)) return s.levels[key] >= MAX_LEVEL && MAXIMUM
   if (key === 'store') {
-    if (s.store >= MAX_STORE) return 'Maximale Stufe'
+    if (s.store >= MAX_STORE) return MAXIMUM
     if (s.store >= 4 && s.plot < 2) return 'Erst Gewächshaus bauen'
     if (s.store >= 2 && s.plot < 1) return 'Erst Gartenbeet anlegen'
   } else {
     const project = supplies[key]
-    if (s.plot >= project.stage) return 'Fertig'
+    if (s.plot >= project.stage) return FINISHED
     if (s.plot < project.stage-1) return 'Erst Gartenbeet anlegen'
     if (s.store < project.store) return 'Ab Lagerstufe '+project.store
   }
@@ -119,6 +120,7 @@ export function buildQuote(s,key) {
   const ready = !blocked && !building && !queued
   const affordable = costs.every(([k,n])=>s[k]>=n)
   return { costs, blocked, building, duration, full, queued,
+    finished:blocked===FINISHED || blocked===MAXIMUM,
     available:ready && !full && affordable, canQueue:ready && duration>0 && (full || !affordable) && s.queued === null }
 }
 

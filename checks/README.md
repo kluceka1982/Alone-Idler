@@ -2,6 +2,10 @@
 
 ## Bedienflächen und Szenen
 
+Nach dem Build öffnet `node checks/previewFull.mjs` einen lokalen Testserver. Der ausgegebene Link führt zum Fangbuch einer vollständig ausgebauten Probewache mit allen zehn Kapiteln, Möbeln und Sammlungen. Der Server verwendet einen eigenen Port. Beim erneuten Öffnen bleibt die Probewache erhalten.
+
+Nach dem Build prüft `node checks/toolbar.mjs` das direkte Wechseln zwischen den Fenstern, die Animationen und die Ortsauswahl in einer neuen und einer fortgeschrittenen Wache. Die untere Leiste muss erreichbar bleiben, ohne dass die Zeichenfläche beim Öffnen geleert wird. Beim Tabwechsel prüft der Test die Fenstermaße, die Position der Reiter und die Rückkehr zur vorherigen Scrollposition.
+
 `npm run check:start` prüft den Startbildschirm auf Desktop und Smartphone. Die Prüfung umfasst das Insellogbuch vor der ersten Wache, die Küste in 1× und 4×, den ersten Start, Optionen, Rückkehr und Pause sowie den Schutz vorhandener und unlesbarer Spielstände. Die übrigen Spielprüfungen wählen beim Laden automatisch die vorhandene Wache oder ein neues Spiel.
 
 `npm run check:layout` besucht alle sechs Ansichten mit voller Einrichtung bei acht Fenstergrößen. Für Wegweiser, Katzenkorb, Ofen, Werkbank und Grammophon müssen die Mitte und mindestens 360 von 400 über die Fläche verteilten Punkte erreichbar sein. Der Test prüft auch den Formatwechsel im Schlafzimmer und die Ziele nach Zoom und Verschieben. In zwei kleinen Touchformaten und am Desktop öffnet er die Menüs an der Küste und in der Stube, darunter Fensterhinweis und Fensterfreizeit getrennt. Mit gesetztem `PREVIEW_DIR` speichert er die Ansichten für den Bildvergleich.
@@ -10,7 +14,7 @@
 
 Der [Prüfbericht zu „Was mit den Jahren bleibt“](Erweiterung-0.36.md) ordnet die Prüfungen den Abschnitten des Konzepts zu und vergleicht die Kapitelzeiten für drei Spielweisen.
 
-`npm run check:construction` prüft auf Desktop und Smartphone mit gesteuerter Uhr einen Bau, das Vormerken und Aufheben eines Folgeauftrags, die Fertigstellung nach dem Neuladen und alle zwanzig Projekte. Zum Rundgang gehören auch der Weg in die Bucht und zurück, Tee auf der überdachten Bank, eine Bienenbeobachtung, der Netzfang und ein Räuchergang für die Flößer. Mit `-- --screenshots` entstehen zusätzlich Bilder im temporären Verzeichnis oder unter `PREVIEW_DIR`.
+`npm run check:construction` prüft auf Desktop und Smartphone mit gesteuerter Uhr einen Bau, das Vormerken und Aufheben eines Folgeauftrags, die Fertigstellung nach dem Neuladen und alle zwanzig Projekte. Er wechselt zwischen Grundausbau, Insel und Küste und prüft, ob abgeschlossene Bauten eingeklappt sind und sich wieder anzeigen lassen. Zum Rundgang gehören auch der Weg in die Bucht und zurück, Tee auf der überdachten Bank, eine Bienenbeobachtung, der Netzfang und ein Räuchergang für die Flößer. Mit `-- --screenshots` entstehen zusätzlich Bilder im temporären Verzeichnis oder unter `PREVIEW_DIR`.
 
 `npm run check:bay` spielt Kapitel VII auf beiden Bildschirmgrößen vom ersten Aufenthalt im Bootshaus bis zur Zeichnung im Archiv. Nach dem Neuladen prüft der Test die Rückkehr in die Bucht und das Angeln im Boot. Mit gesetztem `PREVIEW_DIR` speichert er die Ansichten dort.
 
@@ -121,7 +125,7 @@ Für einen manuellen Einstieg bei Hochwasser im Inselhandbuch „Probewache bei 
 
 Mit `npm run check:pacing` führt Chrome die reguläre Wache nach der zweiten Tasse durch alle weiteren Kapitel. Die Probe prüft im offenen Tagebuch die Hinweise, nachgeholte Gezeiten und Nächte, die Sperre gegen sofortige Folgeaktionen und die Rückkehr nach einem Neuladen. Für das Sammelbuch und die jahreszeitlichen Funde nutzt `npm run check:chapters` die kompakte Probewache.
 
-`npm run check:watch` und `npm run check:chapters` prüfen die Kapitelübersicht vom ersten Hinweis bis zum Abschluss der Geschichte. Beide prüfen außerdem das Setzen, Wiederfinden und Entfernen von Lesezeichen, auch nach einem Neustart.
+`npm run check:watch` und `npm run check:chapters` prüfen die Kapitelübersicht vom ersten Hinweis bis zum Abschluss der Geschichte. Sie prüfen außerdem die Archivsuche, den Filter „Ungelesen“ und das Wiederfinden der letzten Lesestelle nach einem Neustart.
 
 Im Archiv kombinieren die Tests die Textsuche mit beiden Schnellfiltern und prüfen die Trefferzahl, Küstenskizzen, das Zurücksetzen und die Wiederherstellung nach dem Neuladen. Ein neu gelesener Eintrag muss bis zum Zuklappen sichtbar bleiben.
 
@@ -169,7 +173,11 @@ Im Desktop-Durchlauf berechnet Chrome zusätzlich 99 Sekunden Spielton mit einem
 
 Nach den Außenbildern prüft derselbe Lauf je zwanzig Hin- und Rückwege mit eingeschaltetem Ton. Der Test vergleicht den Angelauftrag mit durchgehendem Fortschritt, prüft den Regen und die Rückkehr zum verschobenen Ausschnitt bei 150 % und zählt Texturen, Ticker-Listener und neu angelegte Audioknoten. Die Prüfung umfasst auch ein Standbild bei ausgeschalteten Animationen. Die Innenbilder in [study](study) lassen sich getrennt mit `npm run check:scene -- --record-room` erneuern. Die bisherigen Außenbilder bleiben dabei unverändert.
 
-## Bedienung der Nahansicht
+## Wache und Bedienung der Nahansicht
+
+`npm run check:language -- --preview` prüft nach dem Build auch die Wache. Bei angehaltener Testuhr bleiben Aufgabe und Fortschritt beim Öffnen unverändert. Aus 34 Holz und 16 Fisch werden drei Ölkannen, 4 Holz und 1 Fisch bleiben übrig. Eine zweite Insel beginnt ohne Licht und mit zu wenig Vorräten. Auf einer ausgebauten Insel wechselt der Test von Deutsch zu Englisch und zurück. Nach jedem Wechsel und erneutem Laden vergleicht er automatische und eigene Namen und prüft die Suche mit dem Filter für Küstenskizzen.
+
+Die schmale Ansicht misst 320 × 568, die Archivsuche mit verkleinerter Sichtfläche 390 × 410. Das simuliert den Platzbedarf einer Bildschirmtastatur. Die Eingabemethode eines echten Telefons muss separat beurteilt werden. Beim Wechsel von 390 × 844 auf 844 × 390 bleibt der Entwurf für ein Vorhaben erhalten.
 
 Mit `npm run check:controls` prüft Chrome sechs Größen von 320 × 568 bis 2560 × 1080. Der Test öffnet die Menüs, startet eine Aufgabe, betritt und verlässt den Turm, prüft die Zoomstufen und verschiebt den Ausschnitt. Die kleinen Fenster verwenden Touch-Emulation. Die Zoomstufen vergrößern das laufende Bild. Die PNGs zeigen den unvergrößerten Canvas.
 

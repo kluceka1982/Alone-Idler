@@ -1,3 +1,4 @@
+import { navigate } from './watchNavigation.mjs'
 import assert from 'node:assert/strict'
 import { setTimeout as wait } from 'node:timers/promises'
 import { advance } from '../src/game/rules.js'
@@ -71,7 +72,7 @@ export async function realtime(page, seed, ready) {
       fps.toFixed(2),'fps',sample.reduced,'reduced',sprites,'sprites',(heap/1e6).toFixed(2),'MB JS')
     remaining=duration-elapsed
     if(remaining<=0) break
-    await page.locator('#enter').click()
+    await navigate(page,'#enter')
     inside=!inside
     switches++
   }

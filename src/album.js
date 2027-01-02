@@ -1,7 +1,7 @@
 import { calendar, nextWindow, seasons, yearOf } from './game/calendar.js'
 import { hasBook, sightings } from './game/lantern.js'
 import { chapterStep } from './game/chapters.js'
-import { album, albumStatus, completePage, findEntries, firstTrace, pendingFinds } from './game/collections.js'
+import { album, albumStatus, findEntries, firstTrace, pendingFinds } from './game/collections.js'
 import { plates, hasSheet, surveyChoices, surveySubject } from './game/surveys.js'
 import { button, conditions, stamp } from './almanac.js'
 import { panorama, specimen, starPlate, wonderSketch } from './art/album.js'
@@ -24,8 +24,6 @@ export function wonderPage(state,article) {
       '<span>Vormerken</span><span>✓ Vorgemerkt</span></button></div></div>'
   }
   return '<div class="album-status"><strong>'+seen.length+' / '+wonderKeys.length+' gesehen</strong>'+button('album','Zum Sammelbuch')+'</div>'+
-    '<div class="lead"><p>Vom Steg und vom Fenster aus halte ich Ausschau. Was ich zum ersten Mal sehe, zeichne ich hier ein.</p>'+
-    (seen.length?'<p>Merke dir ein oder mehrere Wunder vor. Sobald Zeit und Wetter passen, siehst du sie jeweils einmal wieder. Ein zweiter Klick hebt die Vormerkung auf.</p>':'')+'</div>'+
     seen.map(sketch).join('')+
     (hints?'<h3>Wonach ich Ausschau halte</h3><ul class="wonder-hints">'+hints+'</ul>':'')
 }
@@ -107,8 +105,6 @@ export function collectionPage(state,inside,season,slot,article) {
   const detail=item?'<div class="lead" id="specimen" tabindex="-1">'+(j[item.key]!==undefined ?
     article(item.key,j[item.key],true,j[item.key+'Trace'])+findConditions(seasonalConditions(item)) :
     '<h3>'+item.name+'</h3>'+search(state,item,inside))+'</div>':''
-  const note=completePage(j,season)?'Für die ersten acht Plätze hängt eine Glasperle dieser Jahreszeit an der Seekarte.':
-    'Wähle einen Platz, um zu erfahren, wann und wo du suchen kannst. Eine Raute zeigt dir, welcher Spur du schon folgen kannst.'
   const total=pages.reduce((n,p)=>n+p.count,0)
   const ready=pages.reduce((n,p)=>n+p.traces.length,0)
   const sketches=j.coast!==undefined?button('surveys','Küstenskizzen · '+state.surveys.length+
@@ -121,7 +117,7 @@ export function collectionPage(state,inside,season,slot,article) {
     (hasBook(state)?button('horizon','Horizontbeobachtungen · '+Object.keys(sightings).filter(k=>j[k]!==undefined).length+' / 12'):'')+
     button('wonders','Wunder der Insel · '+wonderKeys.filter(key=>j[key]!==undefined).length+' / '+wonderKeys.length)+sketches+'</div>'+
     ship+'<div class="season-tabs">'+picker+'</div>'+detail+
-    '<p class="album-note">'+note+'</p><div class="specimens">'+cells+'</div>'
+    '<div class="specimens">'+cells+'</div>'
 }
 
 export function surveySheets(state) {
@@ -166,7 +162,7 @@ export function surveyPage(state,inside,selected,chartroom,article) {
   const wall=state.built.chartroom===undefined || !indices.length ? '' : chartroom?
     button('hang',state.wall.includes(index)?'Von der Wand nehmen':'In der Kartenstube aufhängen'):
     button('visit-wall','Zur Bilderwand in der Kartenstube')
-  return '<div class="lead"><h3>An der zweiten Küste</h3><p>Für jedes Inseljahr ist ein Blatt frei. Soll ich vom Steg aus zeichnen oder vom Fenster der Stube? Ich kann mir Zeit lassen. Beide Motive bleiben zur Wahl, bis ich eines davon zeichne.</p></div>'+
+  return '<div class="lead"><h3>An der zweiten Küste</h3></div>'+
     cards+button('album','Zum Sammelbuch')+(indices.length?'<h3>Küstenskizzen</h3>':'')+
     surveyShelf(state,indices,selected,article)+wall
 }

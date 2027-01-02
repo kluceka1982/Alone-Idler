@@ -1,6 +1,5 @@
 import { random } from '../random.js'
 import { brushes, brass, edge, iron } from './lanternProps.js'
-import { plan } from './lanternCamera.js'
 
 // Project every corner of the floor artwork onto the same receding plane.
 // The planks keep their grain, joints and nail holes throughout a turn.
@@ -62,9 +61,8 @@ export function floorboards(c,{w,bottom,project},fine) {
 
 export function staircase(c,view,rail,fine) {
   const {oval,path,box,metal}=brushes(c)
-  const {project,spots:{stairs:q}}=view
-  const [x,z]=plan.stairs
-  const point=(a,r)=>project(x+r*Math.cos(a),z+r*Math.sin(a))
+  const {stairPoint,spots:{stairs:q}}=view
+  const point=(a,r)=>stairPoint(r*Math.cos(a),r*Math.sin(a))
   const ring=(col,r)=>{
     const v=[]
     for(let i=0;i<48;i++) {
@@ -83,7 +81,7 @@ export function staircase(c,view,rail,fine) {
   ring('#080e1a',.177)
   c.save()
   c.clip()
-  const hub=project(x+.035,z-.02)
+  const hub=stairPoint(.035,-.02)
   for(let i=11;i>=0;i--) {
     const a=-1.52-i*.52,p=point(a,.26),b=point(a-.52,.26)
     const drop=i*.84*q.zoom

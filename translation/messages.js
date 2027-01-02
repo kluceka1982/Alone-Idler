@@ -1,7 +1,7 @@
 import { parseAst } from 'rollup/parseAst'
 import { parse } from 'parse5'
 
-const attributes = ['aria-label', 'aria-description', 'title', 'placeholder', 'alt', 'aria-valuetext']
+const attributes = ['aria-label', 'aria-description', 'title', 'data-tooltip', 'placeholder', 'alt', 'aria-valuetext']
 const selectorMethods = new Set(['querySelector', 'querySelectorAll', 'getElementById', 'closest', 'matches', 'matchMedia'])
 
 export function htmlMessages(html) {

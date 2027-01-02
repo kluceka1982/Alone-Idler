@@ -1,5 +1,7 @@
 import './style.css'
 import './interface4.css'
+import './toolbar.css'
+import './menuControls.css'
 import messages from 'virtual:alone-html'
 import { saveWithLanguage, setupLanguage, translatePage } from './language.js'
 import { resumeSavedWatch, startScreen } from './start.js'
@@ -7,6 +9,7 @@ import { playPrologue } from './prologue.js'
 import { releasePreloads } from './loading.js'
 import { setupCloseWarning } from './closeWarning.js'
 import { setupView } from './view.js'
+import { setupTooltips } from './sceneTooltip.js'
 import { setupDiorama } from './diorama.js'
 import { load, save as persist, replacement } from './game/state.js'
 import { clearWonderRequest, rememberWonder, startWonderReplay, visibleWonder, wonders } from './game/wonders.js'
@@ -42,6 +45,7 @@ if (query.has('update')) {
   history.replaceState(history.state, '', url)
 }
 translatePage(messages)
+setupTooltips()
 setupSharedDialogs()
 const { state, fresh, intro } = direct
   ? { state:(restart ? null : await resumeSavedWatch(trial)) ?? load(Date.now(),trial,restart), fresh:freshWatch }
@@ -51,6 +55,7 @@ const arrival = freshWatch ? await playPrologue(audio, state) : intro
 if (freshWatch) state.savedAt = Date.now()
 releasePreloads()
 document.querySelector('#start-screen').remove()
+for (const element of document.querySelectorAll('.start-only')) element.remove()
 document.querySelector('#storage-question').remove()
 document.querySelector('#prologue').remove()
 const main = document.querySelector('main')
@@ -159,8 +164,8 @@ function tick(returning=false) {
     if (report.started) notes.push(buildings[report.started].name+' begonnen')
     ui.showMessage(notes.join(' · '),5000)
   }
-  if (wasLit && !state.light && !offline) ui.showMessage('Das Leuchtfeuer ist aus. Wähle unter „Aufgaben“ die Option „Lampe warten“.',5000)
-  else if (report.alarm && !offline) ui.showMessage('Aufgewacht · Das Öl wird knapp. Wähle „Lampe warten“ unter „Aufgaben“.',5000)
+  if (wasLit && !state.light && !offline) ui.showMessage('Das Leuchtfeuer ist aus. Wähle unter „Aufgaben“ die Option „Lampe warten“.',5000,'warning')
+  else if (report.alarm && !offline) ui.showMessage('Aufgewacht · Das Öl wird knapp. Wähle „Lampe warten“ unter „Aufgaben“.',5000,'warning')
   if (!offline && report.plan) ui.showMessage('Vorhaben erfüllt · Ein neuer Wimpel am Fenster',5000)
   if (gains.light || gains.fish || gains.wood) audio.effect('collect')
 }
@@ -291,7 +296,7 @@ if (state.sound && !direct && navigator.userActivation?.isActive) {
   }, { once: true, capture: true })
 }
 if (away > absenceThreshold) ui.showGains(initialGains,initialReport)
-if (!save(state)) ui.showMessage('Speichern fehlgeschlagen. Sichere deine Wache unter „Spielstand“ mit „Exportieren“.',5000)
+if (!save(state)) ui.showMessage('Speichern fehlgeschlagen. Sichere deine Wache unter „Spielstand“ mit „Exportieren“.',5000,'warning')
 if (suggestRestart) ui.showUpdate(installed.version, { reset: true, installed: true })
 if (import.meta.env.PROD) {
   watchUpdates(installed.version, info => {
@@ -341,7 +346,7 @@ document.getElementById('continue-watch').onclick = () => {
 }
 window.addEventListener('keydown', event => {
   if (event.key.toLowerCase() !== 'p' || event.repeat || event.ctrlKey || event.altKey || event.metaKey ||
-      event.target.matches?.('#shop-content :is(input,select)') || document.querySelector('dialog[open]')) return
+      event.target.closest?.('input,select,textarea,[contenteditable=true]') || document.querySelector('dialog[open]')) return
   event.preventDefault()
   manualPause()
 })

@@ -1,0 +1,552 @@
+/* The island's transparent targets stay on the artwork. In the lantern room
+   only the direction label has a face. In the panorama the whole button does. */
+@media (forced-colors: none) {
+  main :is(dialog, #menu-window, #light-switches, #decor, #bed-tools, #update).frame button,
+  main #view button.frame,
+  main .panorama #lantern-windows button,
+  main :where(#lantern-controls:not(.panorama)) #lantern-windows button span,
+  main .start-actions button,
+  main .brand button,
+  main #panel .toolbar button {
+    --button-face: linear-gradient(#2c4965, #1a324b);
+    --button-edge: #b8935f;
+    --button-shine: #9dc9e747;
+    --button-lip: #0c1c30;
+    --button-ink: var(--ink, #fff3da);
+    --button-lit-edge: #ffda91;
+    --button-caption-shadow: #081323;
+
+    /* Repeated rows sit further back than the actions above them. */
+    &:where(.card, [data-chapter], [data-decor], .specimens button, #light-list button, .pastimes button) {
+      --button-face: linear-gradient(#233d56, #162d44);
+      --button-edge: var(--menu-edge);
+    }
+    &:where(#observation-book[data-timing], #wall-next) { --button-ink: var(--gold) }
+    &:where(#current.idle) { --button-ink: var(--muted) }
+    &.kept {
+      --button-face: linear-gradient(#244349, #172f39);
+      --button-edge: #638e83;
+    }
+    &:is([aria-selected=true], [aria-pressed=true], [aria-current]:where(:not([aria-current=false])), [aria-expanded=true], .active),
+    &:is(
+      main:has(#logbook[open]) #journal,
+      main:has(#calendar[open]) #clock,
+      main:has(#workshop[open]) #open-workshop,
+      main:has(#locations[open]) #open-locations,
+      main:has(#guide[open]) #settings,
+      main:has(#pause-dialog[open]) #pause,
+      #panel:has(#light-switches:popover-open) #room-light
+    ) {
+      --button-face: linear-gradient(#614829, #3e2d24);
+      --button-edge: #ffcb59;
+      --button-shine: #ffdf9959;
+      --button-lip: #ffbd52;
+      --button-ink: #ffe3a2;
+      --button-lit-edge: #fff2bf;
+    }
+    &[aria-current=location] { --button-ink: var(--gold) }
+    &.status.low {
+      --button-edge: #ef957d;
+      --button-lit-edge: #ffd2be;
+      --button-ink: var(--warning);
+    }
+    /* The bottom edge of task cards is reserved for live progress. */
+    &.card.active {
+      --button-lip: #281f20;
+      --button-shine: #ffcb59;
+    }
+    &:is(.primary, #continue-watch, #feed-confirm, #start-diorama, #remind-export, #update-now, #plan button) {
+      --button-face: linear-gradient(#ffdc7f, #ffbf50);
+      --button-edge: #ffda91;
+      --button-shine: #fff2bf;
+      --button-lip: #bd672b;
+      --button-ink: #271d26;
+      --button-caption-shadow: #fff2bf;
+      --button-lit-edge: #fff2bf;
+    }
+    &.danger {
+      --button-face: linear-gradient(#66343b, #41242e);
+      --button-edge: #d37863;
+      --button-shine: #ffb79b55;
+      --button-lip: #301925;
+      --button-ink: #ffd2be;
+      --button-lit-edge: #ffb89a;
+    }
+    &:is(:enabled, :disabled, span) {
+      background: var(--button-face);
+      border: 1px solid var(--button-edge);
+      border-radius: 4px;
+      color: var(--button-ink);
+      text-shadow: 0 1px var(--button-caption-shadow);
+      box-shadow: inset 0 2px var(--button-shine), inset 0 -3px var(--button-lip), 0 1px #081323;
+    }
+    &:disabled {
+      opacity: 1;
+      color: #aabed2;
+      background: #182b3e;
+      border-color: #495f73;
+      box-shadow: inset 0 2px #0e2032;
+      text-shadow: none;
+    }
+    &:disabled.active { border-color: var(--gold) }
+    &:disabled :is(.icon, .large, .glyph, .piece) { opacity: .65 }
+    @media (hover: hover) {
+      &:is(:enabled:hover, button:hover > span) {
+        border-color: var(--button-lit-edge);
+        background: linear-gradient(#fff2bf12, #fff2bf12), var(--button-face);
+      }
+    }
+    &:is(:enabled:active, button:active > span) {
+      border-color: var(--button-lit-edge);
+      box-shadow: inset 0 3px #08132380, inset 0 -1px var(--button-shine);
+    }
+    /* Leave position transforms intact on controls centred over the scene. */
+    &:is(.card, .start-actions button):enabled:is(:hover, :active) { transform: none }
+    &:focus-visible {
+      outline: 2px solid #fff2bf;
+      outline-offset: -3px;
+      box-shadow: inset 0 0 0 4px #603a24;
+    }
+  }
+}
+
+/* Keep the actual inputs, labels and keyboard controls, including in the start menu. */
+input:is([type=checkbox],[type=radio]) {
+  flex: none;
+  margin: 0;
+  cursor: pointer;
+}
+input:disabled, label:has(> input:disabled) { cursor: default }
+#preferences > label:has(> input:disabled) { color: #97aabd }
+
+/* Leave form controls to the system when the player uses forced colours. */
+@media (forced-colors: none) {
+  input:is([type=checkbox],[type=radio]), .night-mode::after, #light-list button span::after {
+    box-sizing: border-box;
+    background: var(--deep);
+    border: 2px solid var(--brass);
+    border-radius: 3px;
+    box-shadow: inset 0 2px #050f1f, 0 0 0 1px #081323, 0 1px 0 1px #081323;
+  }
+  input:is([type=checkbox],[type=radio]) {
+    appearance: none;
+    display: grid;
+    place-items: center;
+    width: 21px;
+    height: 21px;
+  }
+  input[type=checkbox]:checked {
+    background: linear-gradient(#ffdc7f 55%, #ffc352 55%);
+    border-color: #efab46;
+    box-shadow: inset 0 2px #fff2bf, inset 0 -2px #bd672b, 0 0 0 1px #081323, 0 1px 0 1px #081323;
+  }
+  input[type=checkbox]:checked::before {
+    content: '';
+    width: 13px;
+    height: 11px;
+    background: #10233a;
+    /* Stepped corners keep the tick legible at its actual size. */
+    clip-path: polygon(0 36%,23% 36%,23% 55%,38% 55%,38% 36%,54% 36%,54% 18%,69% 18%,69% 0,100% 0,
+      100% 36%,85% 36%,85% 55%,69% 55%,69% 73%,54% 73%,54% 100%,23% 100%,23% 82%,8% 82%,8% 64%,0 64%);
+  }
+  input[type=radio] { border-radius: 50% }
+  input[type=radio]:checked { border-color: var(--gold) }
+  input[type=radio]:checked::before {
+    content: '';
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #ffcb59;
+    box-shadow: inset 0 2px #fff2bf, inset 0 -2px #dc8a36;
+  }
+  input:is([type=checkbox],[type=radio]):disabled {
+    border-color: #687e90;
+    opacity: .7;
+    filter: grayscale(.85);
+  }
+  /* Both switches follow aria-pressed. Their state is also visible in the
+     position of the thumb, even when the colour difference is hard to see. */
+  #light-list button span { flex-basis: 92px }
+  #light-list button .glyph { margin-right: auto }
+  .night-mode::after, #light-list button span::after {
+    content: '';
+    flex: none;
+    width: 34px;
+    height: 19px;
+    margin-left: 2px;
+    border-color: #819ab1;
+    background-image: linear-gradient(#cfecf4 2px,#92b2c7 2px 9px,#54708b 9px);
+    background-repeat: no-repeat;
+    background-size: 11px 11px;
+    background-position: 2px center;
+  }
+  .night-mode[aria-pressed=true]::after, #light-list [aria-pressed=true] span::after {
+    border-color: #ffc65d;
+    background-color: #69401f;
+    background-image: linear-gradient(#fff2bf 2px,#ffcb59 2px 9px,#dc8a36 9px);
+    background-position: calc(100% - 2px) center;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not(.still) :is(.night-mode,#light-list button span)::after {
+      transition: background-position 120ms ease-out;
+    }
+  }
+  @media (hover: hover) {
+    label:hover input:is([type=checkbox],[type=radio]):enabled,
+    .night-mode:hover::after, #light-list button:hover span::after { border-color: #fff2bf }
+  }
+
+  /* Keep the whole 32px-high slider interactive around its narrow track. */
+  .volumes input[type=range] {
+    appearance: none;
+    --track: linear-gradient(to right,#ffcb59 var(--level),#0a1626 var(--level));
+    --thumb: linear-gradient(#fff2bf 3px,#ffcb59 3px 13px,#dc8a36 13px);
+    --thumb-shadow: 0 0 0 1px #081323, 0 2px #081323;
+    background: transparent;
+  }
+  .volumes input[type=range]::-webkit-slider-runnable-track {
+    height: 9px;
+    border-radius: 2px;
+    border: 1px solid var(--brass);
+    background: var(--track);
+    box-shadow: inset 0 2px #08132355;
+  }
+  .volumes input[type=range]::-moz-range-track {
+    height: 7px;
+    border-radius: 2px;
+    border: 1px solid var(--brass);
+    background: var(--track);
+    box-shadow: inset 0 2px #08132355;
+  }
+  .volumes input[type=range]::-webkit-slider-thumb {
+    appearance: none;
+    margin-top: -6px;
+    width: 15px;
+    height: 19px;
+    border: 1px solid #a45931;
+    border-radius: 3px;
+    background: var(--thumb);
+    box-shadow: var(--thumb-shadow);
+  }
+  .volumes input[type=range]::-moz-range-thumb {
+    box-sizing: border-box;
+    width: 15px;
+    height: 19px;
+    border: 1px solid #a45931;
+    border-radius: 3px;
+    background: var(--thumb);
+    box-shadow: var(--thumb-shadow);
+  }
+  main :is(#guide,#cards,#logbook) input:is([type=checkbox],[type=radio],[type=range]):focus-visible {
+    outline: 2px solid #fff2bf;
+    outline-offset: 3px;
+    box-shadow: 0 0 0 3px #081323;
+  }
+}
+@media (forced-colors: active) {
+  .night-mode::after { content: '○' }
+  .night-mode[aria-pressed=true]::after { content: '●' }
+}
+
+/* Text, quantity and choice fields share a recessed navy panel. */
+select, input:is(:not([type]),[type=text],[type=search],[type=number]) {
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 6px 12px;
+  border: 1px solid var(--brass);
+  border-radius: 4px;
+  font: inherit;
+  font-size: max(1em,16px);
+  font-weight: 700;
+  line-height: 1.35;
+}
+select {
+  min-height: 44px;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+select:disabled { opacity: .6; cursor: default }
+input[type=number] { font-variant-numeric: tabular-nums }
+
+@media (forced-colors: none) {
+  select, input:is(:not([type]),[type=text],[type=search],[type=number]) {
+    color-scheme: dark;
+    color: var(--ink, #fff3da);
+    background: var(--deep);
+    box-shadow: inset 0 2px #050f1f, 0 1px #081323;
+    caret-color: var(--gold);
+  }
+  input::placeholder { color: var(--muted); opacity: 1 }
+  input::selection { background: var(--gold); color: var(--deep) }
+  input[type=number]:user-invalid { border-color: #ff8863 }
+  input[type=number]::-webkit-inner-spin-button {
+    appearance: none;
+    opacity: 1;
+    cursor: pointer;
+    width: 31px;
+    height: 42px;
+    margin: 0 -12px 0 6px;
+    border-left: 1px solid var(--brass);
+    background: url('./art/number-arrows.svg') center / 16px 36px no-repeat, var(--inlay);
+  }
+  input[type=search]::-webkit-search-cancel-button {
+    appearance: none;
+    background:
+      linear-gradient(45deg, transparent 42%, var(--gold) 42% 58%, transparent 58%) center / 14px 14px no-repeat,
+      linear-gradient(-45deg, transparent 42%, var(--gold) 42% 58%, transparent 58%) center / 14px 14px no-repeat;
+  }
+  select {
+    appearance: none;
+    padding-right: 47px;
+    background:
+      url('./art/select-arrow.svg') right 11px center / 16px 12px no-repeat,
+      linear-gradient(#263e57,#192f46) right center / 37px 100% no-repeat,
+      linear-gradient(var(--brass),var(--brass)) right center / 38px 100% no-repeat,
+      var(--deep);
+    box-shadow: inset 0 1px #fff3da18, inset 0 -3px #08162680, 0 1px #081323;
+  }
+  select:enabled:hover, input:is(:not([type]),[type=text],[type=search],[type=number]):hover {
+    border-color: var(--gold);
+  }
+  main :is(#guide,#logbook,#workshop,#feeding) :is(select,input:not([type=checkbox],[type=radio],[type=range],[type=file])):focus {
+    border-color: var(--gold);
+    box-shadow: inset 0 -2px #dc8a36, 0 0 0 1px #081323;
+    outline: 2px solid #fff2bf;
+    outline-offset: 2px;
+  }
+  /* Browsers without a stylable picker keep their native list and keyboard handling. */
+  select option { background: var(--panel); color: #fff3da }
+  @supports (appearance: base-select) and selector(::picker(select)) {
+    select, select::picker(select) { appearance: base-select }
+    select::picker-icon, select option::checkmark { display: none }
+    select:open { border-color: var(--gold) }
+    select::picker(select) {
+      max-height: min(45dvh, 360px);
+      padding: 4px;
+      margin-block: 4px;
+      border: 1px solid var(--brass);
+      border-radius: 5px;
+      background: var(--navy);
+      box-shadow: 0 0 0 2px #071320, 0 6px 16px #07132299;
+      scrollbar-color: #ffcb59 var(--deep);
+      overscroll-behavior: contain;
+    }
+    select option {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-height: 40px;
+      padding: 7px 10px;
+      font: inherit;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+    select option::before {
+      content: '';
+      width: 8px;
+      height: 8px;
+      flex: none;
+      transform: rotate(45deg);
+    }
+    select option:checked {
+      background: #503a29;
+      color: var(--gold);
+      box-shadow: inset 3px 0 #ffcb59;
+    }
+    select option:checked::before {
+      background: #ffcb59;
+      box-shadow: inset 2px 2px #fff2bf, inset -2px -2px #dc8a36;
+    }
+    select option:is(:hover,:focus-visible) {
+      background: #304c60;
+      color: #fff2bf;
+      outline: 1px solid var(--gold);
+      outline-offset: -1px;
+    }
+  }
+}
+
+/* Menu frames and their inner lists share the same native scroll controls. */
+@media (forced-colors: none) {
+  /* A non-auto scrollbar-color overrides the detailed thumb in Chromium. */
+  @supports not selector(::-webkit-scrollbar) {
+    .frame { scrollbar-color: #ffcb59 var(--deep) }
+  }
+  :is(.frame, .frame *)::-webkit-scrollbar {
+    width: 14px;
+    height: 14px;
+  }
+  :is(.frame, .frame *)::-webkit-scrollbar-track {
+    margin: 4px;
+    background: var(--deep);
+    border-radius: 4px;
+    box-shadow: inset 0 0 0 1px #344c65;
+  }
+  :is(.frame, .frame *)::-webkit-scrollbar-thumb {
+    min-height: 30px;
+    min-width: 30px;
+    border: 2px solid var(--deep);
+    border-radius: 4px;
+    background: linear-gradient(#975223 2px, transparent 2px 4px, #975223 4px) center / 6px 6px no-repeat,
+      #ffcb59;
+    box-shadow: inset 2px 2px #fff2bf, inset -2px -2px #dc8a36;
+  }
+  :is(.frame, .frame *)::-webkit-scrollbar-thumb:hover { background-color: #ffe599 }
+  :is(.frame, .frame *)::-webkit-scrollbar-thumb:active {
+    background-color: #efad49;
+    box-shadow: inset 2px 2px #bd672b, inset -2px -2px #ffdc7f;
+  }
+  :is(.frame, .frame *)::-webkit-scrollbar-corner { background: var(--deep) }
+}
+
+/* Floating hints and notices use the same brass trim as the menu controls. */
+:is(#scene-tip, #toast, #update, #diorama-hint, #beacon-warning) {
+  border: 1px solid var(--brass);
+  border-radius: 5px;
+  color: var(--ink);
+  background: linear-gradient(#243e58, #12263d);
+  text-shadow: 0 1px #081323;
+  box-shadow: inset 0 2px #9dc9e736, inset 0 -3px #0c1c30,
+    0 0 0 2px #081323, 0 4px 8px #06142680;
+}
+/* Short labels use the action face. Explanations and live figures share
+   one reading size, even when a notice moves into a dialog. */
+:is(#scene-tip, #toast, #update, #diorama-hint, #shop-result, #craft-status, #feed-preview),
+main dialog [role=alert] {
+  font: 700 var(--body)/1.45 var(--sans);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+  @media (max-width: 540px), (max-height: 450px) { font-size: 14px }
+}
+#scene-tip {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  pointer-events: none;
+  width: max-content;
+  max-width: min(350px, 100vw - 16px);
+  padding: 7px 11px 8px 26px;
+}
+#scene-tip:not([data-detail]) {
+  font: var(--action-font);
+  color: var(--gold);
+  text-wrap: balance;
+}
+#scene-tip::before {
+  content: '';
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  transform: translateY(-50%) rotate(45deg);
+  background: #ffcb59;
+  box-shadow: inset 2px 2px #fff2bf, inset -2px -2px #dc8a36;
+}
+#toast:not([hidden]) { max-width: min(520px, 100% - 16px) }
+#toast[data-kind=report] { max-width: min(568px, 100% - 16px) }
+#toast:is([data-kind=message], [data-kind=warning]) {
+  flex-wrap: nowrap;
+  text-align: left;
+}
+#toast[data-kind=message] > .glyph { color: var(--gold) }
+#toast[data-kind=gain] span, #toast details > div span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--positive);
+  font-weight: 800;
+}
+#toast[data-kind=warning] { font-weight: 800 }
+#toast[data-kind=warning], #beacon-warning {
+  background: linear-gradient(#563036, #321f2b);
+  border-color: #ef957d;
+  color: var(--warning);
+}
+#toast summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: linear-gradient(#2c4965, #1a324b);
+  box-shadow: inset 0 2px #9dc9e747, inset 0 -3px #0c1c30;
+  color: var(--ink);
+  text-wrap: balance;
+}
+#toast summary strong { color: var(--gold); font: var(--action-font) }
+#toast summary::-webkit-details-marker { display: none }
+#toast summary::after {
+  content: '';
+  margin: 0 4px 0 auto;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border: solid var(--gold);
+  border-width: 0 3px 3px 0;
+  transform: rotate(45deg) translate(-1px,-1px);
+}
+#toast details[open] summary::after { transform: rotate(225deg) translate(-1px,-1px) }
+#toast summary:hover { background: #34536e; color: #fff2bf }
+#toast summary:focus-visible { outline: 2px solid #fff2bf }
+#toast details > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 12px;
+  background: var(--panel);
+  padding: 8px 12px 10px;
+}
+#toast details ul {
+  flex-basis: 100%;
+  display: grid;
+  gap: 3px 28px;
+  list-style: square;
+  margin: 0;
+  padding-left: 14px;
+  color: var(--muted);
+  font: var(--note-font);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+@media (min-width: 584px) {
+  #toast details ul:has(li:nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
+#toast details li::marker { color: var(--brass) }
+#update-title {
+  display: block;
+  margin-bottom: 5px;
+  font: var(--section-font);
+  color: var(--gold);
+  text-wrap: balance;
+}
+#update-advice { font: inherit; color: var(--prose); text-wrap: pretty }
+#update-error:not(:empty), main dialog [role=alert]:not(:empty) {
+  color: var(--warning);
+  font-weight: 800;
+  background: #41242e;
+  border-left: 3px solid #ef957d;
+  padding: 7px 10px;
+}
+main :is(#shop-result:not(:empty), #craft-status, #feed-preview) {
+  background: var(--deep);
+  border-left: 3px solid #ffcb59;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px var(--menu-edge);
+  color: var(--gold);
+  padding: 8px 10px;
+}
+@media (max-width: 540px), (max-height: 440px) {
+  #scene-tip { padding-block: 5px 6px }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.still) :is(#toast:not([hidden]), #scene-tip:popover-open, #diorama-hint:not([hidden])) {
+    animation: notice-in 120ms ease-out;
+  }
+}
+@keyframes notice-in {
+  from { opacity: 0; translate: 0 3px }
+  to { opacity: 1; translate: 0 0 }
+}

@@ -117,7 +117,7 @@ export function createReader(dialog, reading, updateTabs, save) {
   new ResizeObserver(schedule).observe(records)
 
   function anchors() {
-    return dialog.querySelectorAll(records.hidden?'#entries [data-version]':'#records [data-entry]')
+    return records.querySelectorAll('[data-entry]')
   }
 
   // Store the first visible entry as well as a pixel fallback. A new catch or
@@ -133,7 +133,7 @@ export function createReader(dialog, reading, updateTabs, save) {
     // The latest story is an article until a newer discovery folds it away.
     if (page==='diary' && anchor?.tagName==='ARTICLE') open.push('record-'+anchor.dataset.entry)
     reading.positions[page]={
-      top, open, anchor:anchor ? anchor.dataset.entry ?? anchor.dataset.version : '',
+      top, open, anchor:anchor ? anchor.dataset.entry : '',
       offset:anchor ? anchor.getBoundingClientRect().top-edge : 0,
     }
   }
@@ -146,7 +146,7 @@ export function createReader(dialog, reading, updateTabs, save) {
     }
     dialog.scrollTop=mark.top
     if (!mark.anchor) return
-    const anchor=[...anchors()].find(el=>(el.dataset.entry ?? el.dataset.version)===mark.anchor)
+    const anchor=[...anchors()].find(el=>el.dataset.entry===mark.anchor)
     if (anchor) dialog.scrollTop+=anchor.getBoundingClientRect().top-textTop()-mark.offset
   }
 

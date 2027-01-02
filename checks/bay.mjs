@@ -1,3 +1,4 @@
+import { navigate } from './watchNavigation.mjs'
 import { enterGameOnLoad } from './enterGame.mjs'
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
@@ -39,7 +40,7 @@ try {
     }
     const action=key=>page.click('.lead [data-action="'+key+'"]')
     await page.goto(server.resolvedUrls.local[0])
-    await page.click('#journal')
+    await navigate(page,'#journal')
     assert.ok(await page.isVisible('[data-page=diary].marked'),'The stay can start as soon as the boathouse opens')
     await action('voyage')
     assert.ok(await page.isVisible('#bucht'))
@@ -47,7 +48,7 @@ try {
     await shot('stay')
     await jump(seed.elapsed+60000)
     assert.equal((await saved()).journal.boatMark,seed.elapsed+60000)
-    await page.click('#journal')
+    await navigate(page,'#journal')
     for(const key of ['notches','boatPrint','boatChart','depart','islandView','homecoming']) {
       const s=await saved(), step=nextStep(s)
       assert.equal(step.key,key)
@@ -65,7 +66,7 @@ try {
       if(step.activity) {
         await action('voyage')
         await shot(key)
-        await page.click('#journal')
+        await navigate(page,'#journal')
       } else await action(key)
       assert.ok((await saved()).journal[key],key)
     }

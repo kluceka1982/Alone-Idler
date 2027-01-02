@@ -1,0 +1,71 @@
+/* The loading screen appears before the game styles arrive. Its native
+   progress bar and the workshop use the same enamel as the compact meters. */
+.meter, progress {
+  --enamel: linear-gradient(#fff2bf 1px, #ffcb59 1px 55%, #f5ac44 55%, #bd672b);
+  --well: #081627;
+  --rim-color: #b8935f;
+  display: block;
+  box-sizing: border-box;
+  height: 8px;
+  overflow: hidden;
+  border: 1px solid var(--rim-color);
+  border-radius: 2px;
+  background: var(--well);
+  box-shadow: 0 0 0 1px #06111f, inset 0 2px #030d19;
+  pointer-events: none;
+}
+.meter > span {
+  display: block;
+  height: 100%;
+  width: var(--fill, 0%);
+  background: var(--enamel);
+  box-shadow: inset -1px 0 #fff8df99;
+}
+progress {
+  width: 100%;
+  height: 12px;
+  accent-color: #ffcb59;
+}
+@media (forced-colors: none) {
+  progress { appearance: none }
+  progress::-webkit-progress-bar { background: transparent }
+  progress::-webkit-progress-value { background: var(--enamel) }
+  progress::-moz-progress-bar { background: var(--enamel) }
+}
+@media (forced-colors: active) {
+  /* Even a custom border can suppress the system progress fill in Chromium. */
+  progress { all: revert; display: block; width: 100%; height: 12px }
+  .meter { border-color: CanvasText; background: Canvas }
+  .meter > span { background: Highlight; forced-color-adjust: none }
+}
+
+/* Keep supplies distinct from timed work. A full slot matches its gold count. */
+:is(.wallet > span:not(.full), .card.stock, #depot, #smoking, .rest-row, .asleep #current) .meter {
+  --enamel: linear-gradient(#ceffec 1px, #75d7c6 1px 55%, #58b6ae 55%, #30758a);
+}
+.status.low .meter {
+  --enamel: linear-gradient(#ffe1bc 1px, #ff9976 1px 55%, #ed7455 55%, #a44139);
+  --rim-color: #ed9679;
+}
+.wallet .meter {
+  position: absolute;
+  inset: auto var(--slot) 0;
+  height: 6px;
+}
+.activity .meter { height: 7px; flex: none }
+.status .meter { position: absolute; inset: auto 6px var(--meter-inset) }
+.card .meter {
+  position: absolute;
+  inset: auto 7px 2px;
+  height: 6px;
+}
+.card:not(.active, .stock) .meter { display: none }
+.order .meter { margin-top: 4px; height: 6px }
+.rest-row .meter { margin: 4px 0; max-width: 220px }
+#active-plan .meter, #smoking .meter, #depot .meter { margin-top: 4px }
+#depot p { display: flex; flex-wrap: wrap; gap: 6px 16px }
+#depot p > span { flex: 1 1 155px }
+@media (max-width: 759px), (max-height: 520px) {
+  .activity .meter { height: 6px }
+  .status .meter { inset-inline: 3px }
+}
